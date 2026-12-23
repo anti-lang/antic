@@ -92,6 +92,10 @@ void antic_component_license(const char *component, struct text *out);
    member of a static library by it. */
 bool antic_library_starts(const uint8_t *data, size_t size);
 
+/* The length of the library file, or of the copy of a package header, that
+   starts at data, at most size. */
+size_t antic_library_length(const uint8_t *data, size_t size);
+
 /* Split source into the tokens of the language, ending with TOKEN_EOF,
    as antic reads them. `anti fmt` works on the token list, which is the
    one definition of the words and symbols of Anti. Returns false when the

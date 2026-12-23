@@ -634,16 +634,18 @@ static bool member_package(const struct ar_member *m, struct arena *arena,
     for (i = 0; i < m->size && tries < PACKAGE_TRIES; i++) {
         struct arena scratch = {0};
         struct package probe;
+        size_t length;
         bool found;
         if (!antic_library_starts(data + i, m->size - i)) {
             continue;
         }
         tries++;
-        found = antic_library_header(data + i, m->size - i, &scratch, &probe,
+        length = antic_library_length(data + i, m->size - i);
+        found = antic_library_header(data + i, length, &scratch, &probe,
                                      &module, message, sizeof message);
         arena_free(&scratch);
         if (found) {
-            return antic_library_header(data + i, m->size - i, arena, out,
+            return antic_library_header(data + i, length, arena, out,
                                         &module, message, sizeof message);
         }
     }

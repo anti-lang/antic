@@ -6,6 +6,7 @@
 
 #include "antl.h"
 #include "antl_io.h"
+#include "../rt/hash.h"
 
 #include <string.h>
 
@@ -58,7 +59,89 @@ bool antl_starts(const uint8_t *data, size_t size)
            memcmp(data, antl_magic, sizeof antl_magic) == 0;
 }
 
-static bool read_magic(struct reader *r)
+/* The count bytes at at as a little-endian number, at most eight. */
+static uint64_t word_at(const uint8_t *at, size_t count)
+{
+    uint64_t v = 0;
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        v |= (uint64_t)at[i] << (8 * i);
+    }
+    return v;
+}
+
+/* DESIGN: the file carries its length and a checksum of all its bytes but
+   the checksum itself, by answer 1 of "Answers of 2026-12-23" in
+   docs/v2-decisions.md. The checksum is the mix of src/rt/hash.h over
+   words of eight bytes, which is a bijection in the word and in what
+   came before. Every change inside one word therefore gives another
+   checksum, for sure, and any other change does but for one in 2^64.
+   SHA-256 costs six times as much, a tenth of the build of a small
+   program. The check guards against damage alone. Whoever changes a file on
+   purpose can seal it again, so the reader and the verifier still hold
+   every record to its rules. */
+static uint64_t mix_words(uint64_t h, const uint8_t *data, size_t size)
+{
+    size_t i;
+
+    for (i = 0; size - i >= 8; i += 8) {
+        h = anti_rt_hash_mix(h ^ word_at(data + i, 8));
+    }
+    if (i < size) {
+        h = anti_rt_hash_mix(h ^ word_at(data + i, size - i));
+    }
+    return h;
+}
+
+/* The length stands before the checksum, so it needs no word at the
+   end. */
+static uint64_t checksum(const uint8_t *data, size_t size)
+{
+    uint64_t h = mix_words(ANTI_HASH_START, data, ANTL_CHECKSUM_AT);
+
+    return mix_words(h, data + ANTL_PREFIX_SIZE, size - ANTL_PREFIX_SIZE);
+}
+
+static void put_word(uint8_t *at, uint64_t v)
+{
+    size_t i;
+
+    for (i = 0; i < 8; i++) {
+        at[i] = (uint8_t)(v >> (8 * i));
+    }
+}
+
+void antl_seal(uint8_t *data, size_t size)
+{
+    put_word(data + ANTL_LENGTH_AT, size);
+    put_word(data + ANTL_CHECKSUM_AT, checksum(data, size));
+}
+
+size_t antl_length(const uint8_t *data, size_t size)
+{
+    uint64_t length;
+
+    if (size < ANTL_PREFIX_SIZE) {
+        return size;
+    }
+    length = word_at(data + ANTL_LENGTH_AT, 8);
+    return length < size ? (size_t)length : size;
+}
+
+/* Whether the file is as long as it says and gives the checksum it
+   holds. */
+static bool is_whole(const struct reader *r)
+{
+    return r->size >= ANTL_PREFIX_SIZE &&
+           word_at(r->data + ANTL_LENGTH_AT, 8) == r->size &&
+           word_at(r->data + ANTL_CHECKSUM_AT, 8) ==
+               checksum(r->data, r->size);
+}
+
+/* Read what stands before the package header. The version comes first, so
+   a file of another version gets the message that names it. */
+static bool read_prefix(struct reader *r)
 {
     uint32_t version;
 
@@ -71,7 +154,10 @@ static bool read_magic(struct reader *r)
     if (!r->failed && version != ANTL_VERSION) {
         antl_fail(r, "has format version %u, and antic reads version %u",
                   (unsigned)version, (unsigned)ANTL_VERSION);
+    } else if (!r->failed && !is_whole(r)) {
+        antl_fail(r, "is damaged, its checksum does not match its bytes");
     }
+    r->pos = ANTL_PREFIX_SIZE;
     return !r->failed;
 }
 
@@ -83,7 +169,7 @@ static void read_header(struct reader *r, struct interface *out)
     uint32_t i;
 
     memset(out, 0, sizeof *out);
-    if (!read_magic(r)) {
+    if (!read_prefix(r)) {
         return;
     }
     p->name = antl_get_cstr(r);

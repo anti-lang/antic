@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "alloc.h"
 #include "antic.h"
 #include "antl.h"
 #include "check.h"
@@ -260,13 +261,23 @@ struct interface *compilation_read(struct compilation *c,
                                    size_t error_size)
 {
     struct antl_context in;
+    struct interface *read;
+    uint8_t *sealed = alloc_zeroed(size, 1);
 
     in.libraries = NULL;
     in.library_count = 0;
     in.types = &c->types;
     in.arena = &c->arena;
     in.program = program;
-    return antl_read(data, size, &in, error, error_size);
+    if (size > 0) {
+        memcpy(sealed, data, size);
+    }
+    if (size >= ANTL_PREFIX_SIZE) {
+        antl_seal(sealed, size);
+    }
+    read = antl_read(sealed, size, &in, error, error_size);
+    free(sealed);
+    return read;
 }
 
 /* Whether the call in calls the runtime with the text of a failed check,

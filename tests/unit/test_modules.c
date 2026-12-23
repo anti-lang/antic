@@ -319,9 +319,11 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
                                    "    return x * SCALE;\n"
                                    "}\n";
 
-/* The library file of scale_source, byte by byte. */
+/* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
     'A', 'N', 'T', 'L', 160, 0, 0, 0,               /* magic, version */
+    175, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
+    0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -393,16 +395,19 @@ static void writes_format(void)
 {
     struct compilation s;
     struct text bytes = {0};
+    uint8_t expected[sizeof scale_antl];
     size_t i;
 
+    memcpy(expected, scale_antl, sizeof expected);
+    antl_seal(expected, sizeof expected);
     compilation_open(&s);
     build_library(&s, "scale", scale_source, &bytes);
     CHECK(bytes.length == sizeof scale_antl);
     for (i = 0; i < bytes.length && i < sizeof scale_antl; i++) {
-        if ((uint8_t)bytes.data[i] != scale_antl[i]) {
+        if ((uint8_t)bytes.data[i] != expected[i]) {
             check_failures++;
             fprintf(stderr, "byte %zu is %u, expected %u\n", i,
-                    (uint8_t)bytes.data[i], scale_antl[i]);
+                    (uint8_t)bytes.data[i], expected[i]);
             break;
         }
     }
@@ -1623,6 +1628,85 @@ static void refuses_file(const uint8_t *data, size_t size,
     compilation_close(&s);
 }
 
+/* Whether antl_header and antl_read refuse the size bytes at data, as
+   they stand, with the message expected. */
+static void refuses_unsealed(const uint8_t *data, size_t size,
+                             const char *expected)
+{
+    struct compilation s;
+    struct ir_module program;
+    struct interface header;
+    struct antl_context in = {0};
+    char error[160] = "";
+
+    compilation_open(&s);
+    ir_module_init(&program, &s.arena, "main");
+    in.types = &s.types;
+    in.arena = &s.arena;
+    in.program = &program;
+    CHECK(antl_read(data, size, &in, error, sizeof error) == NULL);
+    CHECK_STR(error, expected);
+    error[0] = '\0';
+    CHECK(!antl_header(data, size, &s.arena, &header, error, sizeof error));
+    CHECK_STR(error, expected);
+    ir_module_free(&program);
+    compilation_close(&s);
+}
+
+/* Answer 1 of "Answers of 2026-12-23" in docs/v2-decisions.md: antic
+   refuses a library file that is not byte for byte the one it wrote. The
+   magic and the version are read before the checksum. */
+static void checksum_guards_every_byte(void)
+{
+    static const char broken[] =
+        "is damaged, its checksum does not match its bytes";
+    uint8_t good[sizeof scale_antl];
+    uint8_t copy[sizeof scale_antl + 1];
+    char other[80];
+    size_t i;
+    int bit;
+
+    memcpy(good, scale_antl, sizeof good);
+    antl_seal(good, sizeof good);
+    for (i = 0; i < sizeof good; i++) {
+        for (bit = 0; bit < 8; bit++) {
+            memcpy(copy, good, sizeof good);
+            copy[i] ^= (uint8_t)(1u << bit);
+            if (i >= 4 && i < ANTL_LENGTH_AT) {
+                snprintf(other, sizeof other,
+                         "has format version %u, and antic reads version %u",
+                         (unsigned)copy[4] | (unsigned)copy[5] << 8 |
+                             (unsigned)copy[6] << 16 | (unsigned)copy[7] << 24,
+                         (unsigned)ANTL_VERSION);
+            }
+            refuses_unsealed(copy, sizeof good,
+                             i < 4                ? "is not a library file"
+                             : i < ANTL_LENGTH_AT ? other
+                                                  : broken);
+        }
+    }
+    /* Cut short after the version, and with a byte after the end. */
+    for (i = ANTL_LENGTH_AT; i < sizeof good; i++) {
+        refuses_unsealed(good, i, broken);
+    }
+    memcpy(copy, good, sizeof good);
+    copy[sizeof good] = 0;
+    refuses_unsealed(copy, sizeof copy, broken);
+    /* A file of an older version is named as one, whatever follows. */
+    memcpy(copy, good, sizeof good);
+    copy[4] = ANTL_VERSION - 1;
+    snprintf(other, sizeof other,
+             "has format version %u, and antic reads version %u",
+             (unsigned)ANTL_VERSION - 1, (unsigned)ANTL_VERSION);
+    refuses_unsealed(copy, sizeof good, other);
+    refuses_unsealed(copy, ANTL_LENGTH_AT, other);
+    /* A copy of a package header in an object ends where it says. */
+    copy[4] = good[4];
+    CHECK(antl_length(copy, sizeof copy) == sizeof good);
+    CHECK(antl_length(copy, sizeof good - 1) == sizeof good - 1);
+    CHECK(antl_length(copy, 4) == 4);
+}
+
 static bool reads_file(const struct text *bytes);
 
 static void damaged_files(void)
@@ -1645,9 +1729,9 @@ static void damaged_files(void)
            name, each a count and five bytes, its signature, a count and
            fourteen bytes, and its result type. */
         FN_EFFECTS = RESULT_AGG + 1 + 2 * 9 + 18 + 1,
-        /* The flags, the last byte of type 1, which starts at byte 72
+        /* The flags, the last byte of type 1, which starts at byte 88
            after the header and the one byte of type 0. */
-        FN_FLAGS = 85
+        FN_FLAGS = 101
     };
     uint8_t copy[sizeof scale_antl];
     struct text good = {0};
@@ -1661,7 +1745,7 @@ static void damaged_files(void)
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
     /* Every shorter file fails without reading past its end. */
-    for (n = 8; n < sizeof scale_antl; n++) {
+    for (n = 0; n < sizeof scale_antl; n++) {
         refuses_file(scale_antl, n, NULL);
     }
     /* The result type agg needs an aggregate of the type table. */
@@ -1716,24 +1800,24 @@ static void damaged_files(void)
        `may fail`. */
     memcpy(copy, scale_antl, sizeof copy);
     copy[FN_FLAGS] = 32 | 4;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     /* Bit 1, which marked a bound function before `F-12` dropped it,
        alone and with the form of two words. */
     copy[FN_FLAGS] = 2;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     copy[FN_FLAGS] = 18;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     /* Bit 6 marks a `worker fn`, which cannot fail and has the form of one
        word. */
     copy[FN_FLAGS] = 64 | 4;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     copy[FN_FLAGS] = 64 | 16;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     /* A bit past the last flag. */
     copy[FN_FLAGS] = 128;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     copy[FN_FLAGS] = 8;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    refuses_file(copy, sizeof copy, "is damaged at byte 102");
     /* S16 of the first audit: a body without a block. The count of blocks
        follows the temporaries, and the classes follow the blocks. */
     n = sizeof scale_antl - TAIL + 6;
@@ -1747,9 +1831,9 @@ static void damaged_files(void)
     copy[sizeof copy - TAIL + 10] = IR_FAIL_CHECK + 1;
     refuses_file(copy, sizeof copy, NULL);
     /* A module path with a NUL inside, which a C string would cut to
-       `sc`. The path starts at byte 46. */
+       `sc`. The path starts at byte 62. */
     memcpy(copy, scale_antl, sizeof copy);
-    copy[48] = '\0';
+    copy[64] = '\0';
     refuses_file(copy, sizeof copy, NULL);
 }
 
@@ -1962,7 +2046,7 @@ static size_t find_slice(const struct text *bytes, size_t end)
     const uint8_t *p = (const uint8_t *)bytes->data;
     size_t i;
 
-    for (i = 0; i + 5 <= end; i++) {
+    for (i = ANTL_PREFIX_SIZE; i + 5 <= end; i++) {
         if (p[i] == TYPE_SLICE && p[i + 2] == 0 && p[i + 3] == 0 &&
             p[i + 4] == 0 && p[i + 1] < 16) {
             return i + 1;
@@ -2943,13 +3027,13 @@ static void put_str(struct text *b, const char *s)
 
 /* The records of the types the declaration of an item spells with a
    module, by 1 of "Answers of 2026-11-23" in docs/decisions.md. The
-   count of the first item, `SCALE`, stands at byte 109 after its word of
+   count of the first item, `SCALE`, stands at byte 125 after its word of
    R178. A record of three names reads, and one with an empty name, of the
    module, of the type or before it, is damage, which the reader finds at
    the end of the record. */
 static void spelling_records(void)
 {
-    enum { COUNT = 109 };
+    enum { COUNT = 125 };
     static const char *const records[][3] = {
         {"m", "T", "q"}, {"", "T", "q"}, {"m", "", "q"}, {"m", "T", ""}};
     size_t k;
@@ -2968,7 +3052,7 @@ static void spelling_records(void)
             CHECK(reads_file(&bytes));
         } else {
             refuses_file((const uint8_t *)bytes.data, bytes.length,
-                         "is damaged at byte 127");
+                         "is damaged at byte 143");
         }
         text_free(&bytes);
     }
@@ -2977,7 +3061,7 @@ static void spelling_records(void)
 /* Where the tables sit in scale_antl. The count of the type table comes
    first and the items follow the table. Then come the counts of the
    symbolic values and of the aggregates of the IR. */
-enum { SCALE_TYPES = 67, SCALE_ITEMS = 86, SCALE_SYMS = 191, SCALE_AGGS = 195 };
+enum { SCALE_TYPES = 83, SCALE_ITEMS = 102, SCALE_SYMS = 207, SCALE_AGGS = 211 };
 
 /* The index of link k of a chain of n: each link names the next one
    forward, or the one before it backward. The end of the chain is the
@@ -3383,7 +3467,7 @@ static void flags_refused(const char *name, const char *source)
     CHECK(again.length == bytes.length &&
           memcmp(again.data, bytes.data, bytes.length) == 0);
     copy = alloc_zeroed(bytes.length, 1);
-    for (at = 0; at < bytes.length; at++) {
+    for (at = ANTL_PREFIX_SIZE; at < bytes.length; at++) {
         if ((uint8_t)bytes.data[at] != 1) {
             continue;
         }
@@ -3988,8 +4072,9 @@ static void arg_dropped(struct damaged *s)
     tree_let(s, "kept")->as.call.arg_count = 1;
 }
 
-/* The first byte where the file of tree_source written with damage
-   differs from the one written without, or SIZE_MAX. */
+/* The first byte after the length and the checksum where the file of
+   tree_source written with damage differs from the one written without, or
+   SIZE_MAX. */
 static size_t tree_difference(const struct text *plain,
                               void (*damage)(struct damaged *))
 {
@@ -4000,7 +4085,8 @@ static size_t tree_difference(const struct text *plain,
 
     compilation_open(&s);
     if (build_damaged(&s, "tt", tree_source, damage, &other)) {
-        for (i = 0; i < plain->length && i < other.length; i++) {
+        for (i = ANTL_PREFIX_SIZE; i < plain->length && i < other.length;
+             i++) {
             if (plain->data[i] != other.data[i]) {
                 at = i;
                 break;
@@ -4291,7 +4377,7 @@ static void sweep_file(const char *name, const char *source)
     CHECK(reads_file(&bytes));
     CHECK(verifies_file((const uint8_t *)bytes.data, bytes.length));
     copy = alloc_zeroed(bytes.length, 1);
-    for (at = 0; at < bytes.length; at++) {
+    for (at = ANTL_PREFIX_SIZE; at < bytes.length; at++) {
         const uint8_t old = (uint8_t)bytes.data[at];
         const uint8_t values[] = {(uint8_t)(old ^ 1), 0};
         size_t k;
@@ -6467,6 +6553,7 @@ static bool ops_read(const struct text *files, size_t at, const void *value,
     }
     if (at != SIZE_MAX && at + count <= poked[1].length) {
         memcpy(poked[1].data + at, value, count);
+        antl_seal((uint8_t *)poked[1].data, poked[1].length);
     } else if (count > 0) {
         check_failures++;
         fprintf(stderr, "no place to poke at %zu\n", at);
@@ -7550,6 +7637,7 @@ static void owner_gone(void)
         if (at != SIZE_MAX && home + 2 <= files[1].length &&
             memcmp(files[1].data + home, "mu", 2) == 0) {
             files[1].data[home + 1] = 'g';
+            antl_seal((uint8_t *)files[1].data, files[1].length);
         } else {
             check_failures++;
             fprintf(stderr, "no home `mu` after the record\n");
@@ -7670,6 +7758,7 @@ void test_modules(void)
     keeps_classes();
     one_struct_descriptor();
     dependencies();
+    checksum_guards_every_byte();
     damaged_files();
     spelling_records();
     damaged_records();

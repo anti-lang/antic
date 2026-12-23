@@ -20,6 +20,7 @@
 
 struct writer {
     struct text *out;
+    size_t start;                   /* where the file starts in out */
     const struct interface *iface;
     bool strip_docs;
     const struct type **types;      /* the type table in index order */

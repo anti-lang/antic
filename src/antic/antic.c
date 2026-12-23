@@ -68,6 +68,11 @@ bool antic_library_starts(const uint8_t *data, size_t size)
     return antl_starts(data, size);
 }
 
+size_t antic_library_length(const uint8_t *data, size_t size)
+{
+    return antl_length(data, size);
+}
+
 bool antic_tokens(const char *source, size_t length, struct arena *arena,
                   struct token_list *out)
 {

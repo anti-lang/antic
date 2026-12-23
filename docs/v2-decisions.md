@@ -147,6 +147,23 @@ area's of code that we touched!!
    are answer 2 of "Answers of 2026-11-25" and both sets of answers of
    2026-11-28 in `docs/decisions.md`.
 
+## Answers of 2026-12-23
+
+The question was what antic does with a library file that damage changed.
+Some damaged bytes still ended in an internal error of the IR or of the
+back end. antic could verify the IR after the read, which covers the bodies
+of the IR alone. The file could also carry a digest, which covers every
+byte and changes the format. Eddie said on a checksum in every library file:
+
+```text
+yes
+```
+
+1. Every library file carries its length and a checksum of its bytes. antic
+   checks both after the magic and the version and before it reads anything
+   else. A file that fails either is refused as damaged. The checksum guards
+   against damage and not against an attacker, so the verifier stays.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

@@ -1099,10 +1099,14 @@ static void put_header(struct writer *w, const struct interface *iface)
 {
     const struct package *p = &iface->package;
     struct text *out = w->out;
+    static const char unsealed[ANTL_PREFIX_SIZE - ANTL_LENGTH_AT];
     size_t i;
 
+    w->start = out->length;
     text_append_bytes(out, antl_magic, sizeof antl_magic);
     antl_put_u32(w, ANTL_VERSION);
+    /* antl_seal writes the length and the checksum over these. */
+    text_append_bytes(out, unsealed, sizeof unsealed);
     put_str(w, p->name != NULL ? p->name : iface->module);
     put_str(w, p->version != NULL ? p->version : PACKAGE_VERSION_DEFAULT);
     antl_put_count(w, p->dependency_count);
@@ -1141,6 +1145,7 @@ bool antl_write_header(struct text *out, const struct interface *iface)
     w.out = out;
     w.iface = iface;
     put_header(&w, iface);
+    antl_seal((uint8_t *)out->data + w.start, out->length - w.start);
     return !w.failed;
 }
 
@@ -1223,6 +1228,7 @@ bool antl_write(struct text *out, const struct interface *iface,
     }
     antl_put_generics(&w);
     put_ir(&w, ir);
+    antl_seal((uint8_t *)out->data + w.start, out->length - w.start);
     free((void *)w.types);
     free((void *)w.externs);
     return !w.failed;

@@ -50,7 +50,7 @@
 #   other_file every line names another file and the digest of zeros, as
 #              other_device does
 #   damaged    the library file of the tests of shapes.geometry holds
-#              bytes of no library file. The check of its imports fails
+#              a byte past its end, which its checksum shows. The check of its imports fails
 #              without a message, so the second run of `anti test`
 #              writes that file and its key again and keeps every other,
 #              find_libraries of src/antic/driver_search.c
@@ -328,7 +328,8 @@ elseif(CASE STREQUAL "damaged")
     if(NOT EXISTS "${damaged}")
         message(FATAL_ERROR "the first run wrote no ${damaged}")
     endif()
-    file(WRITE "${damaged}" "damaged")
+    # A byte after the end, which the checksum of the file alone shows.
+    file(APPEND "${damaged}" "x")
 elseif(NOT CASE STREQUAL "unchanged")
     message(FATAL_ERROR "no case ${CASE}")
 endif()

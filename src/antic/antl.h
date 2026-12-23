@@ -37,6 +37,20 @@ bool antl_write(struct text *out, const struct interface *iface,
    copy of its package header. Returns false as antl_write does. */
 bool antl_write_header(struct text *out, const struct interface *iface);
 
+/* The bytes before the package header: the magic, the version, the length
+   of the file and the checksum, both in eight bytes. */
+#define ANTL_LENGTH_AT 8
+#define ANTL_CHECKSUM_AT 16
+#define ANTL_PREFIX_SIZE 24
+
+/* Write the length size and the checksum of the size bytes at data, which
+   start with the prefix of a library file, into that prefix. */
+void antl_seal(uint8_t *data, size_t size);
+
+/* The length that the prefix of the library file at data states, at most
+   size. A copy of a package header in an object ends there. */
+size_t antl_length(const uint8_t *data, size_t size);
+
 /* Whether the size bytes at data start as a library file does, with its
    magic. The version is not read, so a file of another version starts
    as well, and antl_header names it. */
@@ -45,7 +59,8 @@ bool antl_starts(const uint8_t *data, size_t size);
 /* Read the package header, the module name, the imports, the frameworks
    and the Linux libraries the module links and the module's doc text of
    a library file into out, with no items. Returns false and writes a
-   message to error when the file is not a library file of this version. */
+   message to error when the file is not a library file of this version, or
+   its size bytes are not the ones antic wrote. */
 bool antl_header(const uint8_t *data, size_t size, struct arena *arena,
                  struct interface *out, char *error, size_t error_size);
 
