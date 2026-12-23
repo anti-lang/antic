@@ -728,6 +728,16 @@ void anti_rt_streams_binary(void)
 {
 }
 
+void anti_rt_stream_hold(FILE *f)
+{
+    flockfile(f);
+}
+
+void anti_rt_stream_release(FILE *f)
+{
+    funlockfile(f);
+}
+
 /* DESIGN: posix_memalign gives memory at any power of two that is a
    multiple of the size of a pointer, and `free` releases it, on macOS, musl
    with mimalloc and glibc alike. A smaller alignment is raised to that

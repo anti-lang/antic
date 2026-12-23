@@ -27,12 +27,16 @@ ANTI_RT_PRINTF(1, 2) _Noreturn void anti_rt_fail_abort(const char *format,
    before the line of a trap. Outside a test it writes nothing. */
 void anti_rt_fail_name_test(void);
 
-/* Write a trap: the line of the running test, `<word>: `, the text that
-   format gives and the frames where frames is not NULL. Then abort. */
-ANTI_RT_PRINTF(3, 0) _Noreturn void anti_rt_fail_trap(const char *word,
-                                                const char *frames,
-                                                const char *format,
-                                                va_list rest);
+/* Write the start of a trap: the line of the running test, then head and
+   the text that format gives. From here on, memory that runs out on this thread aborts
+   without a line, by "The failure of a check" below. */
+ANTI_RT_PRINTF(2, 0) void anti_rt_fail_trap(const char *head,
+                                            const char *format,
+                                            va_list rest);
+
+/* Write the text of the frames, which a NUL ends and which the call
+   changes, or nothing for NULL. Then abort. */
+_Noreturn void anti_rt_fail_trap_end(unsigned char *frames);
 
 /* The failure of a check, in src/rt/trap.c:
    `trap: `, the text that format gives and the frames in a dev build, and

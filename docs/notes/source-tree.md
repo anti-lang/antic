@@ -838,7 +838,9 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |
 | `tests/runners/run_trap_form.cmake` | Holds the text, the place and the frames of every check that antic writes. |
+| `tests/runners/run_trap_out_of_memory.cmake` | Fails each allocation of a trap in turn and holds the line of the trap without its frames. |
 | `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode. |
+| `tests/runners/run_trap_threads.cmake` | Runs four threads that trap at one time and holds that every line is whole. |
 | `tests/runners/run_unicode_paths.cmake` | Runs antic and anti with names outside ASCII. |
 | `tests/runners/run_unit_messages.cmake` | Runs one group of the unit tests and compares its standard error with a file. |
 | `tests/runners/run_unwind.cmake` | Compares the Windows unwind data of a program with an expected file. |

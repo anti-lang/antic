@@ -1913,17 +1913,43 @@ antic_check_test(set_changed "was changed while"
     ON DEV lang text collection json mem)
 # Each check that antic writes, with its place and the frames.
 antic_dev_inputs(trap_form_objects trap_form_fixtures lang text collection
-    json mem)
+    json mem regex)
 list(JOIN trap_form_objects "," trap_form_objects)
 add_test(NAME check_trap_form
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/trap_form.anti"
+        "-DPATTERN=${CMAKE_CURRENT_SOURCE_DIR}/traps/pattern_group_bytes.anti"
         "-DOBJECTS=${trap_form_objects}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-form"
         -P "${ANTIC_RUNNERS}/run_trap_form.cmake")
 set_property(TEST check_trap_form PROPERTY FIXTURES_REQUIRED
     ${trap_form_fixtures})
+# Four threads that trap at one time.
+antic_dev_inputs(trap_threads_objects trap_threads_fixtures lang thread)
+list(JOIN trap_threads_objects "," trap_threads_objects)
+add_test(NAME check_trap_threads
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/trap_threads.anti"
+        "-DOBJECTS=${trap_threads_objects}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-threads"
+        -P "${ANTIC_RUNNERS}/run_trap_threads.cmake")
+set_property(TEST check_trap_threads PROPERTY FIXTURES_REQUIRED
+    ${trap_threads_fixtures})
+# A trap without memory for its frames.
+if(ANTIC_FAULTS)
+    add_test(NAME check_trap_out_of_memory
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTIC=$<TARGET_FILE:antic>"
+            "-DRUNTIME=${ANTIC_FAULTS_RUNTIME_DIR}"
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/trap_form.anti"
+            "-DOBJECTS=${trap_form_objects}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-out-of-memory"
+            -P "${ANTIC_RUNNERS}/run_trap_out_of_memory.cmake")
+    set_property(TEST check_trap_out_of_memory PROPERTY FIXTURES_REQUIRED
+        ${trap_form_fixtures})
+endif()
 add_test(NAME checks_of_a_library
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}

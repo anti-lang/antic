@@ -137,6 +137,12 @@ char **anti_rt_process_environment(size_t *count);
    streams of macOS and Linux write bytes already. */
 void anti_rt_streams_binary(void);
 
+/* Hold a stream of C for this thread, so the calls until the release write
+   without another thread between them. It is the lock that each call takes
+   for itself, and the holds nest. */
+void anti_rt_stream_hold(FILE *f);
+void anti_rt_stream_release(FILE *f);
+
 /* Memory of size bytes, at least 1, that `free` of C releases, or NULL.
    It stands at align, a power of two, where the platform has such memory.
    Windows has none, and its memory stands at the alignment of malloc. */

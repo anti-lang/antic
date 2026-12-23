@@ -998,6 +998,16 @@ void anti_rt_streams_binary(void)
     _setmode(_fileno(stderr), _O_BINARY);
 }
 
+void anti_rt_stream_hold(FILE *f)
+{
+    _lock_file(f);
+}
+
+void anti_rt_stream_release(FILE *f)
+{
+    _unlock_file(f);
+}
+
 /* DESIGN: `free` of the Universal C Runtime releases the memory of malloc
    alone, and the memory of _aligned_malloc corrupts its heap. A program
    releases the memory of `alloc [n]T` with `free`, and the runtime

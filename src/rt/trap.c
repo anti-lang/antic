@@ -15,7 +15,11 @@
    and the frames, and an abort. A release build writes the line of every
    failure of the runtime and aborts too, as `send` on a closed channel does
    by K-8. The pass over the whole program writes the default of the
-   backtraces, which is on in dev mode alone. */
+   backtraces, which is on in dev mode alone.
+
+   DESIGN: the line leaves before the frames are collected, since that
+   takes memory. A trap with none left keeps its line, leaves the frames
+   out and aborts. */
 _Noreturn void anti_rt_trap(const char *format, ...)
 {
     uint64_t addresses[FRAMES];
@@ -25,6 +29,10 @@ _Noreturn void anti_rt_trap(const char *format, ...)
     int64_t n;
     int64_t i;
 
+    va_start(rest, format);
+    anti_rt_fail_trap(anti_rt_backtrace_default.on != 0 ? "trap: " : "anti: ",
+                      format, rest);
+    va_end(rest);
     if (anti_rt_backtrace_on()) {
         n = anti_rt_trace_walk(addresses, FRAMES, 0);
         for (i = 0; i < n; i++) {
@@ -32,7 +40,5 @@ _Noreturn void anti_rt_trap(const char *format, ...)
         }
         text = anti_rt_trace_text(frames, n);
     }
-    va_start(rest, format);
-    anti_rt_fail_trap(anti_rt_backtrace_default.on != 0 ? "trap" : "anti",
-                      (const char *)text, format, rest);
+    anti_rt_fail_trap_end(text);
 }

@@ -1,0 +1,22 @@
+//! Four threads that trap at one time, each at an index of its own.
+
+import anti.thread;
+
+worker fn past(at: (*thread.Atomic<int>, int)) -> int
+{
+	let a = [1, 2];
+	at.0.add(1);
+	while at.0.load() < 4 do {
+	}
+	return a[0..2][at.1];
+}
+
+fn main() -> int
+{
+	let arrived = alloc thread.Atomic<int> { };
+	let one = thread.start(past, (arrived, 4));
+	let two = thread.start(past, (arrived, 5));
+	let three = thread.start(past, (arrived, 6));
+	let four = thread.start(past, (arrived, 7));
+	return one.join() + two.join() + three.join() + four.join();
+}
