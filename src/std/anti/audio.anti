@@ -46,7 +46,7 @@ struct Record
 {
 	/// The number that the runtime gives the test.
 	test: c.int,
-	room: *Play,
+	room: []Play,
 	used: int,
 }
 
@@ -103,7 +103,7 @@ let songs: lang.HandleKind = lang.HandleKind { };
 pub fn recorded() -> []Play
 {
 	if let r = record_now() {
-		return []Play { ptr: r.room, len: r.used };
+		return r.room[0..r.used];
 	}
 	return []Play { ptr: none, len: 0 };
 }
