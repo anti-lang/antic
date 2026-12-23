@@ -6,6 +6,8 @@ ANTI_TEST_SET [a value]
 ANTI_TEST_EMPTY []
 ANTI_TEST_ABSENT is not set
 ANTI_TEST_SET [a value]
+15 bytes with a NUL true
+with a sign true, empty true
 beside the program true
 /conf/anti
 /data/anti

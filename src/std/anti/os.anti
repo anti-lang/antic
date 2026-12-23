@@ -70,10 +70,19 @@ pub fn args() -> []str
 
 /// The value of the environment variable `name`, or `none` when it is not set.
 ///
-/// It is a view of the environment, and a C call that changes the variable ends
+/// An empty name and one that holds a `=` or a NUL name no variable. The value
+/// is a view of the environment, and a C call that changes the variable ends
 /// it.
 pub fn env(name: str) -> ?str
 {
+	/* The C library ends the name at the first NUL or `=`, and would answer
+	   for another variable. */
+	if name.len == 0 || text.find(name, "=") != none {
+		return none;
+	}
+	for i in 0..name.len {
+		if name[i] == 0 { return none; }
+	}
 	let named = text.to_c(name);
 	let value = getenv(named.ptr);
 	delete(named);

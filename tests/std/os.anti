@@ -32,6 +32,12 @@ fn forwarded(app: str) -> str may fail
 	return try os.user_config_dir(app);
 }
 
+/// Whether the environment holds no variable `name`.
+fn absent(name: str) -> bool
+{
+	return os.env(name) == none;
+}
+
 fn variable(name: str)
 {
 	if let value = os.env(name) {
@@ -67,6 +73,12 @@ fn main(args: []str) -> int
 	variable("ANTI_TEST_ABSENT");
 	let longer = "ANTI_TEST_SET and more";
 	variable(text.slice(longer, 0, 13));
+	/* No variable has such a name, though one stands at its start. */
+	let cut = text.from_bytes(b"ANTI_TEST_SET\0x") catch fatal;
+	io.println(f"{cut.len} bytes with a NUL {absent(cut)}");
+	let sign = absent("ANTI_TEST_SET=a value");
+	let nothing = absent("");
+	io.println(f"with a sign {sign}, empty {nothing}");
 
 	/* The suite runs the program by its whole path. */
 	let dir = os.program_dir();
