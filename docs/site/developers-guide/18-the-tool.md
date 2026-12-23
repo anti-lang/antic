@@ -1,7 +1,7 @@
 ---
 title: "The tool"
 description: "Modules and imports, visibility across modules, library files, anti.toml, dependencies and the lock file, anti build and its cache, anti check, anti fmt, anti doc, anti license and anti symbols."
-summary: "Modules, imports and direct imports, the four levels of visibility, library files, the manifest `anti.toml`, dependencies and `anti.lock`, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license` and `anti symbols`."
+summary: "Modules, imports and direct imports, visibility, library files, the manifest `anti.toml`, dependencies and `anti.lock`, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license` and `anti symbols`."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -11,8 +11,6 @@ keywords: [modules, imports, visibility, library files, build tool, manifest, lo
 ---
 
 A program of Anti is a set of modules, one per source file, and a module reaches another through its library file. The first three sections hold the modules, their visibility and their library files. The rest of the chapter holds `anti`, the tool of a project. It reads the manifest `anti.toml`, resolves and fetches the dependencies, and compiles through the driver of antic, which is linked into it.
-
-Every command of this chapter was run on macos-arm64 by antic and anti 0.2.0 of `c2806b61`, and the page shows its output as the tool printed it. A path of the machine is shortened to `/home/ann`. The commands ran in a tree of the repository with `--runtime`. An installed package does not need the option, and the page leaves it out.
 
 [Chapter 1]({{% relref "01-getting-started" %}}) holds `anti new`, a first `anti build` and `anti run`. [Chapter 17]({{% relref "17-c-interop" %}}) holds `anti bind`, and [chapter 19]({{% relref "19-tests" %}}) `anti test`.
 
@@ -49,8 +47,6 @@ The rules of the checker:
 - An expression reaches a module by its last segment or its alias. A dotted path such as `com.example.shapes.Square` stands in no type and no expression.
 - A module the file does not import is unknown, and so are its types.
 - Two modules that import each other are refused, and `anti build` names the cycle: `anti: the imports form a cycle: com.example.a -> com.example.b -> com.example.a`.
-
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A `switch` on a `str` needs `anti.text`. A pattern literal needs `anti.regex`.
 
 The program below uses the three forms on modules of the standard library.
 
@@ -108,13 +104,6 @@ fn equal(a: int) -> int
 ```
 
 ```anti refused
-//! error: `anti.regex` has no public item `Regex`
-import anti.regex.{Regex};
-```
-
-`Regex` is declared in `anti.lang` by the compiler, and is no item of `anti.regex`.
-
-```anti refused
 //! error: cannot find module `com.example.nowhere`
 import com.example.nowhere;
 ```
@@ -140,7 +129,7 @@ A library file named on the command line that holds the module antic compiles is
 
 A module is a namespace of symbols. Every function has the symbol of its module path and its name, `anti.text.equal`, with the dot, so two modules may declare the same name and no C program can call either by accident. An alias and a direct import change what the file writes and never the symbol: `t.equal` and `equal` above both call `anti.text.equal`.
 
-An import runs no code. It hands the checker the interface of the library file and nothing else. Two kinds of function run before `main`. One is the start of the runtime. The other is the constructor of a module that holds pattern literals, which [chapter 3]({{% relref "03-values" %}}) describes.
+An import runs no code. It hands the checker the interface of the library file and nothing else.
 
 A dev build compiles one module into one object. A function of the module is a global symbol with `hidden` visibility. The objects of the program link to it, and nothing outside the program sees it. A call into another module is a direct call of a declared symbol:
 
@@ -214,21 +203,20 @@ Java has four levels: `public`, `protected`, the package level without a keyword
 
 ### The feature
 
-Anti has two levels, by `C-4` of the specification. An item of a module and a member of a class are `pub` or private.
+Anti has two levels. An item of a module and a member of a class are `pub` or private.
 
 | Marker | An item | A function of a class | A field of a class |
 |---|---|---|---|
 | `pub` | every module | everywhere, through the table | everywhere |
 | none | the module | the module | the module |
 
-A private member is visible in the whole module: in its class, in a class below it, and in every function of the module. A module that imports another reaches its `pub` items and members alone. `protected` and `internal`, the other levels of version 1, are no levels, and each is refused with one message.
+A private member is visible in the whole module: in its class, in a class below it, and in every function of the module. A module that imports another reaches its `pub` items and members alone.
 
 Three more rules complete the table.
 
 - An `abstract fn` keeps the level it is written with, and stands in the table at either level. A class of another module that leaves a private one open cannot be inherited outside its module, since no class there can fill it.
 - A `concrete fn` keeps the level of the function it replaces, and one written `pub` over a private function is refused. An `operator fn` is `pub`.
 - A class of another module that inherits a class reaches its `pub` members alone.
-- Visibility is checked by name. `serialize` writes every field, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
 The program below holds a private function, a private field that a function of the class reads, and a class below that writes the field.
 
@@ -281,7 +269,7 @@ fn main() -> int
 count 3, probed 10
 ```
 
-The checker refuses a level of version 1.
+`protected` is refused.
 
 ```anti refused
 //! error: `protected` is no level, an item or a member is `pub` or private to its module
@@ -289,17 +277,6 @@ class Square
 {
 	pub side: int = 0,
 	protected cached: int = 0,
-}
-```
-
-```anti refused
-//! error: `internal` is no level, an item or a member is `pub` or private to its module
-class Square
-{
-	internal fn area(self) -> int
-	{
-		return 1;
-	}
 }
 ```
 
@@ -373,24 +350,20 @@ A library file, `<module>.antl`, holds the public interface of one module, the c
 | `--license <spdx>`, `--license-text <file>`, `--attribution <line>` | the licence fields of the header, which a notice reads |
 | `--strip-docs` | leave the doc text out |
 
-`anti build` writes the library file of every module of a project under `build/<target>/<mode>/lib/`, and a library project copies them into `dist/`. A dependency is a set of library files, whatever its source. The library file of the module `com.example.units` of "anti.toml" below is 828 bytes, and 676 with `--strip-docs`.
+`anti build` writes the library file of every module of a project under `build/<target>/<mode>/lib/`, and a library project copies them into `dist/`. A dependency is a set of library files, whatever its source.
 
-A library file serves every target. Its IR holds no size and no offset, only symbolic values that the back end lays out for the target it compiles for. The file of `com.example.units` that `antic -c` writes for macos-arm64, linux-x86_64 and windows-arm64 is the same 825 bytes, byte for byte.
+A library file serves every target. Its IR holds no size and no offset, only symbolic values that the back end lays out for the target it compiles for. `antic -c` writes the same bytes for every `--target`.
 
 The interface in the file carries what another module may name, and what the checker of that module needs:
 
-- every `pub` item, with its type as the source spells it, so `anti doc` writes `f64` where the source writes `f64`;
+- every `pub` item, with its type as the source spells it;
 - the parameter names of each function, its defaults and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
 - each class with its `pub` functions, its constants, and the name alone of each private function;
 - the checked tree of each generic function and type, with every function of its body;
 - the imports, the `link` lines and the doc text of the module.
 
-A file of another format version is refused when a module imports it.
-
-```text
-antic: src/com/example/shapes.antl has format version 92, and antic reads version 93
-```
+A file of another format version is refused when a module imports it, with a message that names both versions.
 
 ### How antic builds it
 
@@ -444,7 +417,7 @@ On windows-x86_64 the same IR gives 4 and 8:
 
 A dev build compiles the object of a module from its library file, for one target. A release build reads the IR of every library file the program reaches and compiles the whole program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. Both lay out every type once per target, in the back end.
 
-The file starts with the magic `ANTL` and the version as a 32-bit number, 93. The package header, the module path, the imports, the frameworks, the Linux libraries and the doc text of the module follow. Then come the table of types, the items, the trees of the generics and the IR. Its bytes depend on the source and the options alone, so every host writes the same file.
+The file starts with the magic `ANTL` and the version as a 32-bit number. The package header, the module path, the imports, the frameworks, the Linux libraries and the doc text of the module follow. Then come the table of types, the items, the trees of the generics and the IR. Its bytes depend on the source and the options alone, so every host writes the same file.
 
 Where it lives: `antl_write` of `src/antic/antl_write.c` writes the file, `src/antic/antl_read.c` and `src/antic/antl_read_ir.c` read it, and `src/antic/antl_tree.c` holds the trees of the generics. `src/antic/layout.c` lays out the types for a target.
 
@@ -452,7 +425,6 @@ Where it lives: `antl_write` of `src/antic/antl_write.c` writes the file, `src/a
 
 | Cost | Count |
 |---|---|
-| Bytes of the library file of `com.example.units` | 828, and 676 with `--strip-docs` |
 | Files per module | one for all six targets |
 | Work of an import at compile time | one read of the file and of each file it imports. The checker reads the interface, and a release build adds the IR of every function to the program |
 | A generic of the file | its checked tree, compiled again in each module that makes a copy |
@@ -498,7 +470,7 @@ The tool reads these tables.
 | | `license` | the SPDX identifier of the licence |
 | | `license_text` | the file that holds the licence text |
 | | `attribution` | one line the notice of a program carries |
-| `[layout]` | `src`, `test`, `build`, `dist` | the four directories, with those names by default |
+| `[layout]` | `src`, `test`, `build`, `dist` | the directories of the sources, of further sources that `anti fmt` and `anti check` read, of the build and of what a user runs. These names are the defaults |
 | `[targets]` | `default` | the targets of `anti build` without `--target`. The host by default |
 | | `all` | the targets of `anti build --target all`. All six by default |
 | `[repositories]` | an alias | the URL prefix of a repository |
@@ -605,7 +577,7 @@ version = 1
 [[package]]
 name = "com.example.units"
 version = "1.2.0"
-path = "./../units/dist/macos-arm64/dev"
+path = "../units"
 modules = [
     { path = "com.example.units", sha256 = "02870f25d74c191993b270b3c8d7683ba0288bc2bef6999b49937f13e85dd4ac" },
 ]
@@ -746,19 +718,16 @@ build/macos-arm64/dev/lib/com/example/hello.antl
 build/macos-arm64/dev/lib/com/example/hello.antl.key
 build/macos-arm64/dev/obj/anti/io.o
 build/macos-arm64/dev/obj/anti/io.o.key
-build/macos-arm64/dev/obj/anti/lang.o
-build/macos-arm64/dev/obj/anti/lang.o.key
-build/macos-arm64/dev/obj/anti/text.o
-build/macos-arm64/dev/obj/anti/text.o.key
 build/macos-arm64/dev/obj/com/example/units.o
 build/macos-arm64/dev/obj/com/example/units.o.key
 build/macos-arm64/dev/hello.o
 build/macos-arm64/dev/hello
+build/macos-arm64/dev/hello.key
 dist/macos-arm64/dev/hello
 dist/macos-arm64/dev/NOTICE.txt
 ```
 
-The build writes a library file per module of the project, and an object per module the program reaches. That covers the modules of the project, of the dependencies and of the standard library below them. The module with `main` is compiled from its source and linked in the same call.
+The build writes a library file per module of the project, and an object per module the program reaches. That covers the modules of the project, of the dependencies and of the standard library below them. The list leaves out the objects of the modules that `anti.io` imports. The module with `main` is compiled from its source and linked in the same call.
 
 Every cached output has a key file beside it. Its first line names the input and the flags.
 
@@ -780,14 +749,7 @@ A build compiles an output again when it is missing or its key differs from the 
 
 The key of an object is over the library file and not over the source. A comment added to a source writes the library file again with the same bytes, and the object stays.
 
-What two builds of `com.example.hello` wrote again, read from the times of the files:
-
-| Build | Files written again |
-|---|---|
-| after a change of `hello.anti` | `hello.antl` and its key, `hello.o`, `hello`, and the two files of `dist/` |
-| with no change | `hello.o`, `hello`, and the two files of `dist/` |
-
-The objects of `anti.io`, `anti.lang`, `anti.text` and `com.example.units` stayed in both builds. The module with `main` is the one module every build compiles again, and its compile carries the link.
+After a change of `hello.anti` alone the build compiles that module and links again. After no change it compiles and links nothing, and copies the program to `dist/`.
 
 ### A release build
 
@@ -795,12 +757,10 @@ The objects of `anti.io`, `anti.lang`, `anti.text` and `com.example.units` staye
 
 ```text
 build/macos-arm64/release/lib/com/example/hello.antl
-build/macos-arm64/release/lib/com/example/hello.antl.key
 build/macos-arm64/release/hello.o
 build/macos-arm64/release/hello
+build/macos-arm64/release/hello.key
 build/macos-arm64/release/hello.debug
-build/macos-arm64/release/hello.debug.o
-build/macos-arm64/release/hello.debug.lto/0.arm64.lto.o
 build/macos-arm64/release/hello.map
 dist/macos-arm64/release/hello
 dist/macos-arm64/release/hello-symbols.zip
@@ -809,12 +769,7 @@ dist/macos-arm64/release/NOTICE.txt
 
 The program of `dist/` carries no symbol data. `hello-symbols.zip` holds `hello.debug`, the same link with its debug sections kept, and `hello.map`, the map of the functions of the program. "anti symbols" below reads both.
 
-| Program | Bytes |
-|---|---:|
-| `dist/macos-arm64/dev/hello` | 137,008 |
-| `dist/macos-arm64/release/hello` | 107,008 |
-
-The symbol table of a dev program for macOS names each of its objects by the absolute path of the file. The size of the dev program therefore changes with the directory of the project: the same build under a directory name 43 characters longer is 137,216 bytes. The release program holds no such path.
+The symbol table of a dev program for macOS names each of its objects by the absolute path of the file. The release program holds no such path.
 
 ### Targets and libraries
 
@@ -822,9 +777,9 @@ The symbol table of a dev program for macOS names each of its objects by the abs
 
 ```text
 dist/linux-x86_64/dev/NOTICE.txt
-dist/linux-x86_64/dev/probe
+dist/linux-x86_64/dev/hello
 dist/macos-arm64/dev/NOTICE.txt
-dist/macos-arm64/dev/probe
+dist/macos-arm64/dev/hello
 ```
 
 A library project has no `main`. Its build writes the library file of each module into `dist/`, which is what a path dependency and a repository take.
@@ -931,7 +886,7 @@ The formatter sorted the two names of the import list and left the order of the 
 
 `anti fmt` works on the tokens of a file and not on its syntax tree. It uses the lexer of the compiler, so it formats a file that does not parse. An ordinary comment stays where it stands between two tokens.
 
-A second run changes nothing. `anti fmt` then prints no path, and `anti fmt --check` exits with 0. The sources of the standard library and of the tests of Anti stand in this form.
+A second run changes nothing. `anti fmt` then prints no path, and `anti fmt --check` exits with 0.
 
 Where it lives: `src/anti/fmt.c`.
 
@@ -980,7 +935,7 @@ The page is plain HTML with seven class names and no styling: `doc`, `index`, `i
 
 Three facts of the page follow from how the tool reads a module.
 
-- A signature is written from the checked interface, with each type as the source spells it. `i64` stays `i64`, and `int`, its other name, stays `int`.
+- A signature is written from the checked interface, with each type as the source spells it.
 - A code span that names an item of the module becomes a link to it. The parameter `metres` of `feet` links to the function `metres`, since the tool matches the name alone.
 - An `anti` block of a doc comment becomes a `pre` of class `code`.
 
@@ -991,8 +946,6 @@ Three facts of the page follow from how the tool reads a module.
 | `<file.anti>`, `<file.antl>` | document those modules. Without one, the modules of the project |
 
 The pages come from the library files, which carry the public interface. `anti doc` compiles a source to its library file first, so `anti doc units.antl` writes the same bytes as `anti doc` over the source, and a package without source has its documentation.
-
-A module with three `pub` items and two private ones gives 3 sections.
 
 `anti build --strip-docs` leaves the doc text out of the library files, and a page from such a file holds the signatures alone.
 
@@ -1012,7 +965,7 @@ Where it lives: `src/anti/doc.c`, and `src/antic/docpage.c` for the page of one 
 
 | Form | What it prints |
 |---|---|
-| `anti license` | the licence of antic and anti and of every component of the package: 4,016 lines for Anti 0.2.0 on macos-arm64 |
+| `anti license` | the licence of antic and anti and of every component of the package |
 | `anti license --project` | the packages the project links, from `anti.lock` and the bundled modules it imports. It builds the project first |
 | `anti license --project --notice` | writes that notice as `NOTICE.txt` in `dist/` and prints nothing |
 | `anti license --from <binary>` | the notice a program or a shared library of Anti carries inside it |
@@ -1029,7 +982,7 @@ package compiler-rt - Apache-2.0 WITH LLVM-exception
 package glibc 2.35-0ubuntu3 LGPL-2.1-or-later
 ```
 
-`anti license --project` in `com.example.hello` prints 19 lines. The first five:
+`anti license --project` in `com.example.hello` prints these lines first.
 
 ```text
 package anti.rt 0.2.0 0BSD
@@ -1041,7 +994,7 @@ text for anti.rt anti
 
 The text of the BSD Zero Clause License follows. `com.example.units` names MIT in its manifest and no `license_text`, so the notice holds its line and no text for it. `com.example.hello` names no licence, and its line ends after the version.
 
-`anti build` writes the same notice as `NOTICE.txt` beside every program and every shared library. The program carries it as well, in the data `anti_licenses`, and `anti license --from dist/macos-arm64/dev/hello` prints the same 19 lines from the binary alone.
+`anti build` writes the same notice as `NOTICE.txt` beside every program and every shared library. The program carries it as well, in the data `anti_licenses`, and `anti license --from dist/macos-arm64/dev/hello` prints the same lines from the binary alone.
 
 ```sh
 anti license --from-archive libgeometry.a
@@ -1067,7 +1020,7 @@ A release program carries no symbol data, and a trace it prints is a list of add
 
 The first two commands find the programs in the directory `<dir>`. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
 
-The deployment of the example is one directory with two files: the program `tracer` of `tests/anti-symbols` and its archive `tracer-symbols.zip`.
+The deployment of the example is one directory with two files: the program `tracer` and its archive `tracer-symbols.zip`.
 
 ```sh
 anti symbols inventory . --out all.zip
