@@ -1,0 +1,48 @@
+//! `find_all` walks the matches of a pattern from left to right, and no two
+//! overlap. After an empty match the walk goes on one character later, which is
+//! two bytes for one outside ASCII and for CR LF where the pattern takes it as
+//! its newline [R-4].
+
+import anti.io;
+import anti.regex;
+
+fn walk(what: str, r: *Regex, s: str)
+{
+	let count = 0;
+	for m in r.find_all(s) {
+		io.println(f"{what} {m.start}..{m.end} {m.text}");
+		count += 1;
+	}
+	io.println(f"{what}: {count}");
+}
+
+fn main() -> int
+{
+	walk("numbers", re"\d+", "a1 b22 c333");
+	walk("no overlap", re"aa", "aaaaa");
+	walk("none", re"\d", "abc");
+	walk("empty", re"x*", "a\u{e9}b");
+	walk("empty and not", re"x*", "axb");
+	walk("after a match", re"\b|a", "a");
+	walk("cr lf", re"(*CRLF)x*", "a\r\nb");
+	walk("cr and lf", re"x*", "a\r\nb");
+	walk("any line end", re"(*ANY)(?m)$", "a\r\nb");
+	walk("anycrlf", re"(*ANYCRLF)(?m)$", "a\r\nb");
+	walk("lf", re"(*LF)(?m)$", "a\r\nb");
+	let sum = 0;
+	let pairs = re"(\w)=(\d)";
+	for m in pairs.find_all("a=1 b=2") {
+		sum += (m.group(2) ?? "").len;
+		if (m.group(1) ?? "") == "a" {
+			continue;
+		}
+		io.println(m.text);
+	}
+	io.println(f"{sum}");
+	let matches: regex.Matches = pairs.find_all("c=3 d=4");
+	for m in matches {
+		io.println(m.text);
+		break;
+	}
+	return 0;
+}

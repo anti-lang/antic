@@ -330,8 +330,8 @@ The searches of a pattern, sorted by batch 3g of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `literal` | A pattern literal that does not compile at start. | antic compiled every literal with the same PCRE2 when it checked it. |
-| `anti_rt_regex_message` | An error number outside the table of PCRE2, which gives an empty text. | `anti.regex` passes the number that a compile of PCRE2 gave. |
+| `anti_rt_regex_literal` | A pattern literal that does not compile at start. | antic compiled every literal with the same PCRE2 when it checked it. |
+| `search_failed` | A failure of a search that no limit explains, which stops the program. | The text of a search is a `str`, and only a part of one cut inside a character holds no UTF-8. |
 | `slice` | An end before the start. | A match ends at or after its start, since `\K` in a lookaround is refused. |
 | `held` | A pattern that is missing. | A `Regex` comes from a literal or a compile that did not fail, and `J-4` keeps one out of JSON. |
 | `search_again` | A search that no longer finds the match it found. | The search runs again on the same text with the same options. |
@@ -415,16 +415,6 @@ phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `nested_call` | A call of `hash` on a part that the checker refuses. | `walk` asks for it on a part whose hook `sema_hook_well_formed` takes. |
-
-## `src/antic/pattern.c`
-
-The reader of a pattern literal, sorted by batch 3i of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `pattern_group_count` and `pattern_group_number` | A pattern that PCRE2 refuses. | The checker asks for the groups of a literal that compiled. |
-| `class_char` and `parse_escape` | A `\` at the end of a class or of the pattern. | PCRE2 refuses both before the reader runs, as `values_pattern_that_ends_with_a_backslash` holds. |
-| `parse_class` | A range that ends with an escape of a set. | PCRE2 refuses it before the reader runs, as `values_pattern_range_that_ends_with_a_class` holds. |
 
 ## `src/antic/optimize.c`
 
@@ -691,13 +681,12 @@ phase.
 | `next` of `linker.c`, `push` of `llvm_run.c` | A command of more strings than the array holds. | Each bound covers the longest command, as the comment at each says, and the call aborts. |
 | `unix_dir`, `windows_dir` | A kind of directory that the switch does not name. | `enum user_dir` has the four kinds the switch names. |
 | `parent_of` | A path without a separator, or one at the root. | Its one caller passes the directory of antic itself, which stands below the root. |
-| `compile_failed`, `put` of `regex.c` | PCRE2 without memory, and a text whose map would not fit an `int64_t`. | Both need more memory than a machine holds. |
 | `anti_rt_cpu_level` | A failure of `anti_rt_getenv`. | It fails for memory alone. |
 
 ## `src/anti/bindclang.c`, `src/anti/bindexpr.c`, `src/rt/regex.c` and `src/anti/doc.c`
 
 Batch 3o of the third phase sorted the reader of a header, the evaluator
-of macros, the rewriter of byte patterns and the pages of `anti doc`. It
+of macros and the pages of `anti doc`. It
 is the first batch chosen by the sides of the conditions
 that the suite misses.
 
@@ -715,7 +704,6 @@ that the suite misses.
 | `read_macros` | A value that `bind_eval_const` does not write. | `bind_eval` gives one of the three kinds the writer names. |
 | `take` of `bindexpr.c` | An operator of one byte, `<` or `>`. | The levels of `binary` name `<<` and `>>`, and no operator of one byte of them. |
 | `member_end` | A POSIX class whose scan stops at its closing pair, but not at the end of the class. | The scan goes on past every pair that is not the closing one. |
-| `anti_rt_regex_group_number` | A name that PCRE2 names more than once and the name table lacks. | PCRE2 gives `PCRE2_ERROR_NOUNIQUESUBSTRING` for a name its table holds. |
 | `is_item`, `resolve_name` | No page. | Every page and the index pass the page they write. |
 | `resolve_name` | A name that ends in `(` and a byte other than `)`. | `is_name` refuses a `(` that is not the `()` at its end. |
 | `doc_html` | A list without an item. | A list starts with its first item. |
@@ -782,23 +770,6 @@ section.
 | `library_symbol` | A function of another library that the record finds as a member of its owner, with another signature, and a member of the module itself that its owner lacks. | `antic -c` reads every other module from its library file, whose functions name no owner, so the record of a function of another module is written without the lookup of a member. A function of the root has an owner and no module, so its record names the module of the generic. The type table carries every function of a class of the module, the private ones as well. |
 | `antl_visit_generics` | A generic function without a body, and a function of a generic type without a symbol. | The parser gives every function at module level its body, and an `extern fn` takes no type parameters. The declaration gives every function of a body its symbol. |
 | `digest_type_entry`, `antl_read_generics` | A function of a generic type without a symbol or a type, and a declaration without a symbol or a type. | The reader gives every function of a type its symbol and its type, and `read_declaration` gives a declaration both or returns none. |
-
-## The sides of `src/antic/pattern.c`
-
-Batch 3t of the third phase sorted the sides of the conditions of the
-reader of a pattern literal. No batch had chosen the file by its
-branches. The rows of the section of `pattern.c` above keep theirs.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `pattern_compiles` | A room of no bytes for the message. | Each caller passes a buffer of its own. |
-| `skip_char` | The first byte of a character of UTF-8 at the end of the pattern. | The lexer takes a source of valid UTF-8 alone, so a literal holds every byte of each character. |
-| `read_number` | Ten digits or more. | PCRE2 refuses a count of a repeat above 65535 and a reference to a group that the pattern lacks. |
-| `class_char` | `\p` and `\c` at the end of the pattern. | PCRE2 refuses both before the reader runs. |
-| `posix_end` and `parse_class` | A class that the end of the pattern stops, inside a POSIX name or `\Q` or after a `-`. | PCRE2 refuses a class without its `]`. |
-| `read_flags`, `group_body`, `verb_group`, `flag_group` and `parse_group` | A group, a verb, flags, a condition or a class of set operations that the end of the pattern stops, and `(?` or `(?-` at the end. | PCRE2 refuses a group without its `)`. |
-| `least` | A group without a child and an alternative without a branch. | `group_body` gives every group the one child that `parse_alt` returns, and `parse_alt` makes an alternative of two branches at the least. |
-| `pattern_least_bytes` | A group that the pattern lacks. | `patch_group` of `sema_pattern.c` refuses it before the count. |
 
 ## The sides of `src/antic/antl_verify.c`
 
@@ -980,12 +951,7 @@ warnings of `anti check`, which v2 deleted. It sorted the sides of
 | `after_group` of `src/anti/bindclang.c` | A spelling of clang that ends inside a parenthesis. | clang writes every parenthesis of a type with its pair. |
 
 The sides left unsorted, all in code of the fixes of this batch:
-`flags_end` and `flags_extended` of `src/rt/regex.c` for a NUL byte among
-the flags, a `-` and a `^`, `widen` there for a group `(?x:`, groups
-nested past `WIDEN_GROUPS` and a comment that runs to the end of the
-pattern, `skip_callout` of `src/antic/pattern.c` for a callout of a
-number, of `{` and of a doubled delimiter and a string that never
-closes, and `first_paragraph` of `src/anti/doc.c` for an empty first
+`first_paragraph` of `src/anti/doc.c` for an empty first
 paragraph.
 
 ## The sides of batch 3ae
@@ -993,23 +959,11 @@ paragraph.
 Batch 3ae of the third phase read the writers whose output a reader of
 the project reads again, and fixed T333 to T337, T339 and T340 in
 `src/anti/fmt.c`, `src/anti/syms.c`, `src/anti/doc.c`,
-`src/antic/header.c` and `src/anti/bindexpr.c`. It sorted the sides of
-`src/antic/pattern.c` that no test reaches, and tested the callouts of a
-number and in braces of `skip_callout` there. The fix of T340 gives
+`src/antic/header.c` and `src/anti/bindexpr.c`. The fix of T340 gives
 `bind_eval_const` a value it refuses, a string of bytes that are no UTF-8,
 so the row of `read_macros` left the section of batch 3ad.
 
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `pattern_compiles`, `pattern_group_count` and `pattern_group_number` of `src/antic/pattern.c` | A message of PCRE2 with no room, and a compile that gives no code. | Each caller passes a room of its own, and the checker counts the groups of a pattern that compiled once already. |
-| `skip_char`, `class_char`, `parse_escape`, `posix_end`, `parse_class`, `read_flags`, `verb_group` and `group_body` of `src/antic/pattern.c` | A pattern that ends inside a character, an escape, a class, a POSIX name, a group or a `\Q`, a group without its `)` and a range whose end is a class escape. | antic hands the reader a pattern that PCRE2 compiled, and PCRE2 refuses each of these, so every construct the reader opens closes before the end. |
-| `read_number` of `src/antic/pattern.c` | A count or a reference of more than nine digits. | PCRE2 refuses a repeat past 65535 and a reference past the groups of the pattern. |
-| `least` and `parse_cat` of `src/antic/pattern.c` | A group or an alternation without children, and a `\Q` sequence of none. | `group_body` adds the alternation it reads to every group, and an alternation holds one branch at the least. The `switch` over every kind of node has no `default`, which the measurement counts. |
-| `pattern_least_bytes` of `src/antic/pattern.c` | A group that the tree does not hold. | Each caller passes a group of the literal, which the checker counted from the same pattern. |
-
-The side left unsorted: `skip_extended` of `src/antic/pattern.c` for a
-control byte below a tab under `(?x)`, which a literal may hold. In the code of the
-fixes of this batch they are `append_lf` of `src/anti/fmt.c` for a CR
+The sides left unsorted, in the code of the fixes of this batch, are `append_lf` of `src/anti/fmt.c` for a CR
 without its LF inside a token, `emit_comment` there for an empty line of
 a block comment of its own line, and `first_paragraph` of
 `src/anti/doc.c` for a line of fewer than three bytes, of fewer than two
@@ -1180,10 +1134,9 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `depth_above` of `src/antic/types.c` | A part that stands `UINT32_MAX` levels deep. | The checker refuses a type that nests deeper than `TYPES_NEST_MAX` levels, far below it. |
-| `types_is_nullable`, `types_with_none` and `types_is_maybe_match` of `src/antic/types.c` | A type that is NULL. | Every caller passes the type of a value, a field or a parameter, which the checker gave it. |
+| `types_is_nullable` and `types_with_none` of `src/antic/types.c` | A type that is NULL. | Every caller passes the type of a value, a field or a parameter, which the checker gave it. |
 | `types_symbolic_print` of `src/antic/types.c` | A unary minus before an integer that is unsigned or below 2 to the 63. | The checker folds a unary minus of an integer, and a symbolic value stays one where `size_of` stands below it. |
 | `types_symbolic_print` and `types_primary_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
-| `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `pointer_free` of `src/antic/types.c` | A field without a type. | The checker gives every field its type, the type of an error among them. |
 | `sema_is_error`, `sema_has_body`, `sema_within` and `sema_std_item` of `src/antic/sema.c` | A type that is NULL, a function without a symbol, an item without an owner, and an item of the standard library without a type. | The checker gives every value a type and every item it declared a symbol before these tests. |
@@ -1392,22 +1345,18 @@ number is that of the source at the commit that builds it.
 
 Batch 3ay of the third phase read the pattern methods, the match as a
 condition and `if let` on a value that may be `none` in
-`src/antic/sema_pattern.c`, and the driver of antic in
+`src/antic/sema_stmt.c`, and the driver of antic in
 `src/antic/driver.c`. It found T429 and fixed it. The rows of `driver.c`
 under its own heading above stand as they were. The line numbers are
 those of the coverage run after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `is_byte_slice` of `src/antic/sema_pattern.c`, line 62 | A type that is NULL, and a slice without its element. | Every caller passes a checked type, and every slice type has its element. |
-| `method_call` of `src/antic/sema_pattern.c`, line 247 | A method with one count of arguments other than 1. | Of `str_methods`, `matches` alone takes one count, and it is 1. |
-| `method_call` of `src/antic/sema_pattern.c`, line 303 | A template after an argument that failed its check. | The template is the second argument of `replace`, the first that the loop reads. |
-| `sema_match_field` of `src/antic/sema_pattern.c`, line 742 | A group number past `u64`. | The lexer refuses such a number, and a library file holds the name of a field that a checked tree held. |
-| `test_of` of `src/antic/sema_pattern.c`, line 786 | A type that cannot be `none`. | `sema_check_test` passes a `?Match`, and `sema_if_let_none` a type that `check_switch` of `src/antic/sema_stmt.c` found may be `none`. |
+| `test_of` of `src/antic/sema_stmt.c` | A type that cannot be `none`. | `check_switch` found that the type may be `none`. |
 | `names_it` of `src/antic/sema_changes.c`, line 36 | An expression that is NULL. | The parser writes the target of every assignment and the operand of every `&`. |
 | `visit_expr` of `src/antic/sema_changes.c`, line 116 | An anonymous function without its function. | The parser gives every anonymous function its function. |
-| `sema_if_let_none` of `src/antic/sema_pattern.c`, line 926 | A binding that its scope holds already. | The binding is the first name of a scope of its own. |
-| `pattern_position` of `src/antic/sema_pattern.c`, lines 977, 983 and 984 | A spelling that ends before its closing quote. | The lexer writes a pattern literal with its quotes, and PCRE2 names an offset inside the pattern. |
+| `if_let_none` of `src/antic/sema_stmt.c` | A binding that its scope holds already. | The binding is the first name of a scope of its own. |
+| `pattern_position` of `src/antic/sema_pattern.c` | A spelling that ends before its closing quote. | The lexer writes a pattern literal with its quotes, and PCRE2 names an offset inside the pattern. |
 | `read_file` of `src/antic/driver.c`, line 119 | A source too large, read without its message. | `read_source` reads every source and names its failure, and the quiet read takes a library file, which has no limit. |
 | `back_end` of `src/antic/driver.c`, lines 1204 and 1206 | A library file, and a library of `--lib` in dev mode. | `write_library` writes a library file before the back end, and `--lib static` and `--lib shared` build in release mode alone, so `--dev` beside them is refused. |
 
@@ -1427,14 +1376,10 @@ T430 and T431. The line numbers are those of the sources after the batch.
 | `const_tree` of `src/antic/lower_place.c`, line 382 | A field of a `?T` of three bytes that is no `has`. | A `?T` has the fields `value` and `has` alone. |
 | `lower_store_constant` of `src/antic/lower_place.c`, line 549 | A type written part by part that has no fields. | A type that holds a class or a repeated array is a class, a `?T`, an array or a type with fields. |
 | `lower_location_value` of `src/antic/lower_place.c`, lines 626, 629, 646 and 648 | No function, a function without its module, and a field of `SourceLocation` that is none of its five. | `here` is no constant expression, so lowering meets it inside a function, every function names its module, and `SourceLocation` of `anti.lang` has the five fields. |
-| `literal` of `src/rt/patterns.c`, line 58 | A pattern literal that does not compile at start. | antic compiled every literal already, so the compile fails only where PCRE2 finds no memory, which no seam of `src/rt/fault.h` reaches. |
-| `anti_rt_regex_message` of `src/rt/patterns.c`, line 110 | A code outside the error numbers of PCRE2. | `anti.regex` passes the code of a compile that failed. |
-| `failure` of `src/rt/patterns.c`, line 175 | A search that finds no memory. | PCRE2 takes the memory of a search through `malloc`, which no seam of `src/rt/fault.h` reaches. |
-| `slice` of `src/rt/patterns.c`, line 310 | An end before the start. | A match ends at or after its start, since PCRE2 refuses `\K` in a lookaround. |
-| `search_again` of `src/rt/patterns.c`, line 542 | A search that finds its match no longer. | It runs the search that found the match, from the same place, with the same options and over the same text. |
-| `expand` of `src/rt/patterns.c`, lines 652 and 662 | A piece of no kind, and a group the pattern lacks. | `anti_rt_regex_piece` gives the three kinds alone, and the checker or `anti_rt_regex_template_fits` refused a template that names a group the pattern lacks before the search. |
-| `fits_span` of `src/rt/patterns.c`, line 716 | A length below zero. | Each length is that of a slice. |
-| `anti_rt_regex_patch` of `src/rt/patterns.c`, line 769 | A walk that fails before its first search. | `walk_begin` with a limit of 0 and no check counts nothing and gives `DONE`. |
+| `anti_rt_regex_literal` of `src/rt/patterns.c` | A pattern literal that does not compile at start. | antic compiled every literal already, so the compile fails only where PCRE2 finds no memory, which no seam of `src/rt/fault.h` reaches. |
+| `search_failed` of `src/rt/patterns.c` | A search that finds no memory. | PCRE2 takes the memory of a search through `malloc`, which no seam of `src/rt/fault.h` reaches. |
+| `slice` of `src/rt/patterns.c` | An end before the start. | A match ends at or after its start, since PCRE2 refuses `\K` in a lookaround. |
+| `search_again` of `src/rt/patterns.c` | A search that finds its match no longer. | It runs the search that found the match, from the same place, with the same options and over the same text. |
 
 ## The sides of batch 3ba
 
@@ -1801,9 +1746,7 @@ neither file. Each file misses two sides, and each side is a guard.
 - The sides of a condition in the eight files of batch 3i that its report
   did not sort.
 - The lines after the `switch` of each operation of `src/rt/atomic.c`,
-  which every arm leaves through `return`. The `return` after the
-  `switch` of `least` in `pattern.c`, which covers every
-  kind of node.
+  which every arm leaves through `return`.
 - A damaged file reaches the mark of a generic copy above 1
   that `read_generic_copies` refuses.
 - The sides of a condition in the files of batch 3j that its report did
@@ -1858,7 +1801,7 @@ neither file. Each file misses two sides, and each side is a guard.
   library file that no case of `unit_modules` writes: an arm of a
   `switch` whose read stops before the arms after it, and the record of a
   function of the root that names another module.
-- The sides of a condition in `pattern.c` and `sema_operator.c` that
+- The sides of a condition in `sema_operator.c` that
   batch 3t did not sort. Most in `sema_operator.c` take a symbol without
   a type, an error type after a message or an operator function that the
   declaration refused, or are a short circuit whose other operand

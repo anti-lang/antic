@@ -1,7 +1,7 @@
 //! Two direct imports list one name of two modules.
 
-import anti.lang.{Error};
-import anti.regex.{Error};
+import anti.fs.{write};
+import anti.json.{write};
 
 fn main() -> int
 {

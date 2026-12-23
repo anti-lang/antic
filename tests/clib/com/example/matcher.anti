@@ -1,12 +1,10 @@
 //! A library for C that matches a pattern, so a C program links `anti.regex`
 //! and PCRE2 beside the runtime.
 
-import anti.regex;
-
 /// 1 when the text holds a run of sevens, and 0 otherwise.
 export fn sevens() -> int
 {
-	if "a777b".matches(re"7+") {
+	if re"7+".find("a777b") != none {
 		return 1;
 	}
 	return 0;

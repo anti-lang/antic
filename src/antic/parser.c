@@ -820,6 +820,90 @@ static unsigned spelled_names(const char *source, const struct token *tokens,
     return spelled;
 }
 
+/* Whether the token t writes text. */
+static bool writes(const char *source, const struct token *t,
+                   const char *text)
+{
+    return t->kind == TOKEN_IDENT &&
+           same_text(&(struct name){source + t->offset, t->length}, text,
+                     strlen(text));
+}
+
+/* Whether m declares or imports name for itself, which then hides the one
+   of `anti.lang`. */
+static bool declares(const struct module *m, const char *name)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < m->item_count; i++) {
+        if (same_text(&m->items[i]->name, name, strlen(name))) {
+            return true;
+        }
+    }
+    for (i = 0; i < m->import_count; i++) {
+        for (j = 0; j < m->imports[i].name_count; j++) {
+            if (same_text(&m->imports[i].names[j].name, name, strlen(name))) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* DESIGN: a pattern literal, `Regex` and `Match` need no import, by R-3 of
+   docs/v2-spec.md, and what they stand for is `anti.regex`. A module that
+   writes one reads that module as if it imported it, so the search for the
+   library files, the library file of the module and `anti build` see an
+   import as any other. The import stands under a name that no module can
+   write. A name after a `.` is a member, except after `lang.`. */
+static void imply_regex(const struct parser *p, struct module *m,
+                        size_t count)
+{
+    static const struct name module = {REGEX_MODULE, sizeof REGEX_MODULE - 1};
+    static const struct name hidden = {REGEX_HIDDEN, sizeof REGEX_HIDDEN - 1};
+    const struct token *t = p->tokens;
+    struct import *imports;
+    struct import *imp;
+    size_t i;
+    bool regex = !declares(m, REGEX_REGEX);
+    bool match = !declares(m, REGEX_MATCH);
+
+    for (i = 0; i < m->import_count; i++) {
+        if (types_same_name(&m->imports[i].module, &module)) {
+            return;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        bool member = i > 0 && t[i - 1].kind == TOKEN_DOT;
+        bool of_lang = member && i > 1 && writes(p->source, &t[i - 2], "lang");
+        if (t[i].kind == TOKEN_PATTERN) {
+            break;
+        }
+        if ((writes(p->source, &t[i], REGEX_REGEX) && (regex || of_lang) &&
+             (!member || of_lang)) ||
+            (writes(p->source, &t[i], REGEX_MATCH) && (match || of_lang) &&
+             (!member || of_lang))) {
+            break;
+        }
+    }
+    if (i == count) {
+        return;
+    }
+    imports = arena_alloc(p->arena, alloc_product(m->import_count + 1,
+                                                  sizeof *imports));
+    if (m->import_count > 0) {
+        memcpy(imports, m->imports, m->import_count * sizeof *imports);
+    }
+    imp = &imports[m->import_count++];
+    imp->pos = parser_pos_of(&t[i]);
+    imp->module_pos = imp->pos;
+    imp->module = module;
+    imp->alias = hidden;
+    imp->implied = true;
+    m->imports = imports;
+}
+
 bool parser_parse(const char *source, const struct token_list *tokens,
                   struct arena *arena, struct diagnostics *diags,
                   struct module **out)
@@ -921,6 +1005,7 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     m->items = parser_list_finish(&p, &items, &m->item_count);
     m->frameworks = parser_list_finish(&p, &frameworks, &m->framework_count);
     m->clauses = parser_list_finish(&p, &clauses, &m->clause_count);
+    imply_regex(&p, m, count);
     free(kept);
     free(origin);
     *out = m;

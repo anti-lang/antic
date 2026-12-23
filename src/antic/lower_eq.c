@@ -49,18 +49,6 @@ static struct ir_operand call_eq(struct lowerer *l, struct ir_function *fn,
     return lower_temp(l, ir_call(l->f, l->b, IR_I8, ir_func_op(fn), args, 2));
 }
 
-/* Whether the Regex values at a and b have one text and one mode, which
-   the runtime answers from their handles. */
-static struct ir_operand same_pattern(struct lowerer *l, struct ir_operand a,
-                                      struct ir_operand b)
-{
-    struct ir_operand args[2];
-
-    args[0] = lower_temp(l, ir_load(l->f, l->b, IR_PTR, a));
-    args[1] = lower_temp(l, ir_load(l->f, l->b, IR_PTR, b));
-    return lower_rt_call(l, RT_FN_PATTERN_SAME, args);
-}
-
 enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
                               size_t count, const struct expr **own)
 {
@@ -72,9 +60,6 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
        function does, and `==` compares it alone, by `C-16`. */
     if (types_is_interface_pointer(t)) {
         return LOWER_PART_CODE;
-    }
-    if (types_is_regex(t)) {
-        return LOWER_PART_PATTERN;
     }
     *own = types_hook_call(calls, count, t);
     if (*own != NULL) {
@@ -253,9 +238,6 @@ static void compare_at(struct lowerer *l, const struct expr *e,
         require(l, cmp, call_eq(l, lower_callee_function(
                                        l, own->as.call.callee->symbol),
                                 a, b));
-        return;
-    case LOWER_PART_PATTERN:
-        require(l, cmp, same_pattern(l, a, b));
         return;
     case LOWER_PART_FIELDS:
         compare_fields(l, e, cmp, a, b, t);

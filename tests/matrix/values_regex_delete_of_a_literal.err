@@ -1,0 +1,1 @@
+values_regex_delete_of_a_literal.anti:6:9: error: `delete` takes memory from `alloc`

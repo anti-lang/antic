@@ -266,9 +266,8 @@ const struct struct_field *sema_default_gap(struct checker *c,
 
 /* DESIGN: a struct, a tuple, an array and a `?T` get the default of hook,
    `eq` or `hash`, when every part has it, by `T-17` of docs/v2-spec.md. A
-   union holds one field and says not which, and a Match holds slices of a
-   searched text, so neither has a default. A class has none either, by
-   `C-21`. A struct that gives `eq` and no `hash` gets no default hash,
+   union holds one field and says not which, and a Match names a searched
+   text, so neither has a default. A class has none either, by `C-21`. A struct that gives `eq` and no `hash` gets no default hash,
    since its `==` may find two values equal whose parts hash apart. */
 static bool has_default(struct checker *c, struct type *t, const char *hook)
 {

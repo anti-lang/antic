@@ -271,12 +271,6 @@ static struct ir_operand hash_at(struct lowerer *l, const struct expr *call,
         return call_hash(l, lower_callee_function(
                                 l, own->as.call.callee->symbol),
                          at);
-    case LOWER_PART_PATTERN: {
-        /* A Regex hashes its text and its mode, as its `==` compares. */
-        struct ir_operand handle =
-            lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-        return mix(l, lower_rt_call(l, RT_FN_PATTERN_HASH, &handle));
-    }
     case LOWER_PART_FIELDS:
         return hash_fields(l, call, at, t, i64(ANTI_HASH_START));
     case LOWER_PART_ARRAY: {

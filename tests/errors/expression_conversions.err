@@ -1,25 +1,25 @@
-expression_conversions.anti:64:15: error: expected `int`, found `*Circle`
-expression_conversions.anti:70:16: error: a function literal stands as an argument
-expression_conversions.anti:77:15: error: expected `int`, found `*Circle`
-expression_conversions.anti:78:16: error: expected `*int`, found `*Circle`
-expression_conversions.anti:79:17: error: expected `?fn()`, found `*Circle`
-expression_conversions.anti:81:16: error: expected `?str`, found `?int`
-expression_conversions.anti:82:15: error: expected `str`, found `?int`
-expression_conversions.anti:83:15: error: expected `int`, found `?*H`
-expression_conversions.anti:84:16: error: expected `*int`, found `?*H`
-expression_conversions.anti:85:19: error: expected `fn(int)`, found `?fn()`
-expression_conversions.anti:86:14: error: the value may be `none`, check it or use `?*T`
-expression_conversions.anti:88:19: error: `p` may be `none`, check it or use `?*T`
-expression_conversions.anti:92:16: error: expected `int`, found `?Match`
-expression_conversions.anti:94:17: error: expected `int`, found `Match`
-expression_conversions.anti:96:11: error: unknown name `nothing`
-expression_conversions.anti:97:11: error: unary `&` needs a place
-expression_conversions.anti:98:10: error: cannot convert `bool` to `f64`
-expression_conversions.anti:100:10: error: cannot convert `u32` to `bool`
-expression_conversions.anti:102:10: error: `as?` needs a pointer to a class or an interface, found `int`
-expression_conversions.anti:104:10: error: `as?` needs a pointer to a class or an interface, found `*int`
-expression_conversions.anti:105:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `int`
-expression_conversions.anti:106:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `*H`
-expression_conversions.anti:107:11: error: cannot convert `*Circle` to `int`
-expression_conversions.anti:108:11: error: cannot convert `int` to `str`
-expression_conversions.anti:109:16: error: unknown type `Missing`
+expression_conversions.anti:63:15: error: expected `int`, found `*Circle`
+expression_conversions.anti:69:16: error: a function literal stands as an argument
+expression_conversions.anti:76:15: error: expected `int`, found `*Circle`
+expression_conversions.anti:77:16: error: expected `*int`, found `*Circle`
+expression_conversions.anti:78:17: error: expected `?fn()`, found `*Circle`
+expression_conversions.anti:80:16: error: expected `?str`, found `?int`
+expression_conversions.anti:81:15: error: expected `str`, found `?int`
+expression_conversions.anti:82:15: error: expected `int`, found `?*H`
+expression_conversions.anti:83:16: error: expected `*int`, found `?*H`
+expression_conversions.anti:84:19: error: expected `fn(int)`, found `?fn()`
+expression_conversions.anti:85:14: error: the value may be `none`, check it or use `?*T`
+expression_conversions.anti:87:19: error: `p` may be `none`, check it or use `?*T`
+expression_conversions.anti:89:16: error: expected `int`, found `?Match`
+expression_conversions.anti:91:17: error: expected `int`, found `Match`
+expression_conversions.anti:93:11: error: unknown name `nothing`
+expression_conversions.anti:94:11: error: unary `&` needs a place
+expression_conversions.anti:95:10: error: cannot convert `bool` to `f64`
+expression_conversions.anti:97:10: error: cannot convert `u32` to `bool`
+expression_conversions.anti:99:10: error: `as?` needs a pointer to a class or an interface, found `int`
+expression_conversions.anti:101:10: error: `as?` needs a pointer to a class or an interface, found `*int`
+expression_conversions.anti:102:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `int`
+expression_conversions.anti:103:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `*H`
+expression_conversions.anti:104:11: error: cannot convert `*Circle` to `int`
+expression_conversions.anti:105:11: error: cannot convert `int` to `str`
+expression_conversions.anti:106:16: error: unknown type `Missing`

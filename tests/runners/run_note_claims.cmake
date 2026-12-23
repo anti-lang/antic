@@ -54,6 +54,8 @@ else()
         # which step B4b of v2 deleted.
         src/antic/sema_operator.c:symbol_is_operator
         src/antic/types.c:types_holds_union
+        # `patch`, which step L5 of v2 deleted.
+        src/rt/patterns.c:anti_rt_regex_patch
         # The moves, which step D12b of v2 deleted.
         src/antic/sema_value.c:moves_at_call
         # The allocators, which step D13 of v2 deleted.

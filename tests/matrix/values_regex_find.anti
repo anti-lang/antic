@@ -1,0 +1,83 @@
+//! `find` gives the first match of a pattern in a text, or `none`. A match
+//! names its text and the bytes where it starts and ends, and `group` gives a
+//! group by its number or its name. Group 0 is the whole match. A group that
+//! took no part and one that the pattern lacks give `none`, and so does a name
+//! that the pattern lacks, which antic does not check [R-4] [R-5]. No line
+//! imports `anti.regex` [R-3].
+// done: R-1 dev_release
+
+import anti.io;
+
+class Reader
+{
+	pub text: str = "",
+
+	pub fn show_year(self)
+	{
+		let m = re"(?<year>\d{4})-(?<month>\d\d)".find(self.text) else {
+			return;
+		};
+		io.println(m.group("year") ?? "no year");
+	}
+}
+
+fn shown(what: str, m: ?Match)
+{
+	let found = m else {
+		io.println(f"{what}: none");
+		return;
+	};
+	io.println(f"{what}: {found.text} from {found.start} to {found.end}");
+}
+
+fn part(what: str, group: ?str)
+{
+	let text = group ?? "none";
+	io.println(f"{what}: {text}");
+}
+
+/// The first group through a pointer to a match.
+fn first(m: *Match) -> str
+{
+	return m.group(1) ?? "none";
+}
+
+/// What `holds` gives for a pattern that a literal of this function makes.
+fn each_side(holds: fn(*Regex) -> bool)
+{
+	io.println(f#"{holds(re"^a")} {holds(re"^t")}"#);
+}
+
+fn main() -> int
+{
+	let line = "on 2026-09-23, at 7";
+	shown("date", re"\d{4}-\d\d-\d\d".find(line));
+	shown("nothing", re"[A-Z]".find(line));
+	shown("empty", re"x*".find("ab"));
+	shown("no text", re"x*".find(""));
+	shown("character", re"\x{e9}".find("café"));
+	let m = re"(?<year>\d{4})-(?<month>\d\d)(?<zone>Z)?".find(line) else {
+		return 1;
+	};
+	part("0", m.group(0));
+	part("1", m.group(1));
+	part("month", m.group("month"));
+	let name = "year";
+	part("a name in a local", m.group(name));
+	part("took no part", m.group(3));
+	part("took no part by name", m.group("zone"));
+	part("past the last", m.group(4));
+	part("below 0", m.group(-1));
+	part("no such name", m.group("day"));
+	part("no name", m.group(""));
+	let either = re"(?J)(?<n>a)|(?<n>b)".find("b") else {
+		return 1;
+	};
+	part("either branch", either.group("n"));
+	io.println(first(&m));
+	let reader = Reader { text: line };
+	reader.show_year();
+	let word = "at";
+	each_side(fn(r: *Regex) -> bool { return r.find(word) != none; });
+	return 0;
+}

@@ -1,12 +1,8 @@
-//! `s.matches` against an `anti.regex` that has no `matched_literal`, as an
-//! older library file would give it.
-
-import anti.regex;
+//! A pattern literal is made by `Regex.literal`. An `anti.regex` that has no
+//! such function, as an older library file may not, is refused.
 
 fn main() -> int
 {
-	if "abc".matches(re"b") {
-		return 1;
-	}
+	let r = re"b";
 	return 0;
 }

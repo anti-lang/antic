@@ -146,7 +146,7 @@ struct module *compilation_check(struct compilation *c, const char *name,
 void compilation_add(struct compilation *c, const struct interface *iface);
 
 /* Read the library file of the size bytes at data with antl_read against
-   no library, into the types and the memory pool of c. A copy with the
+   the libraries of c, into the types and the memory pool of c. A copy with the
    right length and checksum is read, so a test that damages a byte
    reaches the rule for it. Its functions and globals are appended to
    program. Gives the interface, or NULL with the message in error. */

@@ -1,1 +1,1 @@
-values_match_used_without_a_test.anti:10:12: error: `m` may be `none`, test it before reading it
+values_match_used_without_a_test.anti:7:12: error: `m` may be `none`, test it before reading it

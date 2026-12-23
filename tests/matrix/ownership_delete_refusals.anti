@@ -2,8 +2,6 @@
 //! literal, a byte string literal and a pattern literal are refused, and so is
 //! a value that is no pointer, no slice and no `str`. [M-6]
 
-import anti.regex;
-
 class Node
 {
 	pub n: int = 0,

@@ -6,12 +6,11 @@
 // done: R-1 libfile generic dev_release
 
 import anti.io;
-import anti.regex;
 import matrix.values_pattern_literal_in_a_library_lib as lib;
 
 fn main() -> int
 {
-	let m = "on 7".matches(lib.digits()) catch { yield none; };
+	let m = lib.digits().find("on 7");
 	if m != none && lib.starts("a7", 1) && !lib.starts("b7", "x") {
 		io.println("found");
 	}

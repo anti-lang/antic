@@ -1,0 +1,23 @@
+//! A module that declares its own `Match` keeps it, and its pattern literals
+//! are those of the language [R-3]. `lang.Regex` names the class as `Regex`
+//! does.
+
+import anti.io;
+import anti.lang;
+
+struct Match
+{
+	n: int = 3,
+}
+
+fn found(r: *lang.Regex, s: str) -> bool
+{
+	return r.find(s) != none;
+}
+
+fn main() -> int
+{
+	let m = Match { };
+	io.println(f#"{m.n} {found(re"b", "abc")}"#);
+	return 0;
+}

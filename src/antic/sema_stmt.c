@@ -201,7 +201,7 @@ static bool block_leaves(const struct block *b)
 
 static void check_condition(struct checker *c, struct expr *cond)
 {
-    struct type *t = sema_check_test(c, cond);
+    struct type *t = sema_check_expr(c, cond, NULL);
 
     if (!sema_is_error(t) && t->kind != TYPE_BOOL) {
         sema_error_at(c, cond->pos, "a condition has type `bool`, found `%s`",
@@ -1009,6 +1009,119 @@ static void check_switch_covers(struct checker *c, const struct stmt *s,
     text_free(&missing);
 }
 
+/* The test of the checked value e as `value != none`, written over e. */
+static void test_of(struct checker *c, struct expr *e, struct type *t)
+{
+    struct expr *value = sema_new_node(c, e->kind, e->pos);
+    struct expr *none = sema_new_node(c, EXPR_NONE, e->pos);
+    struct pos pos = e->pos;
+
+    *value = *e;
+    /* A failing call writes its result into its own node, which is value
+       from here on. Left on e, the place named the comparison, which
+       holds the call, and the copy of a tree walked the two without end.
+       T429 of docs/audit/tests-findings.md. */
+    if (value->kind == EXPR_CALL && value->as.call.out == e) {
+        value->as.call.out = value;
+    }
+    none->type = types_is_nullable(t) ? t : types_with_none(c->types, t);
+    memset(e, 0, sizeof *e);
+    e->kind = EXPR_BINARY;
+    e->pos = pos;
+    e->as.binary.op = TOKEN_NE;
+    e->as.binary.left = value;
+    e->as.binary.right = none;
+    e->type = sema_builtin(c, TYPE_BOOL);
+}
+
+/* A new statement of kind at pos. */
+static struct stmt *new_stmt(struct checker *c, enum stmt_kind kind,
+                             struct pos pos)
+{
+    struct stmt *s = arena_alloc(c->arena, sizeof *s);
+
+    s->kind = kind;
+    s->pos = pos;
+    return s;
+}
+
+/* DESIGN: `if let m = e { } else { }` on a value that may be `none`
+   binds m in the first block, where it holds one, and
+   runs the `else` where it does not. The checker writes it as the block
+   `{ let m = e; if m != none { } else { } }` with m narrowed in the first
+   block, so lowering reads a `let` and an `if`. The `else` is checked
+   before m is declared, so it does not see m. A closure in the block
+   reads m narrowed when nothing in the block can assign it, which the
+   `if let` form promises: m holds the value. */
+static void if_let_none(struct checker *c, struct stmt *s, struct type *t)
+{
+    struct switch_arm *arm = &s->as.switch_stmt.arms[0];
+    struct expr *value = s->as.switch_stmt.value;
+    struct block *otherwise = s->as.switch_stmt.otherwise->as.block;
+    struct block *body = arm->body->as.block;
+    struct stmt *let = new_stmt(c, STMT_LET, s->pos);
+    struct stmt *test = new_stmt(c, STMT_IF, s->pos);
+    struct if_branch *branch = arena_alloc(c->arena, sizeof *branch);
+    struct block *both = arena_alloc(c->arena, sizeof *both);
+    struct expr *cond = sema_new_node(c, EXPR_NAME, arm->pos);
+    struct name_changes changes = {0};
+    struct scope scope;
+    struct scope inner;
+    struct symbol *sym;
+
+    sema_check_block(c, otherwise);
+    let->as.let.name = arm->values[0]->as.name;
+    let->as.let.name_pos = arm->pos;
+    let->as.let.value = value;
+    sema_enter_scope(c, &scope);
+    sym = sema_declare(c, SYMBOL_LOCAL, &let->as.let.name, arm->pos,
+                       "`%.*s` is already declared in this block");
+    if (sym != NULL) {
+        sym->type = t;
+        sym->stmt = let;
+        let->as.let.symbol = sym;
+        /* A failing call writes its result through a pointer into the
+           local, as it does for any `let`. */
+        if (value->kind == EXPR_CALL && value->as.call.out != NULL) {
+            sym->address_taken = true;
+        }
+        cond->as.name = let->as.let.name;
+        cond->symbol = sym;
+        cond->type = t;
+        test_of(c, cond, t);
+        sema_name_changes(c, sym, body, &changes);
+        sym->steady = !changes.assigned && !changes.by_closure &&
+                      !changes.address_taken;
+        /* DESIGN: the block starts with m narrowed, so `&m` gives a
+           pointer that takes no `none`, as long as no assignment ends the
+           narrowing. An address alone therefore leaves it. A closure sees
+           m as declared, so an address taken there counts as an
+           assignment by the closure. */
+        sym->changes_known = true;
+        sym->changes_unseen = changes.by_closure ||
+                              (changes.address_taken && changes.assigned);
+        sema_enter_scope(c, &inner);
+        sema_narrow(c, sym, types_without_none(c->types, t));
+        sema_check_block(c, body);
+        sema_leave_scope(c, &inner);
+    }
+    sema_leave_scope(c, &scope);
+    branch->cond = cond;
+    branch->body = body;
+    test->as.if_chain.branches = branch;
+    test->as.if_chain.count = 1;
+    test->as.if_chain.else_body = otherwise;
+    both->pos = s->pos;
+    both->end = s->pos;
+    both->stmts = types_alloc_array(c->arena, 2, sizeof *both->stmts);
+    both->stmts[0] = let;
+    both->stmts[1] = test;
+    both->count = 2;
+    s->kind = STMT_BLOCK;
+    memset(&s->as, 0, sizeof s->as);
+    s->as.block = both;
+}
+
 /* DESIGN: `switch` runs one arm. The arms are checked in the order of
    the text, `else` in its place, so the messages stand in that order and
    an assignment that ends a narrowing reaches the arms after its own
@@ -1022,14 +1135,14 @@ static void check_switch(struct checker *c, struct stmt *s)
     size_t values = 0;
     size_t i;
 
-    /* `if let v = e { }` is a `let` and an `if`, as sema_if_let_none
+    /* `if let v = e { }` is a `let` and an `if`, as if_let_none
        writes it, so e is the value of a `let` by E-3. */
     if (s->as.switch_stmt.if_let) {
         sema_place_failing(s->as.switch_stmt.value);
     }
     over = switched_type(c, s);
     if (s->as.switch_stmt.if_let && !sema_is_error(over)) {
-        sema_if_let_none(c, s, over);
+        if_let_none(c, s, over);
         return;
     }
     for (i = 0; i < s->as.switch_stmt.count; i++) {
@@ -1197,13 +1310,6 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
                               "next`", sema_tn(over));
             }
             element = sema_builtin(c, TYPE_ERROR);
-        } else if (types_is_match(element) &&
-                   s->as.for_loop.over->kind == EXPR_CALL &&
-                   s->as.for_loop.over->as.call.pattern != NULL) {
-            /* The matches of a pattern literal know its
-               groups. */
-            element = types_match(c->types,
-                                  s->as.for_loop.over->as.call.pattern);
         }
     } else if (!sema_is_error(over)) {
         element = over->element;

@@ -92,14 +92,13 @@ struct handling {
     struct handling *outer;
 };
 
-/* One pattern literal of the module. It holds the global of its bytes,
-   their count and the global of its compiled Regex or ByteRegex. bytes
-   marks a byte pattern. */
+/* One pattern literal of the module: the global of its bytes, their count,
+   the global of the pointer to its Regex and the function that makes it. */
 struct lower_pattern {
     uint32_t text;
     int64_t length;
     uint32_t slot;
-    bool bytes;
+    const struct symbol *make;
 };
 
 struct lowerer {
@@ -618,7 +617,6 @@ enum lower_part {
     LOWER_PART_TEXT,     /* a `str`: its bytes */
     LOWER_PART_CODE,     /* a function with its context: its code */
     LOWER_PART_OWN,      /* a type with an operator the checker listed */
-    LOWER_PART_PATTERN,  /* a Regex: its text and its mode */
     LOWER_PART_FIELDS,   /* a struct or a tuple: its fields in order */
     LOWER_PART_ARRAY,    /* an array: its elements through every level */
     LOWER_PART_OPTIONAL  /* a `?T`: its flag, then the value it holds */

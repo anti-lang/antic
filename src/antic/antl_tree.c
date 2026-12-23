@@ -403,14 +403,6 @@ static void io_expr(struct io *io, struct expr **e)
 /* The const forms of the references. One walk reads and writes, and a
    read fills the reference, so the table of references holds mutable
    pointers and the const of the field goes at the cast. */
-static void io_cexpr(struct io *io, const struct expr **e)
-{
-    void *p = (void *)*e;
-
-    io_ref(io, T_EXPR, &p);
-    *e = p;
-}
-
 static void io_stmt(struct io *io, struct stmt **s)
 {
     void *p = *s;
@@ -835,8 +827,6 @@ static void io_call(struct io *io, struct expr *e)
     io_expr(io, &e->as.call.out);
     io_type(io, &e->as.call.builds);
     io_bool(io, &e->as.call.on_heap);
-    io_bool(io, &e->as.call.tested);
-    io_cexpr(io, &e->as.call.pattern);
     io_bool(io, &e->as.call.hashes);
     io_exprs(io, &e->as.call.hash_calls, &e->as.call.hash_count);
     IO_ENUM(io, e->as.call.thread, THREAD_CALL_WITH);

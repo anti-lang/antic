@@ -2,8 +2,6 @@
 //! library module. The client calls each across the module boundary, and the
 //! library file carries the checked tree of every generic one.
 
-import anti.lang;
-import anti.regex;
 import anti.text;
 
 struct Pt
@@ -180,10 +178,10 @@ pub fn gen_format<T>(n: int) -> int
 pub fn run_pattern(n: int) -> int
 {
 	let acc = 0;
-	if "a12".matches(re"[0-9]+") {
+	if re"[0-9]+".find("a12") != none {
 		acc += n;
 	}
-	if "abc".matches(re"[0-9]+") {
+	if re"[0-9]+".find("abc") != none {
 		acc += 100;
 	}
 	return acc;
@@ -193,10 +191,10 @@ pub fn run_pattern(n: int) -> int
 pub fn gen_pattern<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
-	if "a12".matches(re"[0-9]+") {
+	if re"[0-9]+".find("a12") != none {
 		acc += n;
 	}
-	if "abc".matches(re"[0-9]+") {
+	if re"[0-9]+".find("abc") != none {
 		acc += 100;
 	}
 	return acc;

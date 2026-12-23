@@ -1,0 +1,46 @@
+exit 0
+numbers 1..2 1
+numbers 4..6 22
+numbers 8..11 333
+numbers: 3
+no overlap 0..2 aa
+no overlap 2..4 aa
+no overlap: 2
+none: 0
+empty 0..0 
+empty 1..1 
+empty 3..3 
+empty 4..4 
+empty: 4
+empty and not 0..0 
+empty and not 1..2 x
+empty and not 2..2 
+empty and not 3..3 
+empty and not: 4
+after a match 0..0 
+after a match 0..1 a
+after a match 1..1 
+after a match: 3
+cr lf 0..0 
+cr lf 1..1 
+cr lf 3..3 
+cr lf 4..4 
+cr lf: 4
+cr and lf 0..0 
+cr and lf 1..1 
+cr and lf 2..2 
+cr and lf 3..3 
+cr and lf 4..4 
+cr and lf: 5
+any line end 1..1 
+any line end 4..4 
+any line end: 2
+anycrlf 1..1 
+anycrlf 4..4 
+anycrlf: 2
+lf 2..2 
+lf 4..4 
+lf: 2
+b=2
+2
+c=3

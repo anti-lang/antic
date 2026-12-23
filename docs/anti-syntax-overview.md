@@ -113,7 +113,7 @@ import anti.text;
 import anti.text.{equal};
 ```
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`, and a pattern literal needs `anti.regex`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. A pattern literal and the names `Regex` and `Match` need no import.
 
 `import anti.collection.{List, Map};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
@@ -139,7 +139,7 @@ Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64` and 
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. It is a constant for an array that a variable, a parameter or a field holds, and none for the array a call gives or an element at an index that is no constant. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `str` over the same bytes, with no NUL after it. A `for` walks no `str`: `text.chars(s)` gives the characters and `text.to_bytes(s)` the bytes. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Float`, `Text` and `Default` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are the names of the module `anti.c`, which `import anti.c;` brings in as `c`: `c.char c.uchar c.short c.ushort c.int c.uint c.long c.ulong c.longlong c.ulonglong c.size_t c.float c.double c.wchar`. `c.long`, `c.ulong` and `c.wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object` and the constraints `Float`, `Text` and `Default` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. `Regex` and `Match` are names of `anti.lang` as well, whose declarations stand in `anti.regex`. The C types for bindings are the names of the module `anti.c`, which `import anti.c;` brings in as `c`: `c.char c.uchar c.short c.ushort c.int c.uint c.long c.ulong c.longlong c.ulonglong c.size_t c.float c.double c.wchar`. `c.long`, `c.ulong` and `c.wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1500,64 +1500,41 @@ Every warning and every safety check has a stable name at the end of its message
 
 ## Regular expressions
 
-A pattern literal `re"..."` is raw and has type `*Regex`. The compiler checks it, knows its groups and compiles it once before `main`. `Regex.compile(text)` compiles one at run time and may fail with `BadPattern`. The engine is PCRE2, linked only when a program uses a pattern, and a module that writes a pattern imports `anti.regex`.
+A pattern literal `re"..."` is raw and has type `*Regex`. The compiler checks it with PCRE2 and refuses a malformed one at its byte. The program compiles it once before `main`. `Regex` and `Match` stand in `anti.lang`, so a literal needs no import. PCRE2 is linked only when a program uses a pattern.
 
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.io;
 import anti.regex;
-import anti.text;
 let line = "on 2026-09-23, 7, 8";
 let input = r"\d+";
 ```
 -->
 ```anti
-let m = line.matches(re"(?<year>\d{4})-(?<month>\d\d)");
-if m == none {
+let m = re"(?<year>\d{4})-(?<month>\d\d)".find(line) else {
 	fail "no date";
+};
+io.println(m.group("year") ?? "");
+
+for n in re"\d+".find_all(line) {
+	io.println(n.text);
 }
-io.println(f"{m.year} / {m.month}");
+let parts = re",\s*".split(line);
+defer delete(parts);
+re"(?<y>\d{4})-(?<m>\d\d)".replace(io.out(), line, "${m}/${y}");
 
-for m in line.find_all(re"\d+") { }
-for part in line.split(re",\s*") { }
-let d = "2026-09-23".replace(re"(?<y>\d{4})-(?<m>\d\d)-(?<d>\d\d)", "${d}/${m}/${y}");
-
-let r = Regex.compile(input) catch fatal;
-let n = line.matches(r) catch { yield none; };
+let r = regex.compile(input) catch fatal;
+defer delete(r);
+let first = r.find(line);
 ```
 
-`matches`, `find_all`, `replace` and `split` are methods of `str`. `find_all` and `split` give iterators, structs that a `for` walks. `limit` takes that many matches from the start, or from the end when negative. A match is a `?Match`, behaves as a `?*T` does and stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind one. Its fields are `all`, `group(n)`, `took_part(n)`, `count`, `pre` and `post`, and for a pattern literal a group is a field, `m.1` or `m.year`. The match of a literal and a pointer to it reach a `Match` and a `*Match` that name no literal, and a message that refuses one names the literal by its text. A template names groups with `$1` and `${name}`, is checked at compile time for a literal, and a function may give each replacement. A call with a pattern literal never fails and stops at the match limit. A call with a compiled pattern may fail with `regex.TooExpensive` or `regex.MissingGroup`. A pattern is a literal only where it stands in the call, so one bound to a local first is a compiled pattern and its call needs a handler. A pattern literal is no constant expression, and a constant of type `Regex` is refused.
+`find` gives the first match as a `?Match`. `find_all` gives an iterator over the matches that do not overlap, and an empty match moves on by one character. `split` gives a heap `[]str` of the parts between the matches, each a view of the text. `replace` writes the text into a `*Sink` with each match replaced by a template. The template names groups as `$1`, `${1}` and `${name}`, and `$$` writes `$`. A group that the pattern lacks or that took no part writes nothing.
 
-```anti refused
-//! error: `matches` may fail and its error is not handled
-import anti.regex;
+A `Match` has `text`, `start` and `end`, the last two as byte offsets into the searched text. `group(n)` and `group(name)` each give a `?str`. Group 0 is the whole match, and a group that does not exist or took no part gives `none`. The compiler does not check the names of groups. A match and a walk point into the text and at the pattern, so both outlive them.
 
-let r = re"\d+";
-let m = "7 of 9".matches(r);
-```
+A search that reaches the match limit of PCRE2 gives no match in every mode, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. `regex.compile(text)` gives a `*Regex` that the caller deletes. It may fail with `regex.BadPattern`, whose message names the byte. A pattern literal is no constant expression, and `delete` of one is refused.
 
 Flags are PCRE2's inline flags, `(?i)`, and `\d`, `\w` and `\s` mean their ASCII sets, with `(*UCP)` for the Unicode ones. No match reads or writes anything global.
-
-## Bytes
-
-The same methods work on `[]byte` with a `ByteRegex`, where `.` matches any byte and nothing needs to be valid UTF-8. A pattern literal takes its mode from where it is used, and `ByteRegex.compile(text)` compiles one at run time. `patch` writes bytes over part of what it finds, in place, and allocates nothing. An empty name of a group names none, so a compiled pattern fails with `MissingGroup` there.
-
-<!-- overview: context, docs-style:ignore
-```anti
-import anti.regex;
-import anti.text;
-let data = text.to_bytes(text.copy("0123"));
-```
--->
-```anti
-data.patch(x"80 10 20 30", x"81");
-
-let v = text.to_bytes(text.copy("version: 1.10.1"));
-v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
-let s = text.from_bytes(v) catch fatal;
-```
-
-`text.to_bytes(s)` views the bytes of a `str`, so the bytes to patch come from `text.copy`. `text.from_bytes(data)` views bytes as a `str` and fails when they are no UTF-8. A match of bytes is a `ByteMatch`, and its fields are slices of the searched bytes. `replace` returns new bytes, and `patch` never changes the length, so a `with` that does not fit its span is a compile error or a `LengthMismatch` failure by the origin of its operands. `patch` takes a byte sequence or a pattern, then `into`, `at` and `limit` by position, `data.patch(x"80 10 20 30", x"FF", 0, 2)`. `str` has no `patch`.
 
 ## Collections
 

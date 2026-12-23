@@ -1,0 +1,17 @@
+exit 0
+names: on 23/09/2026.
+numbers: 23.09.2026
+group 10: j
+group 1 and 0: a0
+dollar: price $5
+dollar alone: a $ $b
+open: <${1v
+took no part: []
+no such number: []b
+no such name: []b
+whole: (one) (two)
+no match: none
+empty match: -a-b-
+empty text: -
+empty template: ac
+t0 a sink 0f i0

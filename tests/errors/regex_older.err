@@ -1,1 +1,1 @@
-regex_older.anti:8:5: error: `s.matches` calls `anti.regex.matched_literal`, which this `anti.regex` lacks
+regex_older.anti:6:10: error: a pattern literal is made by `anti.regex.Regex.literal`, which this `anti.regex` lacks

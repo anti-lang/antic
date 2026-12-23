@@ -1,0 +1,28 @@
+//! A search that reaches the match limit of PCRE2 gives no match in every mode
+//! and says nothing. `find` gives `none`, `find_all` and `split` stop there,
+//! and `replace` writes the rest of the text as it is [R-6]. `(*LIMIT_MATCH=n)`
+//! lowers the limit of one pattern.
+
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let slow = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
+	let none_found = re"^(a+)+$".find(slow) == none;
+	io.println(f"find: {none_found}");
+	let r = re"(*LIMIT_MATCH=1000)b|(?:a+)+$";
+	let line = "b b aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa! b";
+	let count = 0;
+	for m in r.find_all(line) {
+		count += 1;
+	}
+	io.println(f"find_all: {count}");
+	let parts = r.split(line);
+	defer delete(parts);
+	io.println(f"split: {parts.len}, {parts[2]}");
+	let b = text.Builder { };
+	r.replace(&b, line, "B");
+	io.println(f"replace: {b.text()}");
+	return 0;
+}

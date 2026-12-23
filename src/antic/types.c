@@ -445,16 +445,24 @@ struct type *types_fn_never(struct types *types, struct type *fn)
    are the runtime's. Its one field is the table pointer, which no
    program names and which every class carries at offset 0 through its
    base. */
+/* Whether t is the item of module of the kind given, named name. */
+static bool module_item(const struct type *t, enum type_kind kind,
+                        const char *module, const char *name)
+{
+    size_t length = strlen(name);
+    size_t path = strlen(module);
+
+    return t != NULL && t->kind == kind && t->name.length == length &&
+           memcmp(t->name.text, name, length) == 0 &&
+           t->module.length == path &&
+           memcmp(t->module.text, module, path) == 0;
+}
+
 /* Whether t is the item of anti.lang of the kind given, named name. */
 static bool lang_item(const struct type *t, enum type_kind kind,
                       const char *name)
 {
-    size_t length = strlen(name);
-
-    return t != NULL && t->kind == kind && t->name.length == length &&
-           memcmp(t->name.text, name, length) == 0 &&
-           t->module.length == sizeof LANG_MODULE - 1 &&
-           memcmp(t->module.text, LANG_MODULE, sizeof LANG_MODULE - 1) == 0;
+    return module_item(t, kind, LANG_MODULE, name);
 }
 
 /* DESIGN: a function that can fail returns a pointer to `anti.lang`'s
@@ -658,294 +666,38 @@ struct type *types_object(struct types *types)
     return types->object;
 }
 
-static struct type *lang_match(struct types *types)
-{
-    return types_match_of(types, false);
-}
-
-static struct type *lang_byte_match(struct types *types)
-{
-    return types_match_of(types, true);
-}
-
-static bool is_object(const struct type *t)
+/* DESIGN: the one type of `anti.lang` that the compiler declares itself,
+   which no module holds. The checker resolves a type name through it. A
+   library file names it by its module and its name and declares none, so
+   the writer and the reader of library files ask it as well. */
+bool types_is_declared(const struct type *t)
 {
     return lang_item(t, TYPE_CLASS, LANG_OBJECT);
 }
 
-static bool is_plain_regex(const struct type *t)
+struct type *types_declared(struct types *types, const struct name *name)
 {
-    return lang_item(t, TYPE_STRUCT, LANG_REGEX);
+    static const struct name object = {LANG_OBJECT, sizeof LANG_OBJECT - 1};
+
+    return types_same_name(name, &object) ? types_object(types) : NULL;
 }
 
-static bool is_plain_match(const struct type *t)
+bool types_names_declared(const struct name *module, const struct name *name)
 {
-    return lang_item(t, TYPE_STRUCT, LANG_MATCH);
-}
+    static const struct name lang = {LANG_MODULE, sizeof LANG_MODULE - 1};
+    static const struct name object = {LANG_OBJECT, sizeof LANG_OBJECT - 1};
 
-/* DESIGN: the types of `anti.lang` that the compiler declares itself,
-   which no module holds. This is the one list of them. The checker
-   resolves a type name and the name of a struct literal through it. A
-   library file names each by its module and its name and declares none,
-   so the writer and the reader of library files ask it as well.
-
-   kind is the kind of the type and is says whether a type is it. make
-   gives the one type of the name. literal marks those a struct literal
-   builds. */
-static const struct lang_declared {
-    const char *name;
-    enum type_kind kind;
-    bool (*is)(const struct type *t);
-    struct type *(*make)(struct types *types);
-    bool literal;
-} lang_declared[] = {
-    {LANG_OBJECT, TYPE_CLASS, is_object, types_object, false},
-    {LANG_REGEX, TYPE_STRUCT, is_plain_regex, types_regex, true},
-    {LANG_BYTE_REGEX, TYPE_STRUCT, types_is_byte_regex, types_byte_regex,
-     true},
-    {LANG_MATCH, TYPE_STRUCT, is_plain_match, lang_match, false},
-    {LANG_BYTE_MATCH, TYPE_STRUCT, types_is_byte_match, lang_byte_match,
-     false},
-};
-
-static const struct lang_declared *find_declared(const char *name,
-                                                 size_t length)
-{
-    size_t i;
-
-    for (i = 0; i < sizeof lang_declared / sizeof lang_declared[0]; i++) {
-        if (strlen(lang_declared[i].name) == length &&
-            memcmp(lang_declared[i].name, name, length) == 0) {
-            return &lang_declared[i];
-        }
-    }
-    return NULL;
-}
-
-/* The entry of the list that t is, or NULL. */
-static const struct lang_declared *declared_of(const struct type *t)
-{
-    size_t i;
-
-    for (i = 0; i < sizeof lang_declared / sizeof lang_declared[0]; i++) {
-        if (lang_declared[i].is(t)) {
-            return &lang_declared[i];
-        }
-    }
-    return NULL;
-}
-
-struct type *types_declared(struct types *types, const struct name *name,
-                            bool literal)
-{
-    const struct lang_declared *d = find_declared(name->text, name->length);
-
-    return d != NULL && (d->literal || !literal) ? d->make(types) : NULL;
-}
-
-bool types_is_declared(const struct type *t)
-{
-    return declared_of(t) != NULL;
-}
-
-bool types_names_declared(const struct name *module, const struct name *name,
-                          enum type_kind *kind)
-{
-    const struct lang_declared *d;
-
-    if (module->length != sizeof LANG_MODULE - 1 ||
-        memcmp(module->text, LANG_MODULE, module->length) != 0) {
-        return false;
-    }
-    d = find_declared(name->text, name->length);
-    if (d == NULL) {
-        return false;
-    }
-    *kind = d->kind;
-    return true;
-}
-
-/* DESIGN: the handle of a Regex is `*u8` to the checker, the address of
-   the pattern the runtime compiled. A ByteRegex has the same one
-   field. */
-static struct type *pattern_struct(struct types *types, const char *name)
-{
-    static const char module_text[] = LANG_MODULE;
-    static const char field_text[] = REGEX_HANDLE;
-    struct struct_field field;
-    struct type *t;
-
-    t = arena_alloc(types->arena, sizeof *t);
-    t->kind = TYPE_STRUCT;
-    t->module.text = module_text;
-    t->module.length = sizeof module_text - 1;
-    t->name.text = name;
-    t->name.length = strlen(name);
-    t->next = types->derived;
-    types->derived = t;
-    memset(&field, 0, sizeof field);
-    field.name.text = field_text;
-    field.name.length = sizeof field_text - 1;
-    field.type = types_pointer(types, types_builtin(types, TYPE_U8));
-    field.vis = VIS_PUB;
-    types_set_fields(types, t, &field, 1);
-    t->layout = LAYOUT_DONE;
-    t->nest = 1;
-    return t;
-}
-
-struct type *types_regex(struct types *types)
-{
-    if (types->regex == NULL) {
-        types->regex = pattern_struct(types, LANG_REGEX);
-    }
-    return types->regex;
-}
-
-struct type *types_byte_regex(struct types *types)
-{
-    if (types->byte_regex == NULL) {
-        types->byte_regex = pattern_struct(types, LANG_BYTE_REGEX);
-    }
-    return types->byte_regex;
+    return types_same_name(module, &lang) && types_same_name(name, &object);
 }
 
 bool types_is_regex(const struct type *t)
 {
-    return lang_item(t, TYPE_STRUCT, LANG_REGEX) ||
-           lang_item(t, TYPE_STRUCT, LANG_BYTE_REGEX);
-}
-
-bool types_is_byte_regex(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_BYTE_REGEX);
-}
-
-/* A struct of `anti.lang` in the form of a match, with its fields. */
-static struct type *match_struct(struct types *types, const char *name,
-                                 const struct struct_field *fields,
-                                 size_t count)
-{
-    static const char module_text[] = LANG_MODULE;
-    struct type *t = arena_alloc(types->arena, sizeof *t);
-
-    t->kind = TYPE_STRUCT;
-    t->module.text = module_text;
-    t->module.length = sizeof module_text - 1;
-    t->name.text = name;
-    t->name.length = strlen(name);
-    t->next = types->derived;
-    types->derived = t;
-    types_set_fields(types, t, fields, count);
-    t->layout = LAYOUT_DONE;
-    t->nest = 1;
-    return t;
-}
-
-/* Whether a and b are one literal: both absent, or the same bytes. */
-static bool same_literal(const struct expr *a, const struct expr *b)
-{
-    if (a == NULL || b == NULL) {
-        return a == b;
-    }
-    return a->as.text.length == b->as.text.length &&
-           memcmp(a->as.text.bytes, b->as.text.bytes, a->as.text.length) == 0;
-}
-
-/* Whether the literal pattern is a byte pattern. */
-static bool literal_bytes(const struct expr *pattern)
-{
-    return pattern != NULL && types_is_byte_regex(pattern->type);
-}
-
-/* DESIGN: the fields of a match, in the order `struct anti_match` of
-   src/rt/regex.h holds them, which the unit test match_layout checks.
-   The hidden ones carry names no program can write, so a program reads
-   `all`, `pre`, `post` and `count` alone. A `ByteMatch` has the same
-   fields with `[]byte` for `str`. */
-static struct type *match_form(struct types *types,
-                               const struct expr *pattern, bool bytes)
-{
-    static const char *const names[] = {
-        MATCH_PATTERN, MATCH_ALL, MATCH_PRE, MATCH_POST, MATCH_COUNT,
-        MATCH_SUBJECT, MATCH_FROM, MATCH_OPTIONS
-    };
-    struct struct_field fields[sizeof names / sizeof names[0]];
-    struct type *text =
-        bytes ? types_slice(types, types_builtin(types, TYPE_U8))
-              : types_builtin(types, TYPE_STR);
-    struct type *word = types_builtin(types, TYPE_I64);
-    struct type *plain;
-    struct type *t;
-    size_t i;
-
-    for (t = types->derived; t != NULL; t = t->next) {
-        if (types_is_match(t) && types_is_byte_match(t) == bytes &&
-            same_literal(t->pattern, pattern)) {
-            return t;
-        }
-    }
-    memset(fields, 0, sizeof fields);
-    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
-        fields[i].name.text = names[i];
-        fields[i].name.length = strlen(names[i]);
-        fields[i].vis = VIS_PUB;
-        fields[i].type = text;
-    }
-    fields[0].type =
-        types_pointer_nullable(types, types_builtin(types, TYPE_U8));
-    fields[4].type = word;
-    fields[6].type = word;
-    fields[7].type = word;
-    plain = match_struct(types, bytes ? LANG_BYTE_MATCH : LANG_MATCH, fields,
-                         i);
-    plain->pattern = pattern;
-    if (pattern == NULL) {
-        if (bytes) {
-            types->byte_match = plain;
-        } else {
-            types->match = plain;
-        }
-    }
-    return plain;
-}
-
-struct type *types_match(struct types *types, const struct expr *pattern)
-{
-    return match_form(types, pattern, literal_bytes(pattern));
-}
-
-struct type *types_match_of(struct types *types, bool bytes)
-{
-    struct type *have = bytes ? types->byte_match : types->match;
-
-    return have != NULL ? have : match_form(types, NULL, bytes);
+    return module_item(t, TYPE_CLASS, REGEX_MODULE, REGEX_REGEX);
 }
 
 bool types_is_match(const struct type *t)
 {
-    return lang_item(t, TYPE_STRUCT, LANG_MATCH) || types_is_byte_match(t);
-}
-
-bool types_is_maybe_match(const struct type *t)
-{
-    return t != NULL && t->kind == TYPE_OPTIONAL && types_is_match(t->element);
-}
-
-bool types_is_byte_match(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_BYTE_MATCH);
-}
-
-struct type *types_match_plain(struct types *types, struct type *t)
-{
-    if (types_is_maybe_match(t)) {
-        return types_with_none(types, types_match_plain(types, t->element));
-    }
-    if (t->pattern == NULL) {
-        return t;
-    }
-    return types_match_of(types, types_is_byte_match(t));
+    return module_item(t, TYPE_STRUCT, REGEX_MODULE, REGEX_MATCH);
 }
 
 bool types_is_watch(const struct type *t)
@@ -1873,9 +1625,7 @@ static bool pointer_free(const struct type *t, struct ptr_set *answered)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_TUPLE:
-        /* DESIGN: a Regex never changes after it is compiled, so it counts
-           as a `str` does. */
-        if (types_is_regex(t) || !ptr_set_add(answered, t)) {
+        if (!ptr_set_add(answered, t)) {
             return true;
         }
         /* DESIGN: the test passes over the table pointer and the `own`

@@ -49,7 +49,6 @@ enum anti_type {
     ANTI_TYPE_CLASS,
     ANTI_TYPE_OPTIONAL, /* a `?T` of a value: the value, then the flag. */
     ANTI_TYPE_HANDLE,   /* compared by identity, of the words above. */
-    ANTI_TYPE_REGEX,    /* the handle of a compiled pattern. */
     ANTI_TYPE_TUPLE     /* carries its descriptor, one record per part. */
 };
 
@@ -96,17 +95,6 @@ int64_t anti_rt_array_shape(int64_t type, const struct anti_descriptor *d,
 int anti_rt_type_signed(int64_t type);
 
 struct anti_descriptor;
-
-/* Whether the two compiled patterns a and b have the same text and the
-   same mode. The hash of p takes its text and its mode, so it agrees. The
-   default `==` and hash of a Regex call the two. Two NULL patterns are
-   the same, and one NULL pattern differs from any other. */
-int8_t anti_rt_pattern_same(const void *a, const void *b);
-
-/* The hash of the mode and the text of the compiled pattern p, the two
-   parts in the order of a value of parts of hash.h, and ANTI_HASH_START
-   for a NULL p. */
-uint64_t anti_rt_pattern_hash(const void *p);
 
 /* The bytes of one element that a pointer or a slice of the type id
    reaches, or 0 when the id does not give them. d is the descriptor of

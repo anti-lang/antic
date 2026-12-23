@@ -313,7 +313,7 @@ tests/ named
 
 # The matrix: the first word of a file name is its subject.
 test matrix_[a-z]+_json_ std-json
-test matrix_(values_(patch|pattern|match|group|replace|find|split|numbered_group|malformed_pattern|byte_pattern|regex)|flow_match|generics_match|modules_pattern) patterns
+test matrix_(values_(pattern|match|group|malformed_pattern|regex)|modules_pattern) patterns
 test matrix_values_(const_|constant|fold|as_|literal_(above|below)|(int|float)_literal|module_constant|enum_|size_of_constant|here_in|class_constant|types_and_constants|at_module) constants
 test matrix_values_(format|interpolation|text|char|unicode|hex|byte_string|float_formats|integer_formats|bubble_sort_of_str) text
 test matrix_values_ values
@@ -370,10 +370,9 @@ also matrix_(modules_extern_|types_(struct|enum|union)_(with|internal)).*_refuse
 also matrix_values_arith_kinds_(release|memory_checks)$ core
 also matrix_values_kinds_in_literals_memory_checks$ core
 also matrix_values_text_kinds_(release|memory_checks)$ core
-also matrix_values_patch_with_a_limit_passes_over_an_unset_group_memory_checks$ core
+also matrix_values_regex_(find|find_all|split|replace|compile)_memory_checks$ core
 also matrix_values_conversion_kinds_memory_checks$ core
 also matrix_values_constant_forms_memory_checks$ core
-also matrix_values_match_of_a_function_as_a_condition_memory_checks$ core
 also matrix_types_forms_(release|memory_checks)$ core
 also matrix_types_enums_memory_checks$ core
 also matrix_types_struct_functions_memory_checks$ core
@@ -423,18 +422,18 @@ also matrix_closures_calls_and_assignments_through_captures_memory_checks$ core
 also matrix_checks_unused_result_passes_in_contexts_memory_checks$ core
 also matrix_generics_copy_filled_before_the_types_of_its_fields_memory_checks$ core
 also matrix_harness_library_file_memory_checks$ core
-also program_(object_model|wrap_c|generic_hooks|switch_stmt|pattern_replace|closures)$ core
+also program_(object_model|wrap_c|generic_hooks|switch_stmt|closures)$ core
 also modules_(classes|generics|errors)_release$ core
 also (dump_ir_main|dump_llvm_main_macos-arm64|emit_identity)$ core
 also emit_identity$ output
 also check_(narrow|bounds_array|overflow_add|list_changed)$ core
-also std_(collection|text|regex_classes|args|fs)$ core
+also std_(collection|text|args|fs)$ core
 also clib_(static|header)$ core
 also anti_test_values$ core
 
 # The programs of tests/programs/.
 test program_(abi|c_types|callbacks|wrap_c|platform|stack_arg|letters) clib emit
-test program_(pattern|regex) patterns std-regex
+test program_pattern patterns std-regex
 test program_(own_param_alias) ownership emit
 test program_(alias|arith|array_local|big_frame|compare_bits|dropped|effects|f32|fold|forward|llvm|lock_free|loop_branch|narrow|param_facts|pointer_op|return_pieces|scalar|sizes|slot|spill|table|twice|return42|scale|cell|const_data|long_names|deep_nesting|argument_order|devirtualise|out_|checker|mixed_work|build_id|locat|platform) ir
 test program_(alloc|delete|lifetime|own|nested_locals) ownership
@@ -461,7 +460,7 @@ test std_(collection|set|map|faults_collection) std-collection
 test handles_ rt-handle
 test thread_ threads rt-handle
 test std_(object|stale) rt-object std-lang
-test std_(regex|faults_regex) std-regex patterns
+test std_faults_regex std-regex patterns
 test std_arena std-mem
 test std_(text|builder|float|format|faults_text) std-text text
 test std_(fs|faults_fs) std-fs
@@ -493,7 +492,7 @@ test error_modules_(later|missing_dep|generic|module_of|private_generic) library
 test error_modules_ modules
 test error_(allow|checks|escap|quiet|warning|own_copy_never) checks
 test error_(assert|tests) checks parse
-test error_(regex|pattern|patch) patterns std-regex library
+test error_(regex|pattern) patterns std-regex library
 test error_(lang|source|stale) library std-lang
 test error_(format|hex) text
 test error_here errors
@@ -547,7 +546,6 @@ test fuzz_ ir
 test (conf)_ rt-start
 test trace_ rt-trace
 test trap_(room|alloc|place|table|take|keep|fatal|cast|error) checks std-collection
-test trap_pattern patterns std-regex
 test trap_ checks rt-trace
 test check_(collection|list|map|set|walk) checks std-collection
 test check_cpu rt-start checks

@@ -8,7 +8,6 @@
 //! `&` of an element of a call. A pointer read through `*` is stored. [T-14]
 
 import anti.lang;
-import anti.regex;
 
 class Shape
 {
@@ -86,9 +85,7 @@ fn main() -> int
 	let k: *H = find();
 	let p: ?*Circle = &c;
 	let l: *Circle = p;
-	let m = regex.matches("abc", *re"b") catch {
-		return 1;
-	};
+	let m = re"b".find("abc");
 	let mi: int = m;
 	if let found = m {
 		let fi: int = found;

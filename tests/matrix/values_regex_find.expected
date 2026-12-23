@@ -1,0 +1,20 @@
+exit 0
+date: 2026-09-23 from 3 to 13
+nothing: none
+empty:  from 0 to 0
+no text:  from 0 to 0
+character: é from 3 to 5
+0: 2026-09
+1: 2026
+month: 09
+a name in a local: 2026
+took no part: none
+took no part by name: none
+past the last: none
+below 0: none
+no such name: none
+no name: none
+either branch: b
+2026
+2026
+true false

@@ -1,11 +1,9 @@
 //! The default hash of a value whose result nothing takes runs the function
 //! that a part of the value hashes through: a struct with an `operator fn hash`
-//! as a field of a struct and as an element of a tuple, and a `Regex` as a
-//! field, whose hash is a function of the runtime. The program prints one line
-//! per form.
+//! as a field of a struct and as an element of a tuple. The program prints one
+//! line per form.
 
 import anti.c;
-import anti.regex;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -25,11 +23,6 @@ struct Holder
 	n: int,
 }
 
-struct Matcher
-{
-	pattern: Regex,
-}
-
 fn main() -> int
 {
 	let h = Holder { plain: Plain { n: 1 }, n: 2 };
@@ -38,8 +31,5 @@ fn main() -> int
 	let t = (Plain { n: 4 }, 5);
 	t.hash();
 	printf("hooked value in a tuple\n".ptr);
-	let m = Matcher { pattern: *re"a+" };
-	m.hash();
-	printf("pattern in a struct\n".ptr);
 	return 0;
 }

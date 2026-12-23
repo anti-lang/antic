@@ -206,13 +206,6 @@ struct type {
     struct type *base;              /* TYPE_ENUM: the underlying integer,
                                        TYPE_CLASS: the class it inherits */
     bool has_abstract;              /* TYPE_CLASS: an open function */
-    /* DESIGN: a match of a pattern is the struct `Match` of `anti.lang`,
-       and a result that may be `none` is its `?Match`, a `?T` as any
-       other. A match found with a pattern literal carries the literal, so
-       its groups are fields the checker knows. Every such struct is one
-       type per literal, and each converts to the plain `Match` of its
-       form, since all of them have one layout. */
-    const struct expr *pattern;     /* Match: the literal, or NULL */
 
     /* DESIGN: generics. A generic struct or class holds its
        type parameters. A copy of it names the generic and holds the
@@ -285,10 +278,6 @@ struct types {
     struct type *derived;
     struct symbolic *symbolics;
     struct type *object;            /* anti.lang.Object, the class root */
-    struct type *regex;             /* anti.lang.Regex */
-    struct type *match;             /* anti.lang.Match without a literal */
-    struct type *byte_regex;        /* anti.lang.ByteRegex */
-    struct type *byte_match;        /* anti.lang.ByteMatch without one */
     /* A constructor gave a type deeper than TYPES_NEST_MAX since the
        checker last cleared this. */
     bool deep;
@@ -375,11 +364,9 @@ struct type *types_object(struct types *types);
    nothing, so every module can name its classes without a cycle. The
    compiler knows these of them by name: `Error`, which a failing function
    returns, `SourceLocation`, the value of `here`, and `StackTrace`, whose
-   `capture` a `fail` calls. It declares the others of the module itself, as
-   the list lang_declared of types.c names them: `Object`, the root of every
-   class chain, `Regex` and `ByteRegex`, and `Match` and `ByteMatch`. The
-   names are defined here and nowhere else, and so are the fields of them
-   that the compiler writes. */
+   `capture` a `fail` calls. It declares `Object`, the root of every class
+   chain, itself. The names are defined here and nowhere else, and so are
+   the fields of them that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 /* The interface a type meets to stand in an `f"..."`, and the value that
@@ -415,19 +402,24 @@ struct type *types_object(struct types *types);
 #define LANG_LOCATION_FUNCTION "function"
 #define LANG_LOCATION_MODULE "module"
 
-/* DESIGN: `Regex` is the built-in struct of a pattern of text, which the
-   compiler declares in `anti.lang` as it does `Object`. It holds one field,
-   the handle of the pattern that the runtime compiled, so a copy names the
-   same pattern. A compiled pattern never changes, so any number of threads
-   read one at once. A type named `Regex` in the module wins over the
-   built-in one. It carries no descriptor, since no module declares it.
-   `Regex.compile(text)` is a call of `compile` of `anti.regex`, which the
-   module then imports, and so is a pattern literal, whose errors are
-   classes of that module. */
-#define LANG_REGEX "Regex"
+/* DESIGN: `Regex` and `Match` are names of `anti.lang`, by R-3 of
+   docs/v2-spec.md, so a module writes them without an import. The class
+   and the struct behind the names stand in `anti.regex`, beside the engine
+   they need. A program without a pattern therefore links no PCRE2. A
+   module that writes a pattern literal or one of the two names reads
+   `anti.regex` as if it imported it. REGEX_LITERAL is the function
+   of `Regex` that makes a literal at start, and `group` of a match with a
+   name calls REGEX_GROUP_NAMED. */
+#define REGEX_REGEX "Regex"
+#define REGEX_MATCH "Match"
+#define REGEX_LITERAL "literal"
+#define REGEX_GROUP "group"
+#define REGEX_GROUP_NAMED "group_named"
+/* The name of an import of `anti.regex` that no module writes. */
+#define REGEX_HIDDEN "<regex>"
 /* DESIGN: `Float` is the constraint of anti.math, which `f32` and `f64`
    meet and no other type, by Q1 of "Answers of 2026-11-06" in
-   docs/decisions.md. The compiler declares it as it does `Regex`. It
+   docs/decisions.md. The compiler knows it by its name. It
    gives the hooks of the arithmetic, `lt` and `eq`, and a value of a
    parameter it constrains converts with `as` as an `f32` or an `f64`
    does. The set is closed, so the bit TYPE_PARAM_FLOAT of the hooks of
@@ -455,32 +447,10 @@ struct type *types_object(struct types *types);
 /* The bits of the hooks of a TYPE_PARAM that stand for no hook. */
 #define TYPE_PARAM_CLOSED                                                      \
     (TYPE_PARAM_FLOAT | TYPE_PARAM_DEFAULT | TYPE_PARAM_TEXT)
-/* DESIGN: `ByteRegex` is the built-in struct of a pattern of bytes, in
-   the form of `Regex`, which searches a `[]byte`. A pattern literal takes
-   its mode from where it stands, so it is a `ByteRegex` where one is
-   expected and a `Regex` everywhere else. `ByteRegex.compile(text)` is a
-   call of `compile_bytes` of `anti.regex`. */
-#define LANG_BYTE_REGEX "ByteRegex"
-#define REGEX_COMPILE_BYTES "compile_bytes"
-#define REGEX_HANDLE "handle"
-#define REGEX_COMPILE "compile"
 /* The fields of a `?T`, as the C header names them: the value and the
    flag that says it is there. */
 #define OPTIONAL_VALUE "value"
 #define OPTIONAL_HAS "has"
-/* DESIGN: `Match` is the built-in struct of a match of a pattern, which
-   the compiler declares in `anti.lang` as it does `Regex`. Its first
-   field is the pattern that found it. The fields a program reads follow,
-   and then the search that found the match, from which `group` finds the
-   groups again. The hidden fields have names the lexer never reads. A
-   match that may be `none` is a `?Match`, the match and its flag. The
-   methods of `str` are functions of `anti.regex`, which the checker calls
-   in their place. */
-#define LANG_MATCH "Match"
-/* DESIGN: `ByteMatch` is the match of a byte pattern. It has the fields of
-   a `Match` in the same order, and `all`, `pre`, `post` and its groups are
-   `[]byte` slices of the searched data. */
-#define LANG_BYTE_MATCH "ByteMatch"
 /* DESIGN: `Changes` and `Watch` are the structs of `anti.lang` through
    which a collection counts its changes and its iterator watches them.
    `src/std/anti/lang.anti` declares both. A `for` over an iterator with
@@ -493,16 +463,6 @@ struct type *types_object(struct types *types);
 #define WATCH_COUNT "count"
 #define CHANGES_COUNT "count"
 #define CHANGES_AT "at"
-#define MATCH_PATTERN "(pattern)"
-#define MATCH_ALL "all"
-#define MATCH_PRE "pre"
-#define MATCH_POST "post"
-#define MATCH_COUNT "count"
-#define MATCH_SUBJECT "(subject)"
-#define MATCH_FROM "(from)"
-#define MATCH_OPTIONS "(options)"
-#define MATCH_GROUP "group"
-#define MATCH_TOOK_PART "took_part"
 
 /* DESIGN: `anti.thread` holds the types through which threads share data,
    by the rules `K-1` to `K-11` of docs/v2-spec.md. The checker knows them
@@ -602,42 +562,20 @@ bool types_same_besides_self(const struct type *mine,
 struct name types_member_symbol(struct arena *arena, const struct name *owner,
                                 const struct item *m);
 
-/* The type name of `anti.lang` that the compiler declares, or NULL. With
-   literal set, NULL as well for one that no struct literal builds. */
-struct type *types_declared(struct types *types, const struct name *name,
-                            bool literal);
+/* The type name of `anti.lang` that the compiler declares, or NULL. */
+struct type *types_declared(struct types *types, const struct name *name);
 /* Whether t is a type of `anti.lang` that the compiler declares, which a
    library file names and never declares. */
 bool types_is_declared(const struct type *t);
-/* Whether module and name name a type the compiler declares. kind gets
-   its kind. */
-bool types_names_declared(const struct name *module, const struct name *name,
-                          enum type_kind *kind);
+/* Whether module and name name a type the compiler declares. */
+bool types_names_declared(const struct name *module, const struct name *name);
 /* Whether t is the struct `Watch` of `anti.lang`, through which an
    iterator watches the changes of its collection. A NULL t is not. */
 bool types_is_watch(const struct type *t);
-/* The struct `anti.lang.Regex`, one for the compilation. */
-struct type *types_regex(struct types *types);
-/* The struct `anti.lang.ByteRegex`, one for the compilation. */
-struct type *types_byte_regex(struct types *types);
-/* Whether t is the struct that types_regex or types_byte_regex made. */
+/* Whether t is the class `Regex` of `anti.regex`. */
 bool types_is_regex(const struct type *t);
-/* Whether t is the struct that types_byte_regex made. */
-bool types_is_byte_regex(const struct type *t);
-/* The `Match` of the pattern literal pattern, or the plain one for NULL,
-   and a `ByteMatch` for a literal that is a `ByteRegex`.
-   types_with_none gives its `?Match`. */
-struct type *types_match(struct types *types, const struct expr *pattern);
-/* The plain `Match`, or the plain `ByteMatch` when bytes holds. */
-struct type *types_match_of(struct types *types, bool bytes);
-/* Whether t is a `Match` or a `ByteMatch` of any literal. */
+/* Whether t is the struct `Match` of `anti.regex`. */
 bool types_is_match(const struct type *t);
-/* Whether t is a `?Match` or a `?ByteMatch` of any literal. */
-bool types_is_maybe_match(const struct type *t);
-/* Whether t is a `ByteMatch` of any literal. */
-bool types_is_byte_match(const struct type *t);
-/* The match t without its literal, a `?Match` for a `?Match`. */
-struct type *types_match_plain(struct types *types, struct type *t);
 /* A new type parameter named name. Each call returns a distinct type. */
 struct type *types_param(struct types *types, struct name name);
 

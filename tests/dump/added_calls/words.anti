@@ -1,12 +1,10 @@
 //! The library of `added_calls_literal.anti`, a module with a pattern literal
 //! in a function that the program never calls.
 
-import anti.regex;
-
 /// Whether `s` holds a small letter.
 pub fn has_letter(s: str) -> bool
 {
-	return s.matches(re"[a-z]") != none;
+	return re"[a-z]".find(s) != none;
 }
 
 /// Twice `n`.

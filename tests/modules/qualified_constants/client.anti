@@ -3,7 +3,6 @@
 //! on, by the hook `hash` and by a method of a `str`.
 
 import anti.c;
-import anti.regex;
 import anti.text;
 import com.example.mix;
 import com.example.tone;
@@ -25,7 +24,7 @@ fn main() -> int
 	printf("hash %d %d\n".ptr, (tone.COUNT.hash() == three.hash()) as c.int,
 		(tone.NAME.hash() == name.hash()) as c.int);
 	let found = 0;
-	if tone.NAME.matches(re"^to") {
+	if re"^to".find(tone.NAME) != none {
 		found = 1;
 	}
 	printf("text %d %d\n".ptr, tone.NAME.len as c.int, found as c.int);

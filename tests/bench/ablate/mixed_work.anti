@@ -10,7 +10,6 @@ import anti.collection.{List, Map, Set, sort, sort_by};
 import anti.json;
 import anti.mem;
 import anti.random;
-import anti.regex;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -196,11 +195,11 @@ fn patterns(r: *random.Random) -> int
 		}
 	}
 	let source = b.text();
-	for m in source.find_all(re"key=(\d+)") {
-		total = total +% number(m.1);
+	for m in re"key=(\d+)".find_all(source) {
+		total = total +% number(m.group(1) ?? "");
 	}
-	for m in source.find_all(re"[a-z]+(\d{5})") {
-		total = total +% m.1.len;
+	for m in re"[a-z]+(\d{5})".find_all(source) {
+		total = total +% (m.group(1) ?? "").len;
 	}
 	return total;
 }

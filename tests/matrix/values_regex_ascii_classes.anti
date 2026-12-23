@@ -1,0 +1,27 @@
+//! `\d`, `\w` and `\s` mean their ASCII sets. `(*UCP)` gives them the Unicode
+//! ones, and the inline flags change a pattern or a group [R-3].
+
+import anti.io;
+
+fn show(what: str, r: *Regex, s: str)
+{
+	io.println(f"{what}: {r.find(s) != none}");
+}
+
+fn main() -> int
+{
+	show("ascii digit", re"^\d$", "7");
+	show("arabic digit", re"^\d$", "\u{663}");
+	show("ucp digit", re"(*UCP)^\d$", "\u{663}");
+	show("unicode digit", re"^\p{Nd}$", "\u{663}");
+	show("ascii word", re"^\w+$", "stra\u{df}e");
+	show("ucp word", re"(*UCP)^\w+$", "stra\u{df}e");
+	show("ascii space", re"^\s$", "\u{a0}");
+	show("caseless", re"(?i)abc", "ABC");
+	show("caseless group, b", re"^(?i:a)B$", "Ab");
+	show("caseless group, B", re"^(?i:a)B$", "AB");
+	show("many lines", re"(?m)^b", "a\nb");
+	show("blanks", re"(?x) a b ", "ab");
+	show("dot and newline", re"(?s)a.b", "a\nb");
+	return 0;
+}

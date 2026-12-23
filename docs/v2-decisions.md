@@ -747,9 +747,6 @@ each, until Eddie reviews them.
   pattern misses a closing parenthesis at byte 4". Any other malformed pattern gives
   `malformed pattern:`, the text of PCRE2 and `at byte N`. Reason: the rule quotes
   one message, and PCRE2 has a text for each error.
-- `[provisional]` `R-1`: until step L5 removes `ByteRegex`, a literal stays a byte
-  pattern of that type where one is expected. Reason: the methods of `[]byte` take
-  it, and L5 deletes them.
 - `[provisional]` `LIB-31`: `audio.recorded()` holds the plays of sounds of the test
   that runs, up to 65536, with the volume, pitch and pan as raylib takes them. Music
   leaves no record. Reason: the rule gives a play a sound, and the tests of a
@@ -1036,3 +1033,14 @@ each, until Eddie reviews them.
   The same holds for each constant of another module that it names and for each default of
   a parameter that one of its calls takes. A change of any other constant or default of
   that module refuses nothing.
+- `[provisional]` `R-3`: the names `Regex` and `Match` of `anti.lang` stand for a class
+  and a struct that `anti.regex` declares. `type_name` gives `anti.regex.Regex`. A module
+  that uses a name or a literal reads `anti.regex` as if it imported it. Reason:
+  `anti.lang` stands in every program, and PCRE2 links only where a pattern is used.
+- `[provisional]` `R-4`, `R-6`: `find_all` gives the struct `Matches` of `anti.regex`.
+  `replace` writes the rest of the text unchanged where a search reaches the match limit,
+  as it does after the last match. Reason: `R-6` names `find`, `find_all` and `split`
+  alone, and a text cut short would lose what the program gave.
+- `[provisional]` `R-1`, `R-2`: `Regex.literal` is a `pub` function of the library that
+  antic calls for each literal. `BadPattern` takes a code and a message, as `E-1` writes
+  it. Reason: the call stands in the module of the literal, which reaches `pub` items alone.

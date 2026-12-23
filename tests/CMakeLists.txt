@@ -75,6 +75,21 @@ function(antic_dev_imports out source)
     while(pending)
         list(POP_FRONT pending file)
         file(STRINGS "${file}" imports REGEX "^import anti\\.")
+        # A pattern literal and the names `Regex` and `Match` import
+        # `anti.regex`, by R-3 of docs/v2-spec.md, unless the module
+        # declares the name itself. A line that starts with a comment
+        # writes none.
+        file(STRINGS "${file}" patterns REGEX
+            "^[ \t]*[^/ \t].*([^A-Za-z0-9_]re#*\"|[^A-Za-z0-9_.](lang\\.)?(Regex|Match)[^A-Za-z0-9_])")
+        if(patterns)
+            file(STRINGS "${file}" own REGEX
+                "^(pub )?(abstract )?(class|struct|enum|union|interface) (Regex|Match)[^A-Za-z0-9_]")
+            string(REGEX MATCH "[^A-Za-z0-9_]re#*\"|lang\\.(Regex|Match)"
+                needed "${patterns}")
+            if(needed OR NOT own)
+                list(APPEND imports "import anti.regex")
+            endif()
+        endif()
         foreach(line IN LISTS imports)
             string(REGEX MATCH "^import anti((\\.[a-z0-9_]+)+)" found "${line}")
             string(SUBSTRING "${CMAKE_MATCH_1}" 1 -1 module)
@@ -461,7 +476,6 @@ add_executable(antic_unit_tests
     unit/test_fs.c
     unit/test_json.c
     unit/test_regex.c
-    unit/test_pattern.c
     unit/test_bind.c
     unit/test_deps.c
     unit/test_zip.c
@@ -822,23 +836,6 @@ antic_program_test(program_pattern_literals_dev
     OPTIONS "--dev"
     DEV lang regex
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# The methods of `str` in dev mode, where the functions of anti.regex that
-# the checker calls in their place stand in the object of anti.regex.
-antic_program_test(program_pattern_replace_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/pattern_replace.anti"
-    OPTIONS "--dev"
-    DEV lang regex
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# The methods of `[]byte` and `patch` in dev mode, where the byte
-# literals compile in the constructor of the program's module. The
-# conversions call anti.text.
-foreach(name IN ITEMS pattern_bytes pattern_patch)
-    antic_program_test(program_${name}_dev
-        "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
-        OPTIONS "--dev"
-        DEV lang regex text
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-endforeach()
 # DESIGN: the output of program_abi_wchar follows the width and signedness
 # of wchar_t, never the host. The C compiler that builds wchar.c names the
 # type as i32, u32 or u16. The file abi_wchar.<type>.expected holds its
@@ -926,7 +923,7 @@ if(ANTIC_EMULATED_TARGET)
     # holds the refusal.
     set(emulated_sources ${program_sources})
     if(emulated STREQUAL "macos-x86_64")
-        list(FILTER emulated_sources EXCLUDE REGEX "/(pattern_[a-z]+|regex_compile|eq_handles)\\.anti$")
+        list(FILTER emulated_sources EXCLUDE REGEX "/(pattern_[a-z]+|regex_compile)\\.anti$")
     endif()
     foreach(source IN LISTS emulated_sources)
         get_filename_component(name "${source}" NAME_WE)
@@ -1963,25 +1960,7 @@ add_test(NAME trap_table
 # `alloc T { }` and `alloc T(args)`, which stop with the failure routine
 # instead of writing through a null pointer.
 # alloc_past_the_address_space: a count past the address space stops
-# `alloc [n]T` the same way. pattern_limit: a search with a pattern literal
-# that reaches the match limit stops with the pattern and the line, and
-# pattern_limit_without_its_text with the line alone where the call gives
-# no text of the pattern. pattern_group_count: a match whose `count` the program raised reads no
-# group past those of its pattern, and stops with the count of the
-# pattern. pattern_patch_into: a `patch` whose computed `into` names no
-# group of its pattern literal stops with the count of the pattern and the
-# `into`, pattern_patch_into_two_groups with two groups.
-# pattern_group_name and pattern_template: a group name and
-# a template computed at run time that the pattern literal lacks stop the
-# program with the name or the template, and pattern_group_name_empty an
-# empty name as well. pattern_patch_name_empty: a `patch` with a pattern
-# literal into an empty group name computed at run time stops it as a
-# name the literal lacks. pattern_group_bytes: a group of a
-# byte match past those of its pattern stops it with their count.
-# pattern_group_below_zero: a group number below zero computed at run
-# time stops it with the count of the pattern, and
-# pattern_group_name_long a name longer than any name PCRE2 takes with
-# the name.
+# `alloc [n]T` the same way.
 # error_text_refused and trace_names_refused: the text of an error and the
 # names of a trace stop the program when they find no memory, by decision 4
 # of "Decisions of 2026-10-11".
@@ -1990,13 +1969,7 @@ add_test(NAME trap_table
 # file_closed: a read of a closed file, whose handle is stale.
 foreach(name IN ITEMS alloc_literal alloc_construct
         alloc_past_the_address_space
-        pattern_limit pattern_limit_without_its_text
-        pattern_group_count pattern_patch_into
-        pattern_patch_into_two_groups
-        pattern_group_name pattern_group_name_empty
-        pattern_patch_name_empty
-        pattern_template pattern_group_bytes pattern_group_below_zero
-        pattern_group_name_long pattern_in_a_cut_text
+        pattern_in_a_cut_text
         error_text_refused
         trace_names_refused room_error_kept file_closed)
     add_test(NAME trap_${name}
@@ -2183,18 +2156,6 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     endforeach()
     set_tests_properties(std_os_memory_checks PROPERTIES ENVIRONMENT
         "${os_variables};XDG_CONFIG_HOME=/conf;XDG_DATA_HOME=/data;XDG_CACHE_HOME=/tmp/cache")
-    # A pattern of Regex.compile and of ByteRegex.compile stays until exit,
-    # so a program that drops one gets no leak report.
-    add_test(NAME std_regex_compiled_kept_memory_checks
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/regex_compiled_kept.anti"
-            "-DOPTIONS=--memory-checks"
-            "-DOBJECTS="
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
-            -P "${ANTIC_RUNNERS}/run_program.cmake")
-    set_tests_properties(std_regex_compiled_kept_memory_checks PROPERTIES
-        TIMEOUT 120)
     # anti.raylib under --memory-checks, whose link takes the runtime of
     # AddressSanitizer beside raylib, miniaudio and their system libraries.
     add_test(NAME std_raylib_memory_checks
@@ -3067,24 +3028,6 @@ add_test(NAME antl_internal
             -o "${CMAKE_CURRENT_BINARY_DIR}/anti_text.antl"
             "${CMAKE_CURRENT_SOURCE_DIR}/modules/anti/text.anti")
 
-# An `anti.regex` whose functions take fewer parameters, or other types,
-# than the calls the checker writes. The checker refuses each call and
-# reads no parameter the function lacks.
-file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/damaged/anti")
-add_test(NAME antl_regex_damaged
-    COMMAND antic -c --anti-internal -I "${CMAKE_CURRENT_SOURCE_DIR}/modules"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/damaged/anti/regex.antl"
-            "${CMAKE_CURRENT_SOURCE_DIR}/modules/anti/regex.anti")
-set_tests_properties(antl_regex_damaged PROPERTIES
-    FIXTURES_SETUP regex_damaged)
-add_expect_test(error_regex_damaged STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/regex_damaged.err"
-    COMMAND "$<TARGET_FILE:antic>" --front-end --runtime "${ANTIC_RUNTIME_DIR}"
-            -I "${CMAKE_CURRENT_BINARY_DIR}/damaged" regex_damaged.anti)
-set_tests_properties(error_regex_damaged PROPERTIES
-    FIXTURES_REQUIRED regex_damaged)
-
 file(MAKE_DIRECTORY "${LIBS}/com/example")
 
 add_test(NAME antl_scale
@@ -3819,7 +3762,7 @@ antic_modules_test(qualified_constants
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/qualified_constants"
     LIBRARIES tone mix
     PROGRAM client
-    STD text regex
+    STD lang text regex
     WORK "${CMAKE_CURRENT_BINARY_DIR}/qualified-constants")
 
 # The items library once more, written with --strip-docs. A library file
@@ -4628,9 +4571,8 @@ add_expect_test(error_missing_semicolon STATUS 1
             missing_semicolon.anti)
 
 # A call the checker writes against a library of the language that lacks
-# what the call names, as an older library file would. A test without a
-# tree reads the library of regex_damaged, and every other one the library
-# of its own tree under tests/modules.
+# what the call names, as an older library file would. Each test reads the
+# library of its own tree under tests/modules.
 #   <program>|<tree>|<module>
 foreach(case
         "lang_error_maker|lang_code_alone|lang"
@@ -4638,31 +4580,22 @@ foreach(case
         "lang_error_text_maker|lang_code_alone|lang"
         "lang_error_origin|lang_no_origin|lang"
         "lang_trace_capture|lang_no_capture|lang"
-        "regex_find_all_damaged||"
-        "regex_group_older||"
-        "regex_older||"
-        "regex_patch_bytes_older||"
-        "regex_patch_older||"
-        "regex_split_damaged||")
+        "regex_older|regex_older|regex")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)
     list(GET parts 2 module)
-    set(root "${CMAKE_CURRENT_BINARY_DIR}/damaged")
-    set(fixture regex_damaged)
-    if(tree)
-        set(root "${CMAKE_CURRENT_BINARY_DIR}/older/${tree}")
-        set(fixture ${tree}_antl)
-        if(NOT TEST antl_${tree})
-            file(MAKE_DIRECTORY "${root}/anti")
-            add_test(NAME antl_${tree}
-                COMMAND antic -c --anti-internal
-                        -I "${CMAKE_CURRENT_SOURCE_DIR}/modules/${tree}"
-                        -o "${root}/anti/${module}.antl"
-                        "${CMAKE_CURRENT_SOURCE_DIR}/modules/${tree}/anti/${module}.anti")
-            set_tests_properties(antl_${tree} PROPERTIES
-                FIXTURES_SETUP ${fixture})
-        endif()
+    set(root "${CMAKE_CURRENT_BINARY_DIR}/older/${tree}")
+    set(fixture ${tree}_antl)
+    if(NOT TEST antl_${tree})
+        file(MAKE_DIRECTORY "${root}/anti")
+        add_test(NAME antl_${tree}
+            COMMAND antic -c --anti-internal
+                    -I "${CMAKE_CURRENT_SOURCE_DIR}/modules/${tree}"
+                    -o "${root}/anti/${module}.antl"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/modules/${tree}/anti/${module}.anti")
+        set_tests_properties(antl_${tree} PROPERTIES
+            FIXTURES_SETUP ${fixture})
     endif()
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
@@ -4672,13 +4605,6 @@ foreach(case
     set_tests_properties(error_${name} PROPERTIES
         FIXTURES_REQUIRED ${fixture})
 endforeach()
-# A group of `patch` is compared as the u64 its literal holds.
-add_expect_test(error_patch_group_wide STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/patch_group_wide.err"
-    COMMAND "$<TARGET_FILE:antic>" --front-end --runtime "${ANTIC_RUNTIME_DIR}"
-            patch_group_wide.anti)
-
 # A `may fail` function without a `fail` and without a `try` is a warning,
 # not an error, because an interface function may fail in one
 # implementation and not in another. A dev build prints it and carries on.
@@ -4979,17 +4905,14 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
         "pattern_malformed|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_malformed.s,pattern_malformed.anti"
-        "pattern_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_import.s,pattern_import.anti"
         "pattern_level|--target,linux-x86_64,--cpu,v1,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_level,pattern_level.anti"
         "raylib_level|--target,linux-x86_64,--cpu,v1,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/raylib_level,raylib_level.anti"
-        "pattern_methods|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_methods.s,pattern_methods.anti"
-        "pattern_bytes|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_bytes.s,pattern_bytes.anti"
         "generics|--front-end,generics.anti"
         "copy_names|--front-end,copy_names.anti"
         "generic_syntax|--front-end,generic_syntax.anti"
         "constraints|--front-end,constraints.anti"
         "hashing|--front-end,hashing.anti"
-        "equality|--front-end,equality.anti"
+        "equality|--front-end,--runtime,${ANTIC_RUNTIME_DIR},equality.anti"
         "enum_values|--front-end,enum_values.anti"
         "switch_arm_values|--front-end,switch_arm_values.anti"
         "overloads|--front-end,overloads.anti"
@@ -5007,8 +4930,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "copy_nests_deep_field|--front-end,copy_nests_deep_field.anti"
         "enum_value_called|--front-end,enum_value_called.anti"
         "iter_gives_no_iterator|--front-end,iter_gives_no_iterator.anti"
-        "patch_argument_count|--front-end,patch_argument_count.anti"
-        "patch_finds_an_int|--front-end,patch_finds_an_int.anti"
         "switch_refused_returns|--front-end,switch_refused_returns.anti"
         "expression_operands|--front-end,--runtime,${ANTIC_RUNTIME_DIR},expression_operands.anti"
         "generic_arguments_unbound|--front-end,generic_arguments_unbound.anti"

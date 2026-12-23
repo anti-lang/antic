@@ -289,13 +289,6 @@ struct expr {
                `construct` with the arguments. */
             struct type *builds;
             bool on_heap;
-            /* `s.matches(r)` stands where a condition is read and is
-               only tested, so it asks for no groups. Set by the checker
-               before it checks the call. */
-            bool tested;
-            /* A method of `str` whose pattern is this literal. Its match
-               knows the groups. Set by the checker. */
-            const struct expr *pattern;
             /* A call of a generic function, or of a function of a
                generic class, keeps the arguments of its copy. Those of
                the class come first and then those of the function. Set by
@@ -747,6 +740,9 @@ struct import {
        path, in the order written. None for a plain import. */
     struct import_name *names;
     size_t name_count;
+    /* The parser made it for a pattern literal or a name of a pattern, by
+       R-3 of docs/v2-spec.md. No name of the module reaches it. */
+    bool implied;
 };
 
 /* `link framework "CoreAudio";` at module level names a framework of

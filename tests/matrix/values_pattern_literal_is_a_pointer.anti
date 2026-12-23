@@ -1,13 +1,11 @@
 //! A pattern literal has the type `*Regex`: in a `let` with and without its
 //! type, as an argument, a result, a field, an element, the capture of a
 //! closure, the argument of a generic function and an optional. Two literals of
-//! one text in a module are one pattern. A method of a text searches with the
-//! pointer.
+//! one text in a module are one pattern.
 
 // [R-1]
 
 import anti.io;
-import anti.regex;
 
 struct Rule
 {
@@ -22,8 +20,7 @@ fn number() -> *Regex
 
 fn found(s: str, r: *Regex) -> bool
 {
-	let m = s.matches(r) catch { yield none; };
-	return m != none;
+	return r.find(s) != none;
 }
 
 fn tried(search: fn(str) -> bool, s: str) -> bool
@@ -61,7 +58,5 @@ fn main() -> int
 	if let r = maybe {
 		say("optional", found("z", r));
 	}
-	let copy: Regex = *typed;
-	say("copy", copy.handle == typed.handle);
 	return 0;
 }

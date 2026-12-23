@@ -1,0 +1,27 @@
+//! `split` gives a heap slice of the parts between the matches, each a view of
+//! the text. A text without a match is one part, and a match at an end leaves
+//! an empty one [R-4].
+
+import anti.io;
+
+fn show(r: *Regex, s: str)
+{
+	let parts = r.split(s);
+	defer delete(parts);
+	for p in parts {
+		io.print(f"[{p}]");
+	}
+	io.println(f" {parts.len}");
+}
+
+fn main() -> int
+{
+	show(re"\s+", "on 2026-09-23, at 7");
+	show(re",", "a,b,,c");
+	show(re",", ",a,");
+	show(re",", "none");
+	show(re",", "");
+	show(re"x*", "ab");
+	show(re"(,)(;)?", "a,;b");
+	return 0;
+}

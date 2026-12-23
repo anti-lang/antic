@@ -122,7 +122,7 @@ A level names a set of instructions. x86_64 has `v1`, `v2` and `v3`, the levels 
 
 One level holds for the whole program. No form of the language gives one function a level of its own or tests a feature of the processor. The program of the first section has one function per difference between the levels.
 
-The native libraries of the runtime archive are built once per target, at the default level. A program below that level that reaches one is refused at the link. A program that imports `anti.regex`, built with `--target linux-x86_64 --cpu v1`, stops with this line.
+The native libraries of the runtime archive are built once per target, at the default level. A program below that level that reaches one is refused at the link. A program that uses a pattern, built with `--target linux-x86_64 --cpu v1`, stops with this line.
 
 ```text
 antic: anti.regex is built for x86-64-v3, this program targets v1

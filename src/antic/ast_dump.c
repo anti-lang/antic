@@ -771,6 +771,9 @@ static void dump_module(struct dumper *d, const struct module *module)
     dump_doc(d, 0, "module_doc", &module->doc);
     for (i = 0; i < module->import_count; i++) {
         const struct import *imp = &module->imports[i];
+        if (imp->implied) {
+            continue;
+        }
         text_appendf(d->out, "import %.*s", (int)imp->module.length,
                      imp->module.text);
         if (imp->alias.length > 0) {

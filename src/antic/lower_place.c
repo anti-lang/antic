@@ -726,10 +726,7 @@ static bool written_beside(const struct expr *e, const struct expr *later)
             e = e->as.index.base;
             break;
         case EXPR_UNARY:
-            /* The program writes the record of a pattern literal at its
-               start alone. */
-            return e->as.unary.op == TOKEN_STAR &&
-                   e->as.unary.operand->kind != EXPR_PATTERN;
+            return e->as.unary.op == TOKEN_STAR;
         /* `as` to the type an aggregate has, or between two pointers to
            interfaces, gives the operand at its place. A `*I` of a pointer
            to an object is a new pair. */

@@ -1,12 +1,7 @@
 abort
-matched
-a#b#c#
-1
-22
-333
+found
 a
 b
 c
 
-compiled bytes
-compiled empty
+a#b#c#

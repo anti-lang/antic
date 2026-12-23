@@ -1,10 +1,9 @@
-direct_imports.anti:11:8: error: `anti.lang` is imported on line 10 already
-direct_imports.anti:12:19: error: `anti.math` has no public item `Block`
-direct_imports.anti:12:26: error: `anti.math` has no public item `Missing`
-direct_imports.anti:13:20: error: `Error` of `anti.regex` clashes with `Error` of `anti.lang`
-direct_imports.anti:13:27: error: `anti.regex` has no public item `Regex`
+direct_imports.anti:10:8: error: `anti.lang` is imported on line 10 already
+direct_imports.anti:11:19: error: `anti.math` has no public item `Block`
+direct_imports.anti:11:26: error: `anti.math` has no public item `Missing`
+direct_imports.anti:13:19: error: `write` of `anti.json` clashes with `write` of `anti.fs`
 direct_imports.anti:14:28: error: `Builder` of `anti.text` is listed twice
-direct_imports.anti:14:37: error: `equal` of `anti.text` clashes with the module `equal` imported on line 9
+direct_imports.anti:14:37: error: `equal` of `anti.text` clashes with the module `equal` imported on line 8
 direct_imports.anti:14:51: error: `split` of `anti.text` clashes with `split` declared on line 16
 direct_imports.anti:29:14: error: `Note` has no function `lower`
 direct_imports.anti:31:10: error: unknown name `copy`

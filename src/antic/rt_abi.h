@@ -134,14 +134,6 @@
       (PTR, const char *), (PTR, const char *), (I64, int64_t))            \
     X(RT_FN_OUT_OF_MEMORY, anti_rt_out_of_memory, NEVER, RT_ANY,           \
       (VOID, void), (I64, int64_t))                                        \
-    X(RT_FN_PATTERN_HASH, anti_rt_pattern_hash, RETURNS, RT_ANY,           \
-      (I64, uint64_t), (PTR, const void *))                                \
-    X(RT_FN_PATTERN_SAME, anti_rt_pattern_same, RETURNS, RT_ANY,           \
-      (I8, int8_t), (PTR, const void *), (PTR, const void *))              \
-    X(RT_FN_REGEX_LITERAL, anti_rt_regex_literal, RETURNS, RT_ANY,         \
-      (PTR, void *), (PTR, const unsigned char *), (I64, int64_t))         \
-    X(RT_FN_REGEX_LITERAL_BYTES, anti_rt_regex_literal_bytes, RETURNS,     \
-      RT_ANY, (PTR, void *), (PTR, const unsigned char *), (I64, int64_t)) \
     X(RT_FN_SAME_BYTES, anti_rt_same_bytes, RETURNS, RT_READS, (I32, int), \
       (PTR, const unsigned char *), (I64, int64_t),                        \
       (PTR, const unsigned char *), (I64, int64_t))                        \

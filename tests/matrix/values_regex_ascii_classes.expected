@@ -1,0 +1,14 @@
+exit 0
+ascii digit: true
+arabic digit: false
+ucp digit: true
+unicode digit: true
+ascii word: false
+ucp word: true
+ascii space: false
+caseless: true
+caseless group, b: false
+caseless group, B: true
+many lines: true
+blanks: true
+dot and newline: true

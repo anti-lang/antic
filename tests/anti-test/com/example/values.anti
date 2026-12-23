@@ -2,8 +2,6 @@
 //! private function the tests call, a helper. `anti test` compiles both, and
 //! each test asserts what its construct computes.
 
-import anti.lang;
-import anti.regex;
 import anti.text;
 
 struct Pt
@@ -94,10 +92,10 @@ fn helper_format(n: int) -> int
 fn helper_pattern(n: int) -> int
 {
 	let acc = 0;
-	if "a12".matches(re"[0-9]+") {
+	if re"[0-9]+".find("a12") != none {
 		acc += n;
 	}
-	if "abc".matches(re"[0-9]+") {
+	if re"[0-9]+".find("abc") != none {
 		acc += 100;
 	}
 	return acc;
@@ -558,10 +556,10 @@ tests
 	{
 		let n = 3;
 		let acc = 0;
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 		assert(acc == 3);

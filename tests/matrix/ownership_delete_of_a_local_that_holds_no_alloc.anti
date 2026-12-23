@@ -4,8 +4,6 @@
 //! function gives another value is taken, since the checker does not know which
 //! of the two it holds.
 
-import anti.regex;
-
 fn main() -> int
 {
 	let pattern = re"a+";

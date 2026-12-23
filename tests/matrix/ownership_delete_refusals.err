@@ -1,8 +1,8 @@
+ownership_delete_refusals.anti:15:9: error: `delete` takes memory from `alloc`
+ownership_delete_refusals.anti:16:9: error: `delete` takes memory from `alloc`
 ownership_delete_refusals.anti:17:9: error: `delete` takes memory from `alloc`
 ownership_delete_refusals.anti:18:9: error: `delete` takes memory from `alloc`
 ownership_delete_refusals.anti:19:9: error: `delete` takes memory from `alloc`
-ownership_delete_refusals.anti:20:9: error: `delete` takes memory from `alloc`
-ownership_delete_refusals.anti:21:9: error: `delete` takes memory from `alloc`
-ownership_delete_refusals.anti:22:9: error: `delete` takes a pointer, a slice or a `str`, found `int`
-ownership_delete_refusals.anti:23:9: error: `delete` takes a pointer, a slice or a `str`, found `Node`
-ownership_delete_refusals.anti:24:9: error: `delete` takes a pointer, a slice or a `str`, found `?int`
+ownership_delete_refusals.anti:20:9: error: `delete` takes a pointer, a slice or a `str`, found `int`
+ownership_delete_refusals.anti:21:9: error: `delete` takes a pointer, a slice or a `str`, found `Node`
+ownership_delete_refusals.anti:22:9: error: `delete` takes a pointer, a slice or a `str`, found `?int`

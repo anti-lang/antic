@@ -121,10 +121,10 @@ static uint64_t kind_of(const struct type *t)
     case TYPE_ENUM:
         return ANTI_SHAPE_ENUM;
     case TYPE_CLASS:
-        return ANTI_SHAPE_CLASS;
+        return types_is_regex(t) ? ANTI_SHAPE_NONE : ANTI_SHAPE_CLASS;
     case TYPE_STRUCT:
-        return types_is_regex(t) || types_is_match(t) ? ANTI_SHAPE_NONE
-               : t->is_union                          ? ANTI_SHAPE_UNION
+        return types_is_match(t) ? ANTI_SHAPE_NONE
+               : t->is_union     ? ANTI_SHAPE_UNION
                : sema_is_copy_of(t, LANG_MODULE, LANG_HANDLE)
                    ? ANTI_SHAPE_HANDLE
                    : ANTI_SHAPE_STRUCT;

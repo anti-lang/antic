@@ -60,7 +60,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/parser_parser.h` | The state of the parser and the functions its files share, each under the file that defines it. |
 | `src/antic/parser_stmt.c` | Statements and blocks, the handlers of `catch` included. |
 | `src/antic/parser_type.c` | Types, and the scan that tells type arguments after `<` from a comparison. |
-| `src/antic/pattern.c` | Checks a pattern literal: compiles it through the PCRE2 wrapper of the runtime, numbers its groups, and reads it into a tree for the least match length. Reads the pieces of a replacement template for the checker. |
+| `src/antic/pattern.c` | Checks a pattern literal: compiles it through the PCRE2 wrapper of the runtime. |
 | `src/antic/pattern.h` | The interface of `pattern.c`. |
 | `src/antic/sema.c` | The shared helpers of the checker, the resolution of types and signatures, the passes over the function bodies and over what crosses to C, and `sema_check`, which runs every pass in order. |
 | `src/antic/sema.h` | The interface of the checker to the driver, lowering and the header: symbols, constants, the interface of a module, `sema_check` and the queries of the later passes. |
@@ -81,7 +81,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
 | `src/antic/sema_hash.c` | The checker's part of hashing and of the default `==`. |
 | `src/antic/sema_operator.c` | Checks the binary operators and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
-| `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
+| `src/antic/sema_pattern.c` | The check of a pattern literal, the names `Regex` and `Match`, and the call of `group` by a name. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
 | `src/antic/sema_thread.c` | The atomic operations. |
 | `src/antic/sema_value.c` | The value rules: which class value needs a teardown, and the refusal of a class value where `=`, `let`, a literal, a call or a type would copy one. |
@@ -329,15 +329,17 @@ reads as well says so in its row.
 | `src/rt/mem.c` | The aligned memory of `alloc [n]T`, the out-of-memory end. |
 | `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and `delete`. |
 | `src/rt/object.h` | The layout of descriptors, field records and tables, and the calls of `object.c`. |
-| `src/rt/patterns.c` | The run-time side of `anti.regex`: literals, messages, searches, groups, replace, patch and stops. |
+| `src/rt/patterns.c` | The run-time side of `anti.regex`: literals, searches, groups and replace. |
 | `src/rt/platform.h` | What the runtime asks of the system, apart from the clocks, the error texts and the kept block. |
 | `src/rt/platform_entry.c` | The entry point of a Windows program, in an object only the link of a program pulls in. |
 | `src/rt/platform_posix.c` | The platform layer on macOS and Linux. |
 | `src/rt/platform_stdio.c` | The printf and scanf families and `atexit` of a Windows target, weak and never bitcode. |
 | `src/rt/platform_windows.c` | The platform layer on Windows, and the static part of the C runtime. |
 | `src/rt/process.c` | The arguments of the program and the directory of its executable, for `anti.os`. |
-| `src/rt/regex.c` | The compile of a text and a byte pattern with PCRE2, the rewrite of a byte pattern, and the groups and template pieces. |
-| `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the groups, the template pieces, the literals, the layouts of `Match` and of `anti.regex` and the codes of a search, each group under the file that defines it. |
+| `src/rt/regex.c` | The compile of a pattern with PCRE2, the words of a refusal and the pieces of a template. |
+| `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the refusal, the template pieces, the literals and the layouts of `Match` and `Matches`. |
+| `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
+| `src/rt/registry.h` | The records of the registry and its two calls. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
 | `src/rt/shape.h` | The shapes that the compiler writes for `anti.json`, the writer and the reader. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |
@@ -379,7 +381,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/mem.anti` | `Arena`, whose copies of texts and slices go together, and `slice`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
-| `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
+| `src/std/anti/regex.anti` | `Regex`, `Match`, `Matches`, `compile` and `BadPattern`. |
 | `src/std/anti/text.anti` | `Builder`, a sink that keeps the bytes, `format`, and the functions that copy, view, search, split and read a `str`. |
 | `src/std/anti/thread.anti` | `parallel`, `start` and `Job`, and `Atomic`, `Locked` and `Channel`. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
@@ -538,10 +540,9 @@ Each holds one case per message of a command, which
 | `tests/unit/test_object.c` | The walks of `src/rt/object.c` over records that antic does not write. |
 | `tests/unit/test_optimize.c` | The passes of `optimize.c` over the IR of a source. |
 | `tests/unit/test_parser.c` | The tree the parser builds, its errors and its depth limit. |
-| `tests/unit/test_pattern.c` | The reader of a pattern literal of `src/antic/pattern.c`: the fewest bytes a match or a group can take. |
 | `tests/unit/test_platform.c` | The platform layer of the runtime on the host. |
 | `tests/unit/test_project.c` | `anti new` and the sources of a project, of `src/anti/project.c`. |
-| `tests/unit/test_regex.c` | The rewriter of a byte pattern of `src/rt/regex.c` on every prefix of one pattern, and a group named by a text that holds a NUL. |
+| `tests/unit/test_regex.c` | The compile of every prefix of one pattern, the words of a refusal and the pieces of a template. |
 | `tests/unit/test_rt_bounds.c` | The growth of a block, the size of a text builder and each atomic operation of the runtime at each width. |
 | `tests/unit/test_rt_oom.c` | A program that runs the text builder, the copy of an object, the copy of an owned buffer and the message of an allocation of elements out of memory, for `run_rt_oom.cmake`. |
 | `tests/unit/test_sema.c` | What the checker accepts, refuses and warns of. |

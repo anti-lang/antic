@@ -264,8 +264,8 @@ struct interface *compilation_read(struct compilation *c,
     struct interface *read;
     uint8_t *sealed = alloc_zeroed(size, 1);
 
-    in.libraries = NULL;
-    in.library_count = 0;
+    in.libraries = c->libraries;
+    in.library_count = c->library_count;
     in.types = &c->types;
     in.arena = &c->arena;
     in.program = program;

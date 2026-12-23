@@ -1,0 +1,19 @@
+//! Patterns and matches cross a library file, plain and in a generic whose copy
+//! holds the literal [R-3] [R-4] [R-5].
+// done: R-1 libfile generic dev_release
+
+import anti.io;
+import matrix.values_regex_across_a_library_lib as lib;
+
+fn main() -> int
+{
+	let m = lib.number("on 23") else {
+		return 1;
+	};
+	io.println(f#"{m.text} {m.start} {m.group("n") ?? ""}"#);
+	io.println(f#"{lib.count(re"a", "banana")}"#);
+	let (parts, extra) = lib.parts("a,b", 7);
+	defer delete(parts);
+	io.println(f"{parts.len} {parts[1]} {extra}");
+	return 0;
+}

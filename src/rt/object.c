@@ -10,7 +10,6 @@
 #include "fault.h"
 #include "hash.h"
 #include "object.h"
-#include "regex.h"
 #include "std.h"
 #include "utf.h"
 
@@ -150,34 +149,6 @@ static uint64_t load_integer(const void *bytes, int64_t type)
         return v;
     }
     }
-}
-
-int8_t anti_rt_pattern_same(const void *a, const void *b)
-{
-    const struct anti_pattern *x = a;
-    const struct anti_pattern *y = b;
-
-    if (x == y) {
-        return 1;
-    }
-    if (x == NULL || y == NULL) {
-        return 0;
-    }
-    return x->bytes == y->bytes && x->length == y->length &&
-           (x->length == 0 ||
-            memcmp(x->text, y->text, (size_t)x->length) == 0);
-}
-
-uint64_t anti_rt_pattern_hash(const void *p)
-{
-    const struct anti_pattern *x = p;
-    uint64_t h = ANTI_HASH_START;
-
-    if (x == NULL) {
-        return h;
-    }
-    h = anti_rt_hash_mix(h ^ anti_rt_hash_mix((uint64_t)x->bytes));
-    return anti_rt_hash_mix(h ^ anti_rt_hash_bytes(x->text, x->length));
 }
 
 /* Whether the `?T` of descriptor d at bytes holds a value. A descriptor
@@ -556,7 +527,6 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
     case ANTI_TYPE_NONE:
     case ANTI_TYPE_UNION:
     case ANTI_TYPE_HANDLE:
-    case ANTI_TYPE_REGEX:
         put(b, "?");
         return;
     case ANTI_TYPE_BOOL:

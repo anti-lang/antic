@@ -1,0 +1,7 @@
+//! The searches are functions of a pattern, and a `str` has none [R-4].
+
+fn main() -> int
+{
+	let m = "ab".matches(re"a");
+	return 0;
+}

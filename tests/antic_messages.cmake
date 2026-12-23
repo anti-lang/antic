@@ -240,7 +240,7 @@ anti_message(library_shared_in_dev_mode STATUS 2
 # docs/anti-language-additions.md.
 include("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels.cmake")
 antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels")
-set(pattern_library "//! A library for C.\n\nimport anti.c;\nimport anti.regex;\n\nexport fn has_b() -> c.int\n{\n\tif \"abc\".matches(re\"b\") {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
+set(pattern_library "//! A library for C.\n\nimport anti.c;\nimport anti.regex;\n\nexport fn has_b() -> c.int\n{\n\tif re\"b\".find(\"abc\") != none {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
 anti_message(library_static_below_the_level_of_its_natives
     FILES exp.anti "${pattern_library}"
     ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
@@ -320,7 +320,7 @@ anti_message(dev_without_runtime
     ERR "antic: linking needs --runtime <dir>, the directory that holds lib/<target>/")
 # A program of anti.regex writes the notice of PCRE2, which it builds
 # without a runtime archive before the link refuses.
-set(pattern_program "import anti.regex;\n\nfn main() -> int\n{\n\tif \"abc\".matches(re\"b\") {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
+set(pattern_program "import anti.regex;\n\nfn main() -> int\n{\n\tif re\"b\".find(\"abc\") != none {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
 anti_message(dev_without_runtime_regex
     FILES main.anti "${pattern_program}"
     ARGS --dev -I "${RUNTIME}/std" main.anti

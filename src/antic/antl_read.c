@@ -590,19 +590,17 @@ static struct type *read_tuple(struct reader *r, uint32_t at)
     return r->failed ? NULL : types_tuple(r->types, elements, n);
 }
 
-/* A type of `anti.lang` that the compiler declares, of kind and in the
-   form the byte gives, after its module and its name. The file names it
-   in the plain form. A match of a literal is written as the plain match
-   of its form, since the literal stays in the module that wrote it. */
+/* `anti.lang.Object`, which the compiler declares, of kind and in the form
+   the byte gives, after its module and its name. The file names it in the
+   plain form. */
 static struct type *read_declared(struct reader *r, uint8_t kind,
-                                  uint8_t form, const struct name *name,
-                                  enum type_kind declared)
+                                  uint8_t form)
 {
-    if (form != ANTL_FORM_PLAIN || kind != (uint8_t)declared) {
+    if (form != ANTL_FORM_PLAIN || kind != (uint8_t)TYPE_CLASS) {
         antl_damaged(r);
         return NULL;
     }
-    return types_declared(r->types, name, false);
+    return types_object(r->types);
 }
 
 /* The fields of the struct s, whose types are indices into the table,
@@ -811,7 +809,6 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     struct type *existing = NULL;
     struct field_refs *s;
     struct type *t;
-    enum type_kind declared;
 
     if (r->failed) {
         return NULL;
@@ -820,10 +817,10 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
         antl_damaged(r);
         return NULL;
     }
-    /* The types the compiler declares carry the path of `anti.lang`,
-       and no library file declares one, that of `anti.lang` included. */
-    if (types_names_declared(&module, &name, &declared)) {
-        return read_declared(r, kind, struct_form_byte, &name, declared);
+    /* The type the compiler declares carries the path of `anti.lang`,
+       and no library file declares it, that of `anti.lang` included. */
+    if (types_names_declared(&module, &name)) {
+        return read_declared(r, kind, struct_form_byte);
     }
     if (struct_form_byte == ANTL_FORM_COPY) {
         generic = read_copy_args(r, at, kind, &args);

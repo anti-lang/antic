@@ -1,10 +1,7 @@
-//! The fields that hold a handle compare by what the handle means. A function
-//! compares by its code. A Regex compares by its pattern text and its mode, so
-//! a literal and the same text compiled at run time are equal.
+//! A field that holds a function compares by its code.
 
 import anti.c;
 import anti.lang;
-import anti.regex;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -23,12 +20,6 @@ struct Slot
 	f: fn(int) -> int,
 }
 
-struct Rule
-{
-	pattern: Regex,
-	weight: int,
-}
-
 fn b(v: bool) -> c.int
 {
 	return v as c.int;
@@ -42,10 +33,5 @@ fn main() -> int
 	printf("fn %d %d %d\n".ptr, b(plain == also), b(plain == other),
 		b(plain.hash() == also.hash()));
 
-	let made = Regex.compile("a+b") catch fatal;
-	let x = Rule { pattern: *re"a+b", weight: 1 };
-	let y = Rule { pattern: made, weight: 1 };
-	let z = Rule { pattern: *re"a+c", weight: 1 };
-	printf("rule %d %d %d\n".ptr, b(x == y), b(x == z), b(x.hash() == y.hash()));
 	return 0;
 }

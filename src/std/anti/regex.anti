@@ -1,149 +1,240 @@
-//! The run-time half of patterns: the failures, `compile`, the iterators, every
-//! function the pattern methods call, and `patch`.
+//! Regular expressions, whose engine is PCRE2.
 //!
-//! A pattern literal, `re"..."`, is checked by the compiler and compiled before
-//! `main`, and a module that writes one imports this module.
-//! `Regex.compile(text)` compiles a pattern at run time through `compile`.
-//! `Regex` is declared by the compiler in `anti.lang`. The engine is PCRE2.
+//! A pattern literal, `re"..."`, is a `*Regex` that antic checks and that the
+//! module compiles before `main`. `compile` makes one at run time, which the
+//! program deletes. `Regex` and `Match` are names of `anti.lang`, so a module
+//! that writes them or a literal imports nothing. It imports this module for
+//! `compile` and `BadPattern`.
 //!
-//! Every error of a pattern is an `Error` of this module: `BadPattern` for a
-//! pattern that does not compile, `TooExpensive` for a match that reaches the
-//! match limit and `MissingGroup` for a template that names a group the pattern
-//! lacks.
-//!
-//! The methods of `str` that take a pattern, `matches`, `find_all`, `replace`
-//! and `split`, are the functions below, which the compiler calls in their
-//! place. A method with a pattern compiled at run time calls the function of
-//! its name, which may fail. One with a pattern literal calls the function that
-//! ends in `_literal`, which cannot fail and stops the program at the match
-//! limit, with the pattern and the line. `Match` is declared by the compiler in
-//! `anti.lang`, and its groups are read by `group` and `took_part`.
-//!
-//! The same methods of `[]byte` take a `ByteRegex` and call the functions whose
-//! names start with `bytes_`. Their match is a `ByteMatch`, whose texts are
-//! slices of the searched bytes. `ByteRegex.compile(text)` calls
-//! `compile_bytes`. `patch` writes bytes over part of what it finds, in place,
-//! and fails with `LengthMismatch` when what it writes does not fit.
+//! A pattern reads text as UTF-8. `\d`, `\w` and `\s` mean their ASCII sets,
+//! and the Unicode ones in a pattern that starts with `(*UCP)`. A search that
+//! reaches the match limit of its pattern gives no match.
 
+import anti.c;
 import anti.lang;
 
 extern fn anti_rt_regex_compile(bytes: ?*byte, length: int, code: ?*i32,
 	offset: ?*int) -> ?*byte;
-extern fn anti_rt_regex_message(code: i32) -> str;
-extern fn anti_rt_regex_kept(pattern: ?*byte) -> ?*byte;
-extern fn anti_rt_regex_first(pattern: ?*byte, s: ?*byte, length: int,
-	out: ?*?Match) -> int;
-extern fn anti_rt_regex_test(pattern: ?*byte, s: ?*byte, length: int) -> int;
-extern fn anti_rt_regex_begin(c: ?*Cursor, pattern: ?*byte, s: ?*byte,
-	length: int, limit: int, check: int) -> int;
-extern fn anti_rt_regex_next(c: ?*Cursor, current: ?*?Match) -> int;
-extern fn anti_rt_regex_group(m: ?*Match, n: int, out: ?*str) -> int;
+extern fn anti_rt_regex_free(pattern: ?*byte);
+extern fn anti_rt_regex_group(m: ?*Match, n: int, out: ?*str) -> c.int;
 extern fn anti_rt_regex_group_named(m: ?*Match, name: ?*byte, length: int,
-	out: ?*str) -> int;
-extern fn anti_rt_regex_template_fits(pattern: ?*byte, bytes: ?*byte,
-	length: int) -> int;
-extern fn anti_rt_regex_replace(pattern: ?*byte, s: ?*byte, length: int,
-	bytes: ?*byte, template_length: int, limit: int, out: ?*str) -> int;
-extern fn anti_rt_regex_append(g: ?*Growing, bytes: ?*byte, length: int);
-extern fn anti_rt_regex_take(g: ?*Growing) -> str;
-extern fn anti_rt_regex_stop_limit(file: ?*byte, length: int, line: int,
-	pattern: ?*byte, pattern_length: int) -> never;
-extern fn anti_rt_regex_stop_group(file: ?*byte, length: int, line: int,
-	m: ?*Match, n: int, what: ?*byte, what_length: int) -> never;
-extern fn anti_rt_regex_stop_name(file: ?*byte, length: int, line: int,
-	name: ?*byte, name_length: int) -> never;
-extern fn anti_rt_regex_compile_bytes(bytes: ?*byte, length: int,
-	code: ?*i32, offset: ?*int) -> ?*byte;
-extern fn anti_rt_regex_first_bytes(pattern: ?*byte, s: ?*byte, length: int,
-	out: ?*?ByteMatch) -> int;
-extern fn anti_rt_regex_next_bytes(c: ?*Cursor, current: ?*?ByteMatch) -> int;
-extern fn anti_rt_regex_stop_group_bytes(file: ?*byte, length: int, line: int,
-	m: ?*ByteMatch, n: int, what: ?*byte, what_length: int) -> never;
-extern fn anti_rt_regex_group_bytes(m: ?*ByteMatch, n: int,
-	out: ?*[]byte) -> int;
-extern fn anti_rt_regex_group_named_bytes(m: ?*ByteMatch, name: ?*byte,
-	length: int, out: ?*[]byte) -> int;
-extern fn anti_rt_regex_replace_bytes(pattern: ?*byte, s: ?*byte, length: int,
-	bytes: ?*byte, template_length: int, limit: int, out: ?*[]byte) -> int;
-extern fn anti_rt_regex_take_bytes(g: ?*Growing) -> []byte;
-extern fn anti_rt_regex_patch(pattern: ?*byte, data: ?*byte, length: int,
-	with: ?*byte, with_length: int, into: int, name: ?*byte, name_length: int,
-	offset: int, limit: int) -> int;
-extern fn anti_rt_bytes_patch(data: ?*byte, length: int, find: ?*byte,
-	find_length: int, with: ?*byte, with_length: int, offset: int,
-	limit: int) -> int;
-extern fn anti_rt_regex_stop_template(file: ?*byte, length: int, line: int,
-	bytes: ?*byte, template_length: int, pattern: ?*byte,
-	pattern_length: int) -> never;
-extern fn anti_rt_regex_stop_into(file: ?*byte, length: int, line: int,
-	pattern: ?*byte, into: int) -> never;
+	out: ?*str) -> c.int;
+extern fn anti_rt_regex_kept(object: ?*Regex);
+extern fn anti_rt_regex_literal(bytes: ?*byte, length: int) -> ?*byte;
+extern fn anti_rt_regex_next(walk: ?*Matches, out: ?*Match) -> c.int;
+extern fn anti_rt_regex_refusal_into(code: i32, offset: int, out: ?*byte,
+	room: int) -> int;
+extern fn anti_rt_regex_replace(walk: ?*Matches, out: ?*?*lang.Sink,
+	template: ?*str);
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
 
-/// What a search gives at the match limit, as `ANTI_RT_REGEX_EXPENSIVE` of
+/// The bytes one refusal of a pattern takes, as `ANTI_RT_REGEX_REFUSAL_ROOM` of
 /// `src/rt/regex.h`.
-const EXPENSIVE: int = -1;
-/// What `patch` gives when `with` does not fit a span, as
-/// `ANTI_RT_REGEX_MISFIT`.
-const MISFIT: int = -2;
-/// What `patch` gives when `into` names no group, as `ANTI_RT_REGEX_MISSING`.
-const MISSING: int = -3;
-
-/// The failure of a pattern, the base of every error of this module.
-pub class Error inherits lang.Error
-{
-	/// An error with a code and a copy of `message`.
-	fn construct(self, code: int, message: str)
-	{
-		self.super.construct(code, message);
-	}
-}
+const REFUSAL_ROOM: int = 320;
 
 /// A pattern that does not compile.
 ///
-/// The message is PCRE2's, and the code is PCRE2's number of the error.
-pub class BadPattern inherits Error
+/// The code is PCRE2's number of the error, and the message names the byte of
+/// the pattern where PCRE2 stopped.
+pub class BadPattern inherits lang.Error
 {
-	/// The byte of the pattern where PCRE2 stopped.
-	pub position: int = 0,
-
-	/// An error with a code and a copy of `message`.
+	/// The failure of a pattern with a code and a copy of `message`.
 	pub fn construct(self, code: int, message: str)
 	{
 		self.super.construct(code, message);
 	}
-}
 
-/// A match that reached the match limit of its pattern.
-pub class TooExpensive inherits Error
-{
-	/// An error with a code and a copy of `message`.
-	fn construct(self, code: int, message: str)
+	/// The refusal of PCRE2 with its number `code` at the byte `offset`.
+	fn refused(code: i32, offset: int) -> *BadPattern
 	{
-		self.super.construct(code, message);
+		let room: [REFUSAL_ROOM]byte = [0; REFUSAL_ROOM];
+		let length = anti_rt_regex_refusal_into(code, offset, &room[0],
+			REFUSAL_ROOM);
+		return alloc BadPattern(code as int,
+			anti_rt_text_slice(&room[0], length));
 	}
 }
 
-/// A replacement template that names a group the pattern lacks, or a `patch`
-/// whose `into` names none.
-pub class MissingGroup inherits Error
+/// A compiled pattern.
+///
+/// It never changes, so any number of threads search with one at a time. A
+/// literal lives until the program ends, and one of `compile` until the program
+/// deletes it. Its matches and its walks read it, so it outlives them.
+pub class Regex
 {
-	/// An error with a code and a copy of `message`.
-	fn construct(self, code: int, message: str)
+	/// The pattern that PCRE2 compiled.
+	handle: *byte,
+
+	/// A pattern that takes over `handle`.
+	fn construct(self, keep handle: *byte)
 	{
-		self.super.construct(code, message);
+		self.handle = handle;
+	}
+
+	/// The pattern of a literal, which lives until the program ends.
+	///
+	/// DESIGN: antic calls it for each literal of a module before `main`, by
+	/// R-2 of docs/v2-spec.md, from the module that holds the literal. So it is
+	/// `pub`, and a program calls `compile`. The object is marked as kept, so
+	/// the leak check of `--memory-checks` leaves it out of its report, as the
+	/// runtime marks the pattern of PCRE2 itself.
+	pub fn literal(bytes: *byte, length: int) -> *Regex
+	{
+		let handle = anti_rt_regex_literal(bytes, length) else {
+			lang.missing();
+		};
+		let r = alloc Regex(handle);
+		anti_rt_regex_kept(r);
+		return r;
+	}
+
+	/// The first match in `s`, or `none`.
+	pub fn find(self, s: str) -> ?Match
+	{
+		return self.find_all(s).next();
+	}
+
+	/// The matches in `s` from left to right, for a `for`.
+	///
+	/// No two overlap. After an empty match the search goes on one character
+	/// later. A search that reaches the match limit ends the walk.
+	pub fn find_all(self, s: str) -> Matches
+	{
+		return Matches { handle: self.handle, subject: s };
+	}
+
+	/// The parts of `s` between the matches, as a heap slice of views of `s`.
+	///
+	/// A text without a match is one part, and a text of n matches n + 1 parts.
+	pub fn split(self, s: str) -> []str
+	{
+		let count = 1;
+		for m in self.find_all(s) {
+			count += 1;
+		}
+		let parts = alloc [count]str;
+		let at = 0;
+		let from = 0;
+		for m in self.find_all(s) {
+			parts[at] = view(s, from, m.start);
+			from = m.end;
+			at += 1;
+		}
+		parts[at] = view(s, from, s.len);
+		return parts;
+	}
+
+	/// Write `s` into `out` with each match replaced by `template`.
+	///
+	/// `$1`, `${1}` and `${name}` in the template write the text of a group,
+	/// and `$$` writes a `$`. A group that the pattern lacks or that took no
+	/// part writes nothing. Where a search reaches the match limit, the rest of
+	/// `s` goes out as it is.
+	pub fn replace(self, out: *lang.Sink, s: str, template: str)
+	{
+		let walk = self.find_all(s);
+		let sink: ?*lang.Sink = out;
+		let with = template;
+		anti_rt_regex_replace(&walk, &sink, &with);
+	}
+
+	fn destruct(self)
+	{
+		anti_rt_regex_free(self.handle);
 	}
 }
 
-/// A `patch` whose bytes do not fit the span they are written into.
-pub class LengthMismatch inherits Error
+/// The bytes of `s` from `low` up to `high` as a view.
+fn view(s: str, low: int, high: int) -> str
 {
-	/// An error with a code and a copy of `message`.
-	fn construct(self, code: int, message: str)
+	let bytes = s[low..high];
+	return anti_rt_text_slice(bytes.ptr, bytes.len);
+}
+
+/// One match of a pattern in a text.
+///
+/// It names the text and the pattern and copies neither, so both outlive it.
+pub struct Match
+{
+	/* DESIGN: `src/rt/regex.h` states this layout as `struct anti_match`, and
+	   the unit test regex_contract compares the two. The fields after `end`
+	   are the search that found the match, which `group` runs again. */
+
+	/// The text of the match, a view of the searched text.
+	text: str,
+	/// The byte of the searched text where the match starts.
+	start: int,
+	/// The byte after the last one of the match.
+	end: int,
+	/// The pattern of PCRE2 that found it, for `group` alone.
+	handle: ?*byte,
+	/// The searched text, for `group` alone.
+	subject: str,
+	/// The byte where the search started, for `group` alone.
+	from: int,
+	/// The options of the search, for `group` alone.
+	options: int,
+
+	/// The text of group `n`, or `none` for a group that took no part or that
+	/// the pattern lacks.
+	///
+	/// Group 0 is the whole match. A `str` in the place of `n` names a group
+	/// `(?<name>...)`, and the call is then one of `group_named`.
+	pub fn group(self, n: int) -> ?str
 	{
-		self.super.construct(code, message);
+		let found = "";
+		if anti_rt_regex_group(self, n, &found) == 0 {
+			return none;
+		}
+		return found;
+	}
+
+	/// The text of the group `name`, as `group` gives one by its number.
+	pub fn group_named(self, name: str) -> ?str
+	{
+		let found = "";
+		if anti_rt_regex_group_named(self, name.ptr, name.len, &found) == 0 {
+			return none;
+		}
+		return found;
 	}
 }
 
-/// Where PCRE2 stopped in a pattern that it refused, and why.
+/// The matches of a pattern in a text, which `find_all` gives to a `for`.
+pub struct Matches
+{
+	/* DESIGN: `src/rt/regex.h` states this layout as `struct anti_matches`,
+	   and the unit test regex_contract compares the two. */
+
+	/// The pattern of PCRE2.
+	handle: *byte,
+	/// The searched text.
+	subject: str,
+	/// The byte where the next search starts.
+	at: int = 0,
+	/// The options of the next search.
+	options: int = 0,
+
+	/// The next match, or `none` after the last.
+	operator fn next(self) -> ?Match
+	{
+		let m = Match {
+			text: "",
+			start: 0,
+			end: 0,
+			handle: none,
+			subject: "",
+			from: 0,
+			options: 0,
+		};
+		if anti_rt_regex_next(self, &m) == 0 {
+			return none;
+		}
+		return m;
+	}
+}
+
+/// Where a compile of a pattern stopped.
 ///
 /// DESIGN: the result of a call is a local reference when an argument is one,
 /// by M-11 of docs/v2-spec.md. A function that returns what the runtime gives
@@ -154,898 +245,17 @@ struct Stop
 	offset: int,
 }
 
-/// Compile the pattern `text`. `Regex.compile(text)` calls it.
+/// Compile the pattern `text`.
 ///
-/// The pattern is text, so `\d`, `\w` and `\s` mean their ASCII sets unless it
-/// starts with `(*UCP)`. It fails with `BadPattern` when the pattern does not
-/// compile. The compiled form is never given back and stays until the program
-/// ends, so each call takes memory of its own for good.
-pub fn compile(text: str) -> Regex may fail
+/// The caller deletes the result. It fails with `BadPattern` for a pattern that
+/// does not compile.
+pub fn compile(text: str) -> *Regex may fail
 {
 	let stop = alloc Stop { code: 0, offset: 0 };
 	defer delete(stop);
-	let made = anti_rt_regex_compile(text.ptr, text.len, &stop.code,
-		&stop.offset);
-	let handle = made else {
-		fail bad_pattern(stop.code, stop.offset);
+	let handle = anti_rt_regex_compile(text.ptr, text.len, &stop.code,
+		&stop.offset) else {
+		fail BadPattern.refused(stop.code, stop.offset);
 	};
-	anti_rt_regex_kept(handle);
-	return Regex { handle: handle };
-}
-
-/// Compile the byte pattern `text`. `ByteRegex.compile(text)` calls it.
-///
-/// `.` matches any byte, and a character outside ASCII stands for its UTF-8
-/// bytes. It fails with `BadPattern` when the pattern does not compile, and for
-/// a negated class or a range that holds a character outside ASCII. The
-/// compiled form stays until the program ends, as that of `compile` does.
-pub fn compile_bytes(text: str) -> ByteRegex may fail
-{
-	let stop = alloc Stop { code: 0, offset: 0 };
-	defer delete(stop);
-	let made = anti_rt_regex_compile_bytes(text.ptr, text.len, &stop.code,
-		&stop.offset);
-	let handle = made else {
-		fail bad_pattern(stop.code, stop.offset);
-	};
-	anti_rt_regex_kept(handle);
-	return ByteRegex { handle: handle };
-}
-
-/// The failure of a pattern that did not compile, with the code of PCRE2 and
-/// the byte it stopped at.
-fn bad_pattern(code: i32, offset: int) -> *BadPattern
-{
-	let e = alloc BadPattern(code as int, anti_rt_regex_message(code));
-	e.position = offset;
-	return e;
-}
-
-/// Where a walk over the matches of a pattern stands, which the runtime reads
-/// and writes in this order.
-pub struct Cursor
-{
-	/// The pattern.
-	pattern: ?*byte,
-	/// The text searched.
-	subject: str,
-	/// The byte where the next search starts.
-	at: int,
-	/// The options of PCRE2 for the next search.
-	options: int,
-	/// The end of the last match the walk gave.
-	last: int,
-	/// The matches still to pass over.
-	skip: int,
-	/// The matches still to give, or -1 without a limit.
-	left: int,
-}
-
-/// The matches of a pattern in a text, left to right, which `s.find_all(r)`
-/// gives to a `for` loop.
-///
-/// The `pre` of each match is the text between the match before it and itself,
-/// so the `pre` of every match, the matches and the `post` of the last cover
-/// the whole text.
-pub struct Matches
-{
-	/// Where the walk stands.
-	cursor: Cursor,
-	/// The text of a pattern literal, for the stop at the match limit.
-	pattern: str,
-	/// The call that began the walk.
-	at: lang.SourceLocation,
-
-	/// The next match, or `none` after the last.
-	operator fn next(self) -> ?Match
-	{
-		let found: ?Match = none;
-		let status = anti_rt_regex_next(&self.cursor, &found);
-		if status < 0 {
-			stop_expensive(self.pattern, self.at);
-		}
-		return found;
-	}
-
-	/// A walk over `s` with `r`, which has not searched yet. `find_all` and
-	/// `replace` make theirs with it.
-	pub fn walk(s: str, r: Regex, pattern: str, at: lang.SourceLocation) -> Matches
-	{
-		return Matches {
-			cursor: Cursor {
-				pattern: r.handle,
-				subject: s,
-				at: 0,
-				options: 0,
-				last: 0,
-				skip: 0,
-				left: 0,
-			},
-			pattern: pattern,
-			at: at,
-		};
-	}
-
-	/// Begin the walk with a `limit`, and give -1 when the search reached the
-	/// match limit. With `check` it searches the whole text first, so that a
-	/// search fails here and never in the walk.
-	pub fn begin(self, limit: int, check: bool) -> int
-	{
-		return anti_rt_regex_begin(&self.cursor, self.cursor.pattern,
-			self.cursor.subject.ptr, self.cursor.subject.len, limit,
-			check as int);
-	}
-}
-
-/// The pieces of a text between the matches of a pattern, left to right, which
-/// `s.split(r)` gives to a `for` loop.
-///
-/// A text without a match is one piece, and a text of n matches n + 1 pieces.
-pub struct Pieces
-{
-	/// The walk over the matches.
-	walk: Matches,
-	/// The text after the last match the walk gave.
-	rest: str,
-	/// Whether the walk gave its last piece.
-	done: bool,
-
-	/// The next piece, or `none` after the last.
-	operator fn next(self) -> ?str
-	{
-		if self.done {
-			return none;
-		}
-		if let m = self.walk.next() {
-			self.rest = m.post;
-			return m.pre;
-		}
-		self.done = true;
-		return self.rest;
-	}
-
-	/// The pieces of `s` between the matches of the walk `it`, which began.
-	/// `split` makes its walk with it.
-	pub fn over(it: Matches, s: str) -> Pieces
-	{
-		return Pieces { walk: it, rest: s, done: false };
-	}
-}
-
-/// Bytes that grow as they are appended to, in memory of the C library, which
-/// the runtime reads and writes in this order.
-struct Growing
-{
-	bytes: ?*byte,
-	length: int,
-	capacity: int,
-}
-
-/// Stop the program where a search with the pattern literal `pattern` reached
-/// the match limit.
-fn stop_expensive(pattern: str, at: lang.SourceLocation) -> never
-{
-	anti_rt_regex_stop_limit(at.file.ptr, at.file.len, at.line, pattern.ptr,
-		pattern.len);
-}
-
-/// The failure of a search that reached the match limit.
-fn too_expensive() -> *TooExpensive
-{
-	return alloc TooExpensive(0, "the search reached the match limit of its pattern");
-}
-
-/// The failure of a template that names a group the pattern lacks.
-fn missing_group() -> *MissingGroup
-{
-	return alloc MissingGroup(0, "the template names a group the pattern lacks");
-}
-
-/// The first match of `r` in `s`, or `none`. `s.matches(r)` calls it.
-///
-/// It fails with `TooExpensive` when the search reaches the match limit.
-pub fn matches(s: str, r: Regex) -> ?Match may fail
-{
-	let found: ?Match = none;
-	if anti_rt_regex_first(r.handle, s.ptr, s.len, &found) < 0 {
-		fail too_expensive();
-	}
-	return found;
-}
-
-/// The first match of the pattern literal `r`, whose text is `pattern`, in `s`,
-/// or `none`. `s.matches(re"...")` calls it.
-///
-/// The program stops at `at` when the search reaches the match limit.
-pub fn matches_literal(s: str, r: Regex, pattern: str,
-	at: lang.SourceLocation = here) -> ?Match
-{
-	let found: ?Match = none;
-	if anti_rt_regex_first(r.handle, s.ptr, s.len, &found) < 0 {
-		stop_expensive(pattern, at);
-	}
-	return found;
-}
-
-/// Whether `r` matches in `s`. `if s.matches(r) { }` calls it, since a result
-/// that is only tested needs no groups.
-///
-/// It fails with `TooExpensive` when the search reaches the match limit.
-pub fn matched(s: str, r: Regex) -> bool may fail
-{
-	let status = anti_rt_regex_test(r.handle, s.ptr, s.len);
-	if status < 0 {
-		fail too_expensive();
-	}
-	return status > 0;
-}
-
-/// Whether the pattern literal `r`, whose text is `pattern`, matches in `s`.
-/// `if s.matches(re"...") { }` calls it.
-pub fn matched_literal(s: str, r: Regex, pattern: str,
-	at: lang.SourceLocation = here) -> bool
-{
-	let status = anti_rt_regex_test(r.handle, s.ptr, s.len);
-	if status < 0 {
-		stop_expensive(pattern, at);
-	}
-	return status > 0;
-}
-
-/// The matches of `r` in `s`, left to right, for a `for` loop. `s.find_all(r)`
-/// calls it.
-///
-/// A `limit` of 0 gives every match, a positive one that many from the start
-/// and a negative one that many from the end. It searches the whole text once
-/// before the walk, so it fails with `TooExpensive` here and the walk never
-/// does.
-pub fn find_all(s: str, r: Regex, limit: int = 0,
-	at: lang.SourceLocation = here) -> Matches may fail
-{
-	let it = Matches.walk(s, r, "", at);
-	if it.begin(limit, true) < 0 {
-		fail too_expensive();
-	}
-	return it;
-}
-
-/// The matches of the pattern literal `r`, whose text is `pattern`, in `s`.
-/// `s.find_all(re"...")` calls it.
-pub fn find_all_literal(s: str, r: Regex, pattern: str, limit: int = 0,
-	at: lang.SourceLocation = here) -> Matches
-{
-	let it = Matches.walk(s, r, pattern, at);
-	if it.begin(limit, false) < 0 {
-		stop_expensive(pattern, at);
-	}
-	return it;
-}
-
-/// `s` with the matches of `r` replaced by the template `with`. A method call
-/// with a template calls it.
-///
-/// `$1` and `${name}` in the template write a group, and `$$` writes a `$`. The
-/// text is new memory of the C library, which the program frees with
-/// `delete(result)`. It fails with `MissingGroup` when the template names a
-/// group the pattern lacks, and with `TooExpensive` at the match limit.
-pub fn replace(s: str, r: Regex, with: str, limit: int = 0) -> str may fail
-{
-	if anti_rt_regex_template_fits(r.handle, with.ptr, with.len) == 0 {
-		fail missing_group();
-	}
-	let out = "";
-	if anti_rt_regex_replace(r.handle, s.ptr, s.len, with.ptr, with.len, limit,
-		&out) < 0 {
-		fail too_expensive();
-	}
-	return out;
-}
-
-/// `s` with the matches of the pattern literal `r`, whose text is `pattern`,
-/// replaced by the template `with`. `s.replace(re"...", with)` calls it.
-///
-/// The compiler checks a template written as a literal. Any other template that
-/// names a group the pattern lacks stops the program at `at`.
-pub fn replace_literal(s: str, r: Regex, pattern: str, with: str,
-	limit: int = 0, at: lang.SourceLocation = here) -> str
-{
-	if anti_rt_regex_template_fits(r.handle, with.ptr, with.len) == 0 {
-		anti_rt_regex_stop_template(at.file.ptr, at.file.len, at.line, with.ptr,
-			with.len, pattern.ptr, pattern.len);
-	}
-	let out = "";
-	if anti_rt_regex_replace(r.handle, s.ptr, s.len, with.ptr, with.len, limit,
-		&out) < 0 {
-		stop_expensive(pattern, at);
-	}
-	return out;
-}
-
-/// `s` with each match of `r` replaced by what `with` returns for it.
-/// `s.replace(r, fn(m) { })` calls it.
-///
-/// It searches the whole text before it calls `with`, so it fails with
-/// `TooExpensive` before any call.
-pub fn replace_fn(s: str, r: Regex, with: fn(Match) -> str, limit: int = 0,
-	at: lang.SourceLocation = here) -> str may fail
-{
-	let it = Matches.walk(s, r, "", at);
-	if it.begin(limit, true) < 0 {
-		fail too_expensive();
-	}
-	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer delete(out);
-	replaced(&it, s, with, out);
-	return anti_rt_regex_take(out);
-}
-
-/// `s` with each match of the pattern literal `r`, whose text is `pattern`,
-/// replaced by what `with` returns for it. `s.replace(re"...", f)` calls it.
-pub fn replace_fn_literal(s: str, r: Regex, pattern: str,
-	with: fn(Match) -> str, limit: int = 0,
-	at: lang.SourceLocation = here) -> str
-{
-	let it = Matches.walk(s, r, pattern, at);
-	if it.begin(limit, false) < 0 {
-		stop_expensive(pattern, at);
-	}
-	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer delete(out);
-	replaced(&it, s, with, out);
-	return anti_rt_regex_take(out);
-}
-
-/// Write the text `s` to `out`, with each match of the walk `it` replaced by
-/// what `with` returns for it. The caller takes the memory of `out`.
-fn replaced(it: *Matches, s: str, with: fn(Match) -> str, out: *Growing)
-{
-	let rest = s;
-	for m in *it {
-		anti_rt_regex_append(out, m.pre.ptr, m.pre.len);
-		let piece = with(m);
-		anti_rt_regex_append(out, piece.ptr, piece.len);
-		rest = m.post;
-	}
-	anti_rt_regex_append(out, rest.ptr, rest.len);
-}
-
-/// The pieces of `s` between the matches of `r`, left to right, for a `for`
-/// loop. `s.split(r)` calls it.
-///
-/// A `limit` takes matches as `find_all` does, and the text between two matches
-/// it passes over stays in one piece. Each piece is a slice of `s`. It searches
-/// the whole text once before the walk, so it fails with `TooExpensive` here
-/// and the walk never does.
-pub fn split(s: str, r: Regex, limit: int = 0,
-	at: lang.SourceLocation = here) -> Pieces may fail
-{
-	let it = Matches.walk(s, r, "", at);
-	if it.begin(limit, true) < 0 {
-		fail too_expensive();
-	}
-	return Pieces.over(it, s);
-}
-
-/// The pieces of `s` between the matches of the pattern literal `r`, whose text
-/// is `pattern`. `s.split(re"...")` calls it.
-pub fn split_literal(s: str, r: Regex, pattern: str, limit: int = 0,
-	at: lang.SourceLocation = here) -> Pieces
-{
-	let it = Matches.walk(s, r, pattern, at);
-	if it.begin(limit, false) < 0 {
-		stop_expensive(pattern, at);
-	}
-	return Pieces.over(it, s);
-}
-
-/// Group `n` of the match `m`, 0 for the whole match. `m.group(n)` and `m.1`
-/// call it.
-///
-/// A group that did not take part gives the empty text. A number above the
-/// count of groups stops the program at `at`.
-pub fn group(m: Match, n: int, at: lang.SourceLocation = here) -> str
-{
-	let out = "";
-	if anti_rt_regex_group(&m, n, &out) < 0 {
-		anti_rt_regex_stop_group(at.file.ptr, at.file.len, at.line, &m, n,
-			"group".ptr, 5);
-	}
-	return out;
-}
-
-/// The group of the match `m` named `name`. `m.group("name")` and `m.name` call
-/// it.
-///
-/// Of several groups of one name, it gives the first that took part. A name the
-/// pattern lacks stops the program at `at`.
-pub fn group_named(m: Match, name: str, at: lang.SourceLocation = here) -> str
-{
-	let out = "";
-	if anti_rt_regex_group_named(&m, name.ptr, name.len, &out) < 0 {
-		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, name.ptr,
-			name.len);
-	}
-	return out;
-}
-
-/// Whether group `n` of the match `m` took part in it. `m.took_part(n)` calls
-/// it.
-pub fn took_part(m: Match, n: int, at: lang.SourceLocation = here) -> bool
-{
-	let out = "";
-	let status = anti_rt_regex_group(&m, n, &out);
-	if status < 0 {
-		anti_rt_regex_stop_group(at.file.ptr, at.file.len, at.line, &m, n,
-			"took_part".ptr, 9);
-	}
-	return status > 0;
-}
-
-/// Whether the group of the match `m` named `name` took part in it.
-/// `m.took_part("name")` calls it.
-pub fn took_part_named(m: Match, name: str,
-	at: lang.SourceLocation = here) -> bool
-{
-	let out = "";
-	let status = anti_rt_regex_group_named(&m, name.ptr, name.len, &out);
-	if status < 0 {
-		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, name.ptr,
-			name.len);
-	}
-	return status > 0;
-}
-
-/// The matches of a byte pattern in bytes, left to right, which
-/// `data.find_all(r)` gives to a `for` loop.
-pub struct ByteMatches
-{
-	/// Where the walk stands.
-	cursor: Cursor,
-	/// The text of a pattern literal, for the stop at the match limit.
-	pattern: str,
-	/// The call that began the walk.
-	at: lang.SourceLocation,
-
-	/// The next match, or `none` after the last.
-	operator fn next(self) -> ?ByteMatch
-	{
-		let found: ?ByteMatch = none;
-		let status = anti_rt_regex_next_bytes(&self.cursor, &found);
-		if status < 0 {
-			stop_expensive(self.pattern, self.at);
-		}
-		return found;
-	}
-
-	/// A walk over `data` with `r`, begun with a `limit`, and whether a search
-	/// reached the match limit when `check` searched the whole data first.
-	pub fn walk(data: []byte, r: ByteRegex, pattern: str,
-		at: lang.SourceLocation, limit: int, check: bool) -> (ByteMatches, bool)
-	{
-		let it = ByteMatches {
-			cursor: Cursor {
-				pattern: r.handle,
-				subject: "",
-				at: 0,
-				options: 0,
-				last: 0,
-				skip: 0,
-				left: 0,
-			},
-			pattern: pattern,
-			at: at,
-		};
-		let status = anti_rt_regex_begin(&it.cursor, r.handle, data.ptr,
-			data.len, limit, check as int);
-		return (it, status < 0);
-	}
-}
-
-/// The pieces of bytes between the matches of a byte pattern, left to right,
-/// which `data.split(r)` gives to a `for` loop.
-pub struct BytePieces
-{
-	/// The walk over the matches.
-	walk: ByteMatches,
-	/// The bytes after the last match the walk gave.
-	rest: []byte,
-	/// Whether the walk gave its last piece.
-	done: bool,
-
-	/// The next piece, or `none` after the last.
-	operator fn next(self) -> ?[]byte
-	{
-		if self.done {
-			return none;
-		}
-		if let m = self.walk.next() {
-			self.rest = m.post;
-			return m.pre;
-		}
-		self.done = true;
-		return self.rest;
-	}
-
-	/// The pieces of `data` between the matches of the walk `it`.
-	pub fn over(it: ByteMatches, data: []byte) -> BytePieces
-	{
-		return BytePieces { walk: it, rest: data, done: false };
-	}
-}
-
-/// The first match of `r` in `data`, or `none`. `data.matches(r)` calls it.
-///
-/// It fails with `TooExpensive` at the match limit.
-pub fn bytes_matches(data: []byte, r: ByteRegex) -> ?ByteMatch may fail
-{
-	let found: ?ByteMatch = none;
-	if anti_rt_regex_first_bytes(r.handle, data.ptr, data.len, &found) < 0 {
-		fail too_expensive();
-	}
-	return found;
-}
-
-/// The first match of the byte pattern literal `r`, whose text is `pattern`, in
-/// `data`, or `none`. `data.matches(re"...")` calls it.
-pub fn bytes_matches_literal(data: []byte, r: ByteRegex, pattern: str,
-	at: lang.SourceLocation = here) -> ?ByteMatch
-{
-	let found: ?ByteMatch = none;
-	if anti_rt_regex_first_bytes(r.handle, data.ptr, data.len, &found) < 0 {
-		stop_expensive(pattern, at);
-	}
-	return found;
-}
-
-/// Whether `r` matches in `data`. `if data.matches(r) { }` calls it.
-///
-/// It fails with `TooExpensive` at the match limit.
-pub fn bytes_matched(data: []byte, r: ByteRegex) -> bool may fail
-{
-	let status = anti_rt_regex_test(r.handle, data.ptr, data.len);
-	if status < 0 {
-		fail too_expensive();
-	}
-	return status > 0;
-}
-
-/// Whether the byte pattern literal `r`, whose text is `pattern`, matches in
-/// `data`. `if data.matches(re"...") { }` calls it.
-pub fn bytes_matched_literal(data: []byte, r: ByteRegex, pattern: str,
-	at: lang.SourceLocation = here) -> bool
-{
-	let status = anti_rt_regex_test(r.handle, data.ptr, data.len);
-	if status < 0 {
-		stop_expensive(pattern, at);
-	}
-	return status > 0;
-}
-
-/// The matches of `r` in `data`, left to right, for a `for` loop.
-/// `data.find_all(r)` calls it, and a `limit` takes matches as `find_all` of
-/// `str` does. It searches the whole of `data` once before the walk, so it
-/// fails with `TooExpensive` there and the walk never does.
-pub fn bytes_find_all(data: []byte, r: ByteRegex, limit: int = 0,
-	at: lang.SourceLocation = here) -> ByteMatches may fail
-{
-	let (it, expensive) = ByteMatches.walk(data, r, "", at, limit, true);
-	if expensive {
-		fail too_expensive();
-	}
-	return it;
-}
-
-/// The matches of the byte pattern literal `r`, whose text is `pattern`, in
-/// `data`. `data.find_all(re"...")` calls it.
-pub fn bytes_find_all_literal(data: []byte, r: ByteRegex, pattern: str,
-	limit: int = 0, at: lang.SourceLocation = here) -> ByteMatches
-{
-	let (it, expensive) = ByteMatches.walk(data, r, pattern, at, limit, false);
-	if expensive {
-		stop_expensive(pattern, at);
-	}
-	return it;
-}
-
-/// `data` with the matches of `r` replaced by the template `with`, in new bytes
-/// of the C library, which the program frees with `delete(result)`.
-///
-/// It fails with `MissingGroup` when the template names a group the pattern
-/// lacks, and with `TooExpensive` at the match limit.
-pub fn bytes_replace(data: []byte, r: ByteRegex, with: []byte,
-	limit: int = 0) -> []byte may fail
-{
-	if anti_rt_regex_template_fits(r.handle, with.ptr, with.len) == 0 {
-		fail missing_group();
-	}
-	let out = data[0..0];
-	if anti_rt_regex_replace_bytes(r.handle, data.ptr, data.len, with.ptr,
-		with.len, limit, &out) < 0 {
-		fail too_expensive();
-	}
-	return out;
-}
-
-/// `data` with the matches of the byte pattern literal `r`, whose text is
-/// `pattern`, replaced by the template `with`. `data.replace(re"...", with)`
-/// calls it.
-pub fn bytes_replace_literal(data: []byte, r: ByteRegex, pattern: str,
-	with: []byte, limit: int = 0, at: lang.SourceLocation = here) -> []byte
-{
-	if anti_rt_regex_template_fits(r.handle, with.ptr, with.len) == 0 {
-		anti_rt_regex_stop_template(at.file.ptr, at.file.len, at.line, with.ptr,
-			with.len, pattern.ptr, pattern.len);
-	}
-	let out = data[0..0];
-	if anti_rt_regex_replace_bytes(r.handle, data.ptr, data.len, with.ptr,
-		with.len, limit, &out) < 0 {
-		stop_expensive(pattern, at);
-	}
-	return out;
-}
-
-/// `data` with each match of `r` replaced by what `with` returns for it, in new
-/// bytes of the C library, which the program frees with `delete(result)`.
-/// `data.replace(r, fn(m) { })` calls it.
-///
-/// It fails with `TooExpensive` at the match limit.
-pub fn bytes_replace_fn(data: []byte, r: ByteRegex,
-	with: fn(ByteMatch) -> []byte, limit: int = 0,
-	at: lang.SourceLocation = here) -> []byte may fail
-{
-	let (it, expensive) = ByteMatches.walk(data, r, "", at, limit, true);
-	if expensive {
-		fail too_expensive();
-	}
-	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer delete(out);
-	bytes_replaced(&it, data, with, out);
-	return anti_rt_regex_take_bytes(out);
-}
-
-/// `data` with each match of the byte pattern literal `r`, whose text is
-/// `pattern`, replaced by what `with` returns for it.
-pub fn bytes_replace_fn_literal(data: []byte, r: ByteRegex, pattern: str,
-	with: fn(ByteMatch) -> []byte, limit: int = 0,
-	at: lang.SourceLocation = here) -> []byte
-{
-	let (it, expensive) = ByteMatches.walk(data, r, pattern, at, limit, false);
-	if expensive {
-		stop_expensive(pattern, at);
-	}
-	let out = alloc Growing { bytes: none, length: 0, capacity: 0 };
-	defer delete(out);
-	bytes_replaced(&it, data, with, out);
-	return anti_rt_regex_take_bytes(out);
-}
-
-/// Write the bytes `data` to `out`, with each match of the walk `it` replaced
-/// by what `with` returns for it. The caller takes the memory of `out`.
-fn bytes_replaced(it: *ByteMatches, data: []byte,
-	with: fn(ByteMatch) -> []byte, out: *Growing)
-{
-	let rest = data;
-	for m in *it {
-		anti_rt_regex_append(out, m.pre.ptr, m.pre.len);
-		let piece = with(m);
-		anti_rt_regex_append(out, piece.ptr, piece.len);
-		rest = m.post;
-	}
-	anti_rt_regex_append(out, rest.ptr, rest.len);
-}
-
-/// The pieces of `data` between the matches of `r`, left to right, for a `for`
-/// loop. `data.split(r)` calls it.
-///
-/// It searches the whole of `data` once before the walk, so it fails with
-/// `TooExpensive` there and the walk never does.
-pub fn bytes_split(data: []byte, r: ByteRegex, limit: int = 0,
-	at: lang.SourceLocation = here) -> BytePieces may fail
-{
-	let (it, expensive) = ByteMatches.walk(data, r, "", at, limit, true);
-	if expensive {
-		fail too_expensive();
-	}
-	return BytePieces.over(it, data);
-}
-
-/// The pieces of `data` between the matches of the byte pattern literal `r`,
-/// whose text is `pattern`. `data.split(re"...")` calls it.
-pub fn bytes_split_literal(data: []byte, r: ByteRegex, pattern: str,
-	limit: int = 0, at: lang.SourceLocation = here) -> BytePieces
-{
-	let (it, expensive) = ByteMatches.walk(data, r, pattern, at, limit, false);
-	if expensive {
-		stop_expensive(pattern, at);
-	}
-	return BytePieces.over(it, data);
-}
-
-/// Group `n` of the byte match `m`, 0 for the whole match. `m.group(n)` and
-/// `m.1` call it.
-///
-/// The group is found by the search of `m` run again over the bytes it
-/// searched, which are the caller's. A change of those bytes since the match,
-/// such as `patch` makes, stops the program when the search finds the match no
-/// longer, and may give the group of another match where it finds one.
-pub fn bytes_group(m: ByteMatch, n: int, at: lang.SourceLocation = here) -> []byte
-{
-	let out = m.all[0..0];
-	if anti_rt_regex_group_bytes(&m, n, &out) < 0 {
-		anti_rt_regex_stop_group_bytes(at.file.ptr, at.file.len, at.line, &m, n,
-			"group".ptr, 5);
-	}
-	return out;
-}
-
-/// The group of the byte match `m` named `name`. `m.group("name")` and `m.name`
-/// call it.
-pub fn bytes_group_named(m: ByteMatch, name: str,
-	at: lang.SourceLocation = here) -> []byte
-{
-	let out = m.all[0..0];
-	if anti_rt_regex_group_named_bytes(&m, name.ptr, name.len, &out) < 0 {
-		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, name.ptr,
-			name.len);
-	}
-	return out;
-}
-
-/// Whether group `n` of the byte match `m` took part in it. `m.took_part(n)`
-/// calls it.
-pub fn bytes_took_part(m: ByteMatch, n: int,
-	at: lang.SourceLocation = here) -> bool
-{
-	let out = m.all[0..0];
-	let status = anti_rt_regex_group_bytes(&m, n, &out);
-	if status < 0 {
-		anti_rt_regex_stop_group_bytes(at.file.ptr, at.file.len, at.line, &m, n,
-			"took_part".ptr, 9);
-	}
-	return status > 0;
-}
-
-/// Whether the group of the byte match `m` named `name` took part in it.
-/// `m.took_part("name")` calls it.
-pub fn bytes_took_part_named(m: ByteMatch, name: str,
-	at: lang.SourceLocation = here) -> bool
-{
-	let out = m.all[0..0];
-	let status = anti_rt_regex_group_named_bytes(&m, name.ptr, name.len, &out);
-	if status < 0 {
-		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, name.ptr,
-			name.len);
-	}
-	return status > 0;
-}
-
-/// The failure of a `patch` whose bytes do not fit.
-fn length_mismatch() -> *LengthMismatch
-{
-	return alloc LengthMismatch(0, "the bytes to patch in do not fit the span they are written into");
-}
-
-/// The failure of a `patch` whose `into` names no group of the pattern.
-fn missing_into() -> *MissingGroup
-{
-	return alloc MissingGroup(0, "`into` names no group of the pattern");
-}
-
-/// Write `with` at `offset` inside the group `into`, or the group named `name`,
-/// of every match of `r` in `data`, and give the number of places.
-/// `data.patch(r, with)` calls it.
-///
-/// `into` 0 takes the one group of a pattern with one and the whole match of a
-/// pattern without. A `limit` takes matches as `replace` does. It fails with
-/// `LengthMismatch` when `with` does not fit a span, with `MissingGroup` when
-/// `into` names no group, and with `TooExpensive` at the match limit, each
-/// before it writes any byte.
-pub fn patch(data: []byte, r: ByteRegex, with: []byte, into: int, name: ?str,
-	offset: int, limit: int) -> int may fail
-{
-	let (bytes, length) = name_of(name);
-	let n = anti_rt_regex_patch(r.handle, data.ptr, data.len, with.ptr, with.len,
-		into, bytes, length, offset, limit);
-	if n == EXPENSIVE {
-		fail too_expensive();
-	}
-	if n == MISFIT {
-		fail length_mismatch();
-	}
-	if n == MISSING {
-		fail missing_into();
-	}
-	return n;
-}
-
-/// `patch` with the byte pattern literal `r`, whose text is `pattern`, where
-/// `with`, `offset` or `into` is computed. `data.patch(re"...", with)` calls
-/// it.
-///
-/// It fails with `LengthMismatch` alone. The program stops at `at` at the match
-/// limit, or when a computed `into` names no group of the literal.
-pub fn patch_literal(data: []byte, r: ByteRegex, pattern: str, with: []byte,
-	into: int, name: ?str, offset: int, limit: int,
-	at: lang.SourceLocation = here) -> int may fail
-{
-	let (bytes, length) = name_of(name);
-	let n = anti_rt_regex_patch(r.handle, data.ptr, data.len, with.ptr, with.len,
-		into, bytes, length, offset, limit);
-	if n == EXPENSIVE {
-		stop_expensive(pattern, at);
-	}
-	if n == MISFIT {
-		fail length_mismatch();
-	}
-	if n == MISSING {
-		stop_into(r, into, name, at);
-	}
-	return n;
-}
-
-/// `patch` with the byte pattern literal `r`, whose text is `pattern`, where
-/// `with`, `offset` and `into` are literals the compiler found to fit.
-pub fn patch_fixed(data: []byte, r: ByteRegex, pattern: str, with: []byte,
-	into: int, name: ?str, offset: int, limit: int,
-	at: lang.SourceLocation = here) -> int
-{
-	let (bytes, length) = name_of(name);
-	let n = anti_rt_regex_patch(r.handle, data.ptr, data.len, with.ptr, with.len,
-		into, bytes, length, offset, limit);
-	if n == EXPENSIVE {
-		stop_expensive(pattern, at);
-	}
-	if n < 0 {
-		stop_into(r, into, name, at);
-	}
-	return n;
-}
-
-/// The bytes and the length of the group name of a `patch`, or `none` and -1
-/// where the call gives no name, which `anti_rt_regex_patch` reads as no name.
-/// An empty name is a name, and names no group.
-fn name_of(name: ?str) -> (?*byte, int)
-{
-	if let given = name {
-		return (given.ptr, given.len);
-	}
-	return (none, -1);
-}
-
-/// Stop the program where a `patch` with the pattern literal `r` names no group
-/// of it, by the name `name` or else by the number `into`.
-fn stop_into(r: ByteRegex, into: int, name: ?str, at: lang.SourceLocation)
-	-> never
-{
-	if let given = name {
-		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, given.ptr,
-			given.len);
-	}
-	anti_rt_regex_stop_into(at.file.ptr, at.file.len, at.line, r.handle, into);
-}
-
-/// Write `with` at `offset` inside every place of `find` in `data`, left to
-/// right and without overlap, and give the number of places. `data.patch(find,
-/// with)` calls it.
-///
-/// It fails with `LengthMismatch` before it writes any byte when `with` at
-/// `offset` does not fit the length of `find`.
-pub fn patch_bytes(data: []byte, find: []byte, with: []byte, offset: int,
-	limit: int) -> int may fail
-{
-	let n = anti_rt_bytes_patch(data.ptr, data.len, find.ptr, find.len, with.ptr,
-		with.len, offset, limit);
-	if n < 0 {
-		fail length_mismatch();
-	}
-	return n;
-}
-
-/// `patch_bytes` where `find`, `with` and `offset` are literals the compiler
-/// found to fit, so it cannot fail.
-pub fn patch_bytes_fixed(data: []byte, find: []byte, with: []byte, offset: int,
-	limit: int) -> int
-{
-	return anti_rt_bytes_patch(data.ptr, data.len, find.ptr, find.len, with.ptr,
-		with.len, offset, limit);
+	return alloc Regex(handle);
 }

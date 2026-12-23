@@ -555,9 +555,7 @@ static bool call_types(const struct expr *e)
     size_t args = e->as.call.arg_count;
 
     if (!copy_called(e) || !handler_types(e, fn) || !dispatch_types(e) ||
-        !hook_calls(e->as.call.hash_calls, e->as.call.hash_count, 1, false) ||
-        (e->as.call.pattern != NULL &&
-         e->as.call.pattern->kind != EXPR_PATTERN)) {
+        !hook_calls(e->as.call.hash_calls, e->as.call.hash_count, 1, false)) {
         return false;
     }
     if (e->as.call.hashes) {
@@ -855,10 +853,8 @@ static bool form_types(const struct expr *e)
     case EXPR_HERE:
         return location_types(t);
     case EXPR_PATTERN:
-        return types_is_byte_regex(t) ||
-               (is_kind(t, TYPE_POINTER) && !t->nullable &&
-                types_is_regex(t->element) &&
-                !types_is_byte_regex(t->element));
+        return is_kind(t, TYPE_POINTER) && !t->nullable &&
+               types_is_regex(t->element);
     case EXPR_FN:
         return closure_types(e);
     case EXPR_SIZE_OF:

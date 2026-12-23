@@ -2,7 +2,6 @@
 //! byte literal has.
 
 import anti.c;
-import anti.regex;
 import anti.text;
 
 // [L-9]
@@ -47,8 +46,8 @@ fn main() -> int
 	delete(f2);
 	delete(f3);
 	delete(f4);
-	let small = "a7".matches(re"[a-z]\d") != none;
-	let quoted = "a\"".matches(re#"a""#) != none;
+	let small = re"[a-z]\d".find("a7") != none;
+	let quoted = re#"a""#.find("a\"") != none;
 	printf("re: %d %d\n".ptr, small as c.int, quoted as c.int);
 	return 0;
 }

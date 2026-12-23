@@ -30,11 +30,6 @@ M-10
 # Modules, library files and C
 
 # Regular expression literals
-R-3
-R-4
-R-5
-R-6
-R-7
 
 # JSON save and load
 

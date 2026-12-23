@@ -13,6 +13,7 @@
 
 #include "check.h"
 #include "pipeline.h"
+#include "antl.h"
 #include "arena.h"
 #include "ast.h"
 #include "diagnostic.h"
@@ -33,12 +34,15 @@
 #include "trace.h"
 
 /* The modules of the standard library compiled as antic compiles them,
-   each against the interfaces of the ones before it, with the source, the
-   IR and the name of each. */
+   each against the library files of the ones before it, with the source,
+   the library file, the IR and the name of each. The files are read into
+   one program, as in the driver. */
 struct library {
     struct compilation front;
     struct text sources[COMPILATION_MODULES];
+    struct text files[COMPILATION_MODULES];
     struct ir_module irs[COMPILATION_MODULES];
+    struct ir_module program;
     const char *names[COMPILATION_MODULES];
     size_t count;
 };
@@ -47,6 +51,7 @@ static void library_open(struct library *lib)
 {
     memset(lib, 0, sizeof *lib);
     compilation_open(&lib->front);
+    ir_module_init(&lib->program, &lib->front.arena, "program");
 }
 
 static void library_close(struct library *lib)
@@ -56,7 +61,9 @@ static void library_close(struct library *lib)
     for (i = 0; i < lib->count; i++) {
         ir_module_free(&lib->irs[i]);
         text_free(&lib->sources[i]);
+        text_free(&lib->files[i]);
     }
+    ir_module_free(&lib->program);
     compilation_close(&lib->front);
 }
 
@@ -71,6 +78,8 @@ static bool library_load(struct library *lib, const char *name,
     struct ir_module *ir;
     struct interface *iface;
     struct module *module;
+    struct text *file;
+    char error[256];
     const char *c;
     bool ok;
 
@@ -82,6 +91,7 @@ static bool library_load(struct library *lib, const char *name,
     }
     source = &lib->sources[lib->count];
     ir = &lib->irs[lib->count];
+    file = &lib->files[lib->count];
     iface = arena_alloc(&lib->front.arena, sizeof *iface);
     text_append(&path, ANTIC_SOURCE_DIR "/src/std/");
     for (c = name; *c != '\0'; c++) {
@@ -99,6 +109,9 @@ static bool library_load(struct library *lib, const char *name,
     ir_module_init(ir, &lib->front.arena, name);
     lib->names[lib->count] = name;
     lib->count++;
+    /* The copies of the generics that a module calls stand in its file, as
+       the driver writes it. */
+    lib->front.compile_copies = true;
     module = ok ? compilation_check(&lib->front, name, text_cstr(source), &ok)
                 : NULL;
     if (!ok) {
@@ -114,54 +127,19 @@ static bool library_load(struct library *lib, const char *name,
     lower_module(module, name, ir, false);
     sema_interface(module, name, &lib->front.arena, iface);
     iface->package.name = "anti";
+    /* A class of a later module finds the functions of its base through
+       the module that a library file names. */
+    antl_write(file, iface, ir, false);
+    iface = compilation_read(&lib->front, (const uint8_t *)file->data,
+                             file->length, &lib->program, error,
+                             sizeof error);
+    if (iface == NULL) {
+        check_failures++;
+        fprintf(stderr, "the library file of %s: %s\n", name, error);
+        return false;
+    }
     compilation_add(&lib->front, iface);
     return true;
-}
-
-/* The item of the interface of module that is called name, or NULL. */
-static const struct symbol *library_item(const struct library *lib,
-                                         const char *module, const char *name)
-{
-    size_t i;
-    size_t k;
-
-    /* A load that fails ends the loads of a test, so the libraries and
-       the names stand at the same index. */
-    for (i = 0; i < lib->front.library_count; i++) {
-        const struct interface *iface = lib->front.libraries[i];
-        if (strcmp(lib->names[i], module) != 0) {
-            continue;
-        }
-        for (k = 0; k < iface->item_count; k++) {
-            const struct symbol *s = iface->items[k];
-            if (s->name.length == strlen(name) &&
-                memcmp(s->name.text, name, s->name.length) == 0) {
-                return s;
-            }
-        }
-    }
-    fprintf(stderr, "%s declares no %s\n", module, name);
-    return NULL;
-}
-
-/* The value of the integer constant name of module, which must be value. */
-static void constant_is(const struct library *lib, const char *module,
-                        const char *name, int64_t value)
-{
-    const struct symbol *s = library_item(lib, module, name);
-
-    if (s == NULL || s->kind != SYMBOL_CONST || s->value == NULL ||
-        s->value->kind != CONST_INT) {
-        check_failures++;
-        fprintf(stderr, "%s.%s is no integer constant\n", module, name);
-        return;
-    }
-    if ((int64_t)s->value->as.integer != value) {
-        check_failures++;
-        fprintf(stderr, "%s.%s is %lld in the module and %lld in src/rt/\n",
-                module, name, (long long)(int64_t)s->value->as.integer,
-                (long long)value);
-    }
 }
 
 /* One member of a C struct: its offset and its size. */
@@ -270,47 +248,35 @@ static void lang_frames(void)
     library_close(&lib);
 }
 
-/* The private numbers of anti.regex that the runtime gives. */
-static const char regex_probe[] =
-    "\npub const PROBE_EXPENSIVE: int = EXPENSIVE;\n"
-    "pub const PROBE_MISFIT: int = MISFIT;\n"
-    "pub const PROBE_MISSING: int = MISSING;\n";
-
-/* DESIGN: anti.regex holds the walk over the matches and the bytes that
-   grow, which src/rt/patterns.c reads and writes as struct anti_cursor
-   and struct anti_growing of src/rt/regex.h. The numbers a search and
-   `patch` give below zero stand in regex.h as well. */
+/* DESIGN: anti.regex holds a match and the walk over the matches, which
+   src/rt/patterns.c reads and writes as struct anti_match and struct
+   anti_matches of src/rt/regex.h. */
 static void regex_contract(void)
 {
-    static const struct c_member cursor[] = {
-        C_MEMBER(anti_cursor, pattern),
-        C_MEMBER(anti_cursor, subject),
-        C_MEMBER(anti_cursor, at),
-        C_MEMBER(anti_cursor, options),
-        C_MEMBER(anti_cursor, last),
-        C_MEMBER(anti_cursor, skip),
-        C_MEMBER(anti_cursor, left)
+    static const struct c_member match[] = {
+        C_MEMBER(anti_match, text),
+        C_MEMBER(anti_match, start),
+        C_MEMBER(anti_match, end),
+        C_MEMBER(anti_match, pattern),
+        C_MEMBER(anti_match, subject),
+        C_MEMBER(anti_match, from),
+        C_MEMBER(anti_match, options)
     };
-    static const struct c_member growing[] = {
-        C_MEMBER(anti_growing, bytes),
-        C_MEMBER(anti_growing, length),
-        C_MEMBER(anti_growing, capacity)
+    static const struct c_member matches[] = {
+        C_MEMBER(anti_matches, pattern),
+        C_MEMBER(anti_matches, subject),
+        C_MEMBER(anti_matches, at),
+        C_MEMBER(anti_matches, options)
     };
-    static const struct c_struct cursor_c = C_STRUCT(anti_cursor, cursor);
-    static const struct c_struct growing_c = C_STRUCT(anti_growing, growing);
+    static const struct c_struct match_c = C_STRUCT(anti_match, match);
+    static const struct c_struct matches_c = C_STRUCT(anti_matches, matches);
     struct library lib;
 
     library_open(&lib);
     if (library_load(&lib, "anti.lang", NULL) &&
-        library_load(&lib, "anti.regex", regex_probe)) {
-        layout_is(&lib, "anti.regex", "Cursor", &cursor_c);
-        layout_is(&lib, "anti.regex", "Growing", &growing_c);
-        constant_is(&lib, "anti.regex", "PROBE_EXPENSIVE",
-                    ANTI_RT_REGEX_EXPENSIVE);
-        constant_is(&lib, "anti.regex", "PROBE_MISFIT",
-                    ANTI_RT_REGEX_MISFIT);
-        constant_is(&lib, "anti.regex", "PROBE_MISSING",
-                    ANTI_RT_REGEX_MISSING);
+        library_load(&lib, "anti.regex", NULL)) {
+        layout_is(&lib, "anti.regex", "Match", &match_c);
+        layout_is(&lib, "anti.regex", "Matches", &matches_c);
     }
     library_close(&lib);
 }

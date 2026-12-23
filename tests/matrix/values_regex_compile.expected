@@ -1,0 +1,8 @@
+exit 0
+^\d{4}$: true
+^\d{4}$: false
+: true
+the pattern misses a closing parenthesis at byte 4, code 114, true
+malformed pattern: missing terminating ] for character class at byte 2, code 106, true
+malformed pattern: numbers out of order in {} quantifier at byte 5, code 104, true
+too many, code 7

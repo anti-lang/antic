@@ -8,7 +8,6 @@ import anti.c;
 import anti.collection.{List};
 import anti.json;
 import anti.lang;
-import anti.regex;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -34,11 +33,11 @@ union Bits
 	f: f64,
 }
 
-/// A struct of the two fields that have no text.
+/// A struct of a field that has no text beside one that has.
 struct Odd
 {
 	u: Bits,
-	r: Regex,
+	r: int,
 }
 
 fn put(out: *lang.Sink, f: lang.Format)
@@ -143,9 +142,8 @@ fn holders()
 
 fn odd_fields()
 {
-	let r = Regex.compile("a+") catch fatal;
 	let odd = List<Odd> { };
-	odd.push(Odd { u: Bits { i: 3 }, r: r });
+	odd.push(Odd { u: Bits { i: 3 }, r: 4 });
 	show(text.format(f"{odd}"));
 }
 

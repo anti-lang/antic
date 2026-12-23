@@ -1523,26 +1523,26 @@ Java compiles a regular expression with `Pattern.compile` at run time, and a mal
 
 ### The feature
 
-`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and it takes hash delimiters as every string literal does. Its type is `*Regex`, a pointer to a struct of `anti.lang` that the compiler declares. The program compiles each literal once before `main`, and the pointer is good until the program exits. A module that writes a pattern imports `anti.regex`, and the engine is PCRE2.
+`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and it takes hash delimiters as every string literal does. Its type is `*Regex`, a pointer to a class of the library. The program compiles each literal once before `main`, and the pointer is good until the program exits. The engine is PCRE2. `Regex` and `Match` are names of every module, so a literal needs no import.
 
-The compiler compiles every literal while it checks the module. A malformed literal is refused at the byte PCRE2 names, so no program runs with a pattern that does not compile. The compiler also knows the groups of a literal, and checks each use of a group and each template against them.
+The compiler compiles every literal while it checks the module. A malformed literal is refused at the byte PCRE2 names, so no program runs with a pattern that does not compile.
 
-`str` has four methods that take a pattern. Each finds a match anywhere in the text, and none needs the pattern to cover the whole text.
+A `*Regex` has four functions. Each finds a match anywhere in the text, and none needs the pattern to cover the whole text.
 
-| Method | Result |
+| Call | Result |
 |---|---|
-| `s.matches(r)` | the first match, a `?Match`, or `none` |
-| `s.find_all(r, limit)` | an iterator over the matches, from left to right |
-| `s.split(r, limit)` | an iterator over the pieces between the matches |
-| `s.replace(r, with, limit)` | a new text with each match replaced by the template `with` |
+| `r.find(s)` | the first match, a `?Match`, or `none` |
+| `r.find_all(s)` | an iterator over the matches, from left to right |
+| `r.split(s)` | a heap `[]str` of the parts between the matches |
+| `r.replace(out, s, template)` | nothing. It writes `s` into the sink `out` with each match replaced |
 
-`limit` takes that many matches from the start, or from the end when it is below zero, and 0 takes every match. Both iterators are structs that a `for` walks. A template names groups with `$1` and `${name}`, and `$$` writes one `$`.
+Matches never overlap, and after an empty match the search goes on one character later. A template names groups with `$1`, `${1}` and `${name}`, and `$$` writes one `$`. A group that the pattern lacks or that took no part writes nothing.
 
-A `?Match` behaves as a `?*T` does, an optional of [chapter 7]({{% relref "07-optionals" %}}). It stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind the match. A match has the fields `all`, `pre` and `post`, the texts of the match and of what stands before and after it, and `count`, the number of groups. `m.group(n)` and `m.took_part(n)` read a group by number. For a literal a group is a field as well: `m.1` by its number and `m.year` by its name.
+A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets into the searched text. `m.group(n)` gives a group by its number and `m.group(name)` one by its name, each as a `?str`. Group 0 is the whole match. A group that does not exist or took no part gives `none`. The compiler does not check a name or a number against the literal.
 
-A call with a literal at the call never fails. A search that reaches the match limit of PCRE2 stops the program with the pattern and the line. A pattern is a literal only where it stands in the call. A literal bound to a local first, and one that `Regex.compile(text)` gives at run time, make the call one that may fail, with `regex.TooExpensive` or `regex.MissingGroup`. `Regex.compile` itself fails with `regex.BadPattern`, which holds the message and the position of PCRE2.
+A search never fails. One that reaches the match limit of PCRE2, 10 million steps, gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is.
 
-The same methods work on `[]byte`, where `.` matches any byte and nothing needs to be valid UTF-8. A literal takes its mode from where it stands, so `re"\xFFa"` searched in bytes is a `ByteRegex` and its match a `ByteMatch`, whose texts are slices of the searched bytes. `ByteRegex.compile(text)` compiles a byte pattern at run time.
+`regex.compile(text)` of `anti.regex` compiles a pattern at run time. It gives a `*Regex` that the program deletes, or fails with `regex.BadPattern`, whose message names the byte.
 
 `\d`, `\w` and `\s` mean their ASCII sets, and a pattern that starts with `(*UCP)` gives them their Unicode meaning. The flags are the inline flags of PCRE2, as `(?i)`.
 
@@ -1550,211 +1550,82 @@ The same methods work on `[]byte`, where `.` matches any byte and nothing needs 
 //! name: pats
 import anti.io;
 import anti.regex;
-import anti.text;
-
-fn say(line: str)
-{
-	io.println(line);
-	delete(line);
-}
 
 fn main() -> int
 {
 	let line = "on 2026-09-23, 7, 8";
-	if let d = line.matches(re"(?<year>\d{4})-(?<month>\d\d)") {
-		say(text.format(f"{d.year} / {d.month}, all {d.all}, pre {d.pre}|, groups {d.count}"));
-	}
-	if line.matches(re"\d") {
-		io.println("has a digit");
+	if let d = re"(?<year>\d{4})-(?<month>\d\d)".find(line) {
+		let year = d.group("year") ?? "";
+		let month = d.group(2) ?? "";
+		io.println(f"{year} / {month}, all {d.text}, bytes {d.start} to {d.end}");
 	}
 	let n = 0;
-	for x in line.find_all(re"\d+") {
+	for m in re"\d+".find_all(line) {
 		n += 1;
 	}
-	say(text.format(f"numbers {n}"));
-	let parts = 0;
-	let last = "";
-	for part in line.split(re",\s*") {
-		parts += 1;
-		last = part;
+	io.println(f"numbers {n}");
+	let parts = re",\s*".split(line);
+	defer delete(parts);
+	io.println(f"parts {parts.len}, last {parts[parts.len - 1]}");
+	let date = re"(?<y>\d{4})-(?<m>\d\d)-(?<d>\d\d)";
+	date.replace(io.out(), "2026-09-23\n", "${d}/${m}/${y}");
+	let r = regex.compile(r"\d+") catch fatal;
+	defer delete(r);
+	if let hit = r.find(line) {
+		io.println(f"compiled {hit.text}");
 	}
-	say(text.format(f"parts {parts}, last {last}"));
-	say("2026-09-23".replace(re"(?<y>\d{4})-(?<m>\d\d)-(?<d>\d\d)", "${d}/${m}/${y}"));
-	let raw = x"00 FF 61 62";
-	if let b = raw.matches(re"\xFFa") {
-		say(text.format(f"bytes found {b.all.len} at {b.pre.len}"));
-	}
-	let r = Regex.compile(r"\d+") catch fatal;
-	let k = line.matches(r) catch { yield none; };
-	if let hit = k {
-		say(text.format(f"compiled {hit.all}"));
-	}
-	say(text.format(f"Regex {size_of(Regex)}, Match {size_of(Match)}, ?Match {size_of(?Match)}"));
-	return 0;
+	let bad = regex.compile("a(b") catch e {
+		io.println(e.message);
+		return 0;
+	};
+	delete(bad);
+	return 1;
 }
 ```
 
 ```text output
-2026 / 09, all 2026-09, pre on |, groups 2
-has a digit
+2026 / 09, all 2026-09, bytes 3 to 10
 numbers 5
 parts 3, last 8
 23/09/2026
-bytes found 2 at 1
 compiled 2026
-Regex 8, Match 96, ?Match 104
+the pattern misses a closing parenthesis at byte 3
 ```
 
-`replace` gives new memory, which `say` gives back. The pieces of `split` are slices of `line` and own nothing. The handler that yields `none` turns a failure of the compiled pattern into no match.
+The parts of `split` are views of `line`, so `delete(parts)` gives back the slice alone.
 
 The checker refuses each of the following.
 
 ```anti refused
 //! error: the pattern misses a closing parenthesis at byte 3
-import anti.regex;
-let m = "a".matches(re"(ab");
+let m = re"(ab".find("a");
 ```
 
 ```anti refused
-//! error: the pattern has no group `nope`
-import anti.regex;
-if let m = "a".matches(re"(?<x>a)") {
-	let y = m.nope;
-}
-```
-
-```anti refused
-//! error: the template names group 2, and the pattern has 1 group
-import anti.regex;
-let s = "2026".replace(re"(\d+)", "$2");
-```
-
-```anti refused
-//! error: `matches` may fail and its error is not handled
-import anti.regex;
-let r = re"\d+";
-let m = "7 of 9".matches(r);
+//! error: `str` has no field `matches`
+let m = "a".matches(re"a");
 ```
 
 ```anti refused
 //! error: a pattern literal is not a constant expression
-import anti.regex;
 const R: *Regex = re"a+";
 ```
 
 PCRE2 backtracks through every way to split a text between two nested repeats such as `(a+)+`. A text that fails to match then costs time exponential in its length, up to the match limit. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, forbid the backtracking. The compiler refuses no such pattern.
 
-`data.patch(find, with)` writes the bytes `with` over every place where `find` stands in `data`, in place, and gives the number of places. `find` is a byte sequence or a byte pattern, and `data` a `[]byte`. A `str` has no `patch`, since a text never changes.
-
-- A byte sequence is found left to right, without overlap. `with` is written at the start of each place.
-- A pattern writes into a group of each match. A pattern with one group writes into it, and one without writes over the whole match. A pattern of more groups names one with a third argument, `into`, by its number or by its name.
-- A fourth argument, `at`, writes `with` that many bytes into the span, and a fifth, `limit`, takes matches as `replace` does. The three come by position, and the call writes `0` for each it leaves out. A byte sequence takes `into` as `0` alone.
-- `patch` never changes the length of `data`. `with` must fit each span from `at` on. Where `find`, `with` and `at` are literals the checker proves the fit, against the fewest bytes the group of a literal can match, and the call cannot fail. Otherwise the call may fail with `regex.LengthMismatch`, before it writes any byte.
-
-```anti
-//! name: patches
-import anti.io;
-import anti.lang;
-import anti.regex;
-import anti.text;
-
-fn say(line: lang.Format)
-{
-	io.println(line);
-}
-
-fn main() -> int
-{
-	let data = text.to_bytes(text.copy("a=1;b=2;a=3"));
-	let places = data.patch(b"a=", b"A");
-	let v = text.to_bytes(text.copy("version: 1.10.1"));
-	v.patch(re"version: \d+\.\d+\.(\d+)", b"2");
-	let ids = text.to_bytes(text.copy("id 0042, id 0077"));
-	let at = 2;
-	let changed = ids.patch(re"id (\d+)", b"99", 1, at) catch {
-		yield -1;
-	};
-	let short = text.to_bytes(text.copy("id 7"));
-	let refused = short.patch(re"id (\d+)", b"99", 1, at) catch {
-		yield -1;
-	};
-	let a = text.from_bytes(data) catch fatal;
-	let b = text.from_bytes(v) catch fatal;
-	let c = text.from_bytes(ids) catch fatal;
-	say(f"{a}, {places} places");
-	say(f"{b}");
-	say(f"{c}, {changed} places, short {refused}");
-	delete(data);
-	delete(v);
-	delete(ids);
-	delete(short);
-	return 0;
-}
-```
-
-```text output
-A=1;b=2;A=3, 2 places
-version: 1.10.2
-id 0099, id 0099, 2 places, short -1
-```
-
-The third `patch` writes `99` two bytes into the group of each match. The fourth fails: the group of `id 7` holds one byte, and two bytes at offset 2 do not fit it. `short` keeps its bytes.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `with` of 3 bytes at offset 0 does not fit the 2 bytes of `find`
-import anti.regex;
-import anti.text;
-let data = text.to_bytes(text.copy("a=1"));
-data.patch(b"a=", b"ABC");
-```
-
-```anti refused
-//! error: `with` of 2 bytes at offset 2 does not fit group 1 of the pattern, which can be 1 byte long
-import anti.regex;
-import anti.text;
-let data = text.to_bytes(text.copy("id 7"));
-let n = data.patch(re"id (\d+)", b"99", 1, 2);
-```
-
-```anti refused
-//! error: the pattern has 2 groups, so `patch` names the one it writes into with `into`
-import anti.regex;
-import anti.text;
-let data = text.to_bytes(text.copy("1.2"));
-data.patch(re"(\d)\.(\d)", b"9");
-```
-
-```anti refused
-//! error: `into` names a group of a pattern, and a byte sequence has none, so it is 0
-import anti.regex;
-import anti.text;
-let data = text.to_bytes(text.copy("a=1"));
-data.patch(b"a=", b"A", 1);
-```
-
-```anti refused
-//! error: `str` has no field `patch`
-import anti.regex;
-let s = "abc";
-s.patch(b"a", b"b");
-```
-
 ### How antic builds it
 
-A `Regex` is one pointer to a compiled pattern on the heap. A literal is a global of its module that holds that pointer, one per distinct pattern and mode. A constructor of the module compiles every literal before `main` runs, so a use reads the global and never compiles. A method of `str` is a call of a function of `anti.regex`, which calls the runtime, which calls PCRE2. A `Match` is a value of 96 bytes that records where the search started and what it found, and it owns no memory. A group other than the whole match is found by running the search again.
+`Regex` is a class of `anti.regex` with one field, the pattern that PCRE2 compiled. A literal is a global of its module that holds the pointer to its object, one per distinct pattern. A constructor of the module compiles every literal before `main` runs, so a use reads the global and never compiles. A `Match` is a struct that records the search that found it, and it owns no memory. A group other than the whole match is found by running the search again.
 
-The program below tests a literal.
+The program below searches with a literal.
 
 ```anti
 //! name: tested
 import anti.io;
-import anti.regex;
 
 fn main() -> int
 {
-	if "on 2026".matches(re"\d+") {
+	if re"\d+".find("on 2026") != none {
 		io.println("digits");
 	}
 	return 0;
@@ -1768,112 +1639,77 @@ digits
 This is its constructor in release mode, and the start of `main`.
 
 ```llvm excerpt=tested target=linux-x86_64 mode=release
-define internal noundef i64 @tested.main() #0 {
-b0:
-  %s1.i = alloca [272 x i8], align 8
-  %a1.sroa.0.0.copyload = load i64, ptr @tested.pattern.0, align 8
-  %0 = inttoptr i64 %a1.sroa.0.0.copyload to ptr
-  %v13.i = tail call i64 @anti_rt_regex_test(ptr %0, ptr nonnull @tested.0, i64 7)
+define internal noundef i64 @tested.main()
 ...
-define internal void @"tested.patterns.start$3awritten"() #1 {
+  %v1 = load ptr, ptr @tested.pattern.0.0, align 8
+...
+  %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !38
+  store ptr %v4.i.i, ptr %a1.i, align 8
+...
+  %v29.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(40) %a1.i, ptr nonnull %s1.i.i)
+  %v31.i.i = icmp eq i32 %v29.i.i, 0
+...
+define internal void @"tested.patterns.start$3awritten"()
 b0:
-  %v1 = tail call ptr @anti_rt_regex_literal(ptr nonnull @tested.1, i64 3)
-  store ptr %v1, ptr @tested.pattern.0, align 8
-  ret void
-}
+  %v2.i = tail call ptr @anti_rt_regex_literal(ptr nonnull @tested.0, i64 3)
+...
+  %v8.i = tail call dereferenceable_or_null(16) ptr @malloc(i64 16)
+...
+  store ptr %v2.i, ptr %v1.i.i, align 8, !tbaa !38
+  tail call void @anti_rt_regex_kept(ptr nonnull %v8.i)
+  store ptr %v8.i, ptr @tested.pattern.0.0, align 8
 ```
 
 Line by line:
 
-- `%s1.i` is the room in which `println` collects its line.
-- `load ... @tested.pattern.0` reads the pointer of the compiled pattern from the global of the literal.
-- `anti_rt_regex_test` searches the 7 bytes of `"on 2026"` at `@tested.0`. A match that stands as a condition alone needs no groups, so the checker calls `matched_literal` of `anti.regex`, which `opt` inlined, and that calls the test of the runtime.
-- `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. It compiles the 3 bytes of `\d+` at `@tested.1` and stores the pointer.
+- `load ... @tested.pattern.0.0` reads the pointer to the `Regex` from the global of the literal.
+- `%v4.i.i` is the pattern of PCRE2 in the object. It goes into `%a1.i`, the 40 bytes of the `Matches` that `find` walks one step. `opt` inlined `find`, `find_all` and `next`.
+- `anti_rt_regex_next` searches and writes the `Match` into `%s1.i.i`. It gives 0 for no match, which is the `none` of the `?Match`.
+- `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. `anti_rt_regex_literal` compiles the 3 bytes of `\d+` at `@tested.0`.
+- `malloc` takes the 16 bytes of the object, whose second word is the pattern of PCRE2. `anti_rt_regex_kept` keeps it out of the leak report, and the last line stores the pointer in the global.
 
-A failed search gives a value below zero, and the left-out lines branch to `anti_rt_regex_stop_limit`, which prints the pattern and the line and ends the program. A call with a compiled pattern goes to `matches` in place of `matches_literal`, which fails with `TooExpensive` there.
+`Match` holds its text, the two offsets, the pattern, the searched text, the start of the search and its options, `struct anti_match` of `src/rt/regex.h`. It stays a value of fixed size that a function returns and copies freely. A `?Match` adds the flag byte and its padding. `m.group("year")` calls the function `group_named` and `m.group(1)` calls `group`. The runtime runs the search of the match again with room for every group and takes the group from it.
 
-A field of a match is a call. `m.year` calls `group_named` of `anti.regex` with the name, and `m.1` calls `group`. The runtime runs the search of the match again with room for every group and takes the group from it. A `Match` therefore stays a value of fixed size that a function returns and copies freely. `Match` holds the pattern, the three texts `all`, `pre` and `post`, `count`, the searched text, the start of the search and its options, `struct anti_match` of `src/rt/regex.h`. A `?Match` adds the flag byte and its padding.
-
-`patch` is a call of `anti.regex` as well, with the data first and every argument the source leaves out written as 0. The two functions below each make one.
-
-```anti
-//! name: patchcode
-import anti.regex;
-
-export fn mark(p: ?*byte, n: int) -> int
-{
-	let data = []byte { ptr: p, len: n };
-	return data.patch(b"a=", b"A");
-}
-
-export fn bump(p: ?*byte, n: int) -> int
-{
-	let data = []byte { ptr: p, len: n };
-	return data.patch(re"v(\d)", b"2");
-}
-```
-
-```llvm excerpt=patchcode target=linux-x86_64 mode=release
-define dso_local noundef i64 @mark(
-b0:
-  %v29.i = tail call noundef i64 @anti_rt_bytes_patch(ptr %p0, i64 %p1, ptr nonnull @patchcode.0, i64 2, ptr nonnull @patchcode.1, i64 1, i64 0, i64 0)
-  ret i64 %v29.i
-...
-define dso_local noundef range(i64 0, -9223372036854775808) i64 @bump(
-b0:
-  %a1.sroa.0.0.copyload = load i64, ptr @patchcode.pattern.0, align 8
-  %0 = inttoptr i64 %a1.sroa.0.0.copyload to ptr
-  %v39.i = tail call i64 @anti_rt_regex_patch(ptr %0, ptr %p0, i64 %p1, ptr nonnull @patchcode.4, i64 1, i64 1, ptr null, i64 -1, i64 0, i64 0)
-  %v41.i = icmp eq i64 %v39.i, -1
-```
-
-- `mark` passes the data, the 2 bytes of `a=`, the 1 byte of `A`, the offset 0 and the limit 0. The checker found that `A` fits `a=`, so the call is `patch_bytes_fixed` of `anti.regex`, which cannot fail and which opt inlined.
-- `bump` loads its compiled pattern from the global of the literal, as a search does. Its arguments after the data are `with`, the group 1 that the checker read off the literal, no name, the offset and the limit. No name is a null pointer and the length -1.
-- The compare with -1 is the match limit of PCRE2. That path stops the program with the pattern and the line, as a search with a literal does.
-
-`anti_rt_bytes_patch` compares bytes with `memcmp` and copies `with` with `memcpy`. `anti_rt_regex_patch` first walks every match and records where each write goes, and then writes. No search reads a byte that a write changed, and a `with` that does not fit stops the call before any byte changes.
-
-Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCRE2. `src/antic/sema_pattern.c` checks the groups and the templates, and `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the globals and the constructor. `patch_call` and `convert_call` of `src/antic/sema_pattern.c` write the calls of `patch`, `to_bytes` and `to_text`. `src/std/anti/regex.anti` holds the functions the methods call, and `src/rt/regex.c` and `src/rt/patterns.c` hold the runtime over PCRE2, `anti_rt_bytes_patch` and `anti_rt_regex_patch` among it.
+Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCRE2, and `src/antic/sema_pattern.c` checks it. `imply_regex` of `src/antic/parser.c` adds the import. `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the globals and the constructor. `src/std/anti/regex.anti` holds the classes and the structs, and `src/rt/regex.c` and `src/rt/patterns.c` hold the runtime over PCRE2.
 
 ### What it costs
 
 | Cost | Count |
 |---|---|
-| `size_of(Regex)` | 8 bytes |
-| `size_of(Match)`, `size_of(?Match)` | 96 and 104 bytes |
-| a literal at the start of the program | one compile by PCRE2 and three blocks of the heap, kept for the life of the program: the handle, a copy of the text and the code |
+| `size_of(Regex)` | 16 bytes |
+| `size_of(Match)`, `size_of(?Match)` | 72 and 80 bytes |
+| a literal at the start of the program | one compile by PCRE2 and two blocks of the heap, kept for the life of the program: the object and the code |
 | a literal at a use | one load of its global |
-| a search, a test, a step of `find_all` or `split` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
-| reading a group other than `all` | one more search, with the same two blocks |
-| `replace` | the result in new memory, which the program frees |
-| `patch` with a byte sequence | one call into the runtime and no allocation. The data changes in place |
-| `patch` with a pattern | one call, one walk of the matches by PCRE2 with the two blocks of a search, and one block of the places of the writes, all freed before it returns |
-| `Regex.compile` | one compile by PCRE2 and the same three blocks as a literal. No form of the language gives them back, and `--memory-checks` reports them as a leak |
+| a search, a step of `find_all` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
+| reading a group other than 0 | one more search, with the same two blocks |
+| `split` | two walks of the matches, the first to count them, and one block for the parts, which the program frees |
+| `replace` | one walk of the matches, whose searches share the two blocks. The sink decides what it stores |
+| `regex.compile` | one compile by PCRE2 and two blocks, which `delete` frees, and one block that the call frees |
 | a check of dev mode | none. A dev and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 576,456 bytes against 228,768 for the same program without a pattern, release for linux-x86_64 at commit `ba2e424e` |
+| the executable | PCRE2 links when a program uses a pattern: 602,288 bytes against 203,352 for the program above with a comparison in place of the search, release for linux-x86_64 at library format 430 |
 
 A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
 
-The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 347,688 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, its calls cannot fail, and its compile happens once at the start. `Regex.compile` serves a pattern that the user gives, and its calls take a handler. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
+The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 398,936 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- `matches` finds a match anywhere, as `Matcher.find` does. A test of the whole text anchors the pattern, `re"^\d+$"`.
-- A malformed literal is a compile error. `Regex.compile` is the run-time form, and its failure is an error value, not an exception.
-- A group is a field, `m.year`, and its name is checked at compile time.
+- `find` finds a match anywhere, as `Matcher.find` does. A test of the whole text anchors the pattern, `re"^\d+$"`.
+- A malformed literal is a compile error. `regex.compile` is the run-time form, and its failure is an error value, not an exception.
+- A misspelled group name gives `none` at run time, where `Matcher.group` throws.
 
 For a C programmer:
 
 - The syntax is that of PCRE2, not POSIX. `\d` and `(?<name>...)` work, and `[[:digit:]]` stands beside them.
-- A literal is compiled once by the program and never freed. A pattern of `Regex.compile` is never freed either.
-- A `str` of a match points into the searched text. Freeing that text leaves the match pointing at freed memory.
+- A literal is compiled once by the program and never freed. A pattern of `regex.compile` is freed with `delete`.
+- A `str` of a match points into the searched text. Freeing that text leaves the match pointing at freed memory. The match points at its pattern too, so a compiled pattern outlives its matches.
 
 For a C++ programmer:
 
-- The grammar is that of PCRE2, not ECMAScript, and the engine backtracks. Nested repeats over the same text make it slow, and the match limit ends such a search.
+- The grammar is that of PCRE2, not ECMAScript, and the engine backtracks. Nested repeats over the same text make it slow, and a search that reaches the match limit gives no match.
 - A `Match` owns no memory and holds no positions of its groups. Each group read runs the search again.
 - `re"..."` is raw, so `re"\d"` is the `R"(\d)"` of C++.
 

@@ -557,7 +557,7 @@ static struct type *check_logical(struct checker *c, struct expr *e)
     struct proved proved = {0};
     struct scope narrowed;
     size_t i;
-    struct type *left = sema_check_test(c, e->as.binary.left);
+    struct type *left = sema_check_expr(c, e->as.binary.left, NULL);
     struct type *right;
 
     sema_proved_names(e->as.binary.left, op == TOKEN_AND_AND, &proved);
@@ -566,7 +566,7 @@ static struct type *check_logical(struct checker *c, struct expr *e)
         sema_narrow(c, proved.names[i], sema_proved_type(c, proved.names[i]));
     }
     sema_proved_free(&proved);
-    right = sema_check_test(c, e->as.binary.right);
+    right = sema_check_expr(c, e->as.binary.right, NULL);
     sema_leave_scope(c, &narrowed);
     if (sema_is_error(left) || sema_is_error(right)) {
         return sema_builtin(c, TYPE_ERROR);
@@ -799,10 +799,6 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
     if (sema_is_error(left)) {
         check_side(c, right, NULL, argument, called);
         return left;
-    }
-    /* Two matches of two literals give a plain match. */
-    if (types_is_maybe_match(left)) {
-        left = types_match_plain(c->types, left);
     }
     /* A right side that may be `none` gives a result that may be, and
        any other gives the value. The value of a `??U` is a `?U`, which

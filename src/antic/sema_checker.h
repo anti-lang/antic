@@ -21,7 +21,7 @@
    sema_json.c refuses a type that JSON has no text for.
    sema_generic.c checks generics, sema_place.c finds how each uses its
    type parameters, and sema_copies.c compiles their copies. sema_hash.c checks hashing and the default `==`, and
-   sema_pattern.c the pattern literals and their calls. sema_export.c
+   sema_pattern.c the pattern literals. sema_export.c
    checks what crosses to C and writes the interface of a module.
 
    DESIGN: every node, type, name and list a function of the checker
@@ -391,9 +391,6 @@ bool sema_refuse_deep(struct checker *c, struct pos pos,
                       const struct name *generic);
 struct type *sema_param_form(struct checker *c, struct type *t,
                              struct pos pos);
-struct symbol *sema_std_function(struct checker *c, struct pos pos,
-                                 const char *what, const struct name *module,
-                                 const char *text, size_t count);
 struct symbol *sema_std_item(struct checker *c, const struct name *module,
                              const struct name *name, bool own);
 struct type *sema_error_class(struct checker *c, struct pos pos);
@@ -938,23 +935,17 @@ void sema_refuse_default(struct checker *c, struct pos pos, const char *form,
 bool sema_equals(struct checker *c, struct expr *e, struct type *t);
 /* sema_pattern.c */
 
-/* Whether the call e names a method of `str` with a pattern or a function
-   of a match. It then checks the receiver and every argument and writes
-   the call of `anti.regex` over e, and *fn holds its function type or an
-   error. */
-bool sema_pattern_call(struct checker *c, struct expr *e, struct type **fn);
-/* `m.1` and `m.name` of the match t of a pattern literal, the call of
-   `group` written over e. */
-struct type *sema_match_field(struct checker *c, struct expr *e,
-                              struct type *t);
-/* Check e where a condition stands. A match there is its test. */
-struct type *sema_check_test(struct checker *c, struct expr *e);
-/* `if let m = e { }` on the match t of the checked value. */
-void sema_if_let_none(struct checker *c, struct stmt *s, struct type *t);
-struct type *sema_check_pattern(struct checker *c, struct expr *e,
-                                struct type *expected);
-struct type *sema_check_regex_compile(struct checker *c, struct expr *e,
-                                      struct type *expected);
+/* `Regex` or `Match` of `anti.regex`, which name names in `anti.lang`, or
+   NULL for any other name and where the module reads no `anti.regex`. */
+struct symbol *sema_regex_type(const struct checker *c,
+                               const struct name *name);
+/* The type of the pattern literal e, `*Regex`, with the function that
+   makes its object as the symbol of e. */
+struct type *sema_check_pattern(struct checker *c, struct expr *e);
+/* Turn the call e of `group` of a match with a `str` into one of
+   `group_named`. Any other call stays. */
+void sema_group_call(struct checker *c, struct expr *e,
+                     struct generic_call *g);
 
 /* sema_export.c */
 

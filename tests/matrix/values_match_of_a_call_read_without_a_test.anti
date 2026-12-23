@@ -1,10 +1,8 @@
 //! A match that may be none is tested before a group of it is read, and the
 //! message names the match where the value has no name.
 
-import anti.regex;
-
 fn main() -> int
 {
-	let n = "abc".matches(re"(b)").1;
+	let n = re"b".find("abc").start;
 	return 0;
 }

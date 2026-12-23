@@ -1,0 +1,8 @@
+//! A pattern literal lives until the program ends, so `delete` of one is
+//! refused [R-2].
+
+fn main() -> int
+{
+	delete(re"a");
+	return 0;
+}

@@ -6,7 +6,6 @@
 //! a build with the checks runs it to its end and reports nothing. It compiles
 //! a pattern literal as well, whose blocks the runtime keeps until exit.
 
-import anti.regex;
 import anti.text;
 
 extern fn malloc(n: u64) -> ?*Pair;
@@ -88,7 +87,7 @@ fn clean() -> int
 	let p = alloc Cell { n: 7 };
 	let n = p.n;
 	delete(p);
-	if !"2026-09-27".matches(re"\d{4}-\d\d-\d\d") {
+	if re"\d{4}-\d\d-\d\d".find("2026-09-27") == none {
 		return 1;
 	}
 	return n - 7;

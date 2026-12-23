@@ -1,0 +1,6 @@
+//! `anti.regex` as an older library, whose `Regex` has no `literal`.
+
+pub class Regex
+{
+	pub handle: ?*byte = none,
+}

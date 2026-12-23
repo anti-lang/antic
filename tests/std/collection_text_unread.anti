@@ -1,11 +1,10 @@
 //! The text of a collection whose element holds a type that no walk reads. A
-//! pointer to a union, a slice and an array of unions, a bitfield, a Regex and
-//! an array of unions in a struct each stand as `?`, by the entry on `to_text`
-//! under "Generics and collections" in `docs/decisions.md`.
+//! pointer to a union, a slice and an array of unions, a bitfield and an array
+//! of unions in a struct each stand as `?`, by the entry on `to_text` under
+//! "Generics and collections" in `docs/decisions.md`.
 
 import anti.collection.{List};
 import anti.io;
-import anti.regex;
 
 union Bits
 {
@@ -22,7 +21,7 @@ struct Flags
 struct Unread
 {
 	u: [2]Bits,
-	c: Regex,
+	c: int,
 }
 
 struct Row
@@ -49,7 +48,7 @@ fn main() -> int
 	flags.push(Flags { low: 1, high: 2 });
 	io.println(f"{flags}");
 	let parts = List<Unread> { };
-	parts.push(Unread { u: [Bits { i: 1 }, Bits { i: 2 }], c: *re"a" });
+	parts.push(Unread { u: [Bits { i: 1 }, Bits { i: 2 }], c: 1 });
 	io.println(f"{parts}");
 	return 0;
 }

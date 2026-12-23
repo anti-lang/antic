@@ -42,11 +42,9 @@ function(project_of name source)
 endfunction()
 write_bytes("${WORK}/pattern.anti" "//! A program of anti.regex.
 
-import anti.regex;
-
 fn main() -> int
 {
-	if \"due 2026\".matches(re\"[0-9]+\") {
+	if re\"[0-9]+\".find(\"due 2026\") != none {
 		return 0;
 	}
 	return 1;

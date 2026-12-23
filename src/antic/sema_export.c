@@ -61,9 +61,6 @@ static bool c_representable(const struct type *t, bool field,
         if (t->item_exported) {
             return true;
         }
-        if (types_is_regex(t) || types_is_match(t)) {
-            return false;
-        }
         *hidden = t;
         return false;
     /* A `?T` crosses as the struct of the value and a `bool` that the

@@ -4,7 +4,6 @@
 //! function is no other.
 
 import anti.io;
-import anti.regex;
 
 class patterns
 {
@@ -20,7 +19,7 @@ fn main() -> int
 {
 	let p = patterns { };
 	let found = 0;
-	if "abc".matches(re"b") {
+	if re"b".find("abc") != none {
 		found = 1;
 	}
 	io.println(f"start: {p.start()}, found: {found}");

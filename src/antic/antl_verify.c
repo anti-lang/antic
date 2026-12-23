@@ -933,7 +933,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         if (e->as.call.out != e) {
             join(&s, walk_expr(v, e->as.call.out, d));
         }
-        join(&s, walk_expr(v, e->as.call.pattern, d));
         join(&s, walk_list(v, e->as.call.hash_calls, e->as.call.hash_count,
                            d));
         break;

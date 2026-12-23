@@ -1,7 +1,5 @@
 //! A plain and a generic function that hold pattern literals.
 
-import anti.regex;
-
 /// The pattern of digits, a literal of this module.
 pub fn digits() -> *Regex
 {
@@ -12,6 +10,5 @@ pub fn digits() -> *Regex
 pub fn starts<T>(s: str, extra: T) -> bool
 {
 	let r = re"[0-9]+";
-	let m = s.matches(r) catch { yield none; };
-	return s.matches(re"^a") != none && m != none;
+	return re"^a".find(s) != none && r.find(s) != none;
 }

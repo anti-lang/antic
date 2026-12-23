@@ -325,7 +325,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 170, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 171, 0, 0, 0,               /* magic, version */
     171, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -2781,16 +2781,15 @@ static void wide_addresses(void)
     compilation_close(&s);
 }
 
-/* M336: every type of `anti.lang` that the compiler declares, in the
+/* M336: `Object` of `anti.lang`, which the compiler declares, in the
    signature of a function and in the body of a generic. */
 static const char declared_source[] =
-    "pub fn every(o: *Object, r: *Regex,"
-    " br: *ByteRegex, mt: *Match, bm: *ByteMatch) -> int {\n"
+    "pub fn every(o: *Object) -> int {\n"
     "    return 0;\n"
     "}\n"
-    "pub fn held<T>(r: Regex, extra: T) -> bool {\n"
-    "    let copy = r;\n"
-    "    return copy.handle == r.handle;\n"
+    "pub fn held<T>(o: *Object, extra: T) -> bool {\n"
+    "    let copy = o;\n"
+    "    return copy == o;\n"
     "}\n";
 
 /* The symbol of the item name of lib, or NULL. */
@@ -2833,14 +2832,10 @@ static void declared_types(void)
                             &program, error, sizeof error);
     CHECK_STR(error, "");
     every = item_of(read, "every");
-    CHECK(every != NULL && every->type->param_count == 5);
-    if (every != NULL && every->type->param_count == 5) {
+    CHECK(every != NULL && every->type->param_count == 1);
+    if (every != NULL && every->type->param_count == 1) {
         struct type *const *p = every->type->params;
         CHECK(p[0]->element == types_object(&b.types));
-        CHECK(p[1]->element == types_regex(&b.types));
-        CHECK(p[2]->element == types_byte_regex(&b.types));
-        CHECK(p[3]->element == types_match(&b.types, NULL));
-        CHECK(p[4]->element == types_match_of(&b.types, true));
     }
     if (read != NULL) {
         antl_write(&again, read, &program, false);
@@ -5259,11 +5254,6 @@ static void yield_without_a_handler(struct damaged *s)
     stmt_of(s, "kinds", STMT_RETURN, 0)->kind = STMT_YIELD;
 }
 
-static void pattern_that_is_none(struct damaged *s)
-{
-    kinds_let(s, "size")->as.call.pattern = kinds_let(s, "less");
-}
-
 static void constraint_of_no_param(struct damaged *s)
 {
     kinds_let(s, "size")->as.call.args[0]->param_type = kinds_param(s, 1);
@@ -5775,7 +5765,7 @@ static void damaged_enum_bodies(void)
 }
 
 /* A pointer whose mark takes one bit, a `?T` of a pointer that may be
-   none and not of one that may not, and `anti.lang.Regex` as a struct in
+   none and not of one that may not, and `anti.lang.Object` as a class in
    the plain form and as nothing else. */
 static void damaged_type_entries(void)
 {
@@ -5798,14 +5788,14 @@ static void damaged_type_entries(void)
         CHECK(scale_reads(2, &e, NULL) == (form == 1));
         text_free(&e);
     }
-    put_u8(&e, TYPE_STRUCT);
+    put_u8(&e, TYPE_CLASS);
     put_str(&e, "anti.lang");
-    put_str(&e, "Regex");
+    put_str(&e, "Object");
     put_u8(&e, 0);
     CHECK(scale_reads(1, &e, NULL));
-    e.data[0] = TYPE_CLASS;
-    CHECK(!scale_reads(1, &e, NULL));
     e.data[0] = TYPE_STRUCT;
+    CHECK(!scale_reads(1, &e, NULL));
+    e.data[0] = TYPE_CLASS;
     e.data[e.length - 1] = 1;
     CHECK(!scale_reads(1, &e, NULL));
     text_free(&e);
@@ -6794,8 +6784,7 @@ static const char ops_source[] =
     "pub fn tree<T>(x: T, n: int) -> int {\n"
     "    let added = n + 1;\n"
     "    let text = \"t\";\n"
-    "    let regex: ?*Regex = none;\n"
-    "    let bytes: ?*ByteRegex = none;\n"
+    "    let object: ?*Object = none;\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
     "    };\n"
@@ -7655,7 +7644,6 @@ static const struct rule_case rule_cases[] = {
     BREAKS("argument_types", rules_source, argument_of_another_type),
     BREAKS("construct_called", rules_source, build_with_another_construct),
     BREAKS("call_types", kinds_source, untyped_callee_of_a_constant),
-    BREAKS("call_types", kinds_source, pattern_that_is_none),
     BREAKS("call_types", rules_source, call_marked_as_a_hash),
     BREAKS("call_types", rules_source, result_of_another_type),
     BREAKS("symbol_types", kinds_source, name_of_another_type),
@@ -7989,30 +7977,20 @@ static void format_open_without_text(struct damaged *s)
         tree_of(s)->type_params[0].type;
 }
 
-/* `let text = "t"` as a pattern literal of the type of `let name`, which
-   is `?*Regex` or `?*ByteRegex`, without its `none`. */
-static void pattern_of(struct damaged *s, const char *name)
+/* `let text = "t"` as a pattern literal of the type `*Object`. A literal is a
+   `*Regex` and nothing else. */
+static void pattern_of_an_object(struct damaged *s)
 {
     struct stmt *let = let_stmt(s, "tree", "text");
     struct type *t = arena_alloc(s->arena, sizeof *t);
 
-    *t = *tree_let(s, name)->type;
+    *t = *tree_let(s, "object")->type;
     t->nullable = false;
     let->as.let.value->kind = EXPR_PATTERN;
     let->as.let.value->type = t;
     let->as.let.symbol->type = t;
 }
 
-static void pattern_of_a_regex(struct damaged *s)
-{
-    pattern_of(s, "regex");
-}
-
-/* A byte pattern has the type `ByteRegex` and never a pointer to one. */
-static void pattern_of_a_pointer_to_a_byte_regex(struct damaged *s)
-{
-    pattern_of(s, "bytes");
-}
 
 static void damaged_enums(void)
 {
@@ -8027,8 +8005,7 @@ static void damaged_enums(void)
     tree_file(type_past_kinds, false);
     tree_file(state_past_states, false);
     ops_file(NULL, true);
-    ops_file(pattern_of_a_regex, true);
-    ops_file(pattern_of_a_pointer_to_a_byte_regex, false);
+    ops_file(pattern_of_an_object, false);
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
         ops_file(damages[i], false);
     }

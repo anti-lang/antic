@@ -361,7 +361,7 @@ enum type_id {
     TYPE_ID_F64, TYPE_ID_STR, TYPE_ID_PTR, TYPE_ID_FN, TYPE_ID_SLICE,
     TYPE_ID_ARRAY, TYPE_ID_STRUCT, TYPE_ID_UNION, TYPE_ID_ENUM,
     TYPE_ID_CLASS, TYPE_ID_OPTIONAL, TYPE_ID_HANDLE,
-    TYPE_ID_REGEX, TYPE_ID_TUPLE
+    TYPE_ID_TUPLE
 };
 
 /* The type id of t alone, without the type it is built on. */
@@ -378,15 +378,11 @@ static uint64_t type_id_of(const struct type *t)
         [TYPE_F64] = TYPE_ID_F64,       [TYPE_STR] = TYPE_ID_STR,
     };
 
-    /* DESIGN: a Match holds slices of a searched text and has no `==`, so
-       its type id is none. A Regex has one of its own, compared by its
-       text and its mode. A pointer to an interface has two words and none
-       either, since a walk reads a pointer as one. */
+    /* DESIGN: a Match names a searched text and its pattern and has no
+       `==`, so its type id is none. A pointer to an interface has two words
+       and none either, since a walk reads a pointer as one. */
     if (types_is_match(t) || types_is_interface_pointer(t)) {
         return TYPE_ID_NONE;
-    }
-    if (types_is_regex(t)) {
-        return TYPE_ID_REGEX;
     }
     /* A `?T` of a value carries a descriptor of its own, which a walk
        reads. */
@@ -1001,7 +997,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     size_t count = t->field_count;
     size_t k;
 
-    if (t->is_union || types_is_regex(t) || types_is_match(t)) {
+    if (t->is_union || types_is_match(t)) {
         return NULL;
     }
     g = struct_global(l, t, "descriptor", &module, &name);

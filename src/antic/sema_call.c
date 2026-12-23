@@ -1895,24 +1895,6 @@ struct callee_form {
     struct type *result;        /* the type of a call that ends early */
 };
 
-/* The call the compiler gives a meaning of its own before any lookup,
-   `Regex.compile`. */
-static bool builtin_call(struct checker *c, struct expr *e,
-                         struct type *expected, struct callee_form *form)
-{
-    struct expr *callee = form->callee;
-
-    if (callee->kind == EXPR_FIELD &&
-        callee->as.field.base->kind == EXPR_NAME &&
-        (sema_name_is(&callee->as.field.base->as.name, LANG_REGEX) ||
-         sema_name_is(&callee->as.field.base->as.name, LANG_BYTE_REGEX)) &&
-        sema_lookup(c, &callee->as.field.base->as.name) == NULL) {
-        form->result = sema_check_regex_compile(c, e, expected);
-        return true;
-    }
-    return false;
-}
-
 /* `T.f(args)` and `m.T.f(args)` on the struct or class owner. */
 static bool type_callee(struct checker *c, struct type *owner,
                         struct generic_call *g, struct callee_form *form)
@@ -2227,14 +2209,8 @@ static bool resolve_callee(struct checker *c, struct expr *e,
         sym->kind == SYMBOL_STRUCT) {
         return type_callee(c, sym->type, g, form);
     }
-    if (callee->kind == EXPR_FIELD && sema_pattern_call(c, e, &form->fn)) {
-        /* A method of `str` with a pattern, or a function of a match,
-           is now a call of `anti.regex` whose arguments are checked. */
-        form->callee = e->as.call.callee;
-        form->fixed = e->as.call.arg_count;
-        return false;
-    }
     if (callee->kind == EXPR_FIELD) {
+        sema_group_call(c, e, g);
         return method_callee(c, e, g, form);
     }
     if (callee->kind == EXPR_NAME) {
@@ -2290,22 +2266,10 @@ static struct type *unfailing_result(struct checker *c, struct expr *e,
         sema_refuse_try_on_optional(c, e->as.call.handler.pos);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (e->as.call.handler.kind != HANDLE_NONE &&
-        types_is_maybe_match(fn->result)) {
-        sema_error_at(c, e->as.call.handler.pos,
-                      "this call cannot fail, and a match is tested with `if` "
-                      "or `let ... else`");
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (e->as.call.handler.kind != HANDLE_NONE) {
         sema_error_at(c, e->as.call.handler.pos,
                       "this call cannot fail, so it has no error to handle");
         return sema_builtin(c, TYPE_ERROR);
-    }
-    /* The match of a pattern literal knows its groups. */
-    if (e->as.call.pattern != NULL && types_is_maybe_match(fn->result)) {
-        return types_with_none(c->types,
-                               types_match(c->types, e->as.call.pattern));
     }
     return fn->result;
 }
@@ -2329,8 +2293,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
 
     memset(&form, 0, sizeof form);
     form.callee = e->as.call.callee;
-    if (builtin_call(c, e, expected, &form) ||
-        resolve_callee(c, e, expected, g, &form)) {
+    if (resolve_callee(c, e, expected, g, &form)) {
         return form.result;
     }
     callee = form.callee;
@@ -2620,9 +2583,6 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
     struct name *name = &e->as.field.name;
     const struct struct_field *f;
 
-    if (types_is_match(s) && types_find_field(s, name) == NULL) {
-        return sema_match_field(c, e, s);
-    }
     if ((f = types_find_field(s, name)) == NULL && e->as.field.element) {
         /* `t.0` names the element `_0`, so the message names the
            number the program wrote. */

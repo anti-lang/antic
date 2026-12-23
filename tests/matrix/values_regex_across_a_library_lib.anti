@@ -1,0 +1,24 @@
+//! Functions that take and give patterns and matches, and a generic one with a
+//! literal, which the module that copies it compiles.
+
+/// The first number in `s`.
+pub fn number(s: str) -> ?Match
+{
+	return re"(?<n>\d+)".find(s);
+}
+
+/// The matches of `r` in `s`, counted.
+pub fn count(r: *Regex, s: str) -> int
+{
+	let n = 0;
+	for m in r.find_all(s) {
+		n += 1;
+	}
+	return n;
+}
+
+/// The parts of `s` between the commas, with `extra` after them.
+pub fn parts<T>(s: str, extra: T) -> ([]str, T)
+{
+	return (re",".split(s), extra);
+}

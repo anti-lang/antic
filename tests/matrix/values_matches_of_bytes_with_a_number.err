@@ -1,1 +1,0 @@
-values_matches_of_bytes_with_a_number.anti:10:23: error: expected `ByteRegex`, found an integer literal

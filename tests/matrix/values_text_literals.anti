@@ -5,8 +5,6 @@
 //! prints one line per construct, place and input.
 
 import anti.c;
-import anti.lang;
-import anti.regex;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -554,10 +552,10 @@ class Box_pattern
 	pub fn run(self, n: int) -> int
 	{
 		let acc = self.base;
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 		return acc;
@@ -570,10 +568,10 @@ fn in_arm_pattern(n: int) -> int
 	switch n {
 		0 => acc = -1,
 		else => {
-			if "a12".matches(re"[0-9]+") {
+			if re"[0-9]+".find("a12") != none {
 				acc += n;
 			}
-			if "abc".matches(re"[0-9]+") {
+			if re"[0-9]+".find("abc") != none {
 				acc += 100;
 			}
 		},
@@ -594,10 +592,10 @@ fn in_if_let_pattern(n: int) -> int
 	let acc = 0;
 	if let v = held_pattern(n) {
 		acc += v - n * 3;
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 	} else {
@@ -611,10 +609,10 @@ fn in_defer_pattern(n: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 	}
@@ -633,10 +631,10 @@ fn in_catch_pattern(n: int) -> int
 {
 	let acc = 0;
 	let got = risky_pattern(n) catch {
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 		yield acc;
@@ -653,10 +651,10 @@ fn in_closure_pattern(start: int) -> int
 {
 	let acc = 0;
 	let got = apply_pattern(start, fn(n) {
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 		return acc;
@@ -667,10 +665,10 @@ fn in_closure_pattern(start: int) -> int
 worker fn in_worker_pattern(n: int) -> int
 {
 	let acc = 0;
-	if "a12".matches(re"[0-9]+") {
+	if re"[0-9]+".find("a12") != none {
 		acc += n;
 	}
-	if "abc".matches(re"[0-9]+") {
+	if re"[0-9]+".find("abc") != none {
 		acc += 100;
 	}
 	return acc;
@@ -682,10 +680,10 @@ fn in_generic_pattern<T>(n: int) -> int
 	if size_of(T) > 8 {
 		acc += 100;
 	}
-	if "a12".matches(re"[0-9]+") {
+	if re"[0-9]+".find("a12") != none {
 		acc += n;
 	}
-	if "abc".matches(re"[0-9]+") {
+	if re"[0-9]+".find("abc") != none {
 		acc += 100;
 	}
 	return acc;
@@ -698,10 +696,10 @@ class Inner_pattern
 	pub fn run(self, n: int) -> int
 	{
 		let acc = self.base;
-		if "a12".matches(re"[0-9]+") {
+		if re"[0-9]+".find("a12") != none {
 			acc += n;
 		}
-		if "abc".matches(re"[0-9]+") {
+		if re"[0-9]+".find("abc") != none {
 			acc += 100;
 		}
 		return acc;

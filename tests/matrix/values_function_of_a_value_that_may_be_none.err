@@ -1,12 +1,12 @@
-values_function_of_a_value_that_may_be_none.anti:61:10: error: `p` may be `none`, check it or use `?*T`
-values_function_of_a_value_that_may_be_none.anti:62:10: error: `v` may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:68:10: error: `s` may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:69:10: error: `s` may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:70:10: error: `w` may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:71:10: error: `t` may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:72:10: error: `h.spot` may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:73:10: error: the match may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:78:9: error: the value may be `none`, test it before reading it
-values_function_of_a_value_that_may_be_none.anti:83:10: error: `p` may be `none`, check it or use `?*T`
-values_function_of_a_value_that_may_be_none.anti:84:10: error: `l` may be `none`, check it or use `?*T`
-values_function_of_a_value_that_may_be_none.anti:85:10: error: `i` may be `none`, check it or use `?*T`
+values_function_of_a_value_that_may_be_none.anti:59:10: error: `p` may be `none`, check it or use `?*T`
+values_function_of_a_value_that_may_be_none.anti:60:10: error: `v` may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:66:10: error: `s` may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:67:10: error: `s` may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:68:10: error: `w` may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:69:10: error: `t` may be `none`, check it or use `?*T`
+values_function_of_a_value_that_may_be_none.anti:70:10: error: `h.spot` may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:71:10: error: the value may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:76:9: error: the value may be `none`, test it before reading it
+values_function_of_a_value_that_may_be_none.anti:81:10: error: `p` may be `none`, check it or use `?*T`
+values_function_of_a_value_that_may_be_none.anti:82:10: error: `l` may be `none`, check it or use `?*T`
+values_function_of_a_value_that_may_be_none.anti:83:10: error: `i` may be `none`, check it or use `?*T`

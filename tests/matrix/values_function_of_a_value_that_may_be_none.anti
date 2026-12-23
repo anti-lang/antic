@@ -3,8 +3,6 @@
 //! the value after a test and pass, and `generic` calls through a type
 //! parameter.
 
-import anti.regex;
-
 interface Sized
 {
 	fn size(self) -> int;
@@ -63,14 +61,14 @@ fn generic<T: Sized>(p: ?*T, v: ?T) -> int
 	return a + b;
 }
 
-fn values(s: ?Spot, w: ?Way, t: ?str, h: Hold)
+fn values(s: ?Spot, w: ?Way, t: ?*Regex, h: Hold)
 {
 	let a = s.size();
 	let b = s.next(1);
 	let c = w.turn();
-	let d = t.matches(re"a");
+	let d = t.find("a");
 	let e = h.spot.size();
-	let f = "a1".matches(re"a(.)").group(1);
+	let f = re"a(.)".find("a1").group(1);
 }
 
 fn call(s: Spot) -> int

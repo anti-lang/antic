@@ -58,13 +58,6 @@ antic compiles no copy of `%.*s` yet, %s
 
 # src/antic/sema_operator.c
 
-# src/antic/sema_pattern.c
-# Stays: no program reaches it. The lexer refuses a number past u64 and
-# the parser an element that is no decimal number, so the name of a group
-# that a source writes always reads. A damaged library file alone holds
-# another.
-`%.*s` names no group of a match
-
 # src/antic/sema_stmt.c
 
 # src/antic/sema_value.c

@@ -352,7 +352,7 @@ The option `--lib` of `anti build` turns a library project into a library for C.
 | `macos-*` | `lib<name>.a` | `lib<name>.dylib` |
 | `windows-*` | `<name>.lib` | `<name>.dll` and the import library `<name>.lib` |
 
-A static library holds no runtime. The tool prints the command line that links a C program with the archive and the `libanti_rt.a` of the target and its level. A shared library links the runtime in. The glue of `anti.regex` and PCRE2 are never in the archive. The printed line of a library that imports `anti.regex` names the archives `anti_rt_regex` and `pcre2-8` of `lib/<target>/` of the package after the library, before the runtime.
+A static library holds no runtime. The tool prints the command line that links a C program with the archive and the `libanti_rt.a` of the target and its level. A shared library links the runtime in. The glue of `anti.regex` and PCRE2 are never in the archive. The printed line of a library that uses a pattern names the archives `anti_rt_regex` and `pcre2-8` of `lib/<target>/` of the package after the library, before the runtime.
 
 A dev build of the library project `com.example.geo` for macos-arm64 prints this line, with the path of the package in place of `<package>`.
 
@@ -451,7 +451,7 @@ Code emitted by antic is the user's code translated, and the licence of antic ne
 | Runtime and standard library | 0BSD, which asks for nothing[^6] | Every program |
 | musl | MIT | Every Linux program that links statically, and on every target a program that uses `anti.math`, which has its functions from musl. `anti.graphics` uses it |
 | mimalloc | MIT | Every Linux program that links statically |
-| PCRE2 | BSD 3-clause with the PCRE2 exception, whose second condition covers a binary redistribution[^7] | A program that imports `anti.regex` |
+| PCRE2 | BSD 3-clause with the PCRE2 exception, whose second condition covers a binary redistribution[^7] | A program that uses a pattern |
 | raylib | Zlib and MIT | A program that imports `anti.graphics`, `anti.audio` or `anti.raylib` |
 | miniaudio | Unlicense or MIT-0 | The same programs |
 

@@ -15,7 +15,7 @@ import anti.license;
 import anti.math.{sqrt};
 import anti.os.{SystemError};
 import anti.random.{Random};
-import anti.regex.{BadPattern};
+import anti.regex.{compile};
 import anti.text.{equal};
 import anti.time.{Duration};
 

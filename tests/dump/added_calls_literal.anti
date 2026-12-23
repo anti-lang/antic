@@ -2,7 +2,7 @@
 //! module compiles its literals once before `main`, by `R-2`, so the start of
 //! that module stands in the program. The program itself has no start and no
 //! call of its own for it.
-// calls added_calls.words.patterns.start: anti_rt_regex_literal
+// calls added_calls.words.patterns.start: anti.regex.Regex.literal
 // calls main: added_calls.words.twice
 // calls start: added_calls.words.patterns.start
 

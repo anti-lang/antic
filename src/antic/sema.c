@@ -176,7 +176,7 @@ static struct symbol *lang_name(const struct checker *c,
     if (found != NULL) {
         c->module->uses_lang = true;
     }
-    return found;
+    return found != NULL ? found : sema_regex_type(c, name);
 }
 
 /* An item of the module by name, the constants of c->ctx.within
@@ -558,6 +558,9 @@ struct type *sema_imported_struct(struct checker *c,
         return sema_builtin(c, TYPE_ERROR);
     }
     sym = sema_library_item(lib, name);
+    if (sym == NULL && c->lang != NULL && lib == c->lang->home) {
+        sym = sema_regex_type(c, name);
+    }
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
         sema_error_at(c, pos, "`%.*s` has no public type `%.*s`",
                       (int)module->length, module->text, (int)name->length,
@@ -607,10 +610,9 @@ static struct type *resolve_named(struct checker *c, struct type_expr *t)
     /* DESIGN: `Object` is the root of every class chain, which the
        compiler declares. A program writes the name where the object model
        uses it, as in `let o: *Object = s;`, and a class of that
-       name in the module wins over it. The other types the compiler
-       declares in `anti.lang` resolve the same way. */
+       name in the module wins over it. */
     if (sym == NULL &&
-        (declared = types_declared(c->types, &t->name, false)) != NULL) {
+        (declared = types_declared(c->types, &t->name)) != NULL) {
         return declared;
     }
     /* DESIGN: `never` is a result alone, written after `->`, and the type
@@ -890,48 +892,6 @@ struct symbol *sema_std_item(struct checker *c, const struct name *module,
     return sym != NULL && sym->kind == SYMBOL_STRUCT && sym->type != NULL
                ? sym
                : NULL;
-}
-
-/* The function text of the standard module module, which what calls with
-   count arguments, or NULL after an error at pos. what names the form
-   that calls it and the verb, "`s.matches` calls", as a message reads
-   it. The callers index its parameters
-   by the position of each argument, so a function of fewer parameters is
-   refused here. A damaged or older library file gave one, and the checker
-   read past its parameters (S14 of the audit). */
-struct symbol *sema_std_function(struct checker *c, struct pos pos,
-                                 const char *what, const struct name *module,
-                                 const char *text, size_t count)
-{
-    const struct interface *lib = sema_find_library(c, module);
-    struct name name;
-    struct symbol *f;
-
-    if (lib == NULL) {
-        sema_error_at(c, pos, "%s `%.*s.%s`, so the module imports `%.*s`",
-                      what, (int)module->length, module->text, text,
-                      (int)module->length, module->text);
-        return NULL;
-    }
-    name.text = text;
-    name.length = strlen(text);
-    f = sema_library_item(lib, &name);
-    if (f == NULL || f->kind != SYMBOL_FN || f->type == NULL ||
-        f->type->kind != TYPE_FN) {
-        sema_error_at(c, pos, "%s `%.*s.%s`, which this `%.*s` lacks", what, (int)module->length, module->text, text,
-                      (int)module->length, module->text);
-        return NULL;
-    }
-    if (f->type->param_count < count) {
-        sema_error_at(c, pos, "%s `%.*s.%s` with %zu arguments, and "
-                      "this `%.*s` gives it %zu parameter%s", what,
-                      (int)module->length, module->text, text, count,
-                      (int)module->length, module->text,
-                      f->type->param_count,
-                      f->type->param_count == 1 ? "" : "s");
-        return NULL;
-    }
-    return f;
 }
 
 /* DESIGN: `may fail` gives a function the convention a program used to

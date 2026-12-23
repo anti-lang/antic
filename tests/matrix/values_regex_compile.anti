@@ -1,0 +1,42 @@
+//! `regex.compile` gives a `*Regex` that the program deletes, or fails with
+//! `BadPattern`, whose message names the byte and whose code is that of PCRE2.
+//! A `BadPattern` is made with a code and a message as well [R-7]. An error
+//! that a handler drops leaves no memory behind.
+
+import anti.io;
+import anti.regex;
+
+fn try_it(pattern: str, s: str)
+{
+	let r = regex.compile(pattern) catch e {
+		let bad = e as? *regex.BadPattern;
+		io.println(f"{e.message}, code {e.code}, {bad != none}");
+		return;
+	};
+	defer delete(r);
+	io.println(f"{pattern}: {r.find(s) != none}");
+}
+
+fn checked(n: int) -> int may fail
+{
+	if n > 1 {
+		fail alloc regex.BadPattern(7, "too many");
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	for s in ["2026", "26"] {
+		try_it(r"^\d{4}$", s);
+	}
+	try_it("", "a");
+	try_it("ab(c", "");
+	try_it("[z", "");
+	try_it("x{2,1}", "");
+	let n = checked(2) catch e {
+		io.println(f"{e.message}, code {e.code}");
+		yield 0;
+	};
+	return n;
+}

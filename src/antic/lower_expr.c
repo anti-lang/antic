@@ -445,9 +445,6 @@ struct ir_operand lower_address(struct lowerer *l,
                                    e->type);
     case EXPR_FORMAT:
         return lower_format(l, e);
-    /* A byte pattern, which is the value and no pointer to it. */
-    case EXPR_PATTERN:
-        return lower_pattern(l, e);
     case EXPR_FN:
         return lower_closure(l, e);
     /* `none` in the form of two words is two null words. */

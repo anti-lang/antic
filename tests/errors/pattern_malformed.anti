@@ -3,8 +3,6 @@
 //! delimiters and across the lines of the literal. A pattern literal is
 //! compiled at start, so it is no constant. [R-1]
 
-import anti.regex;
-
 fn main() -> int
 {
 	let open = re"ab(c";

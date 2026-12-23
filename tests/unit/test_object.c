@@ -14,7 +14,6 @@
 
 #include "../binary_stdio.h"
 #include "../../src/rt/object.h"
-#include "../../src/rt/regex.h"
 #include "../../src/rt/std.h"
 #include "check.h"
 
@@ -48,16 +47,6 @@ static const char *taken(struct anti_builder *b)
     text_of[n] = '\0';
     anti_rt_builder_clear(b);
     return text_of;
-}
-
-static void patterns(void)
-{
-    unsigned char text[] = "ab";
-    struct anti_pattern a = {NULL, text, 2, 0};
-    struct anti_pattern bytes = {NULL, text, 2, 1};
-
-    CHECK(anti_rt_pattern_same(&a, NULL) == 0);
-    CHECK(anti_rt_pattern_same(&a, &bytes) == 0);
 }
 
 static void type_args(void)
@@ -175,7 +164,7 @@ static void values(struct anti_builder *b)
        function. */
     {
         struct anti_text s = {(unsigned char *)bytes, 1};
-        void (*call)(void) = patterns;
+        void (*call)(void) = type_args;
         memcpy(bytes, &s, sizeof s);
         CHECK_STR(shown(bytes, type_id(ANTI_TYPE_SLICE, ANTI_TYPE_STRUCT, 0,
                                        0), NULL, b), "?");
@@ -188,7 +177,6 @@ int main(void)
 {
     struct anti_builder b = {0};
 
-    patterns();
     type_args();
     elements(&b);
     values(&b);
