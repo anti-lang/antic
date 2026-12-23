@@ -94,6 +94,7 @@ bool inputs_unchanged(struct inputs *in);
 /* Say that the file at path changed during the run. */
 void inputs_say_changed(const char *path);
 
+/* Free what in holds of the files it noted. */
 void inputs_free(struct inputs *in);
 
 #endif

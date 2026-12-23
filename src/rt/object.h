@@ -252,6 +252,8 @@ void anti_lang_Object_destruct(struct anti_object *self);
    programs link, and every other build of a file passes over it. */
 #if defined(__has_feature)
 #if __has_feature(address_sanitizer)
+/* Report a bad free where p is no block that the program holds. The value
+   it gives is for no caller to read. */
 void *anti_rt_check_free(void *p);
 #define ANTI_RT_CHECK_FREE(p) anti_rt_check_free(p)
 #endif

@@ -98,6 +98,11 @@ int anti_rt_leaks_found(void);
    that stands in the program with its free. */
 #define ANTI_RT_NOINLINE __attribute__((noinline))
 
+/* DESIGN: a function of the runtime that has no frame of its own. A report of
+   the memory checks starts at the frame that asked, so the check of a read in
+   src/rt/patterns.c stands in the function that reads. */
+#define ANTI_RT_INLINE __attribute__((always_inline))
+
 /* DESIGN: a function of the runtime whose own reads the memory checks leave
    alone. The check before a `free` in src/rt/object.c reads the byte that
    AddressSanitizer keeps before a block, which no other code may read. */

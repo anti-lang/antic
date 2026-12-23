@@ -1,5 +1,5 @@
-//! `--memory-checks` finds a match whose pattern is deleted, where `group`
-//! runs its search again. [B-7] [R-5] [R-7]
+//! `--memory-checks` finds a match whose pattern is deleted, where `group` runs
+//! its search again. [B-7] [R-5] [R-7]
 
 import anti.io;
 import anti.regex;

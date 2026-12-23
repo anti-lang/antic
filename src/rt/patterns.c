@@ -34,8 +34,7 @@
 #ifdef CHECKED
 void __asan_loadN(uintptr_t address, uintptr_t size);
 
-static inline __attribute__((always_inline)) void reads(const void *at,
-                                                        int64_t length)
+ANTI_RT_INLINE static inline void reads(const void *at, int64_t length)
 {
     if (length > 0) {
         __asan_loadN((uintptr_t)at, (uintptr_t)length);

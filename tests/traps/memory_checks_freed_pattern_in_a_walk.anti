@@ -1,6 +1,6 @@
 //! `--memory-checks` finds a pattern that is deleted in a walk of its matches.
-//! The text holds a byte that is no UTF-8, so the walk takes the second form
-//! of the pattern. [B-7] [R-4]
+//! The text holds a byte that is no UTF-8, so the walk takes the second form of
+//! the pattern. [B-7] [R-4]
 
 import anti.io;
 import anti.regex;
