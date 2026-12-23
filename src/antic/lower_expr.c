@@ -116,9 +116,7 @@ static void build_slice(struct lowerer *l, const struct expr *e,
     struct ir_operand at;
     uint32_t offset;
 
-    if (whole.kind != IR_NONE) {
-        lower_slice_bounds_check(l, e, low, high, whole);
-    }
+    lower_slice_bounds_check(l, e, low, high, whole);
     offset = ir_binary(l->f, l->b, IR_MUL, IR_I64, low,
                        lower_size_operand(l, e->type->element));
     ir_store(l->f, l->b, IR_PTR,

@@ -1,0 +1,67 @@
+//! `&` gives the address of a local, a parameter, a field, an element and a
+//! module variable, and `*p` reads and writes the place. Memory behind a
+//! pointer is indexed through a slice of it. [S-6]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Pair
+{
+	a: int,
+	b: int,
+}
+
+class Dog
+{
+	pub legs: int = 4,
+	pub pair: Pair = Pair { a: 1, b: 2 },
+}
+
+let total: int = 10;
+
+fn add(p: *int, n: int)
+{
+	*p += n;
+}
+
+fn parameter(n: int) -> int
+{
+	add(&n, 5);
+	return n;
+}
+
+fn second(p: *int, n: int) -> int
+{
+	let items = []int { ptr: p, len: n };
+	items[1] = items[1] + 1;
+	return items[1];
+}
+
+fn main() -> int
+{
+	let local = 1;
+	add(&local, 1);
+	printf("local %lld\n".ptr, local);
+	printf("parameter %lld\n".ptr, parameter(1));
+	let pair = Pair { a: 1, b: 2 };
+	add(&pair.b, 1);
+	let dog = Dog { };
+	add(&dog.pair.a, 6);
+	let d = &dog;
+	add(&d.legs, 1);
+	printf("field %lld %lld %lld\n".ptr, pair.b, dog.pair.a, dog.legs);
+	let row = [1, 2, 3];
+	add(&row[1], 2);
+	let items = alloc [2]int;
+	add(&items[1], 7);
+	let whole = &row;
+	(*whole)[2] = 9;
+	printf("element %lld %lld %lld\n".ptr, row[1], items[1], row[2]);
+	printf("slice of a pointer %lld\n".ptr, second(&items[0], 2));
+	delete(items);
+	add(&total, 1);
+	let at = &total;
+	printf("module variable %lld\n".ptr, *at);
+	return 0;
+}

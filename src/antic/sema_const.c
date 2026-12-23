@@ -305,13 +305,33 @@ static bool is_scalar_value(uint64_t v)
     return v <= 0x10FFFF && (v < 0xD800 || v > 0xDFFF);
 }
 
+/* Whether the enum t declares the integer constant a. A value declared in a
+   narrow base holds its bits alone, so the base decides the range first. */
+static bool declares_value(const struct type *t, const struct const_value *a)
+{
+    int bits = types_bits(t->base);
+    uint64_t mask = bits == 64 ? UINT64_MAX : ((uint64_t)1 << bits) - 1;
+    size_t i;
+
+    if (!integer_fits(a, t->base)) {
+        return false;
+    }
+    for (i = 0; i < t->field_count; i++) {
+        if (((t->fields[i].number ^ a->as.integer) & mask) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Report an operation on the constant operands a and b that has no value.
    Integer division and remainder fail by zero and for the minimum value
    by -1. A shift fails for a count outside the bits of the type. `+`,
    `-`, `*` and unary `-` fail for a result outside the range of their
    type. A conversion fails for a value outside the range of the integer
-   type, and for a value that is no `char`. e is a binary expression, a
-   unary `-` or a conversion to result, and b is NULL for the last two.
+   type, and for a value that is no `char` or no value of the enum. e
+   is a binary expression, a unary `-` or a conversion to result, and b is
+   NULL for the last two.
    in_constant is set where e is computed as a constant, and clear where
    its operands are constants in an expression that runs. An unsigned `+`,
    `-` or `*` wraps when it runs, so it is reported in a constant
@@ -350,6 +370,12 @@ static bool reports_undefined(struct checker *c, const struct expr *e,
             sema_error_at(c, e->pos,
                           "`%s as char` is not a Unicode scalar value",
                           text_cstr(&x));
+            found = true;
+        } else if (result->kind == TYPE_ENUM && a->kind == CONST_INT &&
+                   !declares_value(result, a)) {
+            operand_text(&x, e->as.cast.operand, a);
+            sema_error_at(c, e->pos, "`%s as %s` is no value of `%s`",
+                          text_cstr(&x), sema_tn(result), sema_tn(result));
             found = true;
         }
     } else if (e->kind == EXPR_UNARY) {
@@ -493,37 +519,120 @@ bool sema_bitfield_constant(struct checker *c, struct expr *value,
     return true;
 }
 
-/* DESIGN: a constant index below zero on a fixed array names no element,
-   by R030 of "Rules of 2026-10-13", and neither does one past the end,
-   by decision 24 of "Decisions of 2026-10-11". The length is a number,
-   or the text of a length computed from `size_of`, whose value differs
-   between targets, so an index is held to such a length in dev mode
-   alone. e is the index expression and array the type of its base. */
-bool sema_index_outside(struct checker *c, struct expr *e,
-                        const struct type *array)
+/* Whether the checked e is an integer constant, with its value in *v. */
+static bool constant_integer(struct checker *c, struct expr *e, int64_t *v)
 {
-    struct const_value v;
+    struct const_value value;
     struct context saved;
-    struct text length = {0};
     bool constant;
 
     sema_enter_quiet(c, &saved);
-    constant = sema_eval_const(c, e, &v);
+    constant = sema_eval_const(c, e, &value) && value.kind == CONST_INT;
     sema_leave(c, &saved);
-    if (!constant || v.kind != CONST_INT ||
-        (sema_signed_bits(v.as.integer) >= 0 &&
-         (array->length_of != NULL || v.as.integer < array->length))) {
+    if (constant) {
+        *v = sema_signed_bits(value.as.integer);
+    }
+    return constant;
+}
+
+/* Whether the length of the checked base, a fixed array, a slice or a
+   `str`, is a number that every target shares, with it in *length. */
+static bool constant_length(struct checker *c, struct expr *base,
+                            uint64_t *length)
+{
+    const struct type *t = base->type;
+    struct const_value value;
+    struct context saved;
+    bool constant;
+
+    if (t->kind == TYPE_ARRAY) {
+        *length = t->length;
+        return t->length_of == NULL;
+    }
+    if (t->kind != TYPE_STR) {
         return false;
     }
-    if (array->length_of != NULL) {
-        types_symbolic_print(&length, array->length_of, false);
-    } else {
-        text_appendf(&length, "%llu", (unsigned long long)array->length);
+    sema_enter_quiet(c, &saved);
+    constant = sema_eval_const(c, base, &value) && value.kind == CONST_TEXT;
+    sema_leave(c, &saved);
+    if (constant) {
+        *length = value.as.text.length;
     }
-    sema_error_at(c, e->pos, "the index %lld is outside the array of length "
-                  "%s", (long long)sema_signed_bits(v.as.integer),
-                  text_cstr(&length));
-    text_free(&length);
+    return constant;
+}
+
+/* DESIGN: antic refuses in every mode what dev mode would stop, by `B-4` of
+   docs/v2-spec.md. So a constant index or bound below zero is refused, and
+   one past the end where the length is a constant as well: that of a fixed
+   array and of a constant `str`. The length of an array computed from
+   `size_of` differs between targets, so an index is held to it in dev mode
+   alone. */
+bool sema_index_outside(struct checker *c, struct expr *base,
+                        struct expr *index)
+{
+    uint64_t length = 0;
+    bool known = constant_length(c, base, &length);
+    int64_t v = 0;
+
+    if (!constant_integer(c, index, &v) ||
+        (v >= 0 && (!known || (uint64_t)v < length))) {
+        return false;
+    }
+    if (known) {
+        sema_error_at(c, index->pos, "the index %lld is outside the %s of "
+                      "length %llu", (long long)v,
+                      base->type->kind == TYPE_ARRAY ? "array" : "`str`",
+                      (unsigned long long)length);
+    } else {
+        sema_error_at(c, index->pos, "the index %lld is below zero",
+                      (long long)v);
+    }
+    return true;
+}
+
+bool sema_part_outside(struct checker *c, struct expr *base, struct expr *low,
+                       struct expr *high)
+{
+    uint64_t length = 0;
+    bool known = constant_length(c, base, &length);
+    int64_t from = 0;
+    int64_t to = 0;
+    bool has_from = constant_integer(c, low, &from);
+    bool has_to = constant_integer(c, high, &to);
+
+    if (has_from && from < 0) {
+        sema_error_at(c, low->pos, "the bound %lld is below zero",
+                      (long long)from);
+    } else if (has_to && to < 0) {
+        sema_error_at(c, high->pos, "the bound %lld is below zero",
+                      (long long)to);
+    } else if (has_to && known && (uint64_t)to > length) {
+        sema_error_at(c, high->pos, "the bound %lld is outside the %s of "
+                      "length %llu", (long long)to,
+                      base->type->kind == TYPE_ARRAY ? "array" : "`str`",
+                      (unsigned long long)length);
+    } else if (has_from && known && (uint64_t)from > length) {
+        sema_error_at(c, low->pos, "the bound %lld is outside the %s of "
+                      "length %llu", (long long)from,
+                      base->type->kind == TYPE_ARRAY ? "array" : "`str`",
+                      (unsigned long long)length);
+    } else if (has_from && has_to && from > to) {
+        sema_error_at(c, low->pos, "the part starts at %lld, after its end "
+                      "%lld", (long long)from, (long long)to);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool sema_count_below_zero(struct checker *c, struct expr *count)
+{
+    int64_t v = 0;
+
+    if (!constant_integer(c, count, &v) || v >= 0) {
+        return false;
+    }
+    sema_error_at(c, count->pos, "`alloc` of %lld values", (long long)v);
     return true;
 }
 

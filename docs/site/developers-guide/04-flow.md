@@ -300,7 +300,7 @@ A range is `lo..hi`. It starts at `lo` and stops before `hi`. Both bounds have o
 
 `for x in e` walks a slice, an array, a collection or an iterator. Over a slice or an array `x` is a copy of each element, and `for x in &e` gives `x` as a pointer to each element in its place, for one turn. `for i, x in e` gives the index and the element of a slice or an array. `for (k, v) in m` takes apart the tuple that each element of a map is, such as the key and the value of a map.
 
-The variable of a `for` is read-only and ends with the loop.
+The variable of a `for` is read-only and ends with the loop. `&` does not take its address, and `let own = x;` gives a copy that the body may change.
 
 ```anti
 //! name: loops
@@ -402,7 +402,7 @@ for i in 0..10 {
 ```
 
 ```anti refused
-//! error: `x` is a copy of each element of `items`. Walk with `&items` to change the elements
+//! error: `x` is a copy, write `for x in &items`
 let items = [1, 2, 3];
 for x in items {
 	x = 5;
@@ -920,9 +920,10 @@ import anti.io;
 
 export fn first_negative(p: *int, n: int) -> int
 {
+	let xs = []int { ptr: p, len: n };
 	let at = -1;
-	for i in 0..n {
-		if p[i] >= 0 {
+	for i, x in xs {
+		if x >= 0 {
 			continue;
 		}
 		at = i;
@@ -1010,12 +1011,13 @@ extern fn note(n: c.int);
 
 export fn scan(p: *int, n: int)
 {
-	for i in 0..n {
+	let xs = []int { ptr: p, len: n };
+	for x in xs {
 		defer note(2);
-		if p[i] == 0 {
+		if x == 0 {
 			continue;
 		}
-		if p[i] < 0 {
+		if x < 0 {
 			break;
 		}
 		note(1);
@@ -1024,26 +1026,27 @@ export fn scan(p: *int, n: int)
 ```
 
 ```ir excerpt=scan target=linux-x86_64 mode=dev
-b2:
-    %15 = sub i64 %3, %4
-    %16 = ule i8 %15, 1
-    branch %16, b3, b8
 b3:
-    ret
+    %14 = add i64 %7, 1
+    %7 = copy i64 %14
+    jump b1
 b4:
-    call void @note(2)
-    jump b2
-...
-b6:
+    lifeend %2
+    ret
+b5:
     call void @note(2)
     jump b3
+...
 b7:
+    call void @note(2)
+    jump b4
+b8:
     call void @note(1)
     call void @note(2)
-    jump b2
+    jump b3
 ```
 
-`b2` is the step of the `for` and `b3` the exit of the loop. `b4` is the `continue`: the deferred `note(2)` and a jump to the step. `b6` is the `break`: the deferred call again and a jump to the exit. `b7` is the end of the body, with the third copy of the deferred call. The function holds `note(2)` three times, once per exit of the block.
+`b3` is the step of the `for` and `b4` the exit of the loop. `b5` is the `continue`: the deferred `note(2)` and a jump to the step. `b7` is the `break`: the deferred call again and a jump to the exit. `b8` is the end of the body, with the third copy of the deferred call. The function holds `note(2)` three times, once per exit of the block.
 
 A release build leaves it to `opt` to merge the copies. In the object of this example the `continue` and the end of the body share one call, and the `break` keeps its own.
 
@@ -1393,11 +1396,12 @@ export fn turn(d: Dir) -> Dir
 	}
 }
 
-export fn first_zero(p: *int) -> int
+export fn first_zero(p: *int, n: int) -> int
 {
+	let xs = []int { ptr: p, len: n };
 	let i = 0;
 	while true do {
-		if p[i] == 0 {
+		if xs[i] == 0 {
 			return i;
 		}
 		i += 1;
@@ -1457,7 +1461,7 @@ fn stop(code: int) -> never
 fn main() -> int
 {
 	let zs = [3, 1, 0, -4];
-	io.println(f"turn {turn(Dir.West) as int}, first_zero {first_zero(&zs[0])}");
+	io.println(f"turn {turn(Dir.West) as int}, first_zero {first_zero(&zs[0], zs.len)}");
 	io.println(f"doubled {doubled(4)} {doubled(-4)}, halve {halve(9)} {halve(-9)}");
 	io.println(f"first_of {first_of(&zs[1])} {first_of(none)}, count_ok {count_ok(zs[0..4])}");
 	stop(0);

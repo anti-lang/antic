@@ -1701,3 +1701,14 @@ On 2026-10-13, after the last step of the test run:
 On 2026-10-24 the step of the checks in their contexts added the area
 checks: 16 rows, whose 176 cells are held and none open. Three of them are
 held by a known failure, T194 and T196.
+- `matrix/values_index_on_a_pointer` holds the refusals of an index, a part and
+  a sum of a pointer. `matrix/values_addresses_of_places` holds the places that
+  `&` takes and the slice of a pointer [S-6].
+- `matrix/types_as_of_numbers_and_views`, `matrix/types_view_of_an_object` and
+  `matrix/types_conversion_without_as` hold `as` between numbers, from `bool`
+  and between pointers [T-13].
+- `matrix/flow_for_copies_and_addresses` and
+  `matrix/flow_for_variable_address` hold the read-only variable of a `for`
+  [S-19].
+- `matrix/values_constants_that_dev_mode_would_stop` holds a constant for each
+  check of dev mode that antic refuses [B-4].

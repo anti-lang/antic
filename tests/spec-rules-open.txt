@@ -14,12 +14,9 @@
 T-4
 T-5
 T-8
-T-13
 
 # Expressions and statements
-S-6
 S-10
-S-19
 
 # Memory
 M-3
@@ -80,7 +77,6 @@ J-7
 
 # Dev mode, release mode and memory checks
 B-2
-B-4
 
 # Standard library
 LIB-2

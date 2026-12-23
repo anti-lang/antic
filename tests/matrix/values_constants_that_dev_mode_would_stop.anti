@@ -1,0 +1,53 @@
+//! antic refuses constants that a check of dev mode would stop: a result out of
+//! range, a division by zero, a shift count, an `as` that cannot hold the
+//! value, an index, a bound of a part, a value of a bitfield and the count of
+//! `alloc`. The test runs without `--dev`. [B-4]
+
+enum Level: u8
+{
+	Low = 1,
+	High = 5,
+}
+
+struct Bits
+{
+	b: u8 : 3,
+}
+
+const MOST: int = 9223372036854775807;
+const FIVE: int = 5;
+const WRONG: Level = 9 as Level;
+
+fn all(items: []int, s: str)
+{
+	let sum = MOST + 1;
+	let quotient = 1 / 0;
+	let rest = 1 % 0;
+	let shift = 1 << 64;
+	let back = 1 >> -1;
+	let small = 300 as u8;
+	let whole = 1.0e30 as int;
+	let sign = 0xD800 as u32 as char;
+	let none_such = 9 as Level;
+	let past_base = 300 as Level;
+	let row = [1, 2, 3];
+	let past = row[3];
+	let below = row[-1];
+	let slice_below = items[-1];
+	let text_past = "abc"[3];
+	let part_past = row[1..FIVE];
+	let part_starts_past = row[4..FIVE];
+	let part_below = row[-1..2];
+	let part_ends_below = items[0..-1];
+	let part_turned = items[2..1];
+	let text_part = "abc"[1..9];
+	let bits = Bits { b: 9 };
+	let room = alloc [-1]int;
+	let fine = row[3..3];
+	let level = 5 as Level;
+}
+
+fn main() -> int
+{
+	return 0;
+}

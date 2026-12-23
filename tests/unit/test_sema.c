@@ -412,7 +412,7 @@ void test_sema(void)
 
     /* Pointers, arrays, slices and strings. */
     accepts("fn f(a: [4]int, s: []int, p: *int, t: str) -> int {\n"
-            "    let x = a[1] + s[2] + p[3] + *p + a.len + s.len;\n"
+            "    let x = a[1] + s[2] + *p + a.len + s.len;\n"
             "    let b: byte = t[0];\n"
             "    let part: []byte = t[1..3];\n"
             "    let whole: []int = a[0..4];\n"

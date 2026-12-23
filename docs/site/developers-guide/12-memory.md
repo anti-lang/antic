@@ -27,7 +27,6 @@ A C pointer is an address with arithmetic: `p + 1`, `p - q` and a cast to and fr
 | `&x` | the address of a place: a local, a field `&s.f`, an element `&a[i]` |
 | `*p` | the value behind `p`, to read or to assign |
 | `p.f` | the field `f` of what `p` points at, without a `*` |
-| `p[i]` | the element `i` counted from `p`, of a `*T` that points into a run of `T` |
 | `alloc T { }` | a new `T` on the heap with the fields of the literal, as a `*T` |
 | `alloc [n]T` | `n` values of `T` on the heap, each with the default of `T`, as a `[]T` |
 | `delete(p)` | ends what `p` points at and gives the memory of `alloc` back |
@@ -54,7 +53,7 @@ fn main() -> int
 }
 ```
 
-A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not convert to an integer or back, and `<` does not compare two pointers. `&p[i]` is the one form that moves a pointer.
+A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not convert to an integer or back, and `<` does not compare two pointers. A pointer has no index either. Memory that holds `n` values from `p` on is indexed through the slice `[]T { ptr: p, len: n }`.
 
 `delete` takes memory that `alloc` gave: a `*T`, a `[]T`, a `str` or a pointer to an interface. `delete` of `none` and of an empty slice does nothing. It runs the teardown of an object, which [chapter 11]({{% relref "11-ownership" %}}) holds. A slice of `alloc [n]T` of a class tears its elements down from the last to the first.
 
@@ -104,9 +103,9 @@ export fn y_of(p: *Point) -> *int
 	return &p.y;
 }
 
-export fn at(p: *int, i: int) -> int
+export fn at(p: *int) -> int
 {
-	return p[i];
+	return *p;
 }
 
 fn bump(p: *int)
@@ -131,7 +130,7 @@ fn main() -> int
 	raw[3] = 9;
 	let last = &raw[3];
 	let same = last == &raw[3];
-	io.println(f"n {n}, corner.y {corner.y}, nums[2] {nums[2]}, h {h.x} {h.y}, raw {at(&raw[0], 0)} {at(&raw[0], 3)}, same {same}");
+	io.println(f"n {n}, corner.y {corner.y}, nums[2] {nums[2]}, h {h.x} {h.y}, raw {at(&raw[0])} {at(&raw[3])}, same {same}");
 	io.println(f"sizes: *int {size_of(*int)}, ?*int {size_of(?*int)}, *Point {size_of(*Point)}, Point {size_of(Point)}");
 	delete(raw);
 	drop(h);
@@ -290,13 +289,13 @@ leaq 0x8(%rdi), %rax
 retq
 ...
 <at>:
-movq (%rdi,%rsi,8), %rax
+movq (%rdi), %rax
 retq
 ```
 
 - `drop` is a jump to `free`, since a `Point` has no teardown. The disassembly of an object prints the jump without the name of its target.
 - `y_of` is `&p.y`: the address in `%rdi` plus the offset 8.
-- `at` is `p[i]`: one load at `p + i * 8`. No check stands before it in dev mode either, since a pointer has no length. On arm64 it is `ldr x0, [x0, x1, lsl #3]`.
+- `at` is `*p`: one load, in dev mode as well. On arm64 it is `ldr x0, [x0]`.
 
 Dev mode adds nothing to a dereference, to `alloc T { }` or to `delete`. It adds the check of the count to `alloc [n]T`.
 
@@ -309,7 +308,6 @@ Where it lives: the cases `EXPR_ALLOC` and `EXPR_DELETE` of `lower_expr` in `src
 | Bytes of a `*T` and of a `?*T` | 8 | 8 |
 | `&x`, `&s.f`, `&a[i]` | one address computation | the same |
 | `*p` and `p.f` | one load or store | the same |
-| `p[i]` | one load or store, no check | the same |
 | `alloc T { }` | one `malloc`, one compare, one branch, one store per field. Above an alignment of 16, one call of `anti_rt_alloc_aligned` in place of `malloc` | the same |
 | `alloc [n]T` | one check of the count, one call of the runtime, one multiplication, one `malloc` or `calloc`. Above an alignment of 16, `posix_memalign` on macOS and Linux. One store loop for a default that is not zero | the same without the check |
 | `delete(p)` without a teardown | one `free` | the same |
@@ -323,7 +321,7 @@ The counts choose where a value lives and how the program reaches it.
 - A local lives in the frame and costs no call. It is the form for a value whose life is the block, and the check `escaping-local` keeps every pointer to it inside that life.
 - `alloc T { }` costs one `malloc` and one `free`, and is the form for a value that outlives the function that makes it.
 - `alloc [n]T` costs one call of the runtime beside the allocation. It is the form for a run of values whose count is known at run time alone.
-- A `*T` is 8 bytes and its index has no check in any mode. A `[]T` is 16 bytes and its index is checked in dev mode. A run of values that a function indexes travels as a slice, and a `*T` points at one value.
+- A `*T` is 8 bytes and points at one value. A `[]T` is 16 bytes and its index is checked in dev mode. A run of values therefore travels as a slice.
 
 ### Pitfalls
 
@@ -335,7 +333,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- `p + 1` does not compile. `&p[1]` is the next element, and `p[i]` reads any element.
+- Neither `p + 1` nor `p[1]` compiles. A slice of the memory, `[]T { ptr: p, len: n }`, reaches every element.
 - A pointer does not convert to an integer, so no tag lives in the low bits of an address.
 - `alloc` cannot give `none`, and no test for it is written.
 - `p.f` reaches a field through a pointer. No `->` exists.
@@ -373,7 +371,7 @@ A part of a slice **aliases** the slice it came from. Both refer to the same ele
 
 `lo` and `hi` are both written. A slice has no `==`, and its length is not assigned.
 
-A **view** is `p as *U`: the address of `p` read as another type. It reinterprets the bytes and converts nothing.
+A **view** is `p as *U`: the address of `p` read as another type. It reinterprets the bytes and converts nothing. Both types are plain data: numbers, structs, arrays and pointers. A view from or to an object, or a pointer to an interface, is refused, since the table in it belongs to the compiler.
 
 ```anti
 let one: f32 = 1.0;
@@ -383,7 +381,7 @@ let bits = *(&one as *u32);
 Rules say which two accesses may refer to the same memory once a view exists. A release build assumes that two accesses the rules keep apart never meet, and moves and removes loads and stores by that. A program that breaks a rule is wrong, and a release build of it may give any result.
 
 - Two accesses of the same type may meet. An integer meets the integer of the same width and the other sign.
-- An access as `u8` or `i8` may meet any memory. A view as `*byte` reads and writes the bytes of any value.
+- An access as `u8` or `i8` may meet any memory. A view as `*byte` reads and writes the bytes of any plain data.
 - Every pointer is one type for these rules, a `str` and the `ptr` of a slice included.
 - A struct, a class, a tuple and a `?T` meet each part they hold. An array meets its elements.
 - Two structs of which neither holds the other are kept apart, and so are an `int` and an `f64`.
@@ -459,9 +457,9 @@ fn main() -> int
 	io.println(f"len {all.len} {mid.len} {nums.len}, sum {sum(&nums[0], 5)}, inner {inner(&nums[0], 5)}, weighted {weighted}");
 	let one: f32 = 1.0;
 	let px = Pixel { r: 1, g: 2, b: 3, a: 4 };
-	let bytes = &px as *byte;
+	let bytes = &px as *[4]byte;
 	let word = &px as *u32;
-	io.println(f"bits {bits(&one):x}, bytes {bytes[0]} {bytes[3]}, word {*word:x}");
+	io.println(f"bits {bits(&one):x}, bytes {(*bytes)[0]} {(*bytes)[3]}, word {*word:x}");
 	io.println(f"sizes: []int {size_of([]int)}, [5]int {size_of([5]int)}, Pixel {size_of(Pixel)}");
 	return 0;
 }
@@ -522,7 +520,7 @@ fn same(xs: []int, ys: []int) -> bool
 ```
 
 ```anti refused
-//! error: `x` is a copy of each element of `xs`. Walk with `&xs` to change the elements
+//! error: `x` is a copy, write `for x in &xs`
 fn raise(xs: []int)
 {
 	for x in xs {
@@ -697,9 +695,7 @@ A release build drops the check, with every other check of dev mode. An index ou
 
 The build that compiles the program decides, and no option of antic changes it.
 
-`p[i]` of a pointer is not checked in any mode, since a pointer has no length.
-
-The checker refuses a constant index below zero or past the end of a fixed array, in every mode. Every other index is checked while the program runs.
+The checker refuses a constant index or bound below zero, and one past the end of a fixed array, in every mode. The same holds for a constant `str`. Every other index is checked while the program runs.
 
 `for x in s` walks from the first element to the last by the length of the slice and makes no check per element.
 
@@ -717,11 +713,6 @@ export fn fixed(i: int) -> int
 {
 	let a: [4]int = [10, 20, 30, 40];
 	return a[i];
-}
-
-export fn raw(p: *int, i: int) -> int
-{
-	return p[i];
 }
 
 export fn total(p: *int, n: int) -> int
@@ -743,13 +734,13 @@ fn main() -> int
 {
 	let nums: [4]int = [1, 2, 3, 4];
 	let name = "anti";
-	io.println(f"pick {pick(&nums[0], 4, 3)}, fixed {fixed(2)}, raw {raw(&nums[0], 1)}, total {total(&nums[0], 4)}, letter {letter(name, 0)}");
+	io.println(f"pick {pick(&nums[0], 4, 3)}, fixed {fixed(2)}, total {total(&nums[0], 4)}, letter {letter(name, 0)}");
 	return 0;
 }
 ```
 
 ```text output
-pick 4, fixed 30, raw 2, total 10, letter 97
+pick 4, fixed 30, total 10, letter 97
 ```
 
 The checker refuses an index of another type.
@@ -818,7 +809,6 @@ Where it lives: `lower_bounds_check` of `src/antic/lower_check.c` writes the che
 | `s[i]` of a slice or a `str` | one load of the length, one compare, one branch | nothing |
 | `a[i]` of an array | one compare with a constant, one branch | nothing |
 | `s[i]` in `for i in 0..s.len` | the same as `s[i]` | nothing |
-| `p[i]` of a pointer | nothing | nothing |
 | `s[lo..hi]` of a slice, a `str` or an array | two compares, two branches | nothing |
 | `for x in s` | nothing per element | nothing |
 
@@ -831,7 +821,7 @@ The counts choose the form of an access.
 - `for x in s` and `for x in &s` make no check in any mode, and are the form for a walk over every element.
 - `s[i]` costs a compare and a branch in dev mode and nothing in release. It is the form for an index that the program computes.
 - An index that comes from input takes an `if` of its own, since a release build does not check it.
-- `p[i]` of a pointer is never checked. It suits an index into memory of C whose length the program holds elsewhere. A slice `[]T { ptr: p, len: n }` brings the check back for the cost of one more word.
+- Memory of C is indexed through a slice `[]T { ptr: p, len: n }`, whose length the program gives. Its index has the same check.
 
 ### Pitfalls
 
@@ -947,7 +937,7 @@ A report ends the program with status 1, whatever status the program gives. `ant
 ```anti
 fn stale() -> int
 {
-	let p = &(alloc [4]int)[0];
+	let p = alloc [4]int;
 	p[0] = 7;
 	delete(p);
 	return p[0];
@@ -979,14 +969,16 @@ The option has three limits.
 //! name: checked
 import anti.io;
 
-export fn read(p: *int, i: int) -> int
+export fn read(p: *int, n: int, i: int) -> int
 {
-	return p[i];
+	let xs = []int { ptr: p, len: n };
+	return xs[i];
 }
 
-export fn write(p: *int, i: int, v: int)
+export fn write(p: *int, n: int, i: int, v: int)
 {
-	p[i] = v;
+	let xs = []int { ptr: p, len: n };
+	xs[i] = v;
 }
 
 export fn local(i: int) -> int
@@ -1000,9 +992,9 @@ fn main() -> int
 	let s = alloc [4]int;
 	let p = &s[0];
 	for i in 0..4 {
-		write(p, i, i * i);
+		write(p, 4, i, i * i);
 	}
-	io.println(f"read {read(p, 3)}, local {local(2)}");
+	io.println(f"read {read(p, 4, 3)}, local {local(2)}");
 	delete(p);
 	return 0;
 }
@@ -1019,20 +1011,20 @@ The back end puts a call before every load and every store of the program: `__as
 ```llvm excerpt=checked target=linux-x86_64 mode=release option=memory-checks
 define dso_local noundef i64 @read(
 b0:
-  %v2 = shl i64 %p1, 3
+  %v2 = shl i64 %p2, 3
   %v5 = getelementptr i8, ptr %p0, i64 %v2
   tail call void @__asan_loadN(ptr %v5, i64 8)
   %v8 = load i64, ptr %v5, align 8
 ...
 define dso_local void @write(
 b0:
-  %v2 = shl i64 %p1, 3
+  %v2 = shl i64 %p2, 3
   %v5 = getelementptr i8, ptr %p0, i64 %v2
   tail call void @__asan_storeN(ptr %v5, i64 8)
-  store i64 %p2, ptr %v5, align 8
+  store i64 %p3, ptr %v5, align 8
 ```
 
-- `%v5` is the address of `p[i]`.
+- `%v5` is the address of `xs[i]`.
 - The call passes that address and 8, the bytes of an `int`. It returns when the 8 bytes are valid and reports otherwise.
 - The load or the store follows the call.
 
@@ -1057,9 +1049,9 @@ pushq %rbp
 movq %rsp, %rbp
 pushq %r14
 pushq %rbx
-movq %rsi, %rbx
+movq %rdx, %rbx
 movq %rdi, %r14
-leaq (%rdi,%rsi,8), %rdi
+leaq (%rdi,%rdx,8), %rdi
 movl $0x8, %esi
 callq 0x1b <read+0x1b>
 movq (%r14,%rbx,8), %rax

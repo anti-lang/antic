@@ -1,0 +1,7 @@
+exit 0
+local 2
+parameter 6
+field 3 7 5
+element 4 7 9
+slice of a pointer 8
+module variable 11

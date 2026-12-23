@@ -1,0 +1,32 @@
+//! A pointer has no index and no arithmetic: only a slice is indexed. Each line
+//! is a read, a write, an address or a sum, on a pointer to a number, to a
+//! struct, to an object and to an array. [S-6]
+
+struct Pair
+{
+	a: int,
+	b: int,
+}
+
+class Dog
+{
+	pub legs: int = 4,
+}
+
+fn all(p: *int, pair: *Pair, dog: *Dog, row: *[3]int)
+{
+	let read = p[1];
+	p[1] = 2;
+	p[1] += 2;
+	let at = &p[1];
+	let field = pair[0].a;
+	let legs = dog[1].legs;
+	let third = row[2];
+	let part = p[0..2];
+	let next = p + 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

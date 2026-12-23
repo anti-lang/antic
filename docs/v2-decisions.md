@@ -868,3 +868,14 @@ each, until Eddie reviews them.
 - `[provisional]` `G-7`, `T-15`: a `construct` need not set a field of a `T` that has
   `Default`, and the field holds that default before the body runs. Reason: no body can
   set a field in place to a class value, and `T-15` gives every argument there a default.
+- `[provisional]` `T-13`: a pointer to a type parameter is viewed as any plain data, and
+  the check does not run again for the type arguments. Reason: `room_for` of `anti.lang`
+  and the atomics of `anti.thread` read the bytes of a `T`, and the rule names no
+  constraint for plain data.
+- `[provisional]` `S-19`: `&` of the variable of a `for`, of a field or an element in it and
+  a part of an array in it are refused as an assignment is. A call `x.f()` stays, although
+  `f` gets `&x` as `self`. The error of a `catch` follows the same rule. Reason: each gives
+  a way to write the copy, and refusing the call would close every function of a struct.
+- `[provisional]` `B-4`: a constant bound of a part, a constant index into a constant `str`
+  and a constant count of `alloc [n]T` below zero are refused as well. Reason: `B-1` checks
+  each in dev mode, and the first sentence of `B-4` covers what dev mode would stop.

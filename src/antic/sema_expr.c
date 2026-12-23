@@ -29,7 +29,7 @@ bool sema_is_place(const struct expr *e)
         return e->as.unary.op == TOKEN_STAR;
     case EXPR_INDEX:
         base = e->as.index.base->type;
-        return base->kind == TYPE_POINTER || base->kind == TYPE_SLICE ||
+        return base->kind == TYPE_SLICE ||
                (base->kind == TYPE_ARRAY && sema_is_place(e->as.index.base));
     case EXPR_FIELD:
         /* A field that names a function, a static or a constant, of a
@@ -1107,7 +1107,8 @@ static struct type *check_cast(struct checker *c, struct expr *e)
             return sema_builtin(c, TYPE_ERROR);
         }
     }
-    if ((types_is_integer(to) || to->kind == TYPE_CHAR) &&
+    if ((types_is_integer(to) || to->kind == TYPE_CHAR ||
+         to->kind == TYPE_ENUM) &&
         sema_undefined_on_constants(c, e, to)) {
         return sema_builtin(c, TYPE_ERROR);
     }
@@ -1717,7 +1718,6 @@ static bool is_indexed(const struct type *t)
 {
     return t->kind == TYPE_ARRAY || t->kind == TYPE_SLICE ||
            t->kind == TYPE_STR ||
-           (t->kind == TYPE_POINTER && !types_is_interface_pointer(t)) ||
            (t->kind == TYPE_PARAM && sema_param_has(t, LANG_HOOK_INDEX)) ||
            sema_hook(t, LANG_HOOK_INDEX) != NULL;
 }
@@ -1738,8 +1738,9 @@ static struct type *refuse_maybe_base(struct checker *c, const struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
-/* `e[i]`, through the `index` hook or into an array, a slice, a
-   pointer or a `str`. */
+/* DESIGN: `e[i]` goes through the `index` hook or into an array, a slice or
+   a `str`. A pointer has no index, by `S-6` of docs/v2-spec.md. A slice of
+   it, `[]T { ptr: p, len: n }`, has, and dev mode checks its length. */
 static struct type *check_index(struct checker *c, struct expr *e,
                                struct type *expected)
 {
@@ -1770,22 +1771,24 @@ static struct type *check_index(struct checker *c, struct expr *e,
     }
     switch (t->kind) {
     case TYPE_ARRAY:
-        if (sema_index_outside(c, e->as.index.index, t)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        return t->element;
     case TYPE_SLICE:
-        return t->element;
-    case TYPE_POINTER:
-        if (types_is_interface_pointer(t)) {
-            sema_error_at(c, e->pos, "cannot index `%s`", sema_tn(t));
+    case TYPE_STR:
+        if (sema_index_outside(c, e->as.index.base, e->as.index.index)) {
             return sema_builtin(c, TYPE_ERROR);
         }
-        return sema_usable_pointer(c, e->as.index.base, t)->element;
-    case TYPE_STR:
-        return sema_builtin(c, TYPE_U8);
+        return t->kind == TYPE_STR ? sema_builtin(c, TYPE_U8) : t->element;
     default:
-        sema_error_at(c, e->pos, "cannot index `%s`", sema_tn(t));
+        if (t->kind == TYPE_POINTER && t->element->kind == TYPE_ARRAY) {
+            sema_error_at(c, e->pos, "cannot index `%s`, write `(*p)[i]`",
+                          sema_tn(t));
+        } else if (t->kind == TYPE_POINTER &&
+                   !types_is_interface_pointer(t)) {
+            sema_error_at(c, e->pos, "cannot index `%s`, make a slice "
+                          "`[]%s { ptr: p, len: n }`", sema_tn(t),
+                          sema_tn(t->element));
+        } else {
+            sema_error_at(c, e->pos, "cannot index `%s`", sema_tn(t));
+        }
         return sema_builtin(c, TYPE_ERROR);
     }
 }
@@ -1894,7 +1897,8 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
     struct type *count = sema_builtin(c, TYPE_I64);
     struct type *got = sema_check_expr(c, e->as.alloc.count, count);
 
-    if (!sema_require(c, e->as.alloc.count, got, count) || sema_is_error(t)) {
+    if (!sema_require(c, e->as.alloc.count, got, count) || sema_is_error(t) ||
+        sema_count_below_zero(c, e->as.alloc.count)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sema_refuse_abstract_value(c, e->pos, "`alloc`", t)) {
@@ -2126,7 +2130,9 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         ok = sema_require(c, e->as.slice.high,
                           sema_check_expr(c, e->as.slice.high, index),
                           index) && ok;
-        if (!ok || sema_is_error(t)) {
+        if (!ok || sema_is_error(t) ||
+            sema_part_outside(c, e->as.slice.base, e->as.slice.low,
+                              e->as.slice.high)) {
             return sema_builtin(c, TYPE_ERROR);
         }
         if (t->kind == TYPE_OPTIONAL) {

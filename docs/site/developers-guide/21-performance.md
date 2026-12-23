@@ -75,7 +75,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Teardown]({{% relref "11-ownership#teardown" %}}) | no word for the teardown in an object | 0 | `anti_rt_delete` per `delete` | 0 | both modes: the zero table | one teardown sequence per exit of the block, per local that owns something |
 | [The rules at a call]({{% relref "11-ownership#the-rules-at-a-call" %}}) | one copy of the value for a parameter by value. One register for a pointer | 0 | 0 at the call | 0 | none | none |
 | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | 0 | 0 | 0 | 0 | none at run time: `escaping-local` refuses at compile time, in every mode | none |
-| [Pointers]({{% relref "12-memory#pointers" %}}) | 8 | one `malloc` or `calloc` per `alloc`, one `free` per `delete` | `anti_rt_alloc_aligned` per `alloc [n]T`, and per `alloc T { }` of a type that `align(N)` raises above 16. The allocator is that of the C library, mimalloc on Linux with musl | 0 | dev: the count of `alloc [n]T`. `p[i]` has no check in either mode | none |
+| [Pointers]({{% relref "12-memory#pointers" %}}) | 8 | one `malloc` or `calloc` per `alloc`, one `free` per `delete` | `anti_rt_alloc_aligned` per `alloc [n]T`, and per `alloc T { }` of a type that `align(N)` raises above 16. The allocator is that of the C library, mimalloc on Linux with musl | 0 | dev: the count of `alloc [n]T`. `*p` has no check in either mode | none |
 | [Slices and views]({{% relref "12-memory#slices-and-views" %}}) | a `[]T` 16, a `[N]T` `N` times the size of `T` | 0 | 0 | 0 | dev: two compares per part `a[lo..hi]`, as the next row counts | none |
 | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | the text of each check a build keeps, 34 bytes in the example | 0 | on a failure alone | 0 | dev: one compare and one branch per `s[i]` and `a[i]`, two per `s[lo..hi]`. Release: none | none |
 | [--memory-checks]({{% relref "12-memory#--memory-checks" %}}) | 0 in the values | `alloc` and `delete` of the AddressSanitizer runtime | `__asan_loadN` or `__asan_storeN` before every load and store through a pointer | 0 | in `anti run` and `anti test` in dev mode, and in a build with the option. A build of antic without `--dev` that has it links without LTO unless `--lto` is given | none |
@@ -235,6 +235,6 @@ cmpq %rax, %rcx
 jne
 ```
 
-- `pick` loads `p[i]` and returns. No instruction reads `n`.
+- `pick` loads `items[i]` and returns. No instruction reads `n`.
 - One turn of the loop of `total` adds 16 elements, four in each of four registers of 256 bits. A signed `+` without its check wraps, so the optimizer may add the elements in any order.
 

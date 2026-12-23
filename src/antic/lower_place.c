@@ -38,33 +38,24 @@ struct ir_operand lower_field_address(struct lowerer *l,
     return field_address(l, e, s, address);
 }
 
-/* The address of element 0: an array starts at its own address, a str or
-   a slice at its pointer, and a pointer is the address. The count of
-   elements comes with it, which an array takes from its type and a str
-   or a slice reads beside the pointer. A raw pointer has none, and
-   length is left empty. */
+/* The address of element 0: an array starts at its own address, and a str or
+   a slice at its pointer. The count of elements comes with it, which an
+   array takes from its type and a str or a slice reads beside the
+   pointer. */
 struct ir_operand lower_first_element(struct lowerer *l, const struct expr *e,
                                       struct ir_operand *length)
 {
-    struct ir_operand address;
+    struct ir_operand address = lower_address(l, e);
 
-    *length = lower_none();
-    switch (e->type->kind) {
-    case TYPE_ARRAY:
-        address = lower_address(l, e);
+    if (e->type->kind == TYPE_ARRAY) {
         *length = e->type->length_of != NULL
                       ? ir_sym_operand(l->m,
                                        lower_sym_of(l, e->type->length_of))
                       : ir_int_op(IR_I64, e->type->length);
         return address;
-    case TYPE_STR:
-    case TYPE_SLICE:
-        address = lower_address(l, e);
-        *length = lower_slice_length(l, address, e->type);
-        return lower_temp(l, ir_load(l->f, l->b, IR_PTR, address));
-    default:
-        return lower_expr(l, e);
     }
+    *length = lower_slice_length(l, address, e->type);
+    return lower_temp(l, ir_load(l->f, l->b, IR_PTR, address));
 }
 
 struct ir_operand lower_element_address(struct lowerer *l,
@@ -79,9 +70,7 @@ struct ir_operand lower_element_address(struct lowerer *l,
 
     index = lower_expr(l, e->as.index.index);
 
-    if (length.kind != IR_NONE) {
-        lower_bounds_check(l, e, index, length);
-    }
+    lower_bounds_check(l, e, index, length);
     offset = ir_binary(l->f, l->b, IR_MUL, IR_I64, index,
                        lower_size_operand(l, e->type));
     return lower_temp(l, ir_ptradd(l->f, l->b, base, lower_temp(l, offset)));

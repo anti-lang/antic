@@ -216,10 +216,10 @@ void test_nullable(void)
             "fn f() -> int {\n"
             "    let found = getenv(\"HOME\".ptr);\n"
             "    if found == none {\n        return 0;\n    }\n"
-            "    return found[0] as int;\n"
+            "    return *found as int;\n"
             "}\n");
     rejects_with("extern fn getenv(name: ?*byte) -> ?*byte;\n"
-                 "fn f() -> int { return getenv(\"HOME\".ptr)[0] as int; }\n",
+                 "fn f() -> int { return *getenv(\"HOME\".ptr) as int; }\n",
                  "the value may be `none`, check it or use `?*T`");
 
     /* `as?` takes a `?*T`: `none` is of no class. `delete` reads the

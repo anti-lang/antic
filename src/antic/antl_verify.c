@@ -497,6 +497,9 @@ static void check_expr(struct verify *v, const struct expr *e)
         break;
     case EXPR_INDEX:
         need(v, e->as.index.base != NULL && e->as.index.index != NULL);
+        /* No pointer has an index, by `S-6` of docs/v2-spec.md. */
+        need(v, e->as.index.base == NULL || e->as.index.base->type == NULL ||
+                    e->as.index.base->type->kind != TYPE_POINTER);
         break;
     case EXPR_SLICE:
         need(v, e->as.slice.base != NULL);

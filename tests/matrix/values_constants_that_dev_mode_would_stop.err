@@ -1,0 +1,23 @@
+values_constants_that_dev_mode_would_stop.anti:19:22: error: `9 as Level` is no value of `Level`
+values_constants_that_dev_mode_would_stop.anti:23:12: error: `9223372036854775807 + 1` does not fit `int`
+values_constants_that_dev_mode_would_stop.anti:24:17: error: `1 / 0` divides by zero
+values_constants_that_dev_mode_would_stop.anti:25:13: error: `1 % 0` divides by zero
+values_constants_that_dev_mode_would_stop.anti:26:14: error: `1 << 64` shifts out of range
+values_constants_that_dev_mode_would_stop.anti:27:13: error: `1 >> -1` shifts out of range
+values_constants_that_dev_mode_would_stop.anti:28:14: error: `300 as u8` does not fit `u8`
+values_constants_that_dev_mode_would_stop.anti:29:14: error: `1.0e30 as int` does not fit `int`
+values_constants_that_dev_mode_would_stop.anti:30:13: error: `55296 as char` is not a Unicode scalar value
+values_constants_that_dev_mode_would_stop.anti:31:18: error: `9 as Level` is no value of `Level`
+values_constants_that_dev_mode_would_stop.anti:32:18: error: `300 as Level` is no value of `Level`
+values_constants_that_dev_mode_would_stop.anti:34:17: error: the index 3 is outside the array of length 3
+values_constants_that_dev_mode_would_stop.anti:35:18: error: the index -1 is outside the array of length 3
+values_constants_that_dev_mode_would_stop.anti:36:26: error: the index -1 is below zero
+values_constants_that_dev_mode_would_stop.anti:37:24: error: the index 3 is outside the `str` of length 3
+values_constants_that_dev_mode_would_stop.anti:38:25: error: the bound 5 is outside the array of length 3
+values_constants_that_dev_mode_would_stop.anti:39:32: error: the bound 5 is outside the array of length 3
+values_constants_that_dev_mode_would_stop.anti:40:23: error: the bound -1 is below zero
+values_constants_that_dev_mode_would_stop.anti:41:33: error: the bound -1 is below zero
+values_constants_that_dev_mode_would_stop.anti:42:26: error: the part starts at 2, after its end 1
+values_constants_that_dev_mode_would_stop.anti:43:27: error: the bound 9 is outside the `str` of length 3
+values_constants_that_dev_mode_would_stop.anti:44:23: error: `9` does not fit the 3 bits of `b`
+values_constants_that_dev_mode_would_stop.anti:45:20: error: `alloc` of -1 values
