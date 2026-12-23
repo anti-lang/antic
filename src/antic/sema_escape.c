@@ -31,7 +31,7 @@ enum leave {
 struct reach {
     size_t local;                   /* the index of the local plus 1 */
     /* The expression that made the reference, which a message writes, with
-       `&` before it when address is set. */
+       `&` before it when address is set. It lies in the tree or in kept. */
     const struct expr *made;
     bool address;
     /* How many reads through a pointer lead from the value to the reference.
@@ -2187,10 +2187,11 @@ static bool copies_for_arena(const struct item *it)
    of `copy` through a `*Arena` may run the body of a class below, and its
    caller takes the result for one that lies in the arena. So the text that
    such a body gets ends with the body, and every rule of a local reference
-   holds for it, through a call as well. */
+   holds for it, through a call as well. The expression lies in kept, since
+   a late store hands the reference on to the passes after this one. */
 static void ends_with_body(struct escape_walk *w, size_t at)
 {
-    struct expr *made = arena_alloc(w->pass, sizeof *made);
+    struct expr *made = arena_alloc(w->kept, sizeof *made);
     struct reach r = {.local = at + 1, .made = made};
 
     made->kind = EXPR_NAME;

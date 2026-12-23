@@ -1,0 +1,26 @@
+//! A class that replaces `copy` of `Arena` keeps its parameter in a loop and
+//! returns it one turn later. The refusal names the parameter, though the turn
+//! that stored it was walked in an earlier pass.
+
+import anti.mem;
+
+class Late inherits mem.Arena
+{
+	concrete fn copy(self, s: str) -> str
+	{
+		let t = "";
+		for i in 0..3 {
+			let u = t;
+			t = s;
+			if i == 2 {
+				return u;
+			}
+		}
+		return "";
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}
