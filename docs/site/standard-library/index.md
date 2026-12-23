@@ -247,7 +247,17 @@ A type that has a form of its own implements `Custom` with `write_json(self, w: 
 
 ## anti.regex
 
-`compile(text) -> Regex may fail` compiles a pattern at run time, such as one that a user types. It fails with `BadPattern`. A pattern that stands in the program is a literal, `re"..."`, which antic checks.
+`compile(text) -> *Regex may fail` compiles a pattern at run time, such as one that a user types. The program deletes the result. It fails with `BadPattern`, whose message names the byte. A pattern that stands in the program is a literal, `re"..."`, which antic checks. Every module names `Regex` and `Match` and writes a literal without an import.
+
+| Function | Does |
+|---|---|
+| `r.find(s) -> ?Match` | the first match in `s`, or `none` |
+| `r.find_all(s)` | every match, one by one, for a `for` |
+| `r.split(s) -> []str` | the parts between the matches. The slice is heap, and the parts are views of `s` |
+| `r.replace(out, s, template)` | `s` with each match replaced, written into the sink `out` |
+| `m.group(n)`, `m.group(name)` | a group of a match, as a `?str` |
+
+A `Match` has the fields `text`, `start` and `end`.
 
 ## anti.lang
 

@@ -1,1 +1,1 @@
-modules_direct_import_clash_of_two_modules.anti:4:19: error: `write` of `anti.json` clashes with `write` of `anti.fs`
+modules_direct_import_clash_of_two_modules.anti:4:23: error: `recorded` of `anti.graphics` clashes with `recorded` of `anti.audio`

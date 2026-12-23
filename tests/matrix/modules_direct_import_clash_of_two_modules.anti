@@ -1,7 +1,7 @@
 //! Two direct imports list one name of two modules.
 
-import anti.fs.{write};
-import anti.json.{write};
+import anti.audio.{recorded};
+import anti.graphics.{recorded};
 
 fn main() -> int
 {

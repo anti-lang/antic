@@ -9,8 +9,8 @@ import anti.io as equal;
 import anti.lang.{Error};
 import anti.lang;
 import anti.math.{Block, Missing, sqrt};
-import anti.fs.{write};
-import anti.json.{write};
+import anti.audio.{recorded};
+import anti.graphics.{recorded};
 import anti.text.{Builder, Builder, equal, lower, split};
 
 fn split() -> int

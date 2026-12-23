@@ -55,7 +55,7 @@ A program carries the notice of what it links, and `anti build` writes the same 
 | The runtime and the standard library | 0BSD | nothing |
 | musl and mimalloc, in a Linux program | MIT | the copyright notice |
 | musl, in a program that uses `anti.math` or `anti.graphics` | MIT | the copyright notice, on every target |
-| PCRE2, in a program that uses `anti.regex` | BSD 3-clause with an exception | the copyright notice |
+| PCRE2, in a program that uses a pattern | BSD 3-clause with an exception | the copyright notice |
 | raylib, in a program that uses `anti.graphics` or `anti.audio` | Zlib and MIT | the copyright notice of its MIT parts |
 | miniaudio, in the same programs | Unlicense or MIT-0 | nothing |
 | compiler-rt | Apache 2.0 with LLVM exceptions | nothing, by the exception for compiled code |

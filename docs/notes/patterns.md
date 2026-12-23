@@ -60,5 +60,4 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `--memory-checks` reports neither.
 - The tests are `matrix/values_regex_*`, `matrix/values_pattern_*`,
   `programs/pattern_literals` in both modes, `std/faults_regex`,
-  `std/deserialize_match_group`, `errors/pattern_malformed`, `errors/pattern_level`,
-  `unit_regex` and `unit_contract`.
+  `errors/pattern_malformed`, `errors/pattern_level`, `unit_regex` and `unit_contract`.

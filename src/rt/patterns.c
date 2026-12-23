@@ -338,8 +338,8 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
     out->from = it->at;
     out->options = it->options;
     /* A match starts at or after the place its search starts, since the
-       search gives no match for a `\K` that a lookaround reaches. The next search starts at its
-       end. */
+       search gives no match for a `\K` that a lookaround reaches. The next
+       search starts at its end. */
     it->at = out->end;
     it->options = (it->options & LENIENT) | PCRE2_NO_UTF_CHECK |
                   (out->end == out->start ? RETRY : 0);
@@ -435,11 +435,6 @@ int32_t anti_rt_regex_group(const struct anti_match *m, int64_t n,
     pcre2_match_data *md;
     int32_t found;
 
-    /* A match that Object.deserialize left in a field holds no
-       pattern, by T430 of docs/audit/tests-findings.md. */
-    if (m->pattern == NULL) {
-        return NONE;
-    }
     if (n == 0) {
         *out = m->text;
         return FOUND;
@@ -464,9 +459,6 @@ int32_t anti_rt_regex_group_named(const struct anti_match *m,
     int64_t number;
     int32_t found;
 
-    if (m->pattern == NULL) {
-        return NONE;
-    }
     md = search_again(m);
     ov = pcre2_get_ovector_pointer(md);
     number = named_group(m->pattern, ov, name, length);
