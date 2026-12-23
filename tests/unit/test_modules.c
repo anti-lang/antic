@@ -7409,10 +7409,18 @@ static void binding_under_another_name(struct damaged *s)
 /* A function of a constraint called on an element. T1160. */
 static const char calls_source[] =
     "pub interface CWord { fn cword(self) -> int; }\n"
+    "fn same<V>(v: V, n: int) -> V {\n"
+    "    return v;\n"
+    "}\n"
+    "fn first<V>(vs: []V, f: fn(V) -> int) -> int {\n"
+    "    return f(vs[0]);\n"
+    "}\n"
     "pub fn calls<T: CWord, U: CWord>(xs: []T, p: *T, u: *U, i: *CWord)"
     " -> int {\n"
     "    let n = xs[0].cword();\n"
     "    let k = i;\n"
+    "    let s = same(xs[0], n);\n"
+    "    let w = first(xs, fn(v: T) -> int { return 1; });\n"
     "    return n + u.cword();\n"
     "}\n";
 
@@ -7446,6 +7454,24 @@ static void element_of_another_param(struct damaged *s)
 static void object_of_a_call_in_a_let(struct damaged *s)
 {
     stmt_of(s, "calls", STMT_LET, 1)->as.let.value = calls_object(s);
+}
+
+/* `same<[]T>(xs[0], n)`, whose copy takes and gives another type. */
+static void call_of_another_copy(struct damaged *s)
+{
+    struct expr *call = stmt_of(s, "calls", STMT_LET, 2)->as.let.value;
+
+    CHECK(call->as.call.copy_count == 1);
+    call->as.call.copy_args[0] = calls_param(s, 0);
+}
+
+/* `first<[]T>(xs, ...)`, whose parameter stands inside other types. */
+static void call_of_another_copy_inside(struct damaged *s)
+{
+    struct expr *call = stmt_of(s, "calls", STMT_LET, 3)->as.let.value;
+
+    CHECK(call->as.call.copy_count == 1);
+    call->as.call.copy_args[0] = calls_param(s, 0);
 }
 
 /* A direct call of `xs[0].cword()`, whose object no table is read from. */
@@ -7502,6 +7528,8 @@ static const struct rule_case rule_cases[] = {
     BREAKS("index_types", calls_source, element_of_another_param),
     BREAKS("walk_at", calls_source, object_of_a_call_in_a_let),
     BREAKS("walk_at", calls_source, object_of_a_direct_call),
+    BREAKS("copy_called", calls_source, call_of_another_copy),
+    BREAKS("copy_called", calls_source, call_of_another_copy_inside),
     BREAKS("symbol_types", kinds_source, function_of_another_type),
     BREAKS("symbol_types", rules_source, function_as_a_number),
     BREAKS("field_types", rules_source, field_of_the_base_on_the_class),

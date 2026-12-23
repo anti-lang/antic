@@ -149,7 +149,7 @@ static void read_place(struct use_walk *w, const struct expr *e)
     }
 }
 
-static struct type *param_at(const struct symbol *sym, size_t i)
+struct type *sema_param_at(const struct symbol *sym, size_t i)
 {
     const struct item *it = sym != NULL ? sym->item : NULL;
     const struct type *outer =
@@ -178,7 +178,7 @@ static void read_call(struct use_walk *w, const struct expr *e)
     size_t i;
 
     for (i = 0; i < e->as.call.copy_count; i++) {
-        const struct type *p = param_at(callee->symbol, i);
+        const struct type *p = sema_param_at(callee->symbol, i);
         if (p != NULL) {
             read_arg(w, e->as.call.copy_args[i], p);
         }

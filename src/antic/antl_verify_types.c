@@ -6,6 +6,7 @@
 #include "ir.h"
 #include "lower.h"
 #include "parser.h"
+#include "ptrset.h"
 #include "sema.h"
 #include "types.h"
 
@@ -454,12 +455,102 @@ static bool argument_types(const struct expr *e, const struct type *fn,
     return true;
 }
 
+/* Whether now is the type a signature gives with the arguments of the call e
+   in the place of the parameters of its callee. was is that type with the
+   parameters. The reader makes each type once, so an argument and its place
+   are one pointer. seen maps each was to its now, so a type that stands in
+   many places is walked once. */
+static bool argued(const struct expr *e, const struct type *was,
+                   const struct type *now, struct ptr_map *seen)
+{
+    const void *before;
+    size_t i;
+
+    if (was == NULL || now == NULL) {
+        return was == now;
+    }
+    if (was->kind == TYPE_PARAM) {
+        for (i = 0; i < e->as.call.copy_count; i++) {
+            if (was == sema_param_at(e->as.call.callee->symbol, i)) {
+                return now == e->as.call.copy_args[i];
+            }
+        }
+        return true;
+    }
+    before = ptr_map_get(seen, was);
+    if (before != NULL) {
+        return before == now;
+    }
+    ptr_map_put(seen, was, (void *)now);
+    /* `?T` of a pointer or of a function is that type with `none`. */
+    if (was->kind == TYPE_OPTIONAL && now->kind != TYPE_OPTIONAL) {
+        return types_is_nullable(now);
+    }
+    if (was->kind != now->kind) {
+        return false;
+    }
+    switch (was->kind) {
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return argued(e, was->element, now->element, seen);
+    case TYPE_FN:
+    case TYPE_TUPLE:
+        if (was->param_count != now->param_count) {
+            return false;
+        }
+        for (i = 0; i < was->param_count; i++) {
+            if (!argued(e, was->params[i], now->params[i], seen)) {
+                return false;
+            }
+        }
+        return was->kind == TYPE_TUPLE ||
+               argued(e, was->result, now->result, seen);
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+    case TYPE_INTERFACE:
+        /* The generic itself stands for its copy in its own functions. */
+        if (was->generic == NULL) {
+            return true;
+        }
+        if (was->generic != now->generic) {
+            return false;
+        }
+        for (i = 0; i < was->generic->type_param_count; i++) {
+            if (!argued(e, was->args[i], now->args[i], seen)) {
+                return false;
+            }
+        }
+        return true;
+    default:
+        return true;
+    }
+}
+
+/* Whether the arguments of the copy that the call e names give the type its
+   callee has. The copy pass makes the copy from the arguments, and the call
+   around it from the type. */
+static bool copy_called(const struct expr *e)
+{
+    const struct expr *callee = e->as.call.callee;
+    struct ptr_map seen = {0};
+    bool ok;
+
+    if (e->as.call.copy_count == 0 || callee->type == NULL) {
+        return true;
+    }
+    ok = argued(e, callee->symbol->type, callee->type, &seen);
+    ptr_map_free(&seen);
+    return ok;
+}
+
 static bool call_types(const struct expr *e)
 {
     const struct type *fn = called_type(e);
     size_t args = e->as.call.arg_count;
 
-    if (!handler_types(e, fn) || !dispatch_types(e) ||
+    if (!copy_called(e) || !handler_types(e, fn) || !dispatch_types(e) ||
         !hook_calls(e->as.call.hash_calls, e->as.call.hash_count, 1, false) ||
         (e->as.call.pattern != NULL &&
          e->as.call.pattern->kind != EXPR_PATTERN)) {

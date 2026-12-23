@@ -254,6 +254,10 @@ bool sema_has_params(const struct type *t);
 /* A type parameter of the generics among the count items of a library file
    that their checked trees use in a way the file does not name, or NULL. */
 const struct type *sema_use_unnamed(struct item *const *items, size_t count);
+/* The type parameter that argument i of a copy of the function sym stands
+   for: those of the generic type that holds it come first. NULL past the
+   last. */
+struct type *sema_param_at(const struct symbol *sym, size_t i);
 
 /* Whether sym is a module variable, of this module or of another. */
 bool sema_is_module_variable(const struct symbol *sym);
