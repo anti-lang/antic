@@ -1578,7 +1578,37 @@ hero 1, squire, no file 7, 0
 
 The `=` stands after the read and counts to the end of its own block. One in each branch of an `if` does not count after the `if`. A store passes too where the `=` follows it in the same block, as `all.push(h.next); h.next = none;` does. A field of an object from `alloc` or of a parameter gives no such reference, since the function does not end that object by itself.
 
-**An object whose parts others keep** comes from `alloc`. A game owns its hero, and the list of actors, the camera and the enemies point at the hero as well. In a local `let g = Game { };` the hero is a reference to `g`. It may be passed alone, as in `show(g.hero)`, and walked, as in `for p in [g.hero, g.foe]`. The check refuses `g.actors.push(g.hero);`, since `push` keeps it, and `c.update();` of a camera that holds it. With the game on the heap, or behind a parameter `g: *Game`, all of that compiles.
+**An object whose parts others keep** comes from `alloc`. A game owns its hero, and the list of actors, the camera and the enemies point at the hero as well. In a local `let g = Game { };` the hero is a reference to `g`. It may be passed alone, as in `show(g.hero)`, and walked, as in `for p in [g.hero, g.foe]`. The check refuses `g.actors.push(g.hero);`, since `push` keeps it, and `c.update();` of a camera that holds it.
+```anti refused
+//! error: `c` holds the local reference `g.hero`, make `g` with `alloc` to share it [escaping-local]
+class Player
+{
+	pub hp: int = 10,
+}
+
+class Game
+{
+	pub own hero: *Player,
+}
+
+class Camera
+{
+	pub target: ?*Player = none,
+
+	pub fn update(self) { }
+}
+
+fn main() -> int
+{
+	let g = Game { hero: alloc Player { } };
+	let c = Camera { };
+	c.target = g.hero;
+	c.update();
+	return 0;
+}
+```
+
+With the game on the heap, or behind a parameter `g: *Game`, all of that compiles.
 
 ```anti
 //! name: game
@@ -1806,7 +1836,8 @@ The check sees one function, and what a type does not show it does not see. Each
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
 - An object of a class below the one that a call names as its result. After `made(&x)` of type `*Base`, `if let low = made(&x) as? *Low { return low.p; }` hands out the `&x` that `Low` holds.
 - An `own` field behind another one, `return h.hero.name;` of a local `h` that owns `hero`. The teardown of `h` deletes the hero and its name.
-- A value that is given to an `own` field of a local and used on, `h.name = t; return t;`.
+- A value that is given to an `own` field of a local and used on, `h.name = t; return t;`. A function that stores the value, `h.set(t);`, and a swap give it as the `=` does.
+- An element of an `own` slice or collection of a local, `return h.parts[0];` or `for x in h.items { return x; }`. The teardown of `h` deletes the elements.
 - A cast that hides what a pointer leads to, such as `p as *u32` of a `p: *int` in a struct that a function returns.
 - A store through the address of an `own` field, `let at = &b.one; *at = &n;`. The teardown of `b` then deletes a local, which is a bad free.
 - A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })` or `store(&h)` of a local `h` that holds it, whose part the function stores.
