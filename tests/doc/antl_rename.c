@@ -1,8 +1,10 @@
 /* The hostile library file of the doc test. It copies a file and
    replaces every occurrence of one byte string with another. The two are
-   of one length, so every length and offset of the file stays valid. A
-   library file holds NUL bytes, which a CMake script cannot write. */
+   of one length, so every length and offset of the file stays valid, and the
+   copy is sealed again. A library file holds NUL bytes, which a CMake script
+   cannot write. */
 #include "../../src/antic/alloc.h"
+#include "../../src/antic/antl.h"
 #include "../../src/antic/platform.h"
 #include "../binary_stdio.h"
 #include <stdio.h>
@@ -48,6 +50,11 @@ int main(int argc, char **argv)
             i += from_length - 1;
         }
     }
+    if (size < ANTL_PREFIX_SIZE) {
+        fprintf(stderr, "antl_rename: %s is no library file\n", argv[1]);
+        return 1;
+    }
+    antl_seal((uint8_t *)bytes, size);
     out = platform_open(argv[2], true);
     if (out == NULL || fwrite(bytes, 1, size, out) != size ||
         fclose(out) != 0) {
