@@ -522,6 +522,42 @@ static void given_to_an_own_field(void)
            "  o.lent = p; }");
 }
 
+#define OWNED_ENDS(field, line)                                              \
+    "`" field "` refers to the local `o`, which ends at line " line          \
+    ", give the field another value after the read"
+
+/* [M-12] [M-19] The value of an `own` field of a local ends with the local,
+   unless a `=` gives the field another value after the read. */
+static void read_from_an_own_field(void)
+{
+    refuses("fn f() -> ?*int { let o = Owner { }; return o.p; }", 1, 45,
+            OWNED_ENDS("o.p", "21"));
+    refuses("fn f() { let o = Owner { }; seen = o.p; }", 1, 36,
+            OWNED_ENDS("o.p", "21"));
+    refuses("fn f() -> *int { let o = Below { xs: alloc [1]int };\n"
+            "  return same(&o.xs[0]); }", 2, 10,
+            "`same(...)` may hold `o.xs`, which a call was given, and the "
+            "local `o` ends at line 22, give the field another value after "
+            "the read");
+    /* A block that may not run, and a loop left before the `=`. */
+    refuses("fn f(c: bool) -> ?*int { let o = Owner { }; let t = o.p;\n"
+            "  if c { o.p = none; } return t; }", 2, 31,
+            OWNED_ENDS("o.p", "22"));
+    refuses("fn f(c: bool) -> ?*int { let o = Owner { }; let t = o.lent;\n"
+            "  while c do { t = o.p; if c { break; } o.p = none; }\n"
+            "  return t; }", 3, 10, OWNED_ENDS("o.p", "23"));
+    passes("fn f() -> ?*int { let o = Owner { }; let t = o.p; o.p = none;\n"
+           "  return t; }");
+    passes("fn f(c: bool) -> ?*int { let o = Owner { }; let t = o.p;\n"
+           "  if c { o.p = none; return t; } return none; }");
+    passes("fn f() { let o = Owner { }; seen = o.p; o.p = none; }");
+    passes("fn f() { let o = Owner { }; o.p = o.p; }");
+    /* A field that owns nothing, a parameter and an object of `alloc`. */
+    passes("fn f() -> ?*int { let o = Owner { }; return o.lent; }");
+    passes("fn f(o: *Owner) -> ?*int { return o.p; }");
+    passes("fn f() -> ?*int { let o = alloc Owner { }; return o.p; }");
+}
+
 void test_escape(void)
 {
     leaves();
@@ -539,4 +575,5 @@ void test_escape(void)
     lent_parameters();
     lent_to_c();
     given_to_an_own_field();
+    read_from_an_own_field();
 }

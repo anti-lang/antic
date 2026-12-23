@@ -1,0 +1,149 @@
+//! [M-9] [M-12] [M-19] The value of an `own` field leaves its object where an
+//! `=` gives the field another value after the read, and a copy of a text
+//! leaves it as well. The object of a parameter is not the function's own.
+
+import anti.io;
+import anti.collection.{List};
+import anti.text;
+
+class Holder
+{
+	pub own s: str = "",
+	pub own next: ?*Holder = none,
+	pub shown: ?*Holder = none,
+}
+
+class Outer
+{
+	pub part: Holder = Holder { },
+}
+
+fn risky() -> int may fail
+{
+	fail f"no {1}";
+}
+
+fn taken() -> str
+{
+	let h = Holder { s: text.copy("taken") };
+	let t = h.s;
+	h.s = text.copy("other");
+	return t;
+}
+
+fn copied() -> str
+{
+	let h = Holder { s: text.copy("copied") };
+	return text.copy(h.s);
+}
+
+fn taken_object() -> ?*Holder
+{
+	let h = Holder { next: alloc Holder { } };
+	if let n = h.next {
+		h.next = none;
+		return n;
+	}
+	return none;
+}
+
+fn taken_from_a_part() -> ?*Holder
+{
+	let o = Outer { };
+	o.part.next = alloc Holder { };
+	let n = o.part.next;
+	o.part.next = none;
+	return n;
+}
+
+fn swapped()
+{
+	let a = Holder { };
+	let b = Holder { next: alloc Holder { } };
+	let t = a.next;
+	a.next = b.next;
+	b.next = t;
+	io.println(f"swapped {a.next != none} {b.next != none}");
+}
+
+fn put_and_taken(all: *List<?*Holder>)
+{
+	let h = Holder { next: alloc Holder { } };
+	all.push(h.next);
+	h.next = none;
+}
+
+fn put_in_front()
+{
+	let h = Holder { next: alloc Holder { } };
+	let first = alloc Holder { next: h.next };
+	h.next = first;
+	io.println(f"front {first.next != none}");
+}
+
+fn of_a_parameter(h: *Holder) -> str
+{
+	return h.s;
+}
+
+fn look(h: *Holder) -> bool
+{
+	return h.shown != none;
+}
+
+fn shown_by_its_owner()
+{
+	let h = Holder { next: alloc Holder { } };
+	h.shown = h.next;
+	io.println(f"shown {look(&h)}");
+}
+
+fn message() -> str
+{
+	let n = risky() catch e {
+		return text.copy(e.message);
+	};
+	return "";
+}
+
+fn taken_message() -> str
+{
+	let n = risky() catch e {
+		let m = e.message;
+		e.message = text.copy("");
+		return m;
+	};
+	return "";
+}
+
+fn main() -> int
+{
+	let t = taken();
+	io.println(t);
+	delete(t);
+	let c = copied();
+	io.println(c);
+	delete(c);
+	let o = taken_object();
+	io.println(f"object {o != none}");
+	delete(o);
+	let p = taken_from_a_part();
+	io.println(f"part {p != none}");
+	delete(p);
+	swapped();
+	let all = List<?*Holder> { };
+	put_and_taken(&all);
+	io.println(f"put {all[0] != none}");
+	delete(all[0]);
+	put_in_front();
+	let h = Holder { s: text.copy("lent") };
+	io.println(of_a_parameter(&h));
+	shown_by_its_owner();
+	let m = message();
+	io.println(m);
+	delete(m);
+	let k = taken_message();
+	io.println(k);
+	delete(k);
+	return 0;
+}

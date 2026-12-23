@@ -100,6 +100,11 @@ fn free_of_a_local_list(g: *Game) -> ?*Player
 	return none;
 }
 
+fn join(g: *Game, all: *List<*Player>)
+{
+	all.push(g.hero);
+}
+
 fn main() -> int
 {
 	let g = Game { hero: alloc Player { name: "ann" } };
@@ -124,7 +129,7 @@ fn main() -> int
 	delete(n);
 
 	let all = List<*Player> { };
-	all.push(g.hero);
+	join(&g, &all);
 	if let p = first(&all) {
 		push(p);
 	}

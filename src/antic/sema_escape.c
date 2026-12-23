@@ -55,6 +55,10 @@ struct reach {
        An origin of many locals has no such leave. */
     enum leave leave;
     bool bytes;                     /* the call was given a text */
+    /* The value is no address in the local. An `own` field of it held the
+       value, and the teardown of the local deletes it. made is the read of
+       that field. See owned_read. */
+    bool own;
 };
 
 /* DESIGN: an object of `alloc` may hold another, so the number of pointers
@@ -149,6 +153,15 @@ struct store_list {
     size_t capacity;
 };
 
+/* The reaches that a `=` to an `own` field took from the local at index at, or
+   from its part key unless whole is set. */
+struct taken {
+    size_t at;
+    bool whole;
+    struct part_key key;
+    struct origin value;
+};
+
 struct escape_walk {
     struct checker *c;
     struct escape_local *locals;
@@ -181,6 +194,16 @@ struct escape_walk {
     /* The statement is the `let` of an `if let`, whose block is the
        statement. */
     bool if_let;
+    /* The block whose statement is walked now, and the index of that
+       statement. */
+    const struct block *block;
+    size_t stmt;
+    int deferring;                  /* the `defer` around the statement */
+    /* What a `=` of the blocks around the statement took from a local
+       outside its block. The end of the block gives it back. */
+    struct taken *taken;
+    size_t taken_count;
+    size_t taken_capacity;
     struct arena *pass;             /* the origins of this pass */
     struct arena *kept;             /* those of the late stores */
 };
@@ -432,6 +455,25 @@ static const struct reach *deepest_local(const struct escape_walk *w,
     return found;
 }
 
+/* Whether a and b read one field of one local: a name and fields after it.
+   Any other place is no such path, since an index may name another element at
+   each read. */
+static bool same_path(const struct expr *a, const struct expr *b)
+{
+    while (a->kind == EXPR_FIELD && b->kind == EXPR_FIELD) {
+        const struct name *x = &a->as.field.name;
+        const struct name *y = &b->as.field.name;
+        if (x->length != y->length ||
+            memcmp(x->text, y->text, x->length) != 0) {
+            return false;
+        }
+        a = a->as.field.base;
+        b = b->as.field.base;
+    }
+    return a->kind == EXPR_NAME && b->kind == EXPR_NAME &&
+           a->symbol != NULL && a->symbol == b->symbol;
+}
+
 /* The reach among the first count of list that differs from r in its boxes
    alone, or NULL. */
 static struct reach *same_reach(struct reach *list, size_t count,
@@ -441,7 +483,10 @@ static struct reach *same_reach(struct reach *list, size_t count,
 
     for (i = 0; i < count; i++) {
         if (list[i].local == r->local && list[i].value == r->value &&
-            list[i].place == r->place && list[i].leave == r->leave) {
+            list[i].place == r->place && list[i].leave == r->leave &&
+            list[i].own == r->own &&
+            (!r->own || list[i].made == r->made ||
+             same_path(list[i].made, r->made))) {
             return &list[i];
         }
     }
@@ -484,6 +529,7 @@ static struct origin for_many(const struct escape_walk *w,
     /* A mark would clear the others as well. */
     one.place = NULL;
     one.leave = LEAVE_NONE;
+    one.own = false;
     all = reach_one(w, one);
     all.many = true;
     return all;
@@ -772,9 +818,10 @@ static struct origin read_through(const struct escape_walk *w,
         if ((r.boxes & BOX_ITSELF) == 0) {
             continue;
         }
-        if (r.value != NULL) {
+        if (r.value != NULL || r.own) {
             /* What the value holds stands beside it, behind a pointer, by
-               place_of. */
+               place_of. What an `own` field points at lies outside the local,
+               and the check follows none of it. */
             out.elsewhere = true;
         } else {
             out = join(w, out, part_of_whole(w, &w->locals[r.local - 1]));
@@ -1449,6 +1496,15 @@ static struct origin passed_on(const struct escape_walk *w,
     return value_of(w, arg);
 }
 
+/* The type of the place that the reference r leads to, or NULL. */
+static const struct type *reached_type(const struct escape_walk *w,
+                                       const struct reach *r)
+{
+    return r->value != NULL ? r->value->type
+           : r->own         ? place_type(w, under_none(r->made->type))
+                            : w->locals[r->local - 1].symbol->type;
+}
+
 /* The origin of a value of type t that a function gives out of one of origin
    o, or of an object that it makes of that. DESIGN: the function may read what
    the value holds and may put it in an object of its own, so the result holds
@@ -1465,8 +1521,7 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
         if (place == NULL || t == NULL || sema_has_params(t)) {
             r.place = NULL;
             out = join(w, out, reach_one(w, r));
-            place = r.value != NULL ? r.value->type
-                                    : w->locals[r.local - 1].symbol->type;
+            place = reached_type(w, &r);
         }
         if (place != NULL && t != NULL) {
             unsigned boxes = boxes_to(w, t, NULL, place, false);
@@ -1595,6 +1650,85 @@ static struct origin list_value(const struct escape_walk *w,
     return wrapped(w, o);
 }
 
+/* Whether the field name of an object of the class t, or of a class above
+   it, is `own`. */
+static bool is_own_field(const struct type *t, const struct name *name)
+{
+    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
+        const struct struct_field *f = types_find_field(t, name);
+        if (f != NULL) {
+            return f->owned;
+        }
+    }
+    return false;
+}
+
+/* Whether the value of origin o is derived from the error that a `catch`
+   binds, which its handler deletes. */
+static bool of_caught(const struct escape_walk *w, struct origin o)
+{
+    return o.lent > 0 && w->locals[o.lent - 1].symbol->caught;
+}
+
+/* The reference to its object that a read of the `own` field e gives, or no
+   origin. DESIGN: the teardown of the object deletes what the field holds, by
+   `M-7` of docs/v2-spec.md, so the value ends with the object as an address in
+   it does. That counts for a local object, for an inline part of one and for
+   the error of a `catch`. A parameter and an object of `alloc` have an end that
+   this function does not show. The elements of an `own` collection are read by
+   its functions and not from the field. What the value points at may be
+   anything, so nothing says that it holds no other pointer. */
+static struct origin owned_read(const struct escape_walk *w,
+                                const struct expr *e)
+{
+    const struct expr *base = e->as.field.base;
+    struct reach at = {.made = e, .boxes = BOX_ITSELF, .own = true};
+    struct origin o;
+
+    if (!is_view(under_none(e->type)) ||
+        !is_own_field(sema_struct_of(base->type), &e->as.field.name)) {
+        return no_origin;
+    }
+    if (is_view(base->type)) {
+        o = value_of(w, base);
+        if (!of_caught(w, o)) {
+            return no_origin;
+        }
+        at.local = o.lent;
+    } else {
+        const struct escape_local *r;
+        while ((base->kind == EXPR_FIELD &&
+                !is_view(base->as.field.base->type)) ||
+               (base->kind == EXPR_INDEX &&
+                !is_view(base->as.index.base->type))) {
+            base = base->kind == EXPR_FIELD ? base->as.field.base
+                                            : base->as.index.base;
+        }
+        r = base->kind == EXPR_NAME ? find(w, base->symbol) : NULL;
+        if (r == NULL || r->symbol->kind == SYMBOL_PARAM) {
+            return no_origin;
+        }
+        at.local = index_of(w, r);
+    }
+    o = reach_one(w, at);
+    o.elsewhere = true;
+    return o;
+}
+
+/* The origin of what the place of the field or the index e holds, without the
+   reference that owned_read gives. */
+static struct origin field_value(const struct escape_walk *w,
+                                 const struct expr *e)
+{
+    const struct expr *base =
+        e->kind == EXPR_FIELD ? e->as.field.base : e->as.index.base;
+
+    return is_view(base->type)
+               ? read_through(w, value_of(w, base), e->type,
+                              e->kind == EXPR_INDEX)
+               : part_value(w, e);
+}
+
 /* The origin of the value e. A value whose type holds no pointer has
    none. */
 static struct origin value_of(const struct escape_walk *w,
@@ -1644,13 +1778,8 @@ static struct origin value_of(const struct escape_walk *w,
             base->kind == TYPE_ARRAY) {
             return place_of(w, e->as.field.base);
         }
-        if (is_view(base)) {
-            return read_through(w, value_of(w, e->kind == EXPR_FIELD
-                                                   ? e->as.field.base
-                                                   : e->as.index.base),
-                                e->type, e->kind == EXPR_INDEX);
-        }
-        return part_value(w, e);
+        o = field_value(w, e);
+        return e->kind == EXPR_FIELD ? join(w, o, owned_read(w, e)) : o;
     case EXPR_BINARY:
         /* `q ?? &x` is the value of either side. Every other operator that
            gives a pointer calls a hook, whose result has the local half
@@ -1831,6 +1960,34 @@ static const char *copy_advice(const struct escape_walk *w)
                : ", `text.copy` gives a text of its own";
 }
 
+/* Whether the value of an `own` field that e reads can be taken out of its
+   object: the check follows the field of the local at index at, by a name and
+   fields alone. */
+static bool can_take(const struct escape_walk *w, const struct expr *e,
+                     size_t at)
+{
+    while (e->kind == EXPR_FIELD) {
+        e = e->as.field.base;
+    }
+    return e->kind == EXPR_NAME && e->symbol != NULL &&
+           e->symbol == w->locals[at].symbol;
+}
+
+/* What a message about the reference to adds as the way out, for a text where
+   text is true. */
+static const char *way_out(const struct escape_walk *w, const struct reach *to,
+                           bool text)
+{
+    const char *copy = text ? copy_advice(w) : "";
+
+    if (!to->own || !can_take(w, to->made, to->local - 1)) {
+        return copy;
+    }
+    return copy[0] != '\0' ? ", give the field another value after the read, "
+                             "or `text.copy` gives a text of its own"
+                           : ", give the field another value after the read";
+}
+
 /* Refuse e, whose value is or holds the reference of to, which would outlive
    its local. bound says that a `let` takes e. DESIGN: a `let` for the value of
    the statement keeps it as long as that name. At a `return`, a `=`, a `yield`
@@ -1843,7 +2000,7 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
     const struct name *n;
     const char *kind;
     const struct type *t = under_none(e->type);
-    const char *copy = t != NULL && t->kind == TYPE_STR ? copy_advice(w) : "";
+    const char *way = way_out(w, to, t != NULL && t->kind == TYPE_STR);
     struct text made = {0};
 
     if (w->quiet) {
@@ -1865,7 +2022,7 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
         sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
                       "`%s` refers to the %s `%.*s`, which ends at line %d%s",
                       text_cstr(&made), kind, (int)n->length, n->text,
-                      r->ends, copy);
+                      r->ends, way);
     } else {
         struct text named = {0};
         write_value(&named, e);
@@ -1873,7 +2030,7 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
                       "`%s` may hold `%s`, which a call was given, and the %s "
                       "`%.*s` ends at line %d%s",
                       text_cstr(&named), text_cstr(&made), kind,
-                      (int)n->length, n->text, r->ends, copy);
+                      (int)n->length, n->text, r->ends, way);
         text_free(&named);
     }
     text_free(&made);
@@ -2187,37 +2344,6 @@ static void store_into_part(struct escape_walk *w, size_t at,
     store_late(w, at, &key, o);
 }
 
-/* Refuse value where its place stores it for good: a local reference, or a
-   value derived from a parameter without `keep`. by is the function whose
-   `keep` parameter takes it, or NULL for an `own` field. True where it is
-   refused. */
-static bool refuse_kept(struct escape_walk *w, const struct expr *value,
-                        const struct symbol *by)
-{
-    struct origin o = value_of(w, value);
-    const struct reach *held = deepest(w, o);
-
-    if (held != NULL) {
-        refuse_local(w, value, held, false);
-    } else if (o.lent > 0) {
-        refuse_lent(w, value->pos, o, by);
-    }
-    return held != NULL || o.lent > 0;
-}
-
-/* Whether the field name of an object of the class t, or of a class above
-   it, is `own`. */
-static bool is_own_field(const struct type *t, const struct name *name)
-{
-    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        const struct struct_field *f = types_find_field(t, name);
-        if (f != NULL) {
-            return f->owned;
-        }
-    }
-    return false;
-}
-
 /* DESIGN: an `own` field takes a value as a `keep` parameter does, by `=`
    and in a literal. The teardown of the object deletes the value, so a
    local reference is refused there whatever outlives what. */
@@ -2228,6 +2354,191 @@ static bool stores_into_own(const struct expr *target)
                         &target->as.field.name);
 }
 
+/* o without the reads of the `own` field that target names, or those reads
+   alone where taken is true. */
+static struct origin without_field(const struct escape_walk *w,
+                                   struct origin o, const struct expr *target,
+                                   bool taken)
+{
+    struct reach *list;
+    size_t count = 0;
+    size_t i;
+
+    if (o.count == 0) {
+        return o;
+    }
+    list = arena_alloc(w->pass, o.count * sizeof *list);
+    for (i = 0; i < o.count; i++) {
+        const struct reach *r = &o.reach[i];
+        if ((r->own && can_take(w, target, r->local - 1) &&
+             same_path(r->made, target)) == taken) {
+            list[count++] = *r;
+        }
+    }
+    o.reach = list;
+    o.count = count;
+    return o;
+}
+
+/* Note that the local at index at, or its part key, loses the reaches of o
+   until the block walked now ends. */
+static void note_taken(struct escape_walk *w, size_t at,
+                       const struct part_key *key, struct origin o)
+{
+    struct taken *t;
+
+    if (o.count == 0 || w->locals[at].depth >= w->depth) {
+        return;
+    }
+    w->taken = alloc_grow(w->taken, &w->taken_capacity, w->taken_count,
+                          sizeof *w->taken);
+    t = &w->taken[w->taken_count++];
+    memset(t, 0, sizeof *t);
+    t->at = at;
+    t->whole = key == NULL;
+    if (key != NULL) {
+        t->key = *key;
+    }
+    t->value = o;
+    t->value.lent = 0;
+    t->value.elsewhere = false;
+}
+
+/* Give the locals back what the `=` of a block took from them, down to the
+   first count notes. A path around that block did not run the `=`. */
+static void give_back(struct escape_walk *w, size_t count)
+{
+    while (w->taken_count > count) {
+        const struct taken *t = &w->taken[--w->taken_count];
+        join_store(w, t->at, t->whole ? NULL : &t->key, t->value);
+    }
+}
+
+/* The `=` to target gives an `own` field another value. DESIGN: `=` frees
+   nothing, by `M-9`, so what a statement before it read out of the field
+   belongs to the program from there on. The reference to the object leaves
+   every local that holds one, to the end of the block of the `=`. A `defer`
+   runs later than it stands, so its `=` takes nothing. */
+static void take_out(struct escape_walk *w, const struct expr *target)
+{
+    size_t i;
+    size_t j;
+
+    if (w->deferring > 0) {
+        return;
+    }
+    for (i = 0; i < w->count; i++) {
+        struct escape_local *r = &w->locals[i];
+        struct origin gone = without_field(w, r->value, target, true);
+        if (gone.count == 0) {
+            continue;
+        }
+        if (!r->parted) {
+            note_taken(w, i, NULL, gone);
+        }
+        r->value = without_field(w, r->value, target, false);
+        for (j = 0; r->parted && j < r->part_count; j++) {
+            struct escape_part *part = &r->parts[j];
+            note_taken(w, i, &part->key,
+                       without_field(w, part->value, target, true));
+            part->value = without_field(w, part->value, target, false);
+        }
+        settle(w, i);
+    }
+}
+
+/* A handler and a statement that leaves the block. */
+static bool leaves_expr(void *data, const struct expr *e)
+{
+    bool *leaves = data;
+
+    if (e->kind == EXPR_CALL && e->as.call.handler.kind != HANDLE_NONE) {
+        *leaves = true;
+    }
+    return e->kind != EXPR_FN;
+}
+
+/* Whether s runs from its start to its end and on to the statement after it.
+   Only the plain statements count, and between two others is true for one that
+   gives no local a pointer. */
+static bool runs_on(const struct stmt *s, bool between)
+{
+    bool leaves = false;
+    struct ast_visitor v = {leaves_expr, NULL, NULL, NULL};
+
+    if (s->kind != STMT_EXPR && s->kind != STMT_ASSIGN &&
+        s->kind != STMT_CONST &&
+        !(s->kind == STMT_LET && s->as.let.otherwise == NULL)) {
+        return false;
+    }
+    if (between && s->kind != STMT_EXPR &&
+        (s->kind != STMT_ASSIGN ||
+         sema_holds_pointer(s->as.assign.target->type))) {
+        return false;
+    }
+    v.data = &leaves;
+    ast_walk_stmt(&v, s);
+    return !leaves;
+}
+
+/* Whether the `=` s gives an `own` field a value that is no read of that
+   field. `h.s = h.s;` leaves the value with its object. */
+static bool gives_another(const struct escape_walk *w, const struct stmt *s)
+{
+    return s->kind == STMT_ASSIGN && s->as.assign.op == TOKEN_ASSIGN &&
+           stores_into_own(s->as.assign.target) &&
+           without_field(w, value_of(w, s->as.assign.value),
+                         s->as.assign.target, true).count == 0;
+}
+
+/* o, the origin of a value that the statement walked now stores, without the
+   reads of an `own` field that a later statement of the block gives another
+   value on every path: `l.push(h.next); h.next = none;`. */
+static struct origin taken_later(const struct escape_walk *w, struct origin o)
+{
+    const struct block *b = w->block;
+    size_t i;
+
+    for (i = 0; i < o.count && !o.reach[i].own; i++) {
+    }
+    if (i == o.count || b == NULL || w->deferring > 0 ||
+        !runs_on(b->stmts[w->stmt], false)) {
+        return o;
+    }
+    for (i = w->stmt + 1; i < b->count && runs_on(b->stmts[i], false); i++) {
+        if (gives_another(w, b->stmts[i])) {
+            o = without_field(w, o, b->stmts[i]->as.assign.target, false);
+        }
+        if (!runs_on(b->stmts[i], true)) {
+            break;
+        }
+    }
+    return o;
+}
+
+/* Refuse value where its place stores it for good: a local reference, or a
+   value derived from a parameter without `keep`. by is the function whose
+   `keep` parameter takes it, or NULL for an `own` field. target is that field
+   for a `=`, which may give the field what it holds, `h.s = h.s;`, and NULL
+   elsewhere. True where it is refused. */
+static bool refuse_kept(struct escape_walk *w, const struct expr *value,
+                        const struct symbol *by, const struct expr *target)
+{
+    struct origin o = taken_later(w, value_of(w, value));
+    const struct reach *held;
+
+    if (target != NULL) {
+        o = without_field(w, o, target, false);
+    }
+    held = deepest(w, o);
+    if (held != NULL) {
+        refuse_local(w, value, held, false);
+    } else if (o.lent > 0) {
+        refuse_lent(w, value->pos, o, by);
+    }
+    return held != NULL || o.lent > 0;
+}
+
 /* A `=` of value to target. DESIGN: a value derived from a parameter
    without `keep` may stand in a part of a local, which ends with the call.
    The local then has that origin, so storing or keeping it is refused in
@@ -2235,13 +2546,13 @@ static bool stores_into_own(const struct expr *target)
 static void check_store(struct escape_walk *w, const struct expr *target,
                         const struct expr *value)
 {
-    struct origin o = value_of(w, value);
+    struct origin o = taken_later(w, value_of(w, value));
     struct origin to = holders_of(w, target);
     const struct reach *first = deepest(w, o);
     int depth = holder_depth(w, to);
     size_t i;
 
-    if (stores_into_own(target) && refuse_kept(w, value, NULL)) {
+    if (stores_into_own(target) && refuse_kept(w, value, NULL, target)) {
         return;
     }
     if (first != NULL && depth < reach_depth(w, first)) {
@@ -2254,10 +2565,10 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     }
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
-        /* A value of the statement has no record. What passes holder_depth
-           holds no local. */
+        /* A value of the statement has no record, and what an `own` field
+           points at none either. What passes holder_depth holds no local. */
         if ((to.reach[i].boxes & BOX_ITSELF) == 0 ||
-            to.reach[i].value != NULL) {
+            to.reach[i].value != NULL || to.reach[i].own) {
             continue;
         }
         if (target->kind != EXPR_NAME) {
@@ -2293,6 +2604,32 @@ static struct origin proven(const struct escape_walk *w, struct origin o,
     }
     out.reach = list;
     return out;
+}
+
+/* o, what the place at holds, without the values that the local of the place
+   owns. DESIGN: `f(&h)` and `f(&h.next)` pass the object alone, and a part of
+   it that points at what an `own` field of it holds ends with it as well. */
+static struct origin without_owner(const struct escape_walk *w,
+                                   struct origin o, struct origin at)
+{
+    struct reach *list = arena_alloc(w->pass, (o.count + 1) * sizeof *list);
+    size_t count = 0;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < o.count; i++) {
+        bool owner = false;
+        for (j = 0; o.reach[i].own && j < at.count; j++) {
+            owner = owner || (at.reach[j].address &&
+                              at.reach[j].local == o.reach[i].local);
+        }
+        if (!owner) {
+            list[count++] = o.reach[i];
+        }
+    }
+    o.reach = list;
+    o.count = count;
+    return o;
 }
 
 /* The local reference that the argument e holds, or that lies in the place
@@ -2332,7 +2669,8 @@ static struct origin held_by(const struct escape_walk *w,
     }
     if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_AMP) {
         *shown = e->as.unary.operand;
-        o = value_of(w, e->as.unary.operand);
+        e = e->as.unary.operand;
+        o = without_owner(w, value_of(w, e), place_of(w, e));
         /* `t.show()` passes `&t` of a struct that a call gave. */
         return receiver ? proven(w, o, true) : o;
     }
@@ -2401,7 +2739,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
         const struct reach *held;
         struct origin o;
         if (sema_keeps(sym, i + first)) {
-            refuse_kept(w, arg, sym);
+            refuse_kept(w, arg, sym, NULL);
             continue;
         }
         o = hook ? no_origin : held_by(w, arg, takes_self && i == 0, &shown);
@@ -2508,13 +2846,6 @@ static void walk_list(struct escape_walk *w, struct expr *const *list,
     }
 }
 
-/* Whether the value of origin o is derived from the error that a `catch`
-   binds, which its handler deletes. */
-static bool of_caught(const struct escape_walk *w, struct origin o)
-{
-    return o.lent > 0 && w->locals[o.lent - 1].symbol->caught;
-}
-
 /* Refuse the `delete` of operand where it is the error that a `catch`
    binds under another type. The checker refuses the name itself. */
 static void check_delete(struct escape_walk *w, const struct expr *operand)
@@ -2558,7 +2889,7 @@ static bool visit_expr(void *data, const struct expr *e)
         for (i = 0; i < e->as.struct_lit.field_count; i++) {
             const struct field_init *init = &e->as.struct_lit.fields[i];
             if (is_own_field(e->type, &init->name)) {
-                refuse_kept(w, init->value, NULL);
+                refuse_kept(w, init->value, NULL, NULL);
             }
         }
         /* The objects of the fields of an object of `alloc` lie in its
@@ -2690,6 +3021,17 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
     }
 }
 
+/* The body of an arm of a `switch`, which may be no block. */
+static void walk_arm(struct escape_walk *w, const struct stmt *body)
+{
+    size_t taken = w->taken_count;
+
+    w->depth++;
+    walk_stmt(w, body);
+    give_back(w, taken);
+    w->depth--;
+}
+
 /* The arms of a `switch`. */
 static void walk_arms(struct escape_walk *w, const struct switch_arm *arms,
                       size_t count)
@@ -2698,9 +3040,7 @@ static void walk_arms(struct escape_walk *w, const struct switch_arm *arms,
 
     for (i = 0; arms != NULL && i < count; i++) {
         walk_list(w, arms[i].values, arms[i].value_count);
-        w->depth++;
-        walk_stmt(w, arms[i].body);
-        w->depth--;
+        walk_arm(w, arms[i].body);
     }
 }
 
@@ -2856,9 +3196,7 @@ static struct origin behind_the_reference(const struct escape_walk *w,
 
     for (i = 0; i < o.count; i++) {
         const struct reach *r = &o.reach[i];
-        const struct type *place = r->value != NULL
-                                       ? r->value->type
-                                       : w->locals[r->local - 1].symbol->type;
+        const struct type *place = reached_type(w, r);
         if ((r->boxes & BOX_ITSELF) == 0) {
             continue;
         }
@@ -2867,7 +3205,7 @@ static struct origin behind_the_reference(const struct escape_walk *w,
             struct reach near = *r;
             near.boxes = BOX_ITSELF;
             out = join(w, out, reach_one(w, near));
-        } else if (r->value == NULL) {
+        } else if (r->value == NULL && !r->own) {
             struct origin held = part_of_whole(w, &w->locals[r->local - 1]);
             held.lent = 0;
             out = join(w, out, held);
@@ -3020,7 +3358,12 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         walk_expr(w, s->as.assign.target);
         walk_expr(w, s->as.assign.value);
         if (s->as.assign.op == TOKEN_ASSIGN) {
+            /* The store may change what the value reads. */
+            bool another = gives_another(w, s);
             check_store(w, s->as.assign.target, s->as.assign.value);
+            if (another) {
+                take_out(w, s->as.assign.target);
+            }
         }
         return;
     case STMT_IF:
@@ -3040,7 +3383,9 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         walk_for(w, s);
         return;
     case STMT_DEFER:
+        w->deferring++;
         walk_stmt(w, s->as.deferred);
+        w->deferring--;
         return;
     case STMT_FAIL:
         /* DESIGN: `fail` with a text makes an error of it before any teardown
@@ -3057,9 +3402,7 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
     case STMT_SWITCH:
         walk_expr(w, s->as.switch_stmt.value);
         walk_arms(w, s->as.switch_stmt.arms, s->as.switch_stmt.count);
-        w->depth++;
-        walk_stmt(w, s->as.switch_stmt.otherwise);
-        w->depth--;
+        walk_arm(w, s->as.switch_stmt.otherwise);
         return;
     case STMT_ASSERT:
         walk_expr(w, s->as.assertion.cond);
@@ -3087,6 +3430,9 @@ static void walk_block(struct escape_walk *w, const struct block *b,
 {
     int ends = w->ends;
     bool if_let = w->if_let;
+    const struct block *block = w->block;
+    size_t stmt = w->stmt;
+    size_t taken = w->taken_count;
     size_t i;
 
     if (b == NULL) {
@@ -3098,8 +3444,13 @@ static void walk_block(struct escape_walk *w, const struct block *b,
     w->ends = b->end.line;
     for (i = 0; i < b->count; i++) {
         w->if_let = b->if_let && i == 0;
+        w->block = b;
+        w->stmt = i;
         walk_stmt(w, b->stmts[i]);
     }
+    give_back(w, taken);
+    w->block = block;
+    w->stmt = stmt;
     w->if_let = if_let;
     w->ends = ends;
     if (deep) {
@@ -3165,6 +3516,7 @@ static void pass_over(struct escape_walk *w, const struct item *it, bool quiet)
     }
     arena_free(w->pass);
     w->count = 0;
+    w->taken_count = 0;
     w->loop_count = 0;
     w->quiet = quiet;
     w->changed = false;
@@ -3219,6 +3571,7 @@ void sema_check_escapes(struct checker *c, const struct item *it,
     free(w.loops);
     free(w.loose);
     free(w.around);
+    free(w.taken);
     ptr_set_free(&w.deferred);
     arena_free(&pass);
     arena_free(&kept);

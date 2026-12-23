@@ -650,6 +650,16 @@ each, until Eddie reviews them.
   `destruct` takes no `keep self`: "`destruct` keeps no `self`, since the
   object ends with it". Reason: the object in place is a local, and the rule
   gives no text.
+- `[provisional]` `M-12`: a read of an `own` field of a local object, of an inline part
+  of one or of the error of a `catch` gives a reference to that object. An `=` that gives
+  the same field another value takes the value out: what a read before it gave is no
+  reference from there to the end of its block. A store passes as well where such an `=`
+  follows it in its block and nothing between them leaves the block. The check follows a
+  local and the fields after its name alone. Reason: the teardown deletes what the field
+  holds, and `M-19` offers the field read for a pointer that the object does not own.
+  `all.push(g.hero);` of a local `g` that owns `hero` is refused with it, by the letter
+  of `M-19` on `keep`. Two forms stay open. One is an `own` field behind another,
+  `h.next.s`. The other is a value given to the field and used on, `h.s = t; return t;`.
 - `[provisional]` `M-12`: a place that a pointer reaches lies outside the
   scope of every local, the memory of `alloc` in the same function included.
   Reason: the check cannot follow where that memory ends.

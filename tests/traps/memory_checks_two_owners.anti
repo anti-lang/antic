@@ -13,9 +13,14 @@ class Chain
 	pub own spare: ?*Node = none,
 }
 
+fn share(c: *Chain)
+{
+	c.spare = c.head;
+}
+
 fn main() -> int
 {
 	let c = Chain { head: alloc Node { n: 1 } };
-	c.spare = c.head;
+	share(&c);
 	return 0;
 }

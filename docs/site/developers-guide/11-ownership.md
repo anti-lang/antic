@@ -928,6 +928,8 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 - Given to an `own` field, by `=` or in a literal, whatever outlives what.
 - Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
 
+What an `own` field of a local object holds ends with that object, so a read of the field gives a reference to the object. The same holds for the error of a `catch`, as in `return e.message;`. The value leaves the object where the function gives the field another value after the read, on every path: `let t = h.s; h.s = ""; return t;`. A copy by `text.copy` is the other way out. The check follows a local and the fields after its name alone. A field without `own`, an object of `alloc` and that of a parameter give no such reference.
+
 What a call gives for a local reference counts as one. It may be passed on alone, as in `show(parse(b.text()))`, and it is refused in each of the places above. What is read out of an object that the call gives may hold the reference too. It may be a receiver but no other argument.
 
 A loop over an iterator of a local gives what the local holds. So `for x in m.values() { all.push(x); }` passes for a local map of pointers. A text that an iterator gives out of a builder is a reference to the builder.

@@ -1,6 +1,7 @@
 //! [M-12] The text, the slice and the object of an `own` field end with the
 //! object that deletes them. Read out of a local, or out of the error of a
-//! `catch`, none of them may leave the block.
+//! `catch`, none of them may leave the block. The one way is an `=` that gives
+//! the field another value after the read, on every path.
 
 import anti.text;
 
@@ -9,6 +10,17 @@ class Holder
 	pub own s: str = "",
 	pub own xs: []int,
 	pub own next: ?*Holder = none,
+}
+
+class Named
+{
+	pub own s: str = "",
+	pub own next: ?*Named = none,
+}
+
+class Outer
+{
+	pub part: Named = Named { },
 }
 
 fn holder() -> *Holder
@@ -45,6 +57,72 @@ fn a_message() -> str
 		return e.message;
 	};
 	return "";
+}
+
+fn a_message_kept() -> str
+{
+	let m = "";
+	let n = risky(1) catch e {
+		m = e.message;
+		yield 0;
+	};
+	return m;
+}
+
+fn of_an_inline_part() -> str
+{
+	let o = Outer { };
+	return o.part.s;
+}
+
+fn on_one_path(c: bool) -> str
+{
+	let h = Named { };
+	let t = h.s;
+	if c {
+		h.s = "";
+	}
+	return t;
+}
+
+fn given_back() -> str
+{
+	let h = Named { };
+	let t = h.s;
+	h.s = t;
+	return t;
+}
+
+fn another_field() -> ?*Named
+{
+	let o = Outer { };
+	let h = Named { };
+	let t = h.next;
+	o.part.next = none;
+	return t;
+}
+
+fn of_an_element(i: int) -> str
+{
+	let a = [Named { }, Named { }];
+	let t = a[i].s;
+	a[i].s = "";
+	return t;
+}
+
+fn two_owners()
+{
+	let a = Named { };
+	let b = Named { };
+	a.next = b.next;
+}
+
+fn put_before_a_failure(all: *Outer) may fail
+{
+	let h = Named { };
+	all.part.next = h.next;
+	let n = try risky(1);
+	h.next = none;
 }
 
 fn main() -> int
