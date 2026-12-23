@@ -1,11 +1,29 @@
 # Anti
 
 Anti is a compiled, statically typed language. It has C layout, classes and
-interfaces, errors as return values and structured
-parallelism. `antic` is its compiler, written in C11 from scratch with no lexer
-or parser generator. It writes LLVM IR text, and opt and llc of the pinned LLVM
-release turn it into objects. There are six targets: Linux, macOS and Windows,
-each on x86_64 and ARM64.
+interfaces, errors as return values and structured parallelism. A program opens a window or plays a sound with one `import`:
+
+```anti
+import anti.graphics.{xy};
+
+fn main() -> int
+{
+	let w = graphics.open("Hello") catch fatal;
+	for f in w.frames() {
+		f.clear(graphics.RAYWHITE);
+		f.circle(xy(0.5, 0.5), 0.25, graphics.PINK);
+	}
+	return 0;
+}
+```
+
+`antic` is the compiler, written in C11 from scratch with no lexer or parser
+generator. It writes LLVM IR text, and opt and llc of the pinned LLVM release
+turn it into objects. There are six targets: Linux, macOS and Windows, each on
+x86_64 and ARM64.
+
+The [developer's guide](docs/site/developers-guide/index.md) teaches the
+language from the first program on.
 
 This repository holds the language. It has the compiler, the runtime, the
 standard library, the build tool, the runtime archive and the documents that
@@ -30,9 +48,7 @@ the script and its pins, and a configure installs a sysroot again when they chan
 two Windows sysroots are the headers and the import libraries of mingw-w64. The
 script writes them from the pinned source release with the pinned clang and llvm-ar.
 antic links programs for all six targets on every host, so the build needs the sysroots
-of all six. A Linux program that names a library
-with `link linux` links against glibc, so each Linux target
-also takes the sysroot `linux-<cpu>-glibc`.
+of all six.
 
 On Windows the configure step takes `-G Ninja`, because the Visual Studio generator
 takes the compiler of its own toolset. A reader who only wants antic from source
@@ -86,12 +102,13 @@ stops before the tag.
 
 | File | Contents |
 |---|---|
-| `docs/decisions.md` | Every settled decision, one entry each. The authority |
-| `docs/anti-object-model.md` | Structs, enums, classes, interfaces and errors |
-| `docs/anti-language-additions.md` | The features decided after the object model |
-| `docs/tooling.md` | The `anti` build tool |
-| `docs/distribution.md` | Packages, installers and the runtime archive |
-| `docs/libraries-for-c.md` | Anti libraries that C programs link |
+| `docs/site/developers-guide/` | The developer's guide, one chapter per subject |
+| `docs/site/standard-library/` | Every module of the standard library with its functions |
+| `docs/site/build-tool/` | Every command of `anti` and every key of `anti.toml` |
+| `docs/site/runtime-archive/` | What an installed package holds |
+| `docs/anti-syntax-overview.md` | Every form of the language on one page |
+| `docs/v2-spec.md` | The specification of the language, one id per rule |
+| `docs/v2-decisions.md` | The decisions behind it. The authority |
 | `docs/notes/` | The choices inside each compiler pass |
 | `docs/reports/` | What each session did |
 
