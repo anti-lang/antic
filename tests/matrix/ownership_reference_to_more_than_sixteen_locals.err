@@ -1,0 +1,5 @@
+ownership_reference_to_more_than_sixteen_locals.anti:67:7: error: `pick(...)` may hold references to more than 16 locals, so it is no argument [escaping-local]
+ownership_reference_to_more_than_sixteen_locals.anti:88:15: error: `pick(...)` may hold references to more than 16 locals, so it is no argument [escaping-local]
+ownership_reference_to_more_than_sixteen_locals.anti:110:9: error: `&a0` refers to the local `a0`, which ends at line 111 [escaping-local]
+ownership_reference_to_more_than_sixteen_locals.anti:131:10: error: `one(...)` ends with this statement, bind it with `let` first [escaping-local]
+ownership_reference_to_more_than_sixteen_locals.anti:176:7: error: `wide(...)` may hold references to more than 16 locals, so it is no argument [escaping-local]

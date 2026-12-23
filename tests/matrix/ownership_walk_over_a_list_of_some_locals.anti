@@ -1,0 +1,114 @@
+//! [M-11] A walk over a list that a call makes from some locals: the list may
+//! hold each of them behind any number of pointers, and every link of it is
+//! what the call gave.
+
+import anti.io;
+
+class Task
+{
+	pub n: int = 0,
+	pub next: ?*Task = none,
+
+	pub fn after(self) -> ?*Task
+	{
+		return self.next;
+	}
+
+	pub fn move(self)
+	{
+		self.n += 1;
+	}
+
+	pub fn near(self, a: *Task) -> ?*Task
+	{
+		return self.next;
+	}
+
+	pub fn near_all(self, a: *Task, b: *Task, c: *Task) -> ?*Task
+	{
+		return self.next;
+	}
+}
+
+struct Node
+{
+	p: *int,
+	next: ?*Node = none,
+}
+
+fn pair(a: *int, b: *int) -> *Node
+{
+	return alloc Node { p: a, next: alloc Node { p: b } };
+}
+
+fn read(p: *int) -> int
+{
+	return *p;
+}
+
+fn show(n: *Node)
+{
+	io.println(f"node {*n.p}");
+}
+
+fn after(n: *Node) -> ?*Node
+{
+	return n.next;
+}
+
+fn free(n: *Node)
+{
+	if let next = n.next {
+		delete(next);
+	}
+	delete(n);
+}
+
+fn walked(last: *Task)
+{
+	let e = Task { next: last };
+	let a = Task { };
+	let at = e.near(&a);
+	while at != none do {
+		at.move();
+		at = at.next;
+	}
+}
+
+fn walked_by_calls()
+{
+	let x = 1;
+	let y = 2;
+	let all = pair(&x, &y);
+	let at: ?*Node = all;
+	let sum = 0;
+	while at != none do {
+		sum += read(at.p);
+		show(at);
+		at = after(at);
+	}
+	io.println(f"sum {sum}");
+	free(all);
+}
+
+fn of_three(last: *Task)
+{
+	let e = Task { next: last };
+	let a = Task { };
+	let b = Task { };
+	let c = Task { };
+	if let t = e.near_all(&a, &b, &c) {
+		t.move();
+	}
+}
+
+fn main() -> int
+{
+	let last = alloc Task { };
+	walked(last);
+	of_three(last);
+	io.println(f"moved {last.n}");
+	delete(last);
+	walked_by_calls();
+	return 0;
+}

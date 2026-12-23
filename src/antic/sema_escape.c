@@ -41,11 +41,11 @@ struct reach {
        `&` before it when address is set. It lies in the tree or in kept. */
     const struct expr *made;
     bool address;
-    /* How many reads through a pointer lead from the value to the reference.
-       0 is the reference itself, and 1 a pointer to what holds it, an object
-       of `alloc` or the value of a call. BOXED_MAX stands for any number from
-       there on, and no read makes it less. */
-    int boxed;
+    /* The numbers of reads through a pointer that may lead from the value to
+       the reference, as one bit each. BOX_ITSELF is the reference itself, and
+       the next bit a pointer to what holds it, an object of `alloc` or the
+       value of a call. BOX_FAR stands for any number from BOXED_MAX on. */
+    unsigned boxes;
     /* The type of the place that a call was given, where the type of its
        result alone says that the value holds the local there, and NULL
        elsewhere. What is read out of the value holds the local where its own
@@ -57,12 +57,14 @@ struct reach {
     bool bytes;                     /* the call was given a text */
 };
 
-/* DESIGN: an object of `alloc` may hold another, so one bit does not say how
-   deep a reference lies: a read takes one level away and not all of them. The
-   bound keeps the origins of a loop that builds a list finite. A value past
-   it counts as holding the reference after every read, so it is refused where
-   a shorter chain could pass. */
+/* DESIGN: an object of `alloc` may hold another, so the number of pointers
+   counts: a read takes one level away and not all of them. The numbers stand as
+   bits in one reach, since a list may hold a local at each of them, and a reach
+   for each would fill the origin with one local. The bound keeps the origins of
+   a loop that builds a list finite. Past it the number is unknown, so a read
+   leaves BOX_FAR and the number below it. */
 enum { BOXED_MAX = 4 };
+enum { BOX_ITSELF = 1, BOX_FAR = 1 << BOXED_MAX };
 
 /* DESIGN: a value has an origin. Its local half names every local whose
    reference the value is or holds, by `M-11`, since `if c { p = &b; }` leaves
@@ -189,8 +191,6 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s);
 static void walk_expr(struct escape_walk *w, const struct expr *e);
 static struct origin value_of(const struct escape_walk *w,
                               const struct expr *e);
-static bool may_hold(const struct escape_walk *w, const struct type *t,
-                     const struct reach *r);
 static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
                          const struct type *param, const struct type *place,
                          bool opaque);
@@ -225,11 +225,28 @@ static const enum leave none_given[] = {LEAVE_NONE, LEAVE_NONE, LEAVE_NONE,
 static const enum leave all_given[] = {LEAVE_RESULT, LEAVE_RESULT,
                                        LEAVE_RESULT, LEAVE_RESULT};
 
+/* The numbers of boxes that lie behind a pointer. */
+static unsigned behind(unsigned boxes)
+{
+    return boxes & ~(unsigned)BOX_ITSELF;
+}
+
+/* boxes with one pointer more. */
+static unsigned one_more(unsigned boxes)
+{
+    return (boxes & ~(unsigned)BOX_FAR) << 1 | (boxes & BOX_FAR);
+}
+
+/* boxes with one pointer less, after a read through it. */
+static unsigned one_less(unsigned boxes)
+{
+    return behind(boxes) >> 1 | (boxes & BOX_FAR);
+}
+
 /* o with each reach behind one pointer more. to gives the leave of the
-   pointer by that of the value it points at. place is the place of the local that a call was given, or NULL. */
+   pointer by that of the value it points at. */
 static struct origin with_box(const struct escape_walk *w, struct origin o,
-                              const enum leave to[LEAVE_RESULT + 1],
-                              const struct type *place)
+                              const enum leave to[LEAVE_RESULT + 1])
 {
     struct reach *list;
     size_t i;
@@ -240,13 +257,7 @@ static struct origin with_box(const struct escape_walk *w, struct origin o,
     list = arena_alloc(w->pass, o.count * sizeof *list);
     for (i = 0; i < o.count; i++) {
         list[i] = o.reach[i];
-        if (list[i].boxed == 0) {
-            list[i].place = place;
-            list[i].bytes = place != NULL && place->kind == TYPE_U8;
-        }
-        if (list[i].boxed < BOXED_MAX) {
-            list[i].boxed++;
-        }
+        list[i].boxes = one_more(list[i].boxes);
         list[i].leave = to[list[i].leave];
     }
     o.reach = list;
@@ -404,70 +415,109 @@ static const struct reach *deepest(const struct escape_walk *w,
     return found;
 }
 
-/* Whether the first count of list hold r. */
-static bool holds_reach(const struct reach *list, size_t count,
-                        const struct reach *r)
+/* The reach among the first count of list that differs from r in its boxes
+   alone, or NULL. */
+static struct reach *same_reach(struct reach *list, size_t count,
+                                const struct reach *r)
 {
     size_t i;
 
     for (i = 0; i < count; i++) {
         if (list[i].local == r->local && list[i].value == r->value &&
-            list[i].boxed == r->boxed && list[i].place == r->place &&
-            list[i].leave == r->leave) {
-            return true;
+            list[i].place == r->place && list[i].leave == r->leave) {
+            return &list[i];
         }
     }
-    return false;
+    return NULL;
 }
 
-/* The origin of a value that is one of a and b, or holds both. */
+/* The number of locals and values that the count reaches of list name. */
+static size_t locals_in(const struct reach *list, size_t count)
+{
+    size_t found = 0;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < i; j++) {
+            if (list[j].local == list[i].local &&
+                list[j].value == list[i].value) {
+                break;
+            }
+        }
+        found += j == i;
+    }
+    return found;
+}
+
+/* The one reach that stands for the count reaches of list. */
+static struct origin for_many(const struct escape_walk *w,
+                              const struct reach *list, size_t count)
+{
+    struct origin all = no_origin;
+    struct reach one;
+    size_t i;
+
+    all.reach = list;
+    all.count = count;
+    one = *deepest(w, all);
+    for (i = 0; i < count; i++) {
+        one.boxes |= list[i].boxes;
+    }
+    /* A mark would clear the others as well. */
+    one.place = NULL;
+    one.leave = LEAVE_NONE;
+    all = reach_one(w, one);
+    all.many = true;
+    return all;
+}
+
+/* The origin of a value that is one of a and b, or holds both. The list of a
+   stays where b adds nothing to it, by which add_late sees that it is done. */
 static struct origin join(const struct escape_walk *w, struct origin a,
                           struct origin b)
 {
     struct origin out = a;
-    struct reach list[2 * REACH_MAX];
-    size_t count = 0;
+    struct reach *list;
+    size_t count = a.count;
+    bool grown = false;
     size_t i;
 
     out.lent = depth_of(w, b.lent) > depth_of(w, a.lent) ? b.lent : a.lent;
     out.elsewhere = a.elsewhere || b.elsewhere;
     out.many = a.many || b.many;
-    for (i = 0; i < a.count; i++) {
-        list[count++] = a.reach[i];
-    }
-    for (i = 0; i < b.count; i++) {
-        if (!holds_reach(list, count, &b.reach[i])) {
-            list[count++] = b.reach[i];
-        }
-    }
-    if (count == a.count && !out.many) {
+    if (b.count == 0) {
         return out;
     }
-    if (a.count == 0 && !out.many) {
+    if (a.count == 0) {
         out.reach = b.reach;
         out.count = b.count;
         return out;
     }
-    if (count > REACH_MAX || out.many) {
-        struct origin all = out;
-        struct reach one;
-        all.reach = list;
-        all.count = count;
-        one = *deepest(w, all);
-        /* It stands for the others too, which a mark would clear as well. */
-        one.place = NULL;
-        one.leave = LEAVE_NONE;
-        out.reach = reach_one(w, one).reach;
-        out.count = 1;
+    list = arena_alloc(w->pass, (a.count + b.count) * sizeof *list);
+    memcpy(list, a.reach, a.count * sizeof *list);
+    for (i = 0; i < b.count; i++) {
+        struct reach *same = same_reach(list, count, &b.reach[i]);
+        if (same == NULL) {
+            list[count++] = b.reach[i];
+            grown = true;
+        } else if ((b.reach[i].boxes & ~same->boxes) != 0) {
+            same->boxes |= b.reach[i].boxes;
+            grown = true;
+        }
+    }
+    if (!grown && a.many == out.many) {
+        return out;
+    }
+    if (out.many || locals_in(list, count) > REACH_MAX) {
+        struct origin all = for_many(w, list, count);
+        out.reach = all.reach;
+        out.count = all.count;
         out.many = true;
         return out;
     }
-    {
-        struct reach *kept = arena_alloc(w->pass, count * sizeof *kept);
-        memcpy(kept, list, count * sizeof *kept);
-        out.reach = kept;
-        out.count = count;
-    }
+    out.reach = list;
+    out.count = count;
     return out;
 }
 
@@ -640,24 +690,27 @@ static struct origin part_of_whole(const struct escape_walk *w,
     return o;
 }
 
-/* The local of r in a value of type t, once for each number of pointers behind
-   which t may hold a pointer into place. itself is the leave of a value that is
-   the reference or holds it behind no pointer. */
-static struct origin at_each_box(const struct escape_walk *w, struct reach r,
-                                 const struct type *t,
-                                 const struct type *place,
-                                 enum leave itself)
+/* The local of r behind the numbers of pointers in boxes. place is the type of
+   the place that a call was given, or NULL, and itself the leave of a value that
+   is the reference or holds it behind no pointer. */
+static struct origin at_boxes(const struct escape_walk *w, struct reach r,
+                              unsigned boxes, const struct type *place,
+                              enum leave itself)
 {
     struct origin out = no_origin;
-    enum leave leave = r.leave;
-    unsigned boxes = boxes_to(w, t, NULL, place, false);
+    struct reach near = r;
 
-    for (r.boxed = 0; boxes != 0; boxes >>= 1, r.boxed++) {
-        if ((boxes & 1) != 0) {
-            r.place = r.boxed > 0 ? place : NULL;
-            r.leave = r.boxed > 0 ? leave : itself;
-            out = join(w, out, reach_one(w, r));
-        }
+    if (behind(boxes) != 0) {
+        r.boxes = behind(boxes);
+        r.place = place;
+        r.bytes = place != NULL ? place->kind == TYPE_U8 : r.bytes;
+        out = reach_one(w, r);
+    }
+    if ((boxes & BOX_ITSELF) != 0) {
+        near.boxes = BOX_ITSELF;
+        near.place = NULL;
+        near.leave = itself;
+        out = join(w, out, reach_one(w, near));
     }
     return out;
 }
@@ -686,33 +739,23 @@ static struct origin read_through(const struct escape_walk *w,
     o = element ? part_from(w, o, t) : with_leaves(w, o, to);
     for (i = 0; i < o.count; i++) {
         struct reach r = o.reach[i];
-        if (r.boxed > 0) {
-            if (r.boxed == BOXED_MAX && r.place != NULL && t != NULL &&
-                !sema_has_params(t)) {
-                /* The number is unknown, so the types alone say what is
-                   left: `n.name` of a node that points at its own type is
-                   the text itself and no pointer to one. */
-                out = join(w, out,
-                           at_each_box(w, r, t, r.place,
-                                       is_view(under_none(t)) ? LEAVE_NONE
-                                                              : r.leave));
-                out.elsewhere = true;
-                continue;
+        unsigned boxes = one_less(r.boxes);
+        if (boxes != 0) {
+            if (r.place != NULL && t != NULL && !sema_has_params(t)) {
+                boxes &= boxes_to(w, t, NULL, r.place, false);
             }
-            r.boxed -= r.boxed < BOXED_MAX ? 1 : 0;
-            if (r.place == NULL || may_hold(w, t, &r)) {
-                /* A pointer may be the reference to the local itself, which
-                   is passed alone. A struct holds it and keeps its leave. */
-                if (r.boxed == 0) {
-                    r.place = NULL;
-                    if (is_view(under_none(t))) {
-                        r.leave = LEAVE_NONE;
-                    }
-                }
-                out = join(w, out, reach_one(w, r));
-            }
+            /* A pointer may be the reference to the local itself, which is
+               passed alone. A struct holds it and keeps its leave. */
+            out = join(w, out,
+                       at_boxes(w, r, boxes, r.place,
+                                is_view(under_none(t)) ? LEAVE_NONE
+                                                       : r.leave));
             out.elsewhere = true;
-        } else if (r.value != NULL) {
+        }
+        if ((r.boxes & BOX_ITSELF) == 0) {
+            continue;
+        }
+        if (r.value != NULL) {
             /* What the value holds stands beside it, behind a pointer, by
                place_of. */
             out.elsewhere = true;
@@ -754,7 +797,8 @@ static struct origin of_statement(const struct escape_walk *w,
     struct reach at = {.value = e,
                        .depth = w->depth + (w->if_let ? 0 : 1),
                        .made = e,
-                       .address = true};
+                       .address = true,
+                       .boxes = BOX_ITSELF};
 
     return reach_one(w, at);
 }
@@ -772,7 +816,8 @@ static struct origin place_of(const struct escape_walk *w,
         r = find(w, e->symbol);
         if (r != NULL) {
             struct reach at = {
-                .local = index_of(w, r), .made = e, .address = true};
+                .local = index_of(w, r), .made = e, .address = true,
+                .boxes = BOX_ITSELF};
             return reach_one(w, at);
         }
         return other_place();
@@ -792,7 +837,7 @@ static struct origin place_of(const struct escape_walk *w,
            what a call gave and hand its address to no other. */
         static const enum leave to[] = {LEAVE_NONE, LEAVE_RECEIVER,
                                         LEAVE_NONE, LEAVE_RECEIVER};
-        return join(w, with_box(w, value_of(w, e), to, NULL),
+        return join(w, with_box(w, value_of(w, e), to),
                     of_statement(w, e));
     }
     }
@@ -1002,20 +1047,6 @@ static unsigned boxes_between(const struct escape_walk *w,
     return boxes_to(w, result, arg, place_type(w, arg), opaque);
 }
 
-/* Whether a value of type t may hold the local of r behind the pointers that
-   r counts, by the types. At BOXED_MAX the count stands still at each read, so
-   the number left is unknown and any that the types allow counts. */
-static bool may_hold(const struct escape_walk *w, const struct type *t,
-                     const struct reach *r)
-{
-    unsigned at = r->boxed < BOXED_MAX ? 1u << r->boxed : ~0u;
-
-    if (t == NULL || sema_has_params(t)) {
-        return true;
-    }
-    return (boxes_to(w, t, NULL, r->place, false) & at) != 0;
-}
-
 /* The result that the type fn of a function writes. */
 static const struct type *written_result(const struct type *fn)
 {
@@ -1180,8 +1211,11 @@ static struct origin apart(const struct escape_walk *w, struct origin o,
     }
     list = arena_alloc(w->pass, o.count * sizeof *list);
     for (i = 0; i < o.count; i++) {
-        if ((o.reach[i].value != NULL && o.reach[i].boxed == 0) == values) {
-            list[count++] = o.reach[i];
+        struct reach r = o.reach[i];
+        unsigned itself = r.value != NULL ? r.boxes & BOX_ITSELF : 0;
+        r.boxes = values ? itself : r.boxes & ~itself;
+        if (r.boxes != 0) {
+            list[count++] = r;
         }
     }
     o.reach = list;
@@ -1331,7 +1365,7 @@ static struct origin passed_on(const struct escape_walk *w,
             arg->as.slice.base->type->kind == TYPE_ARRAY) {
             o = value_of(w, arg->as.slice.base);
             if (o.lent == 0 && !o.many) {
-                return with_box(w, o, all_given, NULL);
+                return with_box(w, o, all_given);
             }
         }
     }
@@ -1358,7 +1392,8 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
                                     : w->locals[r.local - 1].symbol->type;
         }
         if (place != NULL && t != NULL) {
-            out = join(w, out, at_each_box(w, r, t, place, r.leave));
+            out = join(w, out, at_boxes(w, r, boxes_to(w, t, NULL, place, false), place,
+                                         r.leave));
         }
     }
     out.elsewhere = true;
@@ -1368,15 +1403,17 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
 
 /* o with the reaches alone that lie behind a pointer, or with the others. */
 static struct origin reaches_of(const struct escape_walk *w, struct origin o,
-                                bool behind)
+                                bool far)
 {
     struct reach *list = arena_alloc(w->pass, (o.count + 1) * sizeof *list);
     size_t count = 0;
     size_t i;
 
     for (i = 0; i < o.count; i++) {
-        if ((o.reach[i].boxed > 0) == behind) {
-            list[count++] = o.reach[i];
+        struct reach r = o.reach[i];
+        r.boxes = far ? behind(r.boxes) : r.boxes & BOX_ITSELF;
+        if (r.boxes != 0) {
+            list[count++] = r;
         }
     }
     o.reach = list;
@@ -1395,7 +1432,7 @@ static struct origin reaches_of(const struct escape_walk *w, struct origin o,
    and `show(parse(b.text()))`. So may an element of a slice and a part of a
    tuple or a struct that the call gives. What is read out of the object
    behind it may stand as a receiver, as in `w.player().stats.bump()`, and be
-   no other argument where its own type says that it holds `w`, by may_hold.
+   no other argument where its own type says that it holds `w`, by boxes_to.
    proven leaves each out where it may be passed on. A function that stores a
    part of what it gets that way stores the local, T1105. */
 static struct origin call_value(const struct escape_walk *w,
@@ -1429,11 +1466,11 @@ static struct origin call_value(const struct escape_walk *w,
             struct origin part = apart(w, o, kind == 1);
             unsigned boxes =
                 part.count > 0 ? boxes_of(w, e, sym, i, kind == 1) : 0;
-            for (; boxes != 0; boxes >>= 1) {
-                if ((boxes & 1) != 0) {
-                    y.value = join(w, y.value, part);
-                }
-                part = with_box(w, part, all_given, place);
+            size_t j;
+            for (j = 0; j < part.count; j++) {
+                y.value = join(w, y.value,
+                               at_boxes(w, part.reach[j], boxes, place,
+                                        LEAVE_RESULT));
             }
         }
     }
@@ -1589,7 +1626,7 @@ static struct origin value_of(const struct escape_walk *w,
     case EXPR_ALLOC:
         /* DESIGN: an object of `alloc T { }` holds what the literal gives
            its fields, so its pointer has the origin of the literal. */
-        o = with_box(w, value_of(w, e->as.alloc.value), none_given, NULL);
+        o = with_box(w, value_of(w, e->as.alloc.value), none_given);
         o.elsewhere = true;
         return o;
     case EXPR_CALL:
@@ -1898,7 +1935,7 @@ static int holder_depth(const struct escape_walk *w, struct origin to)
     }
     for (i = 0; i < to.count; i++) {
         int d = reach_depth(w, &to.reach[i]);
-        if (to.reach[i].boxed > 0) {
+        if (behind(to.reach[i].boxes) != 0) {
             return -1;
         }
         depth = i == 0 || d < depth ? d : depth;
@@ -1990,10 +2027,12 @@ static void add_late(struct escape_walk *w, struct store_list *list, size_t at,
         }
     }
     all = join(w, s->value, o);
-    if (all.count == s->value.count && all.lent == s->value.lent &&
-        all.elsewhere == s->value.elsewhere && all.many == s->value.many &&
-        (!all.many || (all.reach[0].local == s->value.reach[0].local &&
-                       all.reach[0].value == s->value.reach[0].value))) {
+    if (all.lent == s->value.lent && all.elsewhere == s->value.elsewhere &&
+        all.many == s->value.many &&
+        (all.reach == s->value.reach ||
+         (all.many && all.reach[0].local == s->value.reach[0].local &&
+          all.reach[0].value == s->value.reach[0].value &&
+          all.reach[0].boxes == s->value.reach[0].boxes))) {
         return;
     }
     kept = arena_alloc(w->kept, all.count * sizeof *kept);
@@ -2138,7 +2177,8 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
         /* No statement after this one reads a value of the statement. */
-        if (to.reach[i].boxed > 0 || to.reach[i].value != NULL) {
+        if ((to.reach[i].boxes & BOX_ITSELF) == 0 ||
+            to.reach[i].value != NULL) {
             continue;
         }
         if (target->kind != EXPR_NAME) {
@@ -2197,8 +2237,10 @@ static struct origin held_by(const struct escape_walk *w,
         return o;
     }
     for (i = 0; i < o.count; i++) {
-        if (o.reach[i].boxed > 0) {
-            return reach_one(w, o.reach[i]);
+        if (behind(o.reach[i].boxes) != 0) {
+            struct origin one = reach_one(w, o.reach[i]);
+            one.many = o.many;
+            return one;
         }
     }
     if (t->kind == TYPE_STR ||
@@ -2253,7 +2295,8 @@ static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
         return false;
     }
     for (i = 0; i < held.count; i++) {
-        if (held.reach[i].boxed > 0 || held.reach[i].local != to.reach[0].local) {
+        if (behind(held.reach[i].boxes) != 0 ||
+            held.reach[i].local != to.reach[0].local) {
             return false;
         }
     }
@@ -2289,7 +2332,12 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
             struct text made = {0};
             write_expr(&named, shown);
             write_reference(&made, held);
-            if (held->leave == LEAVE_RECEIVER) {
+            if (o.many) {
+                sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
+                              "`%s` may hold references to more than %d "
+                              "locals, so it is no argument",
+                              text_cstr(&named), REACH_MAX);
+            } else if (held->leave == LEAVE_RECEIVER) {
                 sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
                               "`%s` may hold `%s`, which a call was given, "
                               "so it is no argument but a receiver%s",
@@ -2322,7 +2370,8 @@ static bool copies_for_arena(const struct item *it)
 static void ends_with_body(struct escape_walk *w, size_t at)
 {
     struct expr *made = arena_alloc(w->kept, sizeof *made);
-    struct reach r = {.local = at + 1, .made = made};
+    struct reach r = {
+        .local = at + 1, .made = made, .boxes = BOX_ITSELF};
 
     made->kind = EXPR_NAME;
     made->as.name = w->locals[at].symbol->name;

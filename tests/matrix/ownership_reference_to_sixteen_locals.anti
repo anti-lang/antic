@@ -1,0 +1,63 @@
+//! [M-11] A result that may refer to 16 locals, or to 15 and a value of the
+//! statement, is passed on alone as one of a single local is.
+
+import anti.io;
+
+struct Other
+{
+	z: int = 0,
+}
+
+struct Vec
+{
+	x: int = 0,
+	o: ?*Other = none,
+
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+
+	fn beside(self) -> ?*Other
+	{
+		return self.o;
+	}
+}
+
+fn one(x: Vec) -> Vec
+{
+	return x;
+}
+
+fn pick(p0: *Vec, p1: *Vec, p2: *Vec, p3: *Vec, p4: *Vec, p5: *Vec, p6: *Vec, p7: *Vec, p8: *Vec, p9: *Vec, p10: *Vec, p11: *Vec, p12: *Vec, p13: *Vec, p14: *Vec, p15: *Vec) -> *Vec
+{
+	return p0;
+}
+
+fn show(v: *Vec)
+{
+	io.println(f"x {v.x}");
+}
+
+fn main() -> int
+{
+	let a0 = Vec { x: 0 };
+	let a1 = Vec { x: 1 };
+	let a2 = Vec { x: 2 };
+	let a3 = Vec { x: 3 };
+	let a4 = Vec { x: 4 };
+	let a5 = Vec { x: 5 };
+	let a6 = Vec { x: 6 };
+	let a7 = Vec { x: 7 };
+	let a8 = Vec { x: 8 };
+	let a9 = Vec { x: 9 };
+	let a10 = Vec { x: 10 };
+	let a11 = Vec { x: 11 };
+	let a12 = Vec { x: 12 };
+	let a13 = Vec { x: 13 };
+	let a14 = Vec { x: 14 };
+	let a15 = Vec { x: 15 };
+	show(pick(&a0, &a1, &a2, &a3, &a4, &a5, &a6, &a7, &a8, &a9, &a10, &a11, &a12, &a13, &a14, &a15));
+	show(pick(&a0, &a1, &a2, &a3, &a4, &a5, &a6, &a7, &a8, &a9, &a10, &a11, &a12, &a13, &a14, one(a15).me()));
+	return 0;
+}
