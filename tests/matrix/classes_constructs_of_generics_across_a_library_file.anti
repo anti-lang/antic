@@ -1,0 +1,31 @@
+//! A program that makes the classes of a library file with its own types, so
+//! each body of the library is read back and copied [C-9] [C-10].
+
+import anti.io;
+import matrix.classes_constructs_of_generics_across_a_library_file_lib as lib;
+
+class Plain { pub n: int = 4, }
+class Made { pub n: int = 0, pub fn construct(self) { self.n = 6; } }
+
+fn all<T: Default>(keep v: T, name: str)
+{
+	let one = lib.fails(v, 1) catch { yield 9; };
+	let two = lib.fails(v, 5) catch { yield 9; };
+	io.println(f"{name} {lib.heap(v)} {one} {two} {lib.zeros<T>()} {lib.hidden(v)} {lib.owns(v)} {lib.lam(v)}");
+}
+
+fn main() -> int
+{
+	all(3, "int");
+	all("s", "str");
+	all((1, "x"), "tuple");
+	all(2.5, "f64");
+	let p = lib.made<Made>();
+	let q = lib.plain<Plain>();
+	let z = lib.Zero<Made>();
+	let y = lib.Low<Plain> { };
+	io.println(f"{p.n} {q.n} {z.v.n} {z.inner.a.n} {y.v.n} {lib.zeros<Made>()} {lib.arg(1)}");
+	delete(p);
+	delete(q);
+	return 0;
+}

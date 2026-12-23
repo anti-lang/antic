@@ -1,0 +1,151 @@
+//! Generics of a library file that make classes in every form: the call and the
+//! `alloc` of a class with parameters, with none and with one that may fail,
+//! the call of a base with and without `try`, and a field that a path sets.
+//! Classes with a private `construct` and a private function stand below them
+//! [C-9] [C-10].
+
+import anti.thread;
+
+class Hid
+{
+	pub n: int = 1,
+	fn construct(self) { self.n = 5; }
+	fn secret(self) -> int { return self.n; }
+}
+
+pub class Pot<T>
+{
+	pub v: T,
+	pub n: int,
+	pub fn construct(self, keep v: T, n: int) { self.v = v; self.n = n; }
+	pub fn get(self) -> T { return self.v; }
+}
+
+pub class Try<T>
+{
+	pub v: T,
+	pub fn construct(self, keep v: T, n: int) may fail
+	{
+		if n > 3 { fail "big"; }
+		self.v = v;
+	}
+}
+
+pub class Below<T> inherits Pot<T>
+{
+	pub w: T,
+	pub h: Hid,
+	pub l: thread.Locked<Hid>,
+	pub fn construct(self, keep v: T)
+	{
+		self.super.construct(v, 3);
+		if self.n > 2 { self.w = v; } else { self.w = self.v; }
+	}
+	fn quiet(self) -> int { return self.h.secret(); }
+	pub fn loud(self) -> int { return self.quiet() + self.h.n; }
+}
+
+pub class BelowTry<T> inherits Try<T>
+{
+	pub w: T,
+	pub fn construct(self, keep v: T, n: int) may fail
+	{
+		try self.super.construct(v, n);
+		switch n { 1 => self.w = v, else => self.w = self.v, }
+	}
+}
+
+pub class Caught<T> inherits Try<T>
+{
+	pub w: T,
+	pub fn construct(self, keep v: T, n: int) may fail
+	{
+		self.super.construct(v, n) catch e { fail e; };
+		let k = v;
+		for i in 0..2 { if i == 1 { k = self.v; } }
+		self.w = k;
+	}
+}
+
+pub class Third<T> inherits Below<T>
+{
+	pub fn construct(self, keep v: T) { self.super.construct(v); }
+	concrete fn quiet(self) -> int { return 9; }
+}
+
+pub class Zero<T: Default>
+{
+	pub v: T,
+	pub inner: Two<T>,
+	pub fn construct(self) { }
+}
+
+pub class Two<T: Default>
+{
+	pub a: T,
+	pub b: [2]int = [1, 2],
+}
+
+pub class Low<T: Default> inherits Zero<T>
+{
+}
+
+pub class Own<T>
+{
+	pub own p: *Pot<T>,
+	pub fn construct(self, keep v: T)
+	{
+		self.p = alloc Pot<T>(v, 1);
+	}
+}
+
+pub fn heap<T>(keep v: T) -> int
+{
+	let a = alloc Pot<T>(v, 2);
+	defer delete(a);
+	let b = alloc Pot<T>(v, 2);
+	defer delete(b);
+	let c = Pot<T>(v, 4);
+	let d = Below<T>(v);
+	let e = alloc Third<T>(v);
+	defer delete(e);
+	return a.n + b.n + c.n + d.loud() + e.loud();
+}
+
+pub fn fails<T>(keep v: T, n: int) -> int may fail
+{
+	let a = try alloc Try<T>(v, n);
+	defer delete(a);
+	let b = BelowTry<T>(v, n) catch { return 2; };
+	let c = alloc BelowTry<T>(v, n) catch { return 3; };
+	defer delete(c);
+	let d = try Caught<T>(v, n);
+	return 1;
+}
+
+pub fn zeros<T: Default>() -> int
+{
+	let a = Zero<T>();
+	let b = alloc Low<T> { };
+	defer delete(b);
+	let c = alloc [2]Low<T>;
+	defer delete(c);
+	let d = [Zero<T>(), Zero<T>()];
+	let e = Two<T> { b: [3, 4] };
+	let f = alloc Two<T> { };
+	defer delete(f);
+	return a.inner.b[1] + b.inner.b[0] + c[1].inner.b[1] + d[1].inner.b[0] + e.b[0] + f.b[1];
+}
+
+pub fn made<T: Default>() -> *T { return alloc T(); }
+pub fn plain<T: Default>() -> *T { return alloc T { }; }
+pub fn hidden<T>(v: T) -> int { let h = Hid(); let g = alloc Hid(); defer delete(g); return h.secret() + g.n; }
+pub fn owns<T>(keep v: T) -> int { let o = Own<T>(v); return o.p.n; }
+pub fn lam<T>(keep v: T) -> int
+{
+	let r = 0;
+	run(fn() { let p = Pot<T>(v, 7); r = p.n; });
+	return r;
+}
+fn run(f: fn()) { f(); }
+pub fn arg<T>(keep v: T) -> int { let p = alloc Pot<(T, int)>((v, 1), 7); defer delete(p); return p.n; }
