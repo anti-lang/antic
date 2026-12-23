@@ -1,0 +1,28 @@
+//! `json.write` writes the class of the object and not that of the call, so a
+//! form of its own below the type of a call is refused as well.
+
+// [J-2] [J-4] [J-6]
+
+import anti.json;
+import anti.text;
+
+class Mark { pub n: int = 0, }
+
+class Note inherits Mark implements json.Custom
+{
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.n); }
+	pub fn read_json(self, r: *json.Reader) may fail { self.n = try r.whole(); }
+}
+
+fn save(mark: *Mark)
+{
+	let out = text.Builder { };
+	json.write(&out, mark);
+}
+
+fn main() -> int
+{
+	let note = Note { n: 4 };
+	save(&note);
+	return 0;
+}

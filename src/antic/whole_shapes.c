@@ -40,6 +40,17 @@ struct shapes {
     size_t found_count;
     bool *listed;
     bool *walked[OWN_COUNT];
+    /* The field that the walk stands at, with the type that declares it, or
+       NULL for the type of a call. */
+    const struct ir_const *owner;
+    const struct ir_const *field;
+    /* The first type with a form of its own that a place without one may hold,
+       and the field of the place. */
+    struct {
+        uint32_t type;
+        const struct ir_const *owner;
+        const struct ir_const *field;
+    } form;
     /* The interfaces of the `own` fields, by the global that names each. */
     uint32_t *interfaces;
     size_t interface_count;
@@ -129,6 +140,20 @@ static void list(struct shapes *s, uint32_t shape, uint32_t field,
 static void walk_value(struct shapes *s, uint32_t shape, enum anti_own own,
                        const struct found *from);
 
+/* DESIGN: a form of its own names no class. Where the place names none either,
+   behind an interface or a base without such a form, the reader has no way to
+   the class, so the text would never read back. The pass refuses the type
+   there, and the form of the place itself is read as `J-6` says. */
+static void check_form(struct shapes *s, uint32_t type)
+{
+    if (s->form.type == IR_NO_INDEX &&
+        named(s, value_of(s, type), RT_SHAPE_CUSTOM) != IR_NO_INDEX) {
+        s->form.type = type;
+        s->form.owner = s->owner;
+        s->form.field = s->field;
+    }
+}
+
 /* The types behind the interface that the pointer shape names. */
 static void walk_interface(struct shapes *s, uint32_t shape)
 {
@@ -153,6 +178,7 @@ static void walk_interface(struct shapes *s, uint32_t shape)
         for (k = 0; k < s->type_count; k++) {
             if (named(s, value_of(s, s->types[k]), RT_SHAPE_DESCRIPTOR) ==
                 type) {
+                check_form(s, s->types[k]);
                 list(s, s->types[k], shape, s->types[k]);
             }
         }
@@ -163,6 +189,7 @@ static void walk_interface(struct shapes *s, uint32_t shape)
 static void walk_class(struct shapes *s, uint32_t shape,
                        const struct found *from)
 {
+    bool plain = named(s, value_of(s, shape), RT_SHAPE_CUSTOM) == IR_NO_INDEX;
     size_t i;
 
     if (named(s, value_of(s, shape), RT_SHAPE_NAME) != IR_NO_INDEX) {
@@ -173,6 +200,9 @@ static void walk_class(struct shapes *s, uint32_t shape,
         if (type != shape &&
             kind_of(value_of(s, type)) == ANTI_SHAPE_CLASS &&
             is_below(s, type, shape)) {
+            if (plain) {
+                check_form(s, type);
+            }
             list(s, type, shape, type);
         }
     }
@@ -257,6 +287,8 @@ static void walk_fields(struct shapes *s, struct found f)
         const struct ir_const *field = &fields->items[i];
         bool own = (field->items[RT_SHAPE_FIELD_FLAGS].integer &
                     ANTI_FIELD_OWN) != 0;
+        s->owner = c;
+        s->field = field;
         walk_value(s, named(s, field, RT_SHAPE_FIELD_SHAPE),
                    own ? ANTI_OWN_ELEMENTS : ANTI_OWN_NONE, &f);
     }
@@ -310,6 +342,25 @@ static void find_roots(struct shapes *s, const struct ir_reach *r)
     }
 }
 
+/* The message for a form of its own that no read finds. */
+static void refuse_form(const struct shapes *s, struct text *out)
+{
+    text_append(out, "`json` cannot hold `");
+    put_text(s, out, value_of(s, s->form.type), RT_SHAPE_NAME);
+    text_append(out, "`, which may stand in ");
+    if (s->form.field == NULL) {
+        text_append(out, "the value of a call");
+    } else {
+        text_append(out, "`");
+        put_text(s, out, s->form.owner, RT_SHAPE_NAME);
+        text_append(out, ".");
+        put_text(s, out, s->form.field, RT_SHAPE_FIELD_NAME);
+        text_append(out, "`");
+    }
+    text_append(out, ": its form of `json.Custom` names no class, so nothing "
+                     "could read it back");
+}
+
 /* The message for the first type that `J-4` refuses. The checker saw every
    type but those below the type of a field, so it names both. */
 static void refuse(const struct shapes *s, struct text *out)
@@ -345,6 +396,9 @@ static void refuse(const struct shapes *s, struct text *out)
         text_append(out, ": ");
         put_text(s, out, c, RT_SHAPE_REFUSAL);
         return;
+    }
+    if (out != NULL && s->form.type != IR_NO_INDEX) {
+        refuse_form(s, out);
     }
 }
 
@@ -446,6 +500,7 @@ void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
 
     memset(&s, 0, sizeof s);
     s.m = m;
+    s.form.type = IR_NO_INDEX;
     s.defined = ir_definitions(m);
     s.types = alloc_zeroed(globals, sizeof *s.types);
     s.found = alloc_zeroed(globals, sizeof *s.found);

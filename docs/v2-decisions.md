@@ -958,6 +958,9 @@ each, until Eddie reviews them.
 - `[provisional]` `J-6`: a class with `json.Custom` behind an `own *T` is written in its
   own form alone, without `$type`, and read as the class the field names. Reason: the
   form is the type's, and it may be no object that could hold a `$type`.
+- `[provisional]` `J-4`, `J-6`: a type with `json.Custom` that may stand behind an
+  interface, or behind a base without such a form, is refused in the pass over the whole
+  program. Reason: its text names no class, so nothing could read it back.
 - `[provisional]` `J-6`: every field of a type with `json.Custom` has a default, those of
   its base too. Reason: `read_json` may fail or leave a field alone, and nothing tells
   the reader which fields it set.

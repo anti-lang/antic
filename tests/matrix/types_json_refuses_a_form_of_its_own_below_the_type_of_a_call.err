@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_form_of_its_own_below_the_type_of_a_call.Note`, which may stand in the value of a call: its form of `json.Custom` names no class, so nothing could read it back

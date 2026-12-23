@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_form_of_its_own_below_the_type_of_a_field.Note`, which may stand in `types_json_refuses_a_form_of_its_own_below_the_type_of_a_field.Page.mark`: its form of `json.Custom` names no class, so nothing could read it back

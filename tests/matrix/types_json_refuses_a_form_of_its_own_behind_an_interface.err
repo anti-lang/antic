@@ -1,0 +1,1 @@
+antic: `json` cannot hold `types_json_refuses_a_form_of_its_own_behind_an_interface.Mark`, which may stand in `types_json_refuses_a_form_of_its_own_behind_an_interface.Page.who`: its form of `json.Custom` names no class, so nothing could read it back

@@ -1,0 +1,25 @@
+//! A form of its own names no class, so a text of one below the type of a field
+//! could not be read back.
+
+// [J-4] [J-6]
+
+import anti.json;
+import anti.mem;
+
+class Mark { pub n: int = 0, }
+
+class Note inherits Mark implements json.Custom
+{
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.n); }
+	pub fn read_json(self, r: *json.Reader) may fail { self.n = try r.whole(); }
+}
+
+class Page { pub own mark: ?*Mark = none, }
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Page>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}
