@@ -569,6 +569,10 @@ each, until Eddie reviews them.
   index does, and refusing more would refuse every loop that hands on the pointers of
   a local list. An address gets out where `next` gives a place of the iterator:
   `for p in it { seen = p; }` of a local `it` whose `next` returns `&self.n`.
+- `[provisional]` `M-11`: `fail` with a text takes the text of a local, as in
+  `fail b.text();`. `fail` with an error object checks the object as a `return` does.
+  Reason: the error that `fail` makes of a text owns a copy of the bytes, made before
+  any teardown runs.
 - `[provisional]` `M-11`: a value of a type parameter goes to a function with a
   local reference in it. Reason: the body knows no part of it that it could
   pass alone. The function that is called stores a value of that type only

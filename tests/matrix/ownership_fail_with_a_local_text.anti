@@ -1,0 +1,57 @@
+//! [M-11] `fail` with a `str` makes an error that owns a copy of the bytes, so
+//! the text of a local builder may be given to it. The caller prints each
+//! message after the builder has ended.
+
+import anti.io;
+import anti.text;
+
+fn of_a_builder(n: int) -> int may fail
+{
+	let b = text.Builder { };
+	b.add("no room for ");
+	b.add(f"{n}");
+	if n > 3 {
+		fail b.text();
+	}
+	return n;
+}
+
+fn of_a_name(n: int) -> int may fail
+{
+	let b = text.Builder { };
+	b.add("bad number ");
+	b.add(f"{n}");
+	let s = b.text();
+	defer b.add(" and more");
+	if n > 3 {
+		fail s;
+	}
+	return n;
+}
+
+fn of_a_format(n: int) -> int may fail
+{
+	let b = text.Builder { };
+	b.add(f"{n}");
+	if n > 3 {
+		fail f"no {b.text()} here";
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	of_a_builder(4) catch e {
+		io.println(e.message);
+		yield 0;
+	};
+	of_a_name(5) catch e {
+		io.println(e.message);
+		yield 0;
+	};
+	of_a_format(7) catch e {
+		io.println(e.message);
+		yield 0;
+	};
+	return 0;
+}

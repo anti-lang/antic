@@ -2553,7 +2553,16 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         walk_stmt(w, s->as.deferred);
         return;
     case STMT_FAIL:
-        walk_leaving(w, s->as.fail.value, true);
+        /* DESIGN: `fail` with a text makes an error of it before any teardown
+           runs. `Error.of_copy` copies the bytes of a `str`,
+           `Error.of_format` writes new ones, and those that `Error.new`
+           keeps are of a literal. So no reference leaves with it, and an
+           error object that the program made is checked. */
+        if (s->as.fail.make != NULL) {
+            walk_expr(w, s->as.fail.value);
+        } else {
+            walk_leaving(w, s->as.fail.value, true);
+        }
         return;
     case STMT_SWITCH:
         walk_expr(w, s->as.switch_stmt.value);
