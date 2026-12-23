@@ -1079,7 +1079,7 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
    function needs no `return` there and no exit action runs. */
 static void end_path(struct lowerer *l, const struct stmt *s)
 {
-    if (l->b != NULL && sema_ends_path(s)) {
+    if (l->b != NULL && sema_ends_path(s, NULL)) {
         ir_unreachable(l->f, l->b);
         l->b = NULL;
     }

@@ -204,8 +204,13 @@ void sema_strip_generics(struct module *module, struct arena *arena);
 /* Whether control never goes on to the statement after s, by the rules
    of the checker for the `else` of a `let`. R003 of "Rules of
    2026-10-13" adds a `switch` whose every arm and `else` end the path
-   and a `while true` without a `break` of its own. */
-bool sema_ends_path(const struct stmt *s);
+   and a `while true` without a `break` of its own. by says which loops
+   have such a `break`. Where it is NULL, a walk of the body finds it. */
+struct loop_breaks {
+    bool (*breaks)(const void *data, const struct stmt *loop);
+    const void *data;
+};
+bool sema_ends_path(const struct stmt *s, const struct loop_breaks *by);
 
 /* Whether t is a `thread.Atomic` or a `thread.Locked`, whose bytes the
    threads of a program reach at once. */

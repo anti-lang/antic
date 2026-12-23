@@ -45,7 +45,7 @@ static bool finds_break(void *data, const struct stmt *s)
    `break` of its own never goes on to the statement after it, so it ends
    the path as `return` does. The rule reads the form alone: the
    condition is the literal `true`. */
-static bool loops_forever(const struct stmt *s)
+static bool loops_forever(const struct stmt *s, const struct loop_breaks *by)
 {
     struct ast_visitor v = {NULL, finds_break, NULL, NULL};
     bool found = false;
@@ -53,6 +53,9 @@ static bool loops_forever(const struct stmt *s)
     if (s->kind != STMT_WHILE || s->as.loop.cond->kind != EXPR_BOOL ||
         !s->as.loop.cond->as.boolean) {
         return false;
+    }
+    if (by != NULL) {
+        return !by->breaks(by->data, s);
     }
     v.data = &found;
     ast_walk_block(&v, s->as.loop.body);
@@ -66,7 +69,9 @@ static bool loops_forever(const struct stmt *s)
    `switch` on an integer or a `str` without `else` runs no arm for the
    other values and goes on. */
 static bool switch_ends(const struct stmt *s,
-                        bool (*ends)(const struct stmt *))
+                        bool (*ends)(const struct stmt *,
+                                     const struct loop_breaks *),
+                        const struct loop_breaks *by)
 {
     const struct type *over = s->as.switch_stmt.value->type;
     const struct stmt *otherwise = s->as.switch_stmt.otherwise;
@@ -76,11 +81,11 @@ static bool switch_ends(const struct stmt *s,
         return false;
     }
     for (i = 0; i < s->as.switch_stmt.count; i++) {
-        if (!ends(s->as.switch_stmt.arms[i].body)) {
+        if (!ends(s->as.switch_stmt.arms[i].body, by)) {
             return false;
         }
     }
-    return otherwise == NULL || ends(otherwise);
+    return otherwise == NULL || ends(otherwise, by);
 }
 
 bool sema_switch_runs_an_arm(const struct stmt *s)
@@ -90,18 +95,18 @@ bool sema_switch_runs_an_arm(const struct stmt *s)
     return over != NULL && over->kind == TYPE_ENUM;
 }
 
-static bool stmt_returns(const struct stmt *s);
+static bool stmt_returns(const struct stmt *s, const struct loop_breaks *by);
 
 /* Whether the arm of a `switch`, a statement or a block, ends the path
    of its function. */
-static bool arm_returns(const struct stmt *body)
+static bool arm_returns(const struct stmt *body, const struct loop_breaks *by)
 {
     return body->kind == STMT_BLOCK ? sema_block_returns(body->as.block)
-                                    : stmt_returns(body);
+                                    : stmt_returns(body, by);
 }
 
 /* The missing-return rule decides from the form alone. */
-static bool stmt_returns(const struct stmt *s)
+static bool stmt_returns(const struct stmt *s, const struct loop_breaks *by)
 {
     size_t i;
 
@@ -109,9 +114,9 @@ static bool stmt_returns(const struct stmt *s)
         return true;
     }
     if (s->kind == STMT_SWITCH && !s->as.switch_stmt.if_let) {
-        return switch_ends(s, arm_returns);
+        return switch_ends(s, arm_returns, by);
     }
-    if (loops_forever(s)) {
+    if (loops_forever(s, by)) {
         return true;
     }
     /* A block returns when its last statement does, which is also the
@@ -139,17 +144,17 @@ static bool stmt_returns(const struct stmt *s)
 
 bool sema_block_returns(const struct block *b)
 {
-    return b->count > 0 && stmt_returns(b->stmts[b->count - 1]);
+    return b->count > 0 && stmt_returns(b->stmts[b->count - 1], NULL);
 }
 
-static bool block_leaves(const struct block *b);
+static bool block_leaves(const struct block *b, const struct loop_breaks *by);
 
 /* DESIGN: whether s hands control out of the block it stands in, which
    is what `if p == none { return; }` and the `else` of a `let` need. It
    reads the form alone, as the missing-return rule does. `break` and
    `continue` leave the block as surely as `return` does, and `yield`
    ends the handler it stands in. */
-static bool stmt_leaves(const struct stmt *s)
+static bool stmt_leaves(const struct stmt *s, const struct loop_breaks *by)
 {
     size_t i;
 
@@ -163,25 +168,25 @@ static bool stmt_leaves(const struct stmt *s)
     case STMT_EXPR:
         return sema_calls_never(s);
     case STMT_BLOCK:
-        return block_leaves(s->as.block);
+        return block_leaves(s->as.block, by);
     case STMT_SWITCH:
         if (!s->as.switch_stmt.if_let) {
-            return switch_ends(s, stmt_leaves);
+            return switch_ends(s, stmt_leaves, by);
         }
-        return block_leaves(s->as.switch_stmt.arms[0].body->as.block) &&
-               block_leaves(s->as.switch_stmt.otherwise->as.block);
+        return block_leaves(s->as.switch_stmt.arms[0].body->as.block, by) &&
+               block_leaves(s->as.switch_stmt.otherwise->as.block, by);
     case STMT_WHILE:
-        return loops_forever(s);
+        return loops_forever(s, by);
     case STMT_IF:
         if (s->as.if_chain.else_body == NULL) {
             return false;
         }
         for (i = 0; i < s->as.if_chain.count; i++) {
-            if (!block_leaves(s->as.if_chain.branches[i].body)) {
+            if (!block_leaves(s->as.if_chain.branches[i].body, by)) {
                 return false;
             }
         }
-        return block_leaves(s->as.if_chain.else_body);
+        return block_leaves(s->as.if_chain.else_body, by);
     default:
         return false;
     }
@@ -189,14 +194,14 @@ static bool stmt_leaves(const struct stmt *s)
 
 /* Whether control never goes on to the statement after s. Lowering asks
    for a `switch` and a loop, whose blocks after them no path reaches. */
-bool sema_ends_path(const struct stmt *s)
+bool sema_ends_path(const struct stmt *s, const struct loop_breaks *by)
 {
-    return stmt_leaves(s);
+    return stmt_leaves(s, by);
 }
 
-static bool block_leaves(const struct block *b)
+static bool block_leaves(const struct block *b, const struct loop_breaks *by)
 {
-    return b->count > 0 && stmt_leaves(b->stmts[b->count - 1]);
+    return b->count > 0 && stmt_leaves(b->stmts[b->count - 1], by);
 }
 
 static void check_condition(struct checker *c, struct expr *cond)
@@ -1251,7 +1256,7 @@ static void check_let(struct checker *c, struct stmt *s)
             t = types_without_none(c->types, t);
         }
         sema_check_block(c, s->as.let.otherwise);
-        if (!block_leaves(s->as.let.otherwise)) {
+        if (!block_leaves(s->as.let.otherwise, NULL)) {
             sema_error_at(c, s->as.let.otherwise->pos,
                           "the `else` of a `let` leaves the block it "
                           "stands in");
@@ -1554,7 +1559,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
                outlives the branch. One branch alone can prove it, and
                only when it leaves. */
             if (s->as.if_chain.count == 1 && leaves.count == 0 &&
-                block_leaves(s->as.if_chain.branches[i].body)) {
+                block_leaves(s->as.if_chain.branches[i].body, NULL)) {
                 sema_proved_names(cond, false, &leaves);
             }
         }

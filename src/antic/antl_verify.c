@@ -44,6 +44,10 @@
      its type, the arguments of the copy of a generic against its type
      parameters, and the names of a pattern against its tuple.
    - `break` and `continue` stand inside a loop of their own function.
+   - No path goes on where a value is missing: the handler of a call whose
+     value is taken, the `else` of a `let` and the body of a function with
+     a result or of type `never` do not reach their end, by the rule of
+     sema_ends_path and T1066 of docs/audit/tests-findings.md.
    - A name of a local or a parameter of the tree stands after a binding
      of it in the walk: a parameter, `self`, a `let` and its names, a
      loop and its names, the error of a handler, or a hidden local that
@@ -114,6 +118,8 @@ struct mark {
     uint8_t state;
     /* It holds a `break` or a `continue` that no loop inside it takes. */
     bool loose;
+    /* It holds such a `break`. Of a loop, its own body does. */
+    bool breaks;
     /* The records along the longest path down from it, itself included. */
     uint32_t height;
     /* Of an expression, the function that holds it, and whether it stands
@@ -132,6 +138,7 @@ struct mark {
 struct seen {
     uint32_t height;
     bool loose;
+    bool breaks;
 };
 
 struct verify {
@@ -253,6 +260,7 @@ static bool enter(struct verify *v, struct mark *m, uint32_t depth,
     if (m->state == MARK_DONE) {
         s->height = m->height;
         s->loose = m->loose;
+        s->breaks = m->breaks;
         return false;
     }
     m->state = MARK_BUSY;
@@ -265,6 +273,7 @@ static struct seen leave(struct mark *m, struct seen below)
     m->state = MARK_DONE;
     m->height = below.height + 1;
     m->loose = below.loose;
+    m->breaks = below.breaks;
     below.height = m->height;
     return below;
 }
@@ -275,6 +284,30 @@ static void join(struct seen *s, struct seen part)
         s->height = part.height;
     }
     s->loose = s->loose || part.loose;
+    s->breaks = s->breaks || part.breaks;
+}
+
+/* Whether the loop, walked before, has a `break` of its own. */
+static bool loop_breaks(const void *data, const struct stmt *loop)
+{
+    const struct verify *v = data;
+    const struct mark *m = mark_in(v->stmts, v->t->stmts, v->t->stmt_count,
+                                   sizeof *loop, loop);
+
+    return m == NULL || m->breaks;
+}
+
+/* Whether no path reaches the end of the block b, which the walk has left
+   and found whole. The rule is that of the checker.
+   DESIGN: the marks answer for the loops. The checker walks the body of a
+   loop to find its `break`, and a file may share one expression so often
+   that such a walk does not end. */
+static bool block_ends(const struct verify *v, const struct block *b)
+{
+    const struct loop_breaks by = {loop_breaks, v};
+
+    return !v->failed && b != NULL && b->count > 0 &&
+           sema_ends_path(b->stmts[b->count - 1], &by);
 }
 
 /* The type arguments of the copy that a call of callee reaches: those of
@@ -677,7 +710,8 @@ static void check_stmt(struct verify *v, const struct stmt *s)
         break;
     case STMT_SWITCH:
         count = s->as.switch_stmt.count;
-        need(v, s->as.switch_stmt.value != NULL);
+        /* The checker writes an `if let` as a `let` and an `if`. */
+        need(v, s->as.switch_stmt.value != NULL && !s->as.switch_stmt.if_let);
         for (i = 0; !v->failed && i < count; i++) {
             const struct switch_arm *a = &s->as.switch_stmt.arms[i];
             need(v, a->body != NULL && a->value_count > 0);
@@ -745,7 +779,7 @@ static struct seen walk_expr(struct verify *v, const struct expr *e,
 static struct seen walk_list(struct verify *v, struct expr *const *list,
                              size_t count, uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     size_t i;
 
     for (i = 0; i < count; i++) {
@@ -757,7 +791,7 @@ static struct seen walk_list(struct verify *v, struct expr *const *list,
 static struct seen walk_inits(struct verify *v, const struct field_init *list,
                               size_t count, uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     size_t i;
 
     for (i = 0; i < count; i++) {
@@ -769,7 +803,7 @@ static struct seen walk_inits(struct verify *v, const struct field_init *list,
 static struct seen walk_iteration(struct verify *v, const struct iteration *it,
                                   uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
 
     join(&s, walk_expr(v, it->start, depth));
     join(&s, walk_expr(v, it->step, depth));
@@ -783,7 +817,7 @@ static struct seen walk_iteration(struct verify *v, const struct iteration *it,
 static struct seen walk_arms(struct verify *v, const struct switch_arm *arms,
                              size_t count, uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     size_t i;
 
     for (i = 0; i < count; i++) {
@@ -824,6 +858,11 @@ static struct seen walk_handler(struct verify *v, const struct expr *e,
     v->place = place_of(v, e);
     v->drops = v->statement == e;
     s = walk_block(v, e->as.call.handler.body, depth);
+    /* A call without a value has neither a place for one nor a `T(args)`
+       that it builds. */
+    need(v, e->as.call.handler.kind != HANDLE_BLOCK || v->drops ||
+                (e->as.call.out == NULL && e->as.call.builds == NULL) ||
+                block_ends(v, e->as.call.handler.body));
     v->handled = around;
     v->place = place;
     v->drops = drops;
@@ -866,7 +905,7 @@ static const struct expr *interface_object(const struct expr *e)
 static struct seen walk_at(struct verify *v, const struct expr *e,
                            uint32_t depth, enum role role)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     const struct expr *cast;
     const struct expr *object;
     struct mark *m;
@@ -1022,8 +1061,8 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
 static struct seen walk_stmt(struct verify *v, const struct stmt *s,
                              uint32_t depth)
 {
-    struct seen r = {0, false};
-    struct seen loop = {0, false};
+    struct seen r = {0, false, false};
+    struct seen loop = {0, false, false};
     struct mark *m;
     uint32_t d = depth + 1;
     size_t i;
@@ -1049,6 +1088,8 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_typex(v, s->as.let.type, d));
         join(&r, walk_expr(v, s->as.let.value, d));
         join(&r, walk_block(v, s->as.let.otherwise, d));
+        need(v, s->as.let.otherwise == NULL ||
+                    block_ends(v, s->as.let.otherwise));
         break;
     case STMT_EXPR: {
         const struct expr *outer = v->statement;
@@ -1072,7 +1113,10 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&loop, walk_expr(v, s->as.loop.cond, d));
         join(&loop, walk_block(v, s->as.loop.body, d));
         r.height = loop.height;
-        break;
+        r = leave(m, r);
+        /* block_ends asks the mark. Nothing above the loop sees it. */
+        m->breaks = loop.breaks;
+        return r;
     case STMT_FOR:
         bind(v, s->as.for_loop.element);
         bind_list(v, s->as.for_loop.names, s->as.for_loop.name_count);
@@ -1084,6 +1128,7 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_iteration(v, &s->as.for_loop.hooks, d));
         loop = walk_block(v, s->as.for_loop.body, d);
         loop.loose = false;
+        loop.breaks = false;
         join(&r, loop);
         break;
     case STMT_DEFER:
@@ -1117,6 +1162,9 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_block(v, s->as.block, d));
         break;
     case STMT_BREAK:
+        r.breaks = true;
+        r.loose = true;
+        break;
     case STMT_CONTINUE:
         r.loose = true;
         break;
@@ -1127,7 +1175,7 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
 static struct seen walk_block(struct verify *v, const struct block *b,
                               uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     size_t bindings = v->binding_count;
     struct mark *m;
     size_t i;
@@ -1150,7 +1198,7 @@ static struct seen walk_block(struct verify *v, const struct block *b,
 static struct seen walk_typex(struct verify *v, const struct type_expr *x,
                               uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     struct mark *m;
     uint32_t d = depth + 1;
     size_t i;
@@ -1171,12 +1219,20 @@ static struct seen walk_typex(struct verify *v, const struct type_expr *x,
     return leave(m, s);
 }
 
+/* Whether a function of type fn has a result or never returns, so no path
+   may reach the end of its body. */
+static bool gives_or_stays(const struct type *fn)
+{
+    return fn->never ||
+           (fn->may_fail ? fn->has_out : fn->result->kind != TYPE_VOID);
+}
+
 /* The parameters, the result and the body of a function. A `break` of
    the body that no loop of the body takes has no loop to leave. */
 static struct seen walk_body(struct verify *v, const struct item *it,
                              uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     const struct item *around = v->in;
     const struct expr *handled = v->handled;
     bool deferred = v->deferred;
@@ -1200,6 +1256,8 @@ static struct seen walk_body(struct verify *v, const struct item *it,
     join(&s, walk_typex(v, it->result, depth));
     join(&s, walk_block(v, it->body, depth));
     need(v, !s.loose);
+    need(v, v->failed || !gives_or_stays(it->symbol->type) ||
+                block_ends(v, it->body));
     unbind_to(v, bindings);
     v->in = around;
     v->handled = handled;
@@ -1229,7 +1287,7 @@ static bool move_captures(struct verify *v, const struct item *it,
 static struct seen walk_fn(struct verify *v, const struct item *it,
                            uint32_t depth)
 {
-    struct seen s = {0, false};
+    struct seen s = {0, false, false};
     struct mark *m;
 
     if (it == NULL) {

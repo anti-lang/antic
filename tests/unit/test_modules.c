@@ -6887,6 +6887,43 @@ static const char rules_source[] =
     "fn rcheck(k: int) may fail {\n"
     "    if k > 3 { fail \"big\"; }\n"
     "}\n"
+    "pub enum RE3 { A, B }\n"
+    "pub fn rstop<T>(x: T, n: int) -> never {\n"
+    "    while true do {\n"
+    "        rplain(n);\n"
+    "    }\n"
+    "}\n"
+    "pub fn rpaths<T>(x: T, n: int, ok: bool, way: RE3, maybe: ?int) -> int"
+    " may fail {\n"
+    "    let total = 0;\n"
+    "    let sure = maybe else {\n"
+    "        return 0;\n"
+    "    };\n"
+    "    for i in 0..n {\n"
+    "        let near = rfail(i) catch e {\n"
+    "            if ok { continue; } else { break; }\n"
+    "        };\n"
+    "        total += near;\n"
+    "    }\n"
+    "    let far = rfail(n) catch e {\n"
+    "        while true do {\n"
+    "            rplain(n);\n"
+    "            while ok do { break; }\n"
+    "        }\n"
+    "    };\n"
+    "    let arms = rfail(far) catch e {\n"
+    "        switch way {\n"
+    "            RE3.A => yield 1,\n"
+    "            RE3.B => fail e,\n"
+    "        }\n"
+    "    };\n"
+    "    let last = rfail(arms) catch e {\n"
+    "        rstop(1, n);\n"
+    "    };\n"
+    "    rcheck(n) catch e { };\n"
+    "    rfail(n) catch e { };\n"
+    "    return total + sure + last;\n"
+    "}\n"
     "pub fn rules<T>(x: T, n: int, m: int, ok: bool, real: f64, xs: []int,"
     " w: RW, v: RW, ri: *RI, rb: *RBox) -> int may fail {\n"
     "    const LAST: int = 2;\n"
@@ -7329,6 +7366,91 @@ static void fail_of_a_number(struct damaged *s)
     (*rules_fail(s))->as.fail.value = an_int(s);
 }
 
+/* The block of the handler of `let name` of `rpaths`. */
+static struct block *paths_handler(struct damaged *s, const char *name)
+{
+    return let_stmt(s, "rpaths", name)->as.let.value->as.call.handler.body;
+}
+
+/* A handler without its `yield`, whose `let` then reads what nothing
+   wrote. */
+static void handler_that_reaches_its_end(struct damaged *s)
+{
+    rules_handler(s)->count = 1;
+}
+
+static void handler_without_a_statement(struct damaged *s)
+{
+    paths_handler(s, "last")->count = 0;
+}
+
+static void arm_that_reaches_its_end(struct damaged *s)
+{
+    struct stmt *arms = paths_handler(s, "arms")->stmts[0];
+    struct stmt *first = arms->as.switch_stmt.arms[0].body;
+    struct expr *one = first->as.yielded;
+
+    CHECK(arms->kind == STMT_SWITCH && first->kind == STMT_YIELD);
+    first->kind = STMT_EXPR;
+    first->as.expr = one;
+}
+
+static void break_of_an_endless_loop(struct damaged *s)
+{
+    struct stmt *loop = paths_handler(s, "far")->stmts[0];
+
+    CHECK(loop->kind == STMT_WHILE);
+    loop->as.loop.body->stmts[0]->kind = STMT_BREAK;
+}
+
+/* A sum of a sum with itself, 60 times over, in a loop without an end. The
+   reader takes each record once, so it comes to the arm after it. */
+static void shared_sums_in_an_endless_loop(struct damaged *s)
+{
+    struct stmt *loop = paths_handler(s, "far")->stmts[0];
+    struct expr *sum = fresh(s, rules_let(s, "sum"));
+    int i;
+
+    sum->as.binary.left = fresh(
+        s, loop->as.loop.body->stmts[0]->as.expr->as.call.args[0]);
+    sum->as.binary.right = sum->as.binary.left;
+    for (i = 0; i < 60; i++) {
+        struct expr *twice = fresh(s, sum);
+        twice->as.binary.left = sum;
+        twice->as.binary.right = sum;
+        sum = twice;
+    }
+    loop->as.loop.body->stmts[0]->as.expr->as.call.args[0] = sum;
+    arm_that_reaches_its_end(s);
+}
+
+static void else_that_reaches_its_end(struct damaged *s)
+{
+    let_stmt(s, "rpaths", "sure")->as.let.otherwise->count = 0;
+}
+
+static void function_without_its_return(struct damaged *s)
+{
+    generic_of(s->written, "rpaths")->body->count--;
+}
+
+static void literal_without_its_return(struct damaged *s)
+{
+    rules_closure(s)->body->count = 0;
+}
+
+static void end_of_a_function_that_never_returns(struct damaged *s)
+{
+    generic_of(s->written, "rstop")->body->count = 0;
+}
+
+/* `switch n` marked as the `if let` that the checker writes as a `let` and
+   an `if`. */
+static void switch_as_an_if_let(struct damaged *s)
+{
+    stmt_of(s, "kinds", STMT_SWITCH, 0)->as.switch_stmt.if_let = true;
+}
+
 static void fail_where_none_may(struct damaged *s)
 {
     struct stmt *ret = rules_closure(s)->body->stmts[1];
@@ -7724,6 +7846,16 @@ static const struct rule_case rule_cases[] = {
     BREAKS("walk_at", rules_source, dropped_call_as_a_value),
     BREAKS("walk_stmt", rules_source, fail_in_a_defer),
     BREAKS("walk_handler", rules_source, try_in_a_defer),
+    BREAKS("walk_handler", rules_source, handler_that_reaches_its_end),
+    BREAKS("walk_handler", rules_source, handler_without_a_statement),
+    BREAKS("walk_handler", rules_source, arm_that_reaches_its_end),
+    BREAKS("walk_handler", rules_source, break_of_an_endless_loop),
+    BREAKS("walk_handler", rules_source, shared_sums_in_an_endless_loop),
+    BREAKS("walk_stmt", rules_source, else_that_reaches_its_end),
+    BREAKS("walk_body", rules_source, function_without_its_return),
+    BREAKS("walk_body", rules_source, literal_without_its_return),
+    BREAKS("walk_body", rules_source, end_of_a_function_that_never_returns),
+    BREAKS("check_stmt", kinds_source, switch_as_an_if_let),
     BREAKS("walk_deferred", rules_source, break_out_of_a_defer),
     BREAKS("walk_deferred", rules_source, yield_out_of_a_defer),
     BREAKS("walk_block", rules_source, statement_that_is_not_there),

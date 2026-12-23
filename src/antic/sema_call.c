@@ -1473,7 +1473,7 @@ static void refuse_handler_end(struct checker *c, const struct handler *h,
     const struct block *b = h->body;
 
     if (b == NULL ||
-        (b->count > 0 && sema_ends_path(b->stmts[b->count - 1])) ||
+        (b->count > 0 && sema_ends_path(b->stmts[b->count - 1], NULL)) ||
         errors_since(c->diags, first)) {
         return;
     }

@@ -1548,7 +1548,7 @@ static bool sets_stmt(struct checker *c, const struct required *r,
     case STMT_WHILE:
         memcpy(copy, set, r->count);
         sets_block(c, r, s->as.loop.body, copy);
-        return !sema_ends_path(s);
+        return !sema_ends_path(s, NULL);
     case STMT_FOR:
         memcpy(copy, set, r->count);
         sets_block(c, r, s->as.for_loop.body, copy);
