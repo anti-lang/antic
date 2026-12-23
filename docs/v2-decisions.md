@@ -980,6 +980,10 @@ each, until Eddie reviews them.
 - `[provisional]` `J-4`: a slice without `own` of class values that need a teardown is
   refused. Reason: the slice stands in the `mem.Arena`, whose end tears nothing down, as
   nothing deletes the elements of a `List` without `own`.
+- `[provisional]` `J-4`: an `own` pointer to `Object` is refused, and so is a call with an
+  `*Object`. Reason: every class of the library stands below `Object`, and most have no
+  text. The pass over the whole program refused each such program already, for a class
+  that the program never wrote.
 - `[provisional]` `J-4`: a type of the library with a bare pointer to no class is refused,
   such as `text.Builder` and `mem.Arena`. Reason: its count stands beside the pointer,
   and a text could name any count.

@@ -1921,7 +1921,7 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 Every class has a descriptor: its name with the module path, its base and its size. The runtime reads it for `as?`, for `type_name` and for `to_text`. Its fields stand in a second record, the shape, which `anti.json` alone reads. A program that saves nothing as JSON carries no shape.
 
-`json.write(out, value)` writes a value as one line of JSON, with the class of each object in the member `$type`. `json.read<T>(text, texts)` builds a new value from such a text, or fails with a `json.ReadError` that names the place. Both reach every field, the private ones included. The text of an `own` field is memory of the object, which `delete` frees. Any other text stands in the `mem.Arena` of the read. A type with a field that has no text, such as a `*T` without `own`, is refused at the call.
+`json.write(out, value)` writes a value as one line of JSON, with the class of each object in the member `$type`. `json.read<T>(text, texts)` builds a new value from such a text, or fails with a `json.ReadError` that names the place. Both reach every field, the private ones included. The text of an `own` field is memory of the object, which `delete` frees. Any other text stands in the `mem.Arena` of the read. A type with a field that has no text, such as a `*T` without `own`, is refused at the call. So is an `own ?*Object`, since every class of the library stands below `Object` too. A base class of the program takes its place.
 
 ```anti
 //! name: mirror

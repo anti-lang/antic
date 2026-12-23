@@ -1,0 +1,21 @@
+//! A call that writes an `*Object` may get any class of the library.
+
+// [J-4]
+
+import anti.json;
+import anti.text;
+
+class Mark { pub n: int = 0, }
+
+fn save(o: *Object)
+{
+	let out = text.Builder { };
+	json.write(&out, o);
+}
+
+fn main() -> int
+{
+	let m = Mark { };
+	save(&m);
+	return 0;
+}

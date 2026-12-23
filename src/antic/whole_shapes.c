@@ -109,13 +109,10 @@ static void put_text(const struct shapes *s, struct text *out,
     }
 }
 
-/* Whether the class shape is up or stands below it. The root has no shape of
-   a module, so every class stands below a shape without a name. */
+/* Whether the class shape is up or stands below it. The checker refuses the
+   root behind an `own` pointer, so up is a class of a module. */
 static bool is_below(const struct shapes *s, uint32_t shape, uint32_t up)
 {
-    if (named(s, value_of(s, up), RT_SHAPE_NAME) == IR_NO_INDEX) {
-        return true;
-    }
     while (shape != IR_NO_INDEX && shape != up) {
         shape = named(s, value_of(s, shape), RT_SHAPE_PARENT);
     }
@@ -192,9 +189,7 @@ static void walk_class(struct shapes *s, uint32_t shape,
     bool plain = named(s, value_of(s, shape), RT_SHAPE_CUSTOM) == IR_NO_INDEX;
     size_t i;
 
-    if (named(s, value_of(s, shape), RT_SHAPE_NAME) != IR_NO_INDEX) {
-        list(s, shape, from->field, from->below);
-    }
+    list(s, shape, from->field, from->below);
     for (i = 0; i < s->type_count; i++) {
         uint32_t type = s->types[i];
         if (type != shape &&
@@ -381,8 +376,6 @@ static void refuse(const struct shapes *s, struct text *out)
             text_append(out, "`, which may stand where a field holds ");
             if (kind_of(field) == ANTI_SHAPE_INTERFACE) {
                 text_append(out, "an interface");
-            } else if (named(s, field, RT_SHAPE_NAME) == IR_NO_INDEX) {
-                text_append(out, "`Object`");
             } else {
                 text_append(out, "`");
                 put_text(s, out, field, RT_SHAPE_NAME);

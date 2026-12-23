@@ -12,6 +12,10 @@
 /* The last words of the messages about a pointer. */
 #define OR_CUSTOM "or implement `json.Custom`"
 
+/* The last words of the messages about the root. */
+#define ANY_CLASS "which may hold any class of the library, write a base " \
+                  "class of the program instead"
+
 const struct type *sema_json_custom(const struct type *t)
 {
     const struct type *up;
@@ -41,6 +45,12 @@ static bool is_interface(const struct type *pointer)
     return pointer->element->kind == TYPE_INTERFACE;
 }
 
+/* The root `Object`, below which every class stands. */
+static bool is_root(const struct type *t)
+{
+    return t->kind == TYPE_CLASS && t->base == NULL;
+}
+
 /* Write why a type is refused into out, and give true. */
 static bool refuse(struct text *out, const char *format, ...)
     ATTRIBUTE_PRINTF(2, 3);
@@ -68,6 +78,13 @@ static bool value_refusal(const struct type *t, enum anti_own own,
         if (own == ANTI_OWN_NONE && !t->nullable) {
             return refuse(out, "%s %s a `%s` without `own`, write `?%s` "
                          OR_CUSTOM, place, verb, sema_tn(t), sema_tn(t));
+        }
+        /* DESIGN: the pass over the whole program would refuse each of these
+           for the first class of the library it finds below the root, which
+           the reader of the message never wrote. */
+        if (own != ANTI_OWN_NONE && is_root(t->element)) {
+            return refuse(out, "%s %s a `%s`, " ANY_CLASS " " OR_CUSTOM,
+                         place, verb, sema_tn(t));
         }
         return own != ANTI_OWN_NONE && !is_interface(t) &&
                value_refusal(t->element, ANTI_OWN_NONE, place, "holds", out);
@@ -439,6 +456,10 @@ static bool walk_type(struct json_walk *w, const struct type *t)
 /* The message about t itself, which stands in no field. */
 static bool refuse_top(struct json_walk *w, const struct type *t)
 {
+    if (is_root(t)) {
+        return refuse(&w->refusal, "the value is an `%s`, " ANY_CLASS,
+                      sema_tn(t));
+    }
     return value_refusal(t, ANTI_OWN_NONE, "the value", "is", &w->refusal) ||
            walk_value(w, t, ANTI_OWN_NONE);
 }

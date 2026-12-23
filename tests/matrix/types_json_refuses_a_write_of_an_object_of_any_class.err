@@ -1,0 +1,1 @@
+types_json_refuses_a_write_of_an_object_of_any_class.anti:13:19: error: the value is an `Object`, which may hold any class of the library, write a base class of the program instead

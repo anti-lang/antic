@@ -1,0 +1,1 @@
+types_json_refuses_an_object_of_any_class.anti:14:34: error: `Level.any` is a `?*Object`, which may hold any class of the library, write a base class of the program instead or implement `json.Custom`
