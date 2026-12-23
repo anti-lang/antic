@@ -1,0 +1,85 @@
+//! The elements of an array field are made first to last, each in its place,
+//! and torn down last to first [T-15] [M-4] [M-7]. An array of arrays is one
+//! run of elements. Where a `construct` fails after them, they go before the
+//! base does [C-11].
+
+import anti.io;
+
+let next: int = 0;
+
+class Part
+{
+	pub id: int = 0,
+
+	pub fn construct(self)
+	{
+		next += 1;
+		self.id = next;
+		io.print(f"+{self.id} ");
+	}
+
+	fn destruct(self)
+	{
+		io.print(f"-{self.id} ");
+	}
+}
+
+class Row
+{
+	pub cells: [2]Part,
+	pub last: Part,
+}
+
+class Grid inherits Row
+{
+	pub all: [2][3]Part,
+}
+
+class Late inherits Row
+{
+	pub own_parts: [2]Part,
+	pub n: int,
+
+	pub fn construct(self, n: int) may fail
+	{
+		io.print("body ");
+		if n > 3 {
+			fail "too many";
+		}
+		self.n = n;
+	}
+}
+
+fn local()
+{
+	let r = Row { };
+	io.print(f"has {r.cells[0].id}{r.cells[1].id}{r.last.id} ");
+}
+
+fn late(n: int)
+{
+	next = 0;
+	let l = Late(n) catch e {
+		io.println(e.message);
+		return;
+	};
+	io.print(f"{l.n} ");
+}
+
+fn main() -> int
+{
+	local();
+	io.println("row");
+	next = 0;
+	let g = alloc Grid { };
+	delete(g);
+	io.println("grid");
+	next = 0;
+	let rows = alloc [2]Row;
+	delete(rows);
+	io.println("rows");
+	late(1);
+	io.println("late");
+	late(4);
+	return 0;
+}

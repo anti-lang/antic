@@ -1,0 +1,10 @@
+exit 0
+absent: 4 4 | -4 -4 
+present: 5 6 | -6 -5 
+short: 5 4 | -4 -5 
+fails in the second: -4 -5 v[1].n: the text holds a value of another kind
+rows: 1 2 3 4 | -4 -3 -2 -1 
+rows fail: -4 -3 -2 -1 xs[1][1].n: the text holds a value of another kind
+no default: v: the text lacks it, and it has no default
+lacks one: v: the text lacks an element that has no default
+both: 1 2

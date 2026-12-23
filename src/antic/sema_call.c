@@ -651,16 +651,30 @@ bool sema_type_has_default(const struct type *t)
     return has;
 }
 
+/* The type of an element of t, through every array around it, and t itself
+   where it is no array. */
+static const struct type *element_of(const struct type *t)
+{
+    while (t->kind == TYPE_ARRAY) {
+        t = t->element;
+    }
+    return t;
+}
+
 /* Whether f is a field of a copy of a generic class whose type is the
-   argument of a type parameter, as `value` of `Locked<[3]int>` is. */
+   argument of a type parameter, as `value` of `Locked<[3]int>` is, or an
+   array of it. */
 static bool holds_argument(const struct struct_field *f)
 {
     const struct struct_field *open = open_field(f);
 
-    return open != NULL && open->type->kind == TYPE_PARAM;
+    return open != NULL && element_of(open->type)->kind == TYPE_PARAM;
 }
 
-/* The type of f is asked once: a class that has no default stands in
+/* DESIGN: an array takes one default per element, by `T-15` of
+   docs/v2-spec.md, so a field of an array asks the type of its elements.
+   Lowering writes them in place in a loop, first to last.
+   The type of f is asked once: a class that has no default stands in
    answered from then on, and a second question would find it there and
    say yes. */
 static bool takes_literal(const struct struct_field *f,
@@ -671,14 +685,14 @@ static bool takes_literal(const struct struct_field *f,
            f->form == FIELD_PLAIN &&
            hidden_by_field(f) == NULL &&
            (holds_argument(f) ? has_default(f->type, answered)
-                              : literal_complete(f->type, answered));
+                              : literal_complete(element_of(f->type), answered));
 }
 
-/* Whether f is the field of a type parameter in a class, whose default
-   each copy settles. */
+/* Whether f is the field of a type parameter, or of an array of one, in a
+   class. Each copy settles its default. */
 bool sema_field_is_open(const struct struct_field *f)
 {
-    return f->type != NULL && f->type->kind == TYPE_PARAM &&
+    return f->type != NULL && element_of(f->type)->kind == TYPE_PARAM &&
            f->form == FIELD_PLAIN && f->home != NULL &&
            f->home->kind == TYPE_CLASS;
 }
@@ -688,8 +702,9 @@ bool sema_field_is_open(const struct struct_field *f)
    of that use. */
 static bool holds_abstract_argument(const struct struct_field *f)
 {
-    return f->type != NULL && f->type->kind == TYPE_CLASS &&
-           f->type->has_abstract && holds_argument(f);
+    const struct type *t = sema_class_of_value(f->type);
+
+    return t != NULL && t->has_abstract && holds_argument(f);
 }
 
 const struct struct_field *sema_missing_field(const struct type *t,
@@ -738,11 +753,6 @@ static bool say_lack(struct text *lack, const struct struct_field *f)
                      sema_tn(hidden), (int)hidden->module.length,
                      hidden->module.text);
     } else if (made != NULL) {
-        /* An array of a class has no default yet, T1062 of
-           docs/audit/tests-findings.md, whatever its `construct` takes. */
-        if (made->param_count == 0 && !made->may_fail) {
-            return false;
-        }
         text_appendf(lack, "`%s` has a `construct` %s", sema_tn(t),
                      made->param_count > 0 ? "with parameters"
                                            : "that may fail");

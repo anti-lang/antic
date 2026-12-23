@@ -878,6 +878,7 @@ each, until Eddie reviews them.
 - `[provisional]` `G-7`, `T-15`: a `construct` need not set a field of a `T` that has
   `Default`, and the field holds that default before the body runs. Reason: no body can
   set a field in place to a class value, and `T-15` gives every argument there a default.
+  A field `[N]T` of the generic follows, with one default per element.
 - `[provisional]` `T-13`, `G-7`: a view of a pointer to a type parameter counts as a use
   that copies, so a class is no type argument of that generic. A type argument that holds
   an interface pointer is one. Reason: `room_for` of `anti.lang` and the atomics of

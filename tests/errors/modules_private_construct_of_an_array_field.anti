@@ -1,0 +1,15 @@
+//! A field that is an array of a class takes the default of its elements where
+//! the module reaches their `construct` [C-3] [C-4] [T-15].
+
+import com.example.makers;
+
+class Trees
+{
+	pub roots: [2]makers.Root,
+}
+
+fn main() -> int
+{
+	let trees = Trees { };
+	return 0;
+}

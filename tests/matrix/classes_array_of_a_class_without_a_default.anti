@@ -1,0 +1,58 @@
+//! An array has a default where its element has one. A literal that leaves out
+//! any other says what the class of the elements lacks [T-15] [C-3].
+
+class Frail
+{
+	pub fn construct(self) may fail
+	{
+		fail "no";
+	}
+}
+
+class Bare
+{
+	pub p: *int,
+}
+
+struct Part
+{
+	n: int,
+}
+
+class WithFrail
+{
+	pub row: [2]Frail,
+}
+
+class WithBare
+{
+	pub grid: [2][3]Bare,
+}
+
+class WithPart
+{
+	pub parts: [2]Part,
+}
+
+class Outer
+{
+	pub inner: [2]WithFrail,
+}
+
+class Built
+{
+	pub row: [2]Frail,
+
+	pub fn construct(self)
+	{
+	}
+}
+
+fn main() -> int
+{
+	let a = WithFrail { };
+	let b = WithBare { };
+	let c = WithPart { };
+	let d = Outer { };
+	return 0;
+}

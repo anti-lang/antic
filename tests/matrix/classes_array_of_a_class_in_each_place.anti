@@ -1,0 +1,54 @@
+//! The default of an array of a class where a class is a field, a parameter's
+//! default, a base and an element, with a length from a constant and one of
+//! many elements [T-15] [C-3].
+
+import anti.io;
+
+const COUNT: int = 3;
+
+struct Point
+{
+	x: int = 1,
+	y: int = 2,
+}
+
+class Cell
+{
+	pub n: int = 7,
+	pub at: [2]Point,
+}
+
+class Row
+{
+	pub cells: [COUNT]Cell,
+}
+
+class Table
+{
+	pub rows: [2]Row,
+	pub first: Row = Row { },
+}
+
+class Wide inherits Table
+{
+	pub many: [20000]Cell,
+}
+
+fn main() -> int
+{
+	let t = Table { };
+	t.rows[1].cells[2].n = 9;
+	let point = t.first.cells[2].at[1];
+	io.println(f"{t.rows[1].cells[2].n} {t.rows[1].cells[1].n} {point.y}");
+	let w = alloc Wide { };
+	defer delete(w);
+	let sum = 0;
+	for i in 0..w.many.len {
+		let c = &w.many[i];
+		sum += c.n + c.at[1].x;
+	}
+	io.println(f"{sum} {w.rows[0].cells[0].n}");
+	let list = [Row { }; 2];
+	io.println(f"{list[1].cells[0].at[0].x}");
+	return 0;
+}

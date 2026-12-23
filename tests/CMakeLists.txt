@@ -3870,6 +3870,7 @@ foreach(case
         "modules_private_construct_of_a_cell_field|makers"
         "modules_private_construct_of_a_cell_in_another|makers"
         "modules_private_construct_of_a_field|makers"
+        "modules_private_construct_of_an_array_field|makers"
         "modules_private_construct_of_a_locked_base|makers"
         "modules_private_construct_of_a_locked_field_that_a_construct_leaves|makers"
         "modules_private_construct_of_a_locked_field_two_classes_deep|makers"

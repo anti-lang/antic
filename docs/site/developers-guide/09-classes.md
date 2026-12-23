@@ -388,7 +388,7 @@ A class with a `construct` is made by `Circle(...)` alone, and one without a `co
 - A class has one `construct`. Another way to make an object is a static function with a name.
 - A `construct` runs the one of its base where its first statement is `self.super.construct(args)`. `try` forwards a failure of the base, and no handler goes on after it.
 - A class whose base has a `construct` with parameters has one that makes this call. A `construct` over any other base may leave the call out. The fields of the base then keep their defaults, and it sets each field without one itself.
-- Every path that succeeds assigns each field that has no default.
+- Every path that succeeds assigns each field that has no default. An inline class field and an array of a class take `T { }` or `T()` for each value where the class allows it, so a `construct` leaves them alone.
 
 `fn destruct(self)` is the destructor. It cannot fail, and it never calls the one of its base, since the compiler chains them.
 

@@ -1,0 +1,39 @@
+//! Classes with arrays of a class, whose defaults the module that makes them
+//! writes. The `construct` of `Hidden` is private.
+
+pub class Dog
+{
+	pub legs: int,
+
+	pub fn construct(self)
+	{
+		self.legs = 4;
+	}
+}
+
+pub class Pack
+{
+	pub dogs: [3]Dog,
+	pub pairs: [2][2]Dog,
+}
+
+pub class Hidden
+{
+	pub n: int,
+
+	fn construct(self)
+	{
+		self.n = 8;
+	}
+}
+
+pub class Den
+{
+	pub all: [2]Hidden,
+}
+
+pub class Cage<T>
+{
+	pub held: T,
+	pub two: [2]Hidden,
+}

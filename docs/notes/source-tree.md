@@ -338,8 +338,6 @@ reads as well says so in its row.
 | `src/rt/process.c` | The arguments of the program and the directory of its executable, for `anti.os`. |
 | `src/rt/regex.c` | The compile of a pattern with PCRE2, the words of a refusal and the pieces of a template. |
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the refusal, the template pieces, the literals and the layouts of `Match` and `Matches`. |
-| `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
-| `src/rt/registry.h` | The records of the registry and its two calls. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
 | `src/rt/shape.h` | The shapes that the compiler writes for `anti.json`, the writer and the reader. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |

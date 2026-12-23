@@ -1,0 +1,24 @@
+//! The default of an array of a class of a library, in a class of the library,
+//! in one of this module and in a generic. The library reaches its private
+//! `construct` for its own fields [T-15] [C-4].
+
+import anti.io;
+import matrix.classes_array_of_a_class_across_a_library_file_lib.{Cage, Den, Dog, Pack};
+
+class Farm inherits Pack
+{
+	pub more: [2]Dog,
+	pub packs: [2]Pack,
+}
+
+fn main() -> int
+{
+	let p = Pack { };
+	let f = Farm { };
+	let d = Den { };
+	let c = Cage<[2]Dog> { };
+	io.println(f"{p.dogs[2].legs} {p.pairs[1][1].legs} {d.all[1].n}");
+	io.println(f"{f.more[1].legs} {f.packs[1].dogs[0].legs} {f.dogs[0].legs}");
+	io.println(f"{c.held[1].legs} {c.two[1].n}");
+	return 0;
+}

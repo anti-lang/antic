@@ -1,0 +1,5 @@
+classes_array_of_a_class_without_a_default.anti:53:10: error: the field `row` needs a value, `Frail` has a `construct` that may fail
+classes_array_of_a_class_without_a_default.anti:54:10: error: the field `grid` needs a value, `Bare` has a field `p` without a default
+classes_array_of_a_class_without_a_default.anti:55:10: error: the literal of `WithPart` misses the field `parts`
+classes_array_of_a_class_without_a_default.anti:56:10: error: the field `inner` needs a value, `WithFrail` has a field `row` without a default
+classes_array_of_a_class_without_a_default.anti:48:2: error: `construct` of `Built` returns `none` before it sets `row`

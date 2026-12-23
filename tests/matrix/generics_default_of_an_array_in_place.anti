@@ -1,0 +1,76 @@
+//! An array of a class is an argument of a parameter that a generic holds in
+//! place, and takes the default of `T-15` there and behind `Default` [G-7]. A
+//! field `[2]T` copies its `T`, so it takes other arguments alone, with their
+//! default for each element [T-15].
+
+import anti.io;
+
+class Easy
+{
+	pub n: int,
+
+	pub fn construct(self)
+	{
+		self.n = 4;
+	}
+}
+
+class Row
+{
+	pub v: [3]Easy,
+}
+
+struct Pair
+{
+	a: int = 1,
+	b: int = 2,
+}
+
+class Held<T: Default>
+{
+	pub v: T,
+	pub n: int,
+
+	pub fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+class Two<T>
+{
+	pub v: [2]T,
+}
+
+class Counted<T: Default>
+{
+	pub v: [2]T,
+	pub n: int,
+
+	pub fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+fn made<T: Default>() -> *T
+{
+	return alloc T { };
+}
+
+fn main() -> int
+{
+	let a = Held<[2]Easy>(1);
+	let b = Held<[2][2]Easy>(2);
+	let c = made<Row>();
+	defer delete(c);
+	io.println(f"{a.v[1].n} {b.v[1][1].n} {c.v[2].n}");
+	let d = Two<int> { };
+	let e = Two<Pair> { };
+	let f = Two<str> { };
+	io.println(f"{d.v[1]} {e.v[1].b} [{f.v[1]}]");
+	let g = Counted<Pair>(5);
+	let h = Counted<[2]Pair>(6);
+	io.println(f"{g.v[1].a} {g.n} {h.v[1][1].b} {h.n}");
+	return 0;
+}

@@ -1,0 +1,96 @@
+//! An array of a class in place is read over the elements that its default
+//! made, and an `own` slice of such arrays makes each element once. A read that
+//! fails in an element tears down every element that was made, once.
+
+// [J-3] [J-5] [M-8] [T-15]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Easy
+{
+	pub n: int,
+
+	fn construct(self) { self.n = 4; }
+	fn destruct(self) { io.print(f"-{self.n} "); }
+}
+
+class Pair
+{
+	pub v: [2]Easy,
+}
+
+class Rows
+{
+	pub own xs: [][2]Easy,
+}
+
+class Need { pub must: int, }
+
+class Lacks
+{
+	pub v: [2]Need,
+}
+
+fn pair(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.print(f"{what}: ");
+	let p = json.read<Pair>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	io.print(f"{p.v[0].n} {p.v[1].n} | ");
+	delete(p);
+	io.println("");
+}
+
+fn rows(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.print(f"{what}: ");
+	let r = json.read<Rows>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	for x in &r.xs {
+		io.print(f"{(*x)[0].n} {(*x)[1].n} ");
+	}
+	io.print("| ");
+	delete(r);
+	io.println("");
+}
+
+fn lacks(what: str, s: str)
+{
+	let texts = mem.Arena { };
+	io.print(f"{what}: ");
+	let l = json.read<Lacks>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	io.println(f"{l.v[0].must} {l.v[1].must}");
+	delete(l);
+}
+
+fn main() -> int
+{
+	pair("absent", r#"{"$type": "types_json_array_of_a_class.Pair"}"#);
+	pair("present", r#"{"$type": "types_json_array_of_a_class.Pair",
+		"v": [{"n": 5}, {"n": 6}]}"#);
+	pair("short", r#"{"$type": "types_json_array_of_a_class.Pair",
+		"v": [{"n": 5}]}"#);
+	pair("fails in the second", r#"{"$type": "types_json_array_of_a_class.Pair",
+		"v": [{"n": 5}, {"n": true}]}"#);
+	rows("rows", r#"{"$type": "types_json_array_of_a_class.Rows",
+		"xs": [[{"n": 1}, {"n": 2}], [{"n": 3}]]}"#);
+	rows("rows fail", r#"{"$type": "types_json_array_of_a_class.Rows",
+		"xs": [[{"n": 1}, {"n": 2}], [{"n": 3}, {"n": true}], []]}"#);
+	lacks("no default", r#"{"$type": "types_json_array_of_a_class.Lacks"}"#);
+	lacks("lacks one", r#"{"$type": "types_json_array_of_a_class.Lacks",
+		"v": [{"must": 1}]}"#);
+	lacks("both", r#"{"$type": "types_json_array_of_a_class.Lacks",
+		"v": [{"must": 1}, {"must": 2}]}"#);
+	return 0;
+}
