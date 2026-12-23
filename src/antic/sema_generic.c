@@ -1946,9 +1946,8 @@ static struct type *infer(struct checker *c, struct expr *e,
    as the argument written out is refused, since the body of a generic may
    hold and copy a `T`. It refuses a function type so as well. Returns
    whether it reported. */
-static bool refuse_inferred(struct checker *c,
-                                  const struct generic_map *map,
-                                  struct pos pos)
+static bool refuse_inferred(struct checker *c, const struct generic_map *map,
+                            struct pos pos)
 {
     size_t i;
 

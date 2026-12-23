@@ -1,6 +1,6 @@
-//! An anonymous function passed to a parameter of type `fn(str) -> int` cannot
-//! fail, so `try` in its body is refused, though the function around it may
-//! fail.
+//! [F-6] An anonymous function passed to a parameter of type `fn(str) -> int`
+//! cannot fail, so `try` in its body is refused, though the function around it
+//! may fail.
 
 import anti.text;
 

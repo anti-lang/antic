@@ -934,9 +934,9 @@ static bool in_slot(const struct lowerer *l, const struct symbol *sym)
    teardown of the local, which the `let` registers later and so runs
    first. llc then lays two slots that never live at the same time over
    one place of the frame. A closure never outlives the call it is an
-   argument of, and a pointer to a local after its block is a dangling pointer, as in
-   C. A slot that lowering made for anything other than a `let` keeps
-   the whole function. */
+   argument of, and a pointer to a local after its block is a dangling
+   pointer, as in C. A slot that lowering made for anything other than a
+   `let` keeps the whole function. */
 static void start_lifetime(struct lowerer *l, const struct symbol *sym)
 {
     struct exit_action *action;
