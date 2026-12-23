@@ -29,6 +29,10 @@ pub const ENDLESS: f64 = 1.0 / 0.0;
 /// An error of the module.
 pub class Mine inherits lang.Error
 {
+	fn construct(self)
+	{
+		self.super.construct(1, "mine");
+	}
 }
 
 /// A store.

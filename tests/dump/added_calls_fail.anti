@@ -5,7 +5,7 @@
 // calls again: anti_rt_backtrace_on
 // calls main: again anti.lang.Error.fatal anti.lang.Error.fatal
 // calls main: anti.lang.Error.fatal new on
-// calls new: anti.lang.Error.new anti.lang.StackTrace.capture
+// calls new: anti.lang.Error.of_copy anti.lang.StackTrace.capture
 // calls new: anti_rt_backtrace_on
 // calls on: anti.text.parse_int
 

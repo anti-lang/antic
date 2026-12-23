@@ -33,9 +33,6 @@ matrix_generics_literal_before_the_argument_that_fixes_its_type_dev T1084 antic 
 matrix_generics_literal_before_the_argument_that_fixes_its_type_release T1084 antic binds a type parameter to `int` or `f64` by a literal before the argument that fixes it.
 matrix_generics_literal_before_the_argument_that_fixes_its_type_memory_checks T1084 antic binds a type parameter to `int` or `f64` by a literal before the argument that fixes it.
 matrix_modules_export_function_takes_a_tuple_refused T1085 antic takes a tuple in an exported item.
-matrix_classes_base_across_a_library_file_that_sets_a_field_dev T1087 antic asks a `construct` for a field that the `construct` of its base in a library file sets.
-matrix_classes_base_across_a_library_file_that_sets_a_field_release T1087 antic asks a `construct` for a field that the `construct` of its base in a library file sets.
-matrix_classes_base_across_a_library_file_that_sets_a_field_memory_checks T1087 antic asks a `construct` for a field that the `construct` of its base in a library file sets.
 anti_path_dependency_object_under_another_key T1347 anti keeps an older object that two builds at once leave under a newer key.
 matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an argument that holds a parameter without `keep`, and the callee stores it.
 matrix_types_field_length_from_a_constant_of_a_later_type_dev T1188 antic declares the fields in the order of the file and asks for the type above the length.

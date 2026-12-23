@@ -49,4 +49,8 @@ pub abstract class Counting inherits m.Builder
 /// A failure of its own.
 pub class Still inherits SystemError
 {
+	fn construct(self)
+	{
+		self.super.construct(1, "");
+	}
 }
