@@ -41,3 +41,6 @@ matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an ar
 matrix_types_field_length_from_a_constant_of_a_later_type_dev T1188 antic declares the fields in the order of the file and asks for the type above the length.
 matrix_types_field_length_from_a_constant_of_a_later_type_release T1188 antic declares the fields in the order of the file and asks for the type above the length.
 matrix_types_field_length_from_a_constant_of_a_later_type_memory_checks T1188 antic declares the fields in the order of the file and asks for the type above the length.
+matrix_classes_default_of_an_array_of_a_class_dev T1062 antic gives an array of a class no default.
+matrix_classes_default_of_an_array_of_a_class_release T1062 antic gives an array of a class no default.
+matrix_classes_default_of_an_array_of_a_class_memory_checks T1062 antic gives an array of a class no default.

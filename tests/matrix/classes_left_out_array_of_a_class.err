@@ -1,0 +1,1 @@
+classes_left_out_array_of_a_class.anti:21:10: error: the literal of `Pair` misses the field `v`

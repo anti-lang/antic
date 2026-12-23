@@ -1,0 +1,44 @@
+//! An array has the default of `T-15`, one default for each element, so a field
+//! that is an array of a class needs no value. The class of the elements has a
+//! `construct` in one field and none in the other [T-15] [C-3].
+
+import anti.io;
+
+class Easy
+{
+	pub n: int,
+
+	pub fn construct(self)
+	{
+		self.n = 4;
+	}
+}
+
+class Plain
+{
+	pub n: int = 7,
+}
+
+class Pair
+{
+	pub v: [2]Easy,
+}
+
+class Made
+{
+	pub v: [3]Plain,
+	pub n: int,
+
+	pub fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+fn main() -> int
+{
+	let p = Pair { };
+	let m = Made(5);
+	io.println(f"{p.v[0].n} {p.v[1].n} {m.v[0].n} {m.v[2].n} {m.n}");
+	return 0;
+}

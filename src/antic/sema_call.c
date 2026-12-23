@@ -731,6 +731,11 @@ static bool say_lack(struct text *lack, const struct struct_field *f)
                      sema_tn(hidden), (int)hidden->module.length,
                      hidden->module.text);
     } else if (made != NULL) {
+        /* An array of a class has no default yet, T1062 of
+           docs/audit/tests-findings.md, whatever its `construct` takes. */
+        if (made->param_count == 0 && !made->may_fail) {
+            return false;
+        }
         text_appendf(lack, "`%s` has a `construct` %s", sema_tn(t),
                      made->param_count > 0 ? "with parameters"
                                            : "that may fail");
