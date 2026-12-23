@@ -152,7 +152,7 @@ static bool compile_library(const struct test_request *r,
     text_append(&key, text_cstr(&start));
     if (!(files_exists(text_cstr(&cached)) &&
           cache_imports_quietly(base, text_cstr(&cached), &key) &&
-          cache_holds_library(text_cstr(&cached), &key))) {
+          cache_holds_output(text_cstr(&cached), &key))) {
         cache_drop(text_cstr(&cached));
         if (!unit_library(&o, &library)) {
             goto done;
@@ -160,7 +160,7 @@ static bool compile_library(const struct test_request *r,
         key.length = 0;
         text_append(&key, text_cstr(&start));
         if (!cache_imports(base, text_cstr(&cached), &key) ||
-            !cache_store_library(text_cstr(&cached), &key, &library)) {
+            !cache_store_output(text_cstr(&cached), &key, &library)) {
             goto done;
         }
     }
@@ -186,6 +186,7 @@ static bool compile_object(const struct test_request *r, struct test_unit *u,
     struct cache_flags flags = test_flags(base, true, base->debug);
     struct text base_path = {0};
     struct text key = {0};
+    struct text object = {0};
     int status;
     bool ok = false;
 
@@ -208,17 +209,21 @@ static bool compile_object(const struct test_request *r, struct test_unit *u,
         if (!cache_imports(base, text_cstr(&u->unit.library), &key)) {
             goto done;
         }
-        if (cache_holds(text_cstr(&u->object), &key)) {
+        if (cache_holds_output(text_cstr(&u->object), &key)) {
             ok = true;
             goto done;
         }
         cache_drop(text_cstr(&u->object));
     }
     /* A module without `main` stops at its object. */
-    status = unit_run(&o);
+    status = r->tested == NULL
+                 ? unit_run(&o)
+                 : unit_object(&o, text_cstr(&u->object), &object);
     ok = (status == 0 || status == DRIVER_OBJECT_ONLY) &&
-         (r->tested == NULL || cache_store(text_cstr(&u->object), &key));
+         (r->tested == NULL ||
+          cache_store_output(text_cstr(&u->object), &key, &object));
 done:
+    text_free(&object);
     text_free(&base_path);
     text_free(&key);
     return ok;

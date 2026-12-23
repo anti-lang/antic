@@ -11,6 +11,8 @@
 #include "fault.h"
 #include "platform.h"
 #include "say.h"
+#include "shared.h"
+#include "target.h"
 #include "text.h"
 
 void files_out_of_memory(void)
@@ -260,12 +262,17 @@ static bool write_stream(FILE *f, const struct text *bytes)
 
 /* Whether name is the one files_new_name gives for the file base in a
    process that runs no more. The one with the number of this process is a
-   leftover as well, since this process writes one file at a time. */
+   leftover as well, since this process writes one file at a time. antic
+   adds the suffix of its text, its bitcode or its object to such a name,
+   by unit_object of units.c. */
 static bool left_behind(const char *name, const char *base)
 {
     size_t n = strlen(base);
     unsigned long id;
     char form[32];
+    const char *added;
+    bool named;
+    int t;
 
     if (strncmp(name, base, n) != 0 || name[n] != '.') {
         return false;
@@ -275,8 +282,16 @@ static bool left_behind(const char *name, const char *base)
     /* The number written again is the name, so no other form of it, as
        one with a zero before it, names a file of anti. */
     snprintf(form, sizeof form, "%lu" FILES_NEW_SUFFIX, id);
-    return errno == 0 && id > 0 && id <= INT32_MAX &&
-           strcmp(name + n + 1, form) == 0 &&
+    if (strncmp(name + n + 1, form, strlen(form)) != 0) {
+        return false;
+    }
+    added = name + n + 1 + strlen(form);
+    named = *added == '\0' || strcmp(added, LLVM_TEXT_SUFFIX) == 0 ||
+            strcmp(added, LLVM_BITCODE_SUFFIX) == 0;
+    for (t = 0; !named && t < TARGET_COUNT; t++) {
+        named = strcmp(added, target_info((enum target)t)->object_suffix) == 0;
+    }
+    return named && errno == 0 && id > 0 && id <= INT32_MAX &&
            (id == platform_process_id() || !platform_process_runs(id));
 }
 

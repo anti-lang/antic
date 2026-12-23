@@ -1615,21 +1615,28 @@ anti_message(fault_license_text_unread_for_the_program_key
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:61:EACCES
+    FAULT open:65:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ./LICENSE")
 anti_message(fault_object_key_unread_for_the_program_key
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:66:EACCES
+    FAULT open:70:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ${dev_dir}/obj/com/example/one.o.key")
+anti_message(fault_object_not_written
+    FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
+          LICENSE "MIT\n" ${app_source} "${two_text}"
+          src/com/example/one.anti "${library_text}"
+    FAULT open:61:EACCES
+    ARGS build ${tools}
+    ERR "anti: cannot write ${dev_dir}/obj/com/example/one.o")
 anti_message(fault_object_key_not_written
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:59:EACCES
+    FAULT open:63:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/obj/com/example/one.o.key")
 anti_message(fault_links_not_written

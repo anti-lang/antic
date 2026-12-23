@@ -60,10 +60,10 @@
 # level.
 #
 # A file counts as written when its time of change moved. A library file
-# whose new bytes are the ones that stand keeps its time, so its key counts
-# for it: a run removes the key before the compile and writes it after. The
-# run waits more than a second before the second run, since CMake reads the
-# time in seconds.
+# or an object whose new bytes are the ones that stand keeps its time, so its
+# key counts for it: a run removes the key before the compile and writes it
+# after. The run waits more than a second before the second run, since CMake
+# reads the time in seconds.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -229,7 +229,7 @@ function(expect_modules written expected)
             if(NOT EXISTS "${mode_dir}/${file}")
                 message(FATAL_ERROR "the run wrote no ${file}")
             endif()
-            if(file MATCHES "\\.antl$")
+            if(file MATCHES "\\.(antl|o|obj)$")
                 string(APPEND file ".key")
             endif()
             if(file IN_LIST written AND NOT expected)

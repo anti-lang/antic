@@ -82,6 +82,17 @@ bool unit_library(const struct options *o, struct text *bytes);
    the driver. */
 int unit_run(const struct options *o);
 
+/* Compile the module of o to its object at the path object, and append the
+   bytes of the object to bytes. Returns the status of antic, or 1 when the
+   object cannot be read or written, with a message.
+
+   DESIGN: antic writes the text, the bitcode and the object of a compile
+   in place, and two builds at once would share them. antic therefore
+   writes under a name of this process, and the object is replaced as a
+   whole, by T1347 of docs/audit/tests-findings.md. */
+int unit_object(const struct options *o, const char *object,
+                struct text *bytes);
+
 /* The host target at its default processor level, which a run of
    `anti check`, `anti test`, `anti doc` and `anti bind` compiles for.
    Prints the message and returns false on a host antic does not know. */

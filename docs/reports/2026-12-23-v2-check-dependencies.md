@@ -51,9 +51,9 @@ antic the path is the user's, and a link is followed.
 ## Open
 
 antic writes objects and programs in `build/` in place. Two builds of one project at once,
-with changed sources, may meet there, and an older object may stand under a newer key
-(T1347). A check or a page writes none of them, unless a path
-dependency holds `main`.
+with changed sources, may meet there. The cached objects are out of it since T1347, and
+the program and the runner of a test are not. A check or a page writes none of them, unless
+a path dependency holds `main`.
 
 `check` and `doc` take no `--offline`, which `build` has.
 

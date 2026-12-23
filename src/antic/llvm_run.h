@@ -10,11 +10,6 @@
 #include "shared.h"
 #include "target.h"
 
-/* The suffixes of the intermediate files beside the output: the text and
-   the bitcode opt writes from it. */
-#define LLVM_TEXT_SUFFIX ".ll"
-#define LLVM_BITCODE_SUFFIX ".bc"
-
 struct llvm_run {
     const char *opt;            /* the opt program */
     const char *llc;            /* the llc program */

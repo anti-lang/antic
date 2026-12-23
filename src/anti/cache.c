@@ -73,7 +73,7 @@ bool cache_holds(const char *output, const struct text *key)
     return same;
 }
 
-bool cache_holds_library(const char *output, const struct text *key)
+bool cache_holds_output(const char *output, const struct text *key)
 {
     struct text whole = {0};
     struct text bytes = {0};
@@ -110,14 +110,14 @@ bool cache_store(const char *output, const struct text *key)
     return ok;
 }
 
-bool cache_store_library(const char *output, const struct text *key,
-                         const struct text *library)
+bool cache_store_output(const char *output, const struct text *key,
+                        const struct text *bytes)
 {
     struct text whole = {0};
     bool ok;
 
     text_append_bytes(&whole, key->data, key->length);
-    output_line(library, &whole);
+    output_line(bytes, &whole);
     ok = cache_store(output, &whole);
     text_free(&whole);
     return ok;

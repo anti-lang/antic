@@ -217,9 +217,18 @@ static void replace_whole(void)
     CHECK(files_replace_or_say(TREE "/a.bin.0999999999" FILES_NEW_SUFFIX,
                                &one));
     CHECK(platform_make_dir(TREE "/a.bin.999999998" FILES_NEW_SUFFIX));
+    CHECK(files_replace_or_say(TREE "/a.bin.999999999" FILES_NEW_SUFFIX ".ll",
+                               &one));
+    CHECK(files_replace_or_say(TREE "/a.bin.999999999" FILES_NEW_SUFFIX ".o",
+                               &one));
+    CHECK(files_replace_or_say(TREE "/a.bin.999999999" FILES_NEW_SUFFIX ".txt",
+                               &one));
     CHECK(files_replace(TREE "/a.bin", &two));
     CHECK(files_exists(TREE "/a.bin.0999999999" FILES_NEW_SUFFIX));
     CHECK(files_exists(TREE "/a.bin.999999998" FILES_NEW_SUFFIX));
+    CHECK(!files_exists(TREE "/a.bin.999999999" FILES_NEW_SUFFIX ".ll"));
+    CHECK(!files_exists(TREE "/a.bin.999999999" FILES_NEW_SUFFIX ".o"));
+    CHECK(files_exists(TREE "/a.bin.999999999" FILES_NEW_SUFFIX ".txt"));
     CHECK(!files_exists(text_cstr(&mine)));
     CHECK(!files_exists(TREE "/a.bin.999999999" FILES_NEW_SUFFIX));
     CHECK(files_exists(TREE "/b.bin.999999999" FILES_NEW_SUFFIX));

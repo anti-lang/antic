@@ -12,6 +12,11 @@
 /* The suffix of a library file. */
 #define ANTL_SUFFIX ".antl"
 
+/* The suffixes of the intermediate files beside the output: the text and
+   the bitcode opt writes from it. */
+#define LLVM_TEXT_SUFFIX ".ll"
+#define LLVM_BITCODE_SUFFIX ".bc"
+
 /* The suffix of the C header that a library for C carries. antic writes
    the file and `anti build` copies it into `dist/`, so the name stands
    here once. */

@@ -270,17 +270,17 @@ anti_message(project_object_imports_unread
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_object_key_not_written
     SETUP write_project
-    FAULT write:13:EACCES
+    FAULT write:14:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot write ${built}/obj/com/example/twice.tests.o.key")
 # The object of the import that the dev link of the runner takes from the
 # build, compile_imports of test.c.
 anti_message(project_import_not_compiled
     SETUP write_project
-    FAULT write:15:EACCES
+    FAULT write:16:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "antic: cannot write ${built}/obj/com/example/half.ll")
+    ERR_MATCH "^antic: cannot write [^\n]*/obj/com/example/half[.]o[.][0-9]+[.]new[.]ll\n$")
 # The runner, run_unit of test.c: the directory of its cache, the files
 # its key reads, which are the library file of the run, the library files
 # it imports and the key of an object it links, its link and its key.
@@ -292,31 +292,31 @@ anti_message(project_runner_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
-    FAULT open:143:EACCES
+    FAULT open:151:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read build/tests/lib/com/example/twice.antl")
 anti_message(project_runner_imports_unread
     SETUP write_project
-    FAULT open:149:EACCES
+    FAULT open:157:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_runner_object_key_unread
     SETUP write_project
-    FAULT open:150:EACCES
+    FAULT open:158:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o.key")
 anti_message(project_runner_not_linked
     SETUP write_project
-    FAULT write:17:EACCES
+    FAULT write:19:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "antic: cannot write ${built}/obj/com/example/twice.runner.ll")
 anti_message(project_runner_key_not_written
     SETUP write_project
-    FAULT write:18:EACCES
+    FAULT write:20:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot write ${built}/obj/com/example/twice.runner.key")

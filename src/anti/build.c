@@ -307,7 +307,7 @@ static bool module_library(struct build *b, const struct unit *u,
     text_append(&key, text_cstr(&base));
     if (library_readable(text_cstr(output)) &&
         imports_key(b, t, cpu, text_cstr(output), false, &key) &&
-        cache_holds_library(text_cstr(output), &key)) {
+        cache_holds_output(text_cstr(output), &key)) {
         ok = true;
         goto done;
     }
@@ -318,7 +318,7 @@ static bool module_library(struct build *b, const struct unit *u,
     key.length = 0;
     text_append(&key, text_cstr(&base));
     ok = imports_key(b, t, cpu, text_cstr(output), true, &key) &&
-         cache_store_library(text_cstr(output), &key, &library);
+         cache_store_output(text_cstr(output), &key, &library);
 done:
     text_free(&base);
     text_free(&key);
@@ -378,6 +378,7 @@ static bool object_compile(const struct object_context *c, const char *library,
     struct text module = {0};
     struct text base = {0};
     struct text key = {0};
+    struct text object = {0};
     size_t i;
     int status;
     bool ok = false;
@@ -401,7 +402,6 @@ static bool object_compile(const struct object_context *c, const char *library,
     o.debug = c->debug;
     o.memory_checks = c->checked;
     o.input = library;
-    o.output = text_cstr(&base);
     o.dev = true;
     o.libraries = rest.items;
     o.library_count = rest.count;
@@ -417,15 +417,16 @@ static bool object_compile(const struct object_context *c, const char *library,
     if (!options_key(&o, &key) || !cache_imports(&search, library, &key)) {
         goto done;
     }
-    if (cache_holds(text_cstr(out), &key)) {
+    if (cache_holds_output(text_cstr(out), &key)) {
         ok = true;
         goto done;
     }
     cache_drop(text_cstr(out));
-    status = unit_run(&o);
+    status = unit_object(&o, text_cstr(out), &object);
     ok = (status == 0 || status == DRIVER_OBJECT_ONLY) &&
-         cache_store(text_cstr(out), &key);
+         cache_store_output(text_cstr(out), &key, &object);
 done:
+    text_free(&object);
     strings_free(&rest);
     text_free(&module);
     text_free(&base);

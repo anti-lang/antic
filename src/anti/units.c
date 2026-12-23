@@ -16,6 +16,7 @@
 #include "arena.h"
 #include "files.h"
 #include "modpath.h"
+#include "platform.h"
 #include "say.h"
 #include "text.h"
 
@@ -51,6 +52,30 @@ int unit_run(const struct options *o)
 {
     files_drop_links(o->output);
     return driver_run(o);
+}
+
+int unit_object(const struct options *o, const char *object,
+                struct text *bytes)
+{
+    struct options own = *o;
+    struct text base = {0};
+    struct text path = {0};
+    int status;
+
+    files_new_name(object, &base);
+    text_appendf(&path, "%s%s", text_cstr(&base),
+                 target_info(o->target)->object_suffix);
+    own.output = text_cstr(&base);
+    status = unit_run(&own);
+    if ((status == 0 || status == DRIVER_OBJECT_ONLY) &&
+        (!files_read_reported(text_cstr(&path), bytes) ||
+         !files_replace_or_say(object, bytes))) {
+        status = 1;
+    }
+    platform_remove(text_cstr(&path));
+    text_free(&base);
+    text_free(&path);
+    return status;
 }
 
 bool unit_host(enum target *target, enum cpu_level *cpu)

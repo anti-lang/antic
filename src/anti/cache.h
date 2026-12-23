@@ -46,19 +46,25 @@ void cache_drop(const char *output);
 /* Write key beside the output. Returns false when it cannot be written. */
 bool cache_store(const char *output, const struct text *key);
 
-/* cache_holds of a library file, whose key ends with the digest of the
-   file. A key without it, or with that of other bytes, does not hold. */
-bool cache_holds_library(const char *output, const struct text *key);
+/* cache_holds of a library file or an object of a module, whose key ends
+   with the digest of the file. A key without it, or with that of other
+   bytes, does not hold. */
+bool cache_holds_output(const char *output, const struct text *key);
 
-/* cache_store of a library file with the bytes library, whose digest
-   follows the key.
+/* cache_store of such a file with its bytes, whose digest follows the key.
 
    DESIGN: the file and its key take two renames, so two builds that run
    at once over two versions of a source could leave the older file under
    the newer key. The digest is that of the bytes this process wrote and
-   not of the file that stands, by T1345 of docs/audit/tests-findings.md. */
-bool cache_store_library(const char *output, const struct text *key,
-                         const struct text *library);
+   not of the file that stands, by T1345 and T1347 of
+   docs/audit/tests-findings.md.
+
+   PERF DECISION: a build with nothing to do reads and hashes every object
+   again, without the file of digests of cache_runtime. The 155 objects of
+   a project of 150 modules hold 4.1 MB, and the file of digests is one of
+   the user, which would grow by a line for every object of every project. */
+bool cache_store_output(const char *output, const struct text *key,
+                        const struct text *bytes);
 
 /* Append `<label> <path> <digest>` of the file at path to out. Returns
    false with a message when the file cannot be read. */

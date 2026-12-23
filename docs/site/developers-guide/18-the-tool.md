@@ -747,7 +747,7 @@ Every cached output has a key file beside it. Its first line names the input and
 
 The lines after it hold what else reaches the output. They name the package with its version and its licence, with the digest of the licence file. The dependencies, the attribution lines and `strip-docs` follow. The next lines hold the digest of every library file the input reaches through its imports, and of every library file of the dependencies. A module whose import changed its interface is checked again, and its object follows a struct of the import that grew.
 
-The key of a library file ends with the line `output <SHA-256>`, the digest of the library file itself. Two builds may run at once over two versions of a source, and the older file could end up under the newer key. The digest shows it, and the next build writes the file again.
+The key of a library file or an object ends with the line `output <SHA-256>`, the digest of that file itself. Two builds may run at once over two versions of a source, and the older file could end up under the newer key. The digest shows it, and the next build writes the file again.
 
 A build compiles an output again when it is missing or its key differs from the one the build would write. It removes the key before the compile and writes it after, so a build that stops halfway leaves no key to trust.
 
