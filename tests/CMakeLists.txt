@@ -5573,6 +5573,12 @@ antic_dump_test(types checked_nodes
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"
          "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.anti")
 
+# A conversion to an interface pointer is a cast without a type of the
+# source.
+antic_dump_test(types interface_cast
+    "${CMAKE_CURRENT_SOURCE_DIR}/dump/interface_cast.types"
+    ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/interface_cast.anti")
+
 # `alloc T { }` holds its literal alone and `for 0..3` binds no name, in
 # the tree and in the typed tree.
 foreach(stage ast types)

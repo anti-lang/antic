@@ -334,7 +334,11 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
                                                  : "cast");
         end(d, start, type);
         dump_expr(d, depth + 1, e->as.cast.operand);
-        dump_type(d, depth + 1, e->as.cast.type);
+        /* The checker writes a conversion to an interface pointer as a cast
+           without a type of the source. The line above gives its type. */
+        if (e->as.cast.type != NULL) {
+            dump_type(d, depth + 1, e->as.cast.type);
+        }
         break;
     case EXPR_CALL:
         text_append(d->out, "call");

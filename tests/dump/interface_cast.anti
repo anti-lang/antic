@@ -1,0 +1,26 @@
+// The checker writes a conversion to an interface pointer as a cast that
+// names no type of the source. The typed tree gives its type on its line.
+
+interface Speaks
+{
+	fn word(self) -> int;
+}
+
+class Dog implements Speaks
+{
+	pub fn word(self) -> int
+	{
+		return 3;
+	}
+}
+
+fn hear(s: *Speaks) -> int
+{
+	return s.word();
+}
+
+fn main() -> int
+{
+	let d = Dog { };
+	return hear(&d);
+}

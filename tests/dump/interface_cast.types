@@ -1,0 +1,39 @@
+interface_decl Speaks      Speaks
+  pub function word        fn(*Speaks) -> int
+    abstract
+    self
+    result
+      type int
+class_decl Dog             Dog
+  implements
+    type Speaks
+  pub function word        fn(*Dog) -> int
+    self
+    result
+      type int
+    block
+      return_stmt
+        int_lit 3          int
+function hear              fn(*Speaks) -> int
+  param s                  *Speaks
+    type *
+      type Speaks
+  result
+    type int
+  block
+    return_stmt
+      call                 int
+        ident Speaks.word  fn(*Speaks) -> int
+        ident s            *Speaks
+function main              fn() -> int
+  result
+    type int
+  block
+    let_stmt d             Dog
+      struct_lit Dog       Dog
+    return_stmt
+      call                 int
+        ident hear         fn(*Speaks) -> int
+        cast               *Speaks
+          unary &          *Dog
+            ident d        Dog
