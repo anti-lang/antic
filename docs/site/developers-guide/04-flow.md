@@ -575,9 +575,9 @@ For a C++ programmer:
 
 ### The feature
 
-`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one or more values apart by commas, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
+`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one value or more, separated by commas, then `=>`, then a body. A comma ends the arm. One arm runs, and none falls into the next.
 
-The body of an arm is a statement or a block. The comma that ends the arm takes the place of the `;`: `1 => delete(p),`, `1, 2 => return n,`, and a call that may fail with its handler, `1 => save(n) catch { },`. A `let`, a `const` and a `defer` act on the statements after them, so an arm takes them in a block alone.
+The body of an arm is a statement or a block. The comma of the arm takes the place of the `;`: `1 => delete(p),`, `1, 2 => return n,`, and a call that may fail with its handler, `1 => save(n) catch { },`. A `let`, a `const` and a `defer` act on the statements after them, so an arm takes them in a block alone.
 
 Each value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. A `switch` names each value once, in one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
 
@@ -883,6 +883,7 @@ The choice among the forms that pick one path:
 
 For a Java programmer:
 
+- `case 4, 6, 9, 11 ->` is `4, 6, 9, 11 =>`, without the word `case`.
 - A `switch` gives no value. An arm assigns a variable declared before it.
 - A `switch` on a `str` compares arm by arm. It does not hash the text first.
 
@@ -1122,7 +1123,7 @@ A release that follows a failure alone is a `defer` that reads a flag. The block
 
 A `defer` takes effect where it stands. An exit above a `defer` does not run it. A deferred statement reads its variables when it runs, not when it is declared.
 
-A `defer` takes a block or one statement of any kind but the ones that leave it. So `return`, `fail`, `try` and a `defer` inside it are refused. `break` and `continue` stand in a loop of the deferred statement alone. A call that may fail carries its handler, `defer f.flush() catch fatal;`.
+A `defer` takes one statement or a block. A call that may fail carries its handler, `defer f.flush() catch fatal;`. What the statement may not hold stands at the end of this section.
 
 A local of a class type with a `destruct` is torn down at the end of its block. It behaves as a `defer` written after its declaration. [Chapter 11]({{% relref "11-ownership" %}}) describes that order.
 
