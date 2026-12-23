@@ -2,7 +2,7 @@
 
 `tools/fuzz/` holds a generator of random valid Anti programs after Csmith.
 Beside it stand a runner that checks them in the three modes and a reducer
-that shrinks a find. All three are CMake scripts, as the other tools of the repository
+that shrinks a find. All are CMake scripts, as the other tools of the repository
 are. This note gives the commands, the rules that keep a program defined,
 the kinds of find and the tests of the suite.
 
@@ -28,6 +28,9 @@ cmake -DFIND=build/fuzz/finds/1046 -P tools/fuzz/reduce.cmake
 - `reduce.cmake` shrinks the program of a find and writes
   `reduced.anti` beside it after every step that shrank it, so a run that
   stops keeps what it reached.
+- `statements.cmake` holds the statements over the types and the library of v2,
+  one function `fuzz_statement_<kind>` each, with the declarations they use.
+  `FUZZ_V2_KINDS` gives each kind its weight.
 - `common.cmake` holds the names of every path, the time limits and the
   check of one program, which the runner and the reducer share.
 
@@ -37,11 +40,12 @@ seed.
 
 ## What a program holds
 
-A program imports `anti.lang` and `anti.thread` and declares the same frame each time:
+A program imports `anti.lang`, `anti.text`, `anti.collection` and `anti.thread` and declares the same frame each time:
 a module variable `sink_total`, one to three structs of scalar
 fields and an array, the generic `Cell<T>`, an abstract
 class `Shape` with a chain of classes below it, the interface
-`Scaled`, resources whose `destruct` adds to the sink, and the workers. Then come the functions `f0` to `fN`, and `main`
+`Scaled`, resources whose `destruct` adds to the sink, the workers, and the declarations of
+`statements.cmake`. Then come the functions `f0` to `fN`, and `main`
 calls each with literal arguments and prints a checksum after each call and the
 total of the sink last.
 
@@ -72,26 +76,58 @@ A function body draws its statements from the constructs of
 - `thread.parallel` over a slice, `thread.start` over a tuple, and an
   `Atomic<int>` that two jobs add to at once
 
+The statements of `statements.cmake` add these, by their kinds:
+
+- `slice`: a slice of a local array and a slice of that, read and written by
+  index, by `for x in s` and by `for p in &s`. A dev build checks the bounds
+- `narrow`: `!= none` and `== none` on a `?int` and a `?*S`, with both
+  branches, before `&&` and `||`, in a `while` and with an early exit, and a
+  `??int`
+- `keep`: an object lent to a class that keeps it, and deleted before it
+- `gate`, `room`: a `construct` with parameters, one that fails after it took
+  an object into an own field, and one that calls `self.super.construct`
+- `generic`, `best`: the constraints `lt`, `eq`, `add` and `next`, over
+  numbers, tuples, optionals and a struct with operators, and a class with a
+  constraint
+- `text`: an `f"..."` with format specifications in `text.format` and in a
+  `text.Builder`, over numbers, an enum, a `bool` and a type with `to_text`
+- `level`, `name`: an enum from an integer, a `switch` that names each of its
+  values, and a `switch` over a `str` and a `char`
+- `list`, `map`, `set`: `List`, `Map` and `Set` with `sort` and `sort_by`
+- `steps`, `many`, `cast`, `bits`, `float`, `shared`, `check`: an iterator of
+  the program, `alloc [n]T` and an array of class values, `as?`, bitfields,
+  exact floating point, `Locked` and `Channel` on one thread, `assert`, and a
+  handler that hands its error on
+
 ## The rules that keep a program defined
 
 The generator keeps each rule by the way it writes the code, so no program
 needs a filter after it is written:
 
 - Integer arithmetic uses the wrapping and the bitwise operators, whose
-  results every mode defines. A divisor is `(e & 15) +% 1`
-  and a shift count is masked below the width of its type.
+  results every mode defines. The checked operators `+ - * / %` take operands
+  masked to 15 bits, 4 for a `u8`, so none overflows. A divisor is
+  `(e & 15) +% 1` or a masked value plus 1, and a shift count is masked below the width of its type.
 - A narrowing `as` takes a value masked into the range of its type first. A
   literal of a type other than `int` names its type, `(7 as u8)`, since an
   expression of literals alone is an `int`.
-- An index is masked below the length of its array, a power of two.
+- An index is masked below the length of its array, a power of two. The low
+  bound of a slice is at most 3 and the high one at least 4, and an index into
+  it is taken modulo its length.
+- A value of a float is a whole number of quarters below 2^20, so every
+  operation is exact.
+- A name that a test narrowed starts with `nq`, and no function literal
+  captures one, since the literal sees the `?T` again.
+- An object that a statement owns ends inside its block, on every path.
 - Every loop runs at most eight turns. A `while` counts its turn as the
   first statement of the body, so `continue` cannot skip it.
 - A function calls only the functions written before it, so no call
   recurses. Each function carries an estimate of the statements it runs,
   and a call or a loop that would take it past 20000 is not written.
 - Every local is written where it is declared.
-- Nothing reads the time, the environment or a random source. The default
-  hash is left out, since the runtime chooses its seed at start.
+- Nothing reads the time, the environment or a random source. The runtime
+  chooses the seed of the default hash at start, so nothing depends on where an
+  entry of a `Map` or a `Set` lies. A walk of a `Map` adds its entries up.
 
 The generator steered around two findings of
 `docs/audit/tests-findings.md`, each at the line that did so. T181 was a
@@ -114,7 +150,7 @@ and with `--memory-checks`, runs each and gives one kind:
 | `differs` | two modes printed other bytes or ended with other statuses |
 | `status` | the three modes agree and end with a status other than 0 |
 
-The dev build links the dev objects of `anti.lang` and `anti.thread`, which
+The dev build links the dev objects of the modules in `FUZZ_STD_MODULES`, which
 `fuzz_std_object` writes once into the work directory. The file
 `anti_lang_dev.key` beside the first holds the SHA-256 of antic and of
 `lang.antl`, and an object without that key, or with another one, is

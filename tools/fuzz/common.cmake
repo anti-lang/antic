@@ -19,7 +19,7 @@ set(FUZZ_DETAIL_NAME "detail.txt")
 set(FUZZ_REDUCED_NAME "reduced.anti")
 # The modules of the standard library that a generated program imports, and
 # the names of the dev object of one and of its key.
-set(FUZZ_STD_MODULES lang thread)
+set(FUZZ_STD_MODULES lang thread text collection)
 set(FUZZ_OBJECT_PREFIX "anti_")
 set(FUZZ_OBJECT_SUFFIX "_dev.o")
 set(FUZZ_KEY_SUFFIX "_dev.key")

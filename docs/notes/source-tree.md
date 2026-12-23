@@ -874,6 +874,7 @@ the data the scripts read.
 | `tools/fuzz/generate.cmake` | Writes the random valid Anti program of one seed, after Csmith. |
 | `tools/fuzz/reduce.cmake` | Shrinks the program of a find of the fuzzer to a small program that still shows it. |
 | `tools/fuzz/run.cmake` | Checks the programs of a range of seeds in dev mode, in release mode and with `--memory-checks`, and saves each find. |
+| `tools/fuzz/statements.cmake` | The statements of the generator over the types and the library of v2, with the declarations they use. |
 | `tools/get-clang.cmake` | Installs the pinned clang of the host. |
 | `tools/get-llvm.cmake` | Installs the pinned LLVM tools of the host, or lays out those of another host for the packer. |
 | `tools/get-sysroot.cmake` | Installs the sysroot of each named target and the licences of its components. |
