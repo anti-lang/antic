@@ -724,28 +724,32 @@ static bool is_library(const char *path)
 /* DESIGN: a page is built from a library file, and a module of the
    project that imports another needs the one of that module. The command
    writes one per source into the work directory, as `antic -c` does, in
-   the order the imports ask for. A search root of its own reads them back.
+   the order the imports ask for. A module that a source imports and the
+   command line does not name gets a library file and no page, by T1342 of
+   docs/audit/tests-findings.md. *units holds count units on entry, and
+   *unit_count goes up by the number of those modules. A search root of its own reads them back.
    They are the only thing the run writes beside the pages. The command
    resolved the dependencies before, as a build does. */
 static bool write_interfaces(const char *const *sources, size_t count,
                              const struct dep_graph *graph,
                              const struct options *base, const char *work,
-                             struct unit *units, size_t *order)
+                             struct unit **units, size_t *unit_count)
 {
+    size_t *order;
     size_t written = 0;
     size_t i;
     bool ok = true;
 
     for (i = 0; i < count; i++) {
-        memset(&units[i], 0, sizeof units[i]);
+        memset(&(*units)[i], 0, sizeof (*units)[i]);
         if (is_library(sources[i])) {
             continue;
         }
         /* A source that does not parse has had its message from the
            outline, and the front end would give it again, by T123. */
         if (!unit_read(sources[i], base->roots, base->root_count, work,
-                       &units[i]) ||
-            !units[i].parsed) {
+                       &(*units)[i]) ||
+            !(*units)[i].parsed) {
             return false;
         }
         written++;
@@ -753,11 +757,14 @@ static bool write_interfaces(const char *const *sources, size_t count,
     if (written == 0) {
         return true;
     }
-    if (!unit_order(units, count, order)) {
+    if (!units_add_imported(units, unit_count, base->roots, base->root_count,
+                            work)) {
         return false;
     }
-    for (i = 0; i < count && ok; i++) {
-        const struct unit *u = &units[order[i]];
+    order = files_array(*unit_count + 1, sizeof *order);
+    ok = unit_order(*units, *unit_count, order);
+    for (i = 0; i < *unit_count && ok; i++) {
+        const struct unit *u = &(*units)[order[i]];
         struct options o = *base;
         const char **libraries;
         if (u->source == NULL || !u->parsed) {
@@ -772,6 +779,7 @@ static bool write_interfaces(const char *const *sources, size_t count,
         ok = unit_library(&o);
         free((void *)libraries);
     }
+    free(order);
     return ok;
 }
 
@@ -810,7 +818,7 @@ int doc_run(const struct doc_request *r)
     struct doc_page *pages = NULL;
     struct unit *units = NULL;
     const char **search = NULL;
-    size_t *order = NULL;
+    size_t unit_count = r->source_count;
     struct text body = {0};
     struct text path = {0};
     size_t search_count = 0;
@@ -820,7 +828,6 @@ int doc_run(const struct doc_request *r)
 
     pages = files_array(r->source_count, sizeof *pages);
     units = files_array(r->source_count, sizeof *units);
-    order = files_array(r->source_count, sizeof *order);
     search = files_array(r->root_count + 2, sizeof *search);
     for (i = 0; i < r->root_count; i++) {
         search[search_count++] = r->roots[i];
@@ -853,7 +860,7 @@ int doc_run(const struct doc_request *r)
     base.front_end = true;
     if (!files_make_dirs_or_say(r->out) || !files_make_dirs_or_say(r->work) ||
         !write_interfaces(r->sources, r->source_count, r->graph, &base,
-                          r->work, units, order)) {
+                          r->work, &units, &unit_count)) {
         status = 1;
         goto done;
     }
@@ -926,13 +933,14 @@ int doc_run(const struct doc_request *r)
 done:
     for (i = 0; i < r->source_count; i++) {
         antic_doc_page_free(&pages[i]);
+    }
+    for (i = 0; i < unit_count; i++) {
         if (units[i].source != NULL) {
             unit_free(&units[i]);
         }
     }
     free(pages);
     free(units);
-    free(order);
     free((void *)search);
     text_free(&body);
     text_free(&path);

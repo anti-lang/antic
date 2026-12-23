@@ -18,6 +18,8 @@
    `anti doc`, `anti build` and `anti test` read the same list. */
 struct unit {
     const char *source;
+    struct text found;          /* the bytes of source in a unit that
+                                   units_add_imported adds, else empty */
     struct text path;           /* the module path */
     struct text library;        /* the interface file of the work directory */
     struct text *imports;       /* the module path of each import */
@@ -42,6 +44,16 @@ bool unit_file(const char *dir, const char *module, const char *suffix,
    out with unit_free, whether the read succeeded or not. */
 bool unit_read(const char *source, const char *const *roots,
                size_t root_count, const char *work, struct unit *out);
+
+/* Add a unit for every module of the project that a unit of the run
+   imports, directly or through another, and that no unit holds. The first
+   of roots with a source at the module's path gives it. The added units
+   stand behind those of *units, which the call may move, and *count goes
+   up by their number. Returns false after a message when the source of a
+   module cannot be read. */
+bool units_add_imported(struct unit **units, size_t *count,
+                        const char *const *roots, size_t root_count,
+                        const char *work);
 
 /* Free the path, the imports, the tests and the library path of u. It
    takes a unit of unit_read whether the read succeeded or not. */

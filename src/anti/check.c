@@ -4,7 +4,9 @@
    the first failing class ends the run. The front-end class writes the
    interface file of each module into the work directory. A module that
    imports another of the project needs it, and that file is the only
-   thing the command writes of the project. In a project with a dependency
+   thing the command writes of the project. A module that a listed file
+   imports and the command line does not name gets its interface file and
+   no check, by T1342 of docs/audit/tests-findings.md. In a project with a dependency
    build_dependencies writes the lock file and builds a path dependency. */
 
 #include "check.h"
@@ -48,8 +50,11 @@ static bool base_options(struct options *o, const char *package,
 /* The front end on every file, and with all_targets once per target. The
    host writes the interface file of each module, which the imports of the
    next module read, and counts the warnings. Each compile takes the
-   library files that graph gives for its module. */
+   library files that graph gives for its module. The first listed units
+   are the files of the check. The rest are the modules they import, whose
+   warnings stay warnings, as in a dev build. */
 static size_t front_end_class(const struct unit *units, size_t count,
+                              size_t listed,
                               const struct dep_graph *graph,
                               const size_t *order, const struct options *base,
                               size_t *warnings, bool all_targets,
@@ -74,7 +79,11 @@ static size_t front_end_class(const struct unit *units, size_t count,
         o.input = u->source;
         o.output = text_cstr(&u->library);
         o.library = true;
-        o.warning_count = warnings;
+        if (order[i] < listed) {
+            o.warning_count = warnings;
+        } else {
+            o.warnings_as_errors = false;
+        }
         if (!unit_library(&o)) {
             failed++;
         }
@@ -92,7 +101,7 @@ static size_t front_end_class(const struct unit *units, size_t count,
             const struct unit *u = &units[order[i]];
             struct options o = *base;
             const char **libraries;
-            if (!u->parsed) {
+            if (!u->parsed || order[i] >= listed) {
                 continue;
             }
             libraries = deps_library_files(graph, text_cstr(&u->path),
@@ -182,6 +191,7 @@ int check_run(const struct check_request *r)
     size_t targets = 1;
     size_t failed;
     size_t count = 0;
+    size_t unit_count = 0;
     size_t warnings = 0;
     size_t i;
     int status = 0;
@@ -214,8 +224,8 @@ int check_run(const struct check_request *r)
         goto done;
     }
     count = r->source_count > 0 ? r->source_count : found.count;
+    unit_count = count;
     units = files_array(count + 1, sizeof *units);
-    order = files_array(count + 1, sizeof *order);
     path_roots = files_array(r->root_count + 2, sizeof *path_roots);
     search = files_array(r->root_count + 3, sizeof *search);
     path_root_count = 0;
@@ -241,13 +251,19 @@ int check_run(const struct check_request *r)
             r->source_count > 0 ? r->sources[i] : text_cstr(&found.items[i]);
         unit_read(source, path_roots, path_root_count, work, &units[i]);
     }
-    if (!unit_order(units, count, order)) {
+    if (!units_add_imported(&units, &unit_count, path_roots, path_root_count,
+                            work)) {
+        status = 1;
+        goto done;
+    }
+    order = files_array(unit_count + 1, sizeof *order);
+    if (!unit_order(units, unit_count, order)) {
         status = 1;
         goto done;
     }
 
-    failed = front_end_class(units, count, &graph, order, &base, &warnings,
-                             r->all_targets, &targets);
+    failed = front_end_class(units, unit_count, count, &graph, order, &base,
+                             &warnings, r->all_targets, &targets);
     printf("anti check: front end: %zu file%s, %zu target%s, %zu warning%s",
            count, count == 1 ? "" : "s", targets, targets == 1 ? "" : "s",
            warnings, warnings == 1 ? "" : "s");
@@ -272,7 +288,7 @@ int check_run(const struct check_request *r)
        build, so a malformed one fails the first class. */
 
 done:
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < unit_count; i++) {
         unit_free(&units[i]);
     }
     free(units);

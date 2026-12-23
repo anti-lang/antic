@@ -204,6 +204,87 @@ void unit_free(struct unit *u)
     free(u->tests);
     text_free(&u->path);
     text_free(&u->library);
+    text_free(&u->found);
+}
+
+/* Read the source of the module import under the first root that has one.
+   *found says whether a root has it. A root may hold the file while the
+   module path of it is another, as below two nested roots, and that file
+   is passed over. */
+static bool unit_find(const char *import, const char *const *roots,
+                      size_t root_count, const char *work, struct unit *out,
+                      bool *found)
+{
+    size_t r;
+
+    *found = false;
+    for (r = 0; r < root_count; r++) {
+        struct text source = {0};
+        const char *p;
+        bool ok;
+
+        text_appendf(&source, "%s/", roots[r]);
+        for (p = import; *p != '\0'; p++) {
+            text_appendf(&source, "%c", *p == '.' ? '/' : *p);
+        }
+        text_append(&source, SOURCE_SUFFIX);
+        if (!files_exists(text_cstr(&source))) {
+            text_free(&source);
+            continue;
+        }
+        ok = unit_read(text_cstr(&source), roots, root_count, work, out);
+        out->found = source;
+        *found = ok && strcmp(text_cstr(&out->path), import) == 0;
+        if (!ok || *found) {
+            return ok;
+        }
+        unit_free(out);
+    }
+    return true;
+}
+
+/* Whether a unit of the run holds the module. */
+static bool unit_held(const struct unit *units, size_t count,
+                      const char *module)
+{
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        if (strcmp(text_cstr(&units[i].path), module) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool units_add_imported(struct unit **units, size_t *count,
+                        const char *const *roots, size_t root_count,
+                        const char *work)
+{
+    size_t i;
+    size_t j;
+
+    /* The loop reaches the units it adds, so it follows their imports. */
+    for (i = 0; i < *count; i++) {
+        for (j = 0; j < (*units)[i].import_count; j++) {
+            const char *import = text_cstr(&(*units)[i].imports[j]);
+            struct unit added = {0};
+            bool found;
+
+            if (unit_held(*units, *count, import)) {
+                continue;
+            }
+            if (!unit_find(import, roots, root_count, work, &added, &found)) {
+                unit_free(&added);
+                return false;
+            }
+            if (found) {
+                *units = files_resize(*units, *count + 1, sizeof **units);
+                (*units)[(*count)++] = added;
+            }
+        }
+    }
+    return true;
 }
 
 /* The index of the unit of the run whose module the import names, other

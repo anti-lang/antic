@@ -19,18 +19,31 @@ commands passed no library file of the dependency graph to the front end. T1340.
 By looking: `anti bind` writes text from C headers, `anti symbols` reads binaries and
 archives, and `anti fmt` reads tokens. None of the three looks up a module.
 
+- `anti check` and `anti doc` of one file find the modules of the project that it imports,
+  directly or through another. Each gets its library file and no page, no formatting check
+  and no place in the count. Its warnings stay warnings, as in a dev build. T1342.
+- A run beside another reads whole files. `files_replace` and `files_copy_program` fill a
+  file under the number of their process, rename it over the target and leave equal bytes
+  alone. The library files, the keys, `anti.lock` and the facts of a link go through them.
+  So do the file of digests and the cache of the repositories. T1343.
+- The command line can name a source of a dependency. Its compile takes neither the library
+  file of its own module from the graph nor one that imports it. T1344.
+- The usage says that `check` and `doc` resolve, fetch and build the dependencies.
+
 ## Open
 
-T1342: `anti check` and `anti doc` of one file that imports a module of the project which
-the command line does not name still say "cannot find module". It needs no dependency to
-show. The run would write the library files of the imported sources first. Two lines of
-`tests/known-failures.txt` hold it.
+antic writes objects and programs in `build/` in place. Two builds of one project at once,
+with changed sources, may meet there. A check or a page writes none of them, unless a path
+dependency holds `main`. A process that a signal stops leaves its `<file>.<number>.new`.
+
+`check` and `doc` take no `--offline`, which `build` has.
 
 ## Tests
 
-`tests/runners/run_anti_path_dependency.cmake` has 14 cases over the projects `app`,
+`tests/runners/run_anti_path_dependency.cmake` has 20 cases over the projects `app`,
 `units` and `base`, each of which depends on the next. Eight of the first eleven failed
-before the change. `fmt`, `test` and `no_dependency` passed before it and hold what worked.
+before the change. `fmt`, `test` and `no_dependency` passed before it and hold what
+worked. `beside_build` runs a build and three checks at once for eight rounds.
 
 Ten fault cases of `anti check` and `anti doc` count one open or two reads more, since the
 commands read the manifest again. `anti_check` expected 16 modules of the library, which

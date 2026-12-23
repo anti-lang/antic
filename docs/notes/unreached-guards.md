@@ -1586,8 +1586,6 @@ numbers are those of the sources after the batch. Line 416 of
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `cache_key` of `src/anti/cache.c`, line 37 | An input that cannot be read. | Each caller keys a file read before it: `units.c` of `src/anti/` reads every source and refuses one it cannot read, and the library files and the source with `main` are among them or written by the build. |
-| `write_quietly` of `src/anti/cache.c`, line 266 | A file of digests of no bytes. | `known_write` writes only when a digest changed, and a changed digest writes its line. |
-| `write_quietly` of `src/anti/cache.c`, lines 267 and 268 | A write or a close of the file of digests that fails. | The file is beside its place in a directory that `known_write` made, and `cache_runtime` holds the faults of `src/rt/fault.h` while it runs, so no fault test reaches the calls. |
 | `archive_digest` of `src/anti/cache.c`, line 333 | An archive whose identity cannot be read. | Every path comes from the walk of the runtime archive, which listed it as a file a moment before. |
 | `cache_runtime` of `src/anti/cache.c`, line 407 | A link without a runtime archive. | `anti build` and `anti test` always name the runtime archive they found or that `--runtime` gave. |
 | `parser_next` of `src/antic/parser.c`, line 63 | A step past the end of the tokens. | Each call takes a token whose kind its caller tested first: the dispatch of a statement, an item, a type or an operator, or a loop of the recovery that stops at the end before it. |

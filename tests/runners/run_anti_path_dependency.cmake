@@ -21,12 +21,19 @@
 #   beside_build          a build and three checks at once, eight rounds,
 #                         every second one with a changed dependency. Each
 #                         writes the library files the others read (T1343)
-#   doc                   a page of every module of `src/`
+#   doc                   a page of each of the two modules of `src/`
 #   doc_file              one file of the project on the command line, whose
 #                         page takes the module path below `src/` (T1341)
 #   check_file_sibling, doc_file_sibling
 #                         one file that imports a module of the project
 #                         which the command line does not name (T1342)
+#   check_file_chain      the same through two modules, the first of which
+#                         gets a warning. It is no file of the check, so the
+#                         warning is printed and fails nothing (T1342)
+#   check_file_sibling_error
+#                         the module the file imports does not compile, and
+#                         the check fails
+#   lock_file             `anti check` and `anti doc` write anti.lock
 #   doc_library           the page of the library file of the dependency,
 #                         which the graph of the project holds as well
 #   check_dependency_source, doc_dependency_source
@@ -35,8 +42,8 @@
 #   doc_damaged_library   a file that is no library file has one message
 #   test                  the tests of a module that imports the dependency
 #   fmt                   the form of the files, which imports nothing
-#   no_dependency         `anti check` of a project without a dependency
-#                         writes no lock file
+#   no_dependency         `anti check` and `anti doc` of a project without a
+#                         dependency write neither anti.lock nor dist/
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -187,6 +194,7 @@ elseif(CASE STREQUAL "doc")
     expect_run(0 "doc: 2 modules into build/doc\n" doc ${tools})
     expect_file("${here}/build/doc/com.example.app.labels.html"
                 "n kilometres in metres.")
+    expect_file("${here}/build/doc/com.example.app.html" "The program.")
 elseif(CASE STREQUAL "doc_file")
     expect_run(0 "doc: 1 module into build/doc\n"
                doc src/com/example/app/labels.anti ${tools})
@@ -199,6 +207,44 @@ anti check: formatting: 1 file
 elseif(CASE STREQUAL "doc_file_sibling")
     expect_run(0 "doc: 1 module into build/doc\n"
                doc src/com/example/app.anti ${tools})
+    expect_file("${here}/build/doc/com.example.app.html" "The program.")
+    if(EXISTS "${here}/build/doc/com.example.app.labels.html")
+        message(FATAL_ERROR "anti doc wrote a page of a module that the "
+                            "command line does not name")
+    endif()
+elseif(CASE STREQUAL "check_file_chain")
+    file(WRITE "${here}/src/com/example/app/chain.anti"
+         "//! A chain.\n\nimport com.example.app.labels;\n\n"
+         "allow(assert-call, \"no assert calls a function\");\n\n"
+         "/// Two kilometres in metres.\npub fn two() -> int\n{\n"
+         "\treturn labels.metres(2);\n}\n")
+    file(WRITE "${here}/src/com/example/app.anti"
+         "//! The program.\n\nimport anti.io;\nimport com.example.app.chain;\n\n"
+         "fn main() -> int\n{\n\tio.println(f\"{chain.two()}\");\n"
+         "\treturn 0;\n}\n")
+    expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
+anti check: formatting: 1 file
+src/com/example/app/chain.anti:5:1: warning: `allow(assert-call)` silences nothing [unused-allow]
+" check src/com/example/app.anti ${tools})
+elseif(CASE STREQUAL "check_file_sibling_error")
+    file(WRITE "${here}/src/com/example/app/labels.anti"
+         "//! Labels.\n\n/// n kilometres in metres.\n"
+         "pub fn metres(n: int) -> int\n{\n\treturn missing;\n}\n")
+    run_anti(status got check src/com/example/app.anti ${tools})
+    string(FIND "${got}"
+           "src/com/example/app/labels.anti:6:9: error: " at)
+    if(NOT status EQUAL 1 OR at LESS 0)
+        message(FATAL_ERROR "status ${status} and the output\n${got}")
+    endif()
+elseif(CASE STREQUAL "lock_file")
+    foreach(command check doc)
+        file(REMOVE "${here}/anti.lock")
+        run_anti(status got ${command} ${tools})
+        if(NOT status EQUAL 0)
+            message(FATAL_ERROR "status ${status} and the output\n${got}")
+        endif()
+        expect_file("${here}/anti.lock" "com.example.units")
+    endforeach()
 elseif(CASE STREQUAL "doc_library")
     # The first run writes the library file. The second names it by a path
     # that is not the one the graph holds.
@@ -231,9 +277,12 @@ elseif(CASE STREQUAL "no_dependency")
     expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
 anti check: formatting: 1 file
 " check ${tools})
-    if(EXISTS "${here}/anti.lock")
-        message(FATAL_ERROR "anti check wrote ${here}/anti.lock")
-    endif()
+    expect_run(0 "doc: 1 module into build/doc\n" doc ${tools})
+    foreach(name anti.lock dist)
+        if(EXISTS "${here}/${name}")
+            message(FATAL_ERROR "the run wrote ${here}/${name}")
+        endif()
+    endforeach()
 else()
     message(FATAL_ERROR "no case ${CASE}")
 endif()
