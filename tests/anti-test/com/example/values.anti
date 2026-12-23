@@ -115,16 +115,6 @@ fn helper_bool(n: int) -> int
 	return acc;
 }
 
-fn helper_here(n: int) -> int
-{
-	let acc = 0;
-	let at = here;
-	if at.line > 0 && at.file.len > 0 {
-		acc += n;
-	}
-	return acc;
-}
-
 fn helper_array(n: int) -> int
 {
 	let acc = 0;
@@ -588,29 +578,6 @@ tests
 		}
 		if off {
 			acc += 100;
-		}
-		assert(acc == 3);
-	}
-
-	fn here_in_a_helper()
-	{
-		let got0 = helper_here(1);
-		assert(got0 == 1);
-		let got1 = helper_here(2);
-		assert(got1 == 2);
-		let got2 = helper_here(3);
-		assert(got2 == 3);
-		let got3 = helper_here(4);
-		assert(got3 == 4);
-	}
-
-	fn here_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
 		}
 		assert(acc == 3);
 	}

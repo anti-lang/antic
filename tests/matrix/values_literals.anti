@@ -1,8 +1,8 @@
 //! The literals of numbers and of text of the values area, each in every place
 //! its row of docs/notes/test-matrix.md left open: literal_int, literal_float,
-//! literal_char, literal_str, bool, here. Each construct in each place is a
-//! function of its own, named after both, and the program prints one line per
-//! construct, place and input.
+//! literal_char, literal_str, bool. Each construct in each place is a function
+//! of its own, named after both, and the program prints one line per construct,
+//! place and input.
 
 import anti.c;
 import anti.lang;
@@ -328,143 +328,6 @@ class Outer_bool
 	}
 }
 
-fn in_loop_here(n: int) -> int
-{
-	let acc = 0;
-	for turn in 0..2 {
-		acc += turn;
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-	}
-	return acc;
-}
-
-fn in_arm_here(n: int) -> int
-{
-	let acc = 0;
-	switch n {
-		0 => acc = -1,
-		else => {
-			let at = here;
-			if at.line > 0 && at.file.len > 0 {
-				acc += n;
-			}
-		},
-	}
-	return acc;
-}
-
-fn held_here(n: int) -> ?int
-{
-	if n == 0 {
-		return none;
-	}
-	return n * 3;
-}
-
-fn in_if_let_here(n: int) -> int
-{
-	let acc = 0;
-	if let v = held_here(n) {
-		acc += v - n * 3;
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-	} else {
-		acc = -1;
-	}
-	return acc;
-}
-
-fn in_defer_here(n: int, out: *int)
-{
-	let acc = 0;
-	defer *out = acc;
-	defer {
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-	}
-	acc = 5;
-}
-
-fn risky_here(n: int) -> int may fail
-{
-	if n != 0 {
-		fail "refused";
-	}
-	return -1;
-}
-
-fn in_catch_here(n: int) -> int
-{
-	let acc = 0;
-	let got = risky_here(n) catch {
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-		yield acc;
-	};
-	return got;
-}
-
-fn apply_here(n: int, f: fn(int) -> int) -> int
-{
-	return f(n);
-}
-
-fn in_closure_here(start: int) -> int
-{
-	let acc = 0;
-	let got = apply_here(start, fn(n) {
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-		return acc;
-	});
-	return got + acc;
-}
-
-worker fn in_worker_here(n: int) -> int
-{
-	let acc = 0;
-	let at = here;
-	if at.line > 0 && at.file.len > 0 {
-		acc += n;
-	}
-	return acc;
-}
-
-class Inner_here
-{
-	pub base: int = 0,
-
-	pub fn run(self, n: int) -> int
-	{
-		let acc = self.base;
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-		return acc;
-	}
-}
-
-class Outer_here
-{
-	pub fn go(self, n: int) -> int
-	{
-		let inner = Inner_here { base: 1000 };
-		return inner.run(n);
-	}
-}
-
 fn main() -> int
 {
 	let task = alloc Task { };
@@ -598,53 +461,6 @@ fn main() -> int
 		printf("bool nested %d\n".ptr, outer.go(2) as c.int);
 		printf("bool nested %d\n".ptr, outer.go(3) as c.int);
 		printf("bool nested %d\n".ptr, outer.go(4) as c.int);
-	}
-	{
-		printf("here loop %d\n".ptr, in_loop_here(1) as c.int);
-		printf("here loop %d\n".ptr, in_loop_here(2) as c.int);
-		printf("here loop %d\n".ptr, in_loop_here(3) as c.int);
-		printf("here loop %d\n".ptr, in_loop_here(4) as c.int);
-		printf("here arm %d\n".ptr, in_arm_here(0) as c.int);
-		printf("here arm %d\n".ptr, in_arm_here(1) as c.int);
-		printf("here arm %d\n".ptr, in_arm_here(2) as c.int);
-		printf("here arm %d\n".ptr, in_arm_here(3) as c.int);
-		printf("here arm %d\n".ptr, in_arm_here(4) as c.int);
-		printf("here if_let %d\n".ptr, in_if_let_here(0) as c.int);
-		printf("here if_let %d\n".ptr, in_if_let_here(1) as c.int);
-		printf("here if_let %d\n".ptr, in_if_let_here(2) as c.int);
-		printf("here if_let %d\n".ptr, in_if_let_here(3) as c.int);
-		printf("here if_let %d\n".ptr, in_if_let_here(4) as c.int);
-		let deferred = 0;
-		in_defer_here(1, &deferred);
-		printf("here defer %d\n".ptr, deferred as c.int);
-		in_defer_here(2, &deferred);
-		printf("here defer %d\n".ptr, deferred as c.int);
-		in_defer_here(3, &deferred);
-		printf("here defer %d\n".ptr, deferred as c.int);
-		in_defer_here(4, &deferred);
-		printf("here defer %d\n".ptr, deferred as c.int);
-		printf("here catch %d\n".ptr, in_catch_here(0) as c.int);
-		printf("here catch %d\n".ptr, in_catch_here(1) as c.int);
-		printf("here catch %d\n".ptr, in_catch_here(2) as c.int);
-		printf("here catch %d\n".ptr, in_catch_here(3) as c.int);
-		printf("here catch %d\n".ptr, in_catch_here(4) as c.int);
-		printf("here closure %d\n".ptr, in_closure_here(1) as c.int);
-		printf("here closure %d\n".ptr, in_closure_here(2) as c.int);
-		printf("here closure %d\n".ptr, in_closure_here(3) as c.int);
-		printf("here closure %d\n".ptr, in_closure_here(4) as c.int);
-		task.n = 1;
-		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
-		task.n = 2;
-		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
-		task.n = 3;
-		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
-		task.n = 4;
-		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
-		let outer = Outer_here { };
-		printf("here nested %d\n".ptr, outer.go(1) as c.int);
-		printf("here nested %d\n".ptr, outer.go(2) as c.int);
-		printf("here nested %d\n".ptr, outer.go(3) as c.int);
-		printf("here nested %d\n".ptr, outer.go(4) as c.int);
 	}
 	delete(task);
 	return 0;

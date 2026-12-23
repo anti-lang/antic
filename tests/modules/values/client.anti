@@ -89,14 +89,6 @@ fn main() -> int
 		values.gen_bool<str>(3) as c.int);
 	printf("bool %d %d\n".ptr, values.run_bool(4) as c.int,
 		values.gen_bool<str>(4) as c.int);
-	printf("here %d %d\n".ptr, values.run_here(1) as c.int,
-		values.gen_here<str>(1) as c.int);
-	printf("here %d %d\n".ptr, values.run_here(2) as c.int,
-		values.gen_here<str>(2) as c.int);
-	printf("here %d %d\n".ptr, values.run_here(3) as c.int,
-		values.gen_here<str>(3) as c.int);
-	printf("here %d %d\n".ptr, values.run_here(4) as c.int,
-		values.gen_here<str>(4) as c.int);
 	printf("array %d %d\n".ptr, values.run_array(1) as c.int,
 		values.gen_array<str>(1) as c.int);
 	printf("array %d %d\n".ptr, values.run_array(2) as c.int,

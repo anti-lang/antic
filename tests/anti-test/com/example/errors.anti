@@ -29,16 +29,6 @@ fn find(n: int, at: *int) -> *int may fail
 	return at;
 }
 
-fn line_of(at: lang.SourceLocation) -> int
-{
-	return at.line;
-}
-
-fn line_here(at: lang.SourceLocation = here) -> int
-{
-	return at.line;
-}
-
 fn apply(n: int, f: fn(int) -> int may fail) -> int
 {
 	let got = f(n) catch e {
@@ -112,11 +102,6 @@ fn helper_yield(n: int) -> int
 		yield;
 	};
 	return got;
-}
-
-fn helper_here() -> int
-{
-	return line_here() - line_of(here);
 }
 
 tests
@@ -282,16 +267,4 @@ tests
 		assert(got == 1400);
 	}
 
-	fn here_in_a_helper()
-	{
-		let r16 = helper_here();
-		assert(r16 == 0);
-	}
-
-	fn here_in_tests()
-	{
-		let first = line_of(here);
-		let second = line_here();
-		assert(second == first + 1);
-	}
 }

@@ -1,7 +1,8 @@
 //! A collection that grows while a `for` walks it. The collection counts its
-//! changes in an `anti.lang.Changes`, and its iterator watches them with an
-//! `anti.lang.Watch`. The loop of a dev build stops at the next turn and names
-//! the collection, the loop and the change. [S-20]
+//! changes in an `anti.lang.Changes` with the place each call gives, and its
+//! iterator watches them with an `anti.lang.Watch`. The loop of a dev build
+//! stops at the next turn and names the collection, the loop and the change.
+//! [S-20]
 // done: S-20 dev_release
 
 import anti.lang;
@@ -18,12 +19,15 @@ class Bag
 		},
 	},
 
-	pub fn push(self, n: int, keep at: lang.SourceLocation = here)
+	pub fn push(self, n: int, line: int)
 	{
 		self.items[self.count] = n;
 		self.count += 1;
 		self.changes.count += 1;
-		self.changes.at = at;
+		self.changes.at = lang.SourceLocation {
+			file: "walk_changed.anti", line: line, column: 0,
+			function: "", module: ""
+		};
 	}
 
 	operator fn iter(self) -> BagIter
@@ -58,15 +62,15 @@ struct BagIter
 fn main() -> int
 {
 	let bag = Bag { };
-	bag.push(1);
-	bag.push(2);
+	bag.push(1, 1);
+	bag.push(2, 2);
 	let sum = 0;
 	for n in bag {
 		sum += n;
 	}
 	for n in bag {
 		if n == 2 {
-			bag.push(3);
+			bag.push(3, 73);
 		}
 	}
 	return 7;

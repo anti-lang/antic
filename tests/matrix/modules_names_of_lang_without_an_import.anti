@@ -58,9 +58,10 @@ fn main() -> int
 	let mine = Frame { width: 4 };
 	let theirs: ?*lang.Frame = none;
 	printf("%lld %d\n".ptr, mine.width, (theirs == none) as c.int);
-	printf("line %lld, hidden %lld\n".ptr, line(here), hidden());
+	printf("hidden %lld\n".ptr, hidden());
 	let n = check(9) catch e {
 		say(e);
+		printf("line %lld\n".ptr, line(e.at));
 		yield 0;
 	};
 	printf("%lld\n".ptr, n);

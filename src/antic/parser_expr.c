@@ -465,9 +465,6 @@ static struct expr *primary(struct parser *p)
     case TOKEN_NONE:
         parser_next(p);
         return parser_new_expr(p, EXPR_NONE, t);
-    case TOKEN_HERE:
-        parser_next(p);
-        return parser_new_expr(p, EXPR_HERE, t);
     case TOKEN_FN:
         return anonymous_fn(p, t);
     /* `self` is the receiver of a function of a struct body. It reads as

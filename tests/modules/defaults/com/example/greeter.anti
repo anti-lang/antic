@@ -1,20 +1,17 @@
 //! Functions whose parameters have default values. The library file carries
-//! each default, so a call from another module leaves them out, and `here` is
-//! the position of that call.
+//! each default, so a call from another module leaves them out.
 
 import anti.c;
-import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-/// Greet `name` a number of times, and name the line of the call.
-pub fn greet(name: str, times: int = 2, at: lang.SourceLocation = here)
+/// Greet `name` from `place` a number of times.
+pub fn greet(name: str, times: int = 2, place: str = "home")
 {
 	let i = 0;
 	while i < times do {
-		printf("hello %.*s from %.*s:%d %.*s\n".ptr, name.len as c.int,
-			name.ptr, at.file.len as c.int, at.file.ptr, at.line as c.int,
-			at.function.len as c.int, at.function.ptr);
+		printf("hello %.*s from %.*s\n".ptr, name.len as c.int, name.ptr,
+			place.len as c.int, place.ptr);
 		i += 1;
 	}
 }

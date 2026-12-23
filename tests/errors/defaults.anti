@@ -35,6 +35,5 @@ fn main() -> int
 {
 	pair();
 	pair(1, 2, 3);
-	let p = here;
 	return 0;
 }

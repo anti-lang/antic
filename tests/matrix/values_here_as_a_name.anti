@@ -1,0 +1,62 @@
+//! `here` is no word of the language, so a program gives the name to a
+//! function, a parameter, a local, a loop, a handler and a field. A module of
+//! the standard library alone reads it as its position. [L-10]
+
+import anti.io;
+
+struct Mark
+{
+	here: int,
+}
+
+fn moved(here: int) -> int
+{
+	return here + 1;
+}
+
+fn local() -> int
+{
+	let here = 5;
+	here += 2;
+	return here;
+}
+
+fn walked() -> int
+{
+	let sum = 0;
+	for here in 0..4 {
+		sum += here;
+	}
+	return sum;
+}
+
+fn failing() -> int may fail
+{
+	fail "named";
+}
+
+fn caught() -> int
+{
+	return failing() catch here {
+		yield here.message.len;
+	};
+}
+
+const COUNT: int = 3;
+
+fn here() -> int
+{
+	return COUNT;
+}
+
+fn main() -> int
+{
+	let m = Mark { here: 4 };
+	io.println(f"field {m.here}");
+	io.println(f"parameter {moved(1)}");
+	io.println(f"local {local()}");
+	io.println(f"loop {walked()}");
+	io.println(f"catch {caught()}");
+	io.println(f"function {here()}");
+	return 0;
+}

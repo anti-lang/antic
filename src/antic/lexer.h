@@ -41,7 +41,7 @@ enum token_kind {
     TOKEN_IMPLEMENTS, TOKEN_INTERFACE,
     TOKEN_CATCH, TOKEN_TRY, TOKEN_YIELD,
     TOKEN_TESTS,
-    TOKEN_FAIL, TOKEN_HERE,
+    TOKEN_FAIL,
     TOKEN_IN,
 
     /* Operators and punctuation */

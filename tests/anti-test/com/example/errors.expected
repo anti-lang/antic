@@ -10,6 +10,4 @@ ok com.example.errors.catch_fatal_in_a_helper
 ok com.example.errors.catch_fatal_in_tests
 ok com.example.errors.yield_in_a_helper
 ok com.example.errors.yield_in_tests
-ok com.example.errors.here_in_a_helper
-ok com.example.errors.here_in_tests
-anti test: 14 tests in 1 modules, 0 modules failed
+anti test: 12 tests in 1 modules, 0 modules failed

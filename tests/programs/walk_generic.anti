@@ -19,12 +19,11 @@ class Stack<T>
 		},
 	},
 
-	pub fn push(self, keep v: T, keep at: lang.SourceLocation = here)
+	pub fn push(self, keep v: T)
 	{
 		self.items[self.count] = v;
 		self.count += 1;
 		self.changes.count += 1;
-		self.changes.at = at;
 	}
 
 	operator fn iter(self) -> StackIter<T>

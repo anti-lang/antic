@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "arith.h"
+#include "modpath.h"
 #include "sema_checker.h"
 
 /* Places and literals */
@@ -1605,6 +1606,18 @@ static bool names_a_type(const struct checker *c, const struct name *name)
     return false;
 }
 
+/* DESIGN: `here` is no word of the language, by the feature ledger of v2,
+   and `fail` writes `at` without it. The collections take the place of a
+   change by it, as `keep at: lang.SourceLocation = here`. So a module of
+   the standard library alone reads the name as its position, where nothing
+   declares it. The package of a module is what tells the library apart, as
+   `modpath_reserved` does for the header of a package. */
+static bool names_position(const struct checker *c, const struct name *name)
+{
+    return sema_name_is(name, "here") &&
+           modpath_reserved(c->module_name.text);
+}
+
 /* A name that stands as a value. */
 static struct type *check_name(struct checker *c, struct expr *e)
 {
@@ -1622,6 +1635,14 @@ static struct type *check_name(struct checker *c, struct expr *e)
         sema_error_at(c, e->pos, "`%.*s` is a type, not a value",
                       (int)e->as.name.length, e->as.name.text);
         return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sym == NULL && names_position(c, &e->as.name)) {
+        struct type *t = sema_location_type(c);
+
+        if (t != NULL) {
+            e->kind = EXPR_HERE;
+            return t;
+        }
     }
     if (sym == NULL) {
         sema_error_at(c, e->pos, "unknown name `%.*s`",
@@ -2130,7 +2151,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
     case EXPR_CALL:
         return sema_check_call(c, e, expected);
     case EXPR_HERE:
-        t = sema_location_type(c, e->pos);
+        t = sema_location_type(c);
         return t != NULL ? t : sema_builtin(c, TYPE_ERROR);
     case EXPR_FORMAT:
         return check_format(c, e, expected);

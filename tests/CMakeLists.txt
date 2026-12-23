@@ -1890,7 +1890,7 @@ antic_check_test(slice_range_negative "out of bounds"
     "slice_range_negative\\.anti:[0-9]+: .*out of bounds"
     ON)
 antic_check_test(walk_changed "was changed while"
-    "walk_changed\\.anti:67: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:69"
+    "walk_changed\\.anti:71: `bag` was changed while `for` walked it: changed at walk_changed\\.anti:73"
     ON DEV lang)
 # A change whose place was never written names the loop alone.
 antic_check_test(walk_changed_unplaced "was changed while"
@@ -4947,7 +4947,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "inherits_body|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/inherits_body.s,inherits_body.anti"
         "fail_forms|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fail_forms.s,fail_forms.anti"
         "fail_without_lang|-S,-o,${LISTINGS}/fail_without_lang.s,fail_without_lang.anti"
-        "here_without_lang|-S,-o,${LISTINGS}/here_without_lang.s,here_without_lang.anti"
         "defaults|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/defaults.s,defaults.anti"
         "tuples|-S,-o,${LISTINGS}/tuples.s,tuples.anti"
         "switch_str|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str.s,switch_str.anti"

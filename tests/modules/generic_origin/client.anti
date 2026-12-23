@@ -1,7 +1,7 @@
-//! The origin of an error and the position of `here` name the source that holds
-//! the statement. A `fail` and a `here` of a generic function of a library name
-//! the file, the module and the function of the library, as those of a plain
-//! function do, although the client compiles the copy.
+//! The origin of an error names the source that holds the statement. A `fail`
+//! of a generic function of a library names the file, the module and the
+//! function of the library, as that of a plain function does, although the
+//! client compiles the copy.
 
 import anti.c;
 import anti.lang;
@@ -23,7 +23,5 @@ fn main() -> int
 	origin.gen_fail<int>(0, 1) catch e {
 		show("generic fail", e.at);
 	};
-	show("plain here", origin.run_here());
-	show("generic here", origin.gen_here<int>());
 	return 0;
 }

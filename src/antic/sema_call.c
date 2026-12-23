@@ -1366,7 +1366,7 @@ void sema_resolve_origin(struct checker *c, struct stmt *s)
         return;
     }
     if (where == NULL || types_find_field(error, &frames) == NULL ||
-        where->type != sema_location_type(c, s->pos)) {
+        where->type != sema_location_type(c)) {
         sema_error_at(c, s->pos, "`fail` writes `" LANG_ERROR_AT "` and `"
                       LANG_ERROR_FRAMES "` of `" LANG_MODULE "." LANG_ERROR
                       "`, which this `" LANG_MODULE "` lacks");

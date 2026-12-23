@@ -179,27 +179,3 @@ pub fn gen_yield<T>(ok: bool, v: T, other: T) -> T
 	};
 	return got;
 }
-
-/// The line of a position.
-pub fn line_of(at: lang.SourceLocation) -> int
-{
-	return at.line;
-}
-
-/// The line of its call, since the default is `here`.
-pub fn line_here(at: lang.SourceLocation = here) -> int
-{
-	return at.line;
-}
-
-/// `here` as an argument: the difference of two positions of one line.
-pub fn run_here() -> int
-{
-	return line_here() - line_of(here);
-}
-
-/// `here` in a generic function.
-pub fn gen_here<T>() -> int
-{
-	return line_here() - line_of(here) + size_of(T) as int;
-}

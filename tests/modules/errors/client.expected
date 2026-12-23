@@ -62,6 +62,4 @@ generic catch 4 7
 generic yield 4 4
 catch fatal 27
 generic catch fatal kept
-here 0 8 1
-here in the client 1
 asked 9

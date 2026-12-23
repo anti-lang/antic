@@ -66,11 +66,6 @@ fn main() -> int
 	printf("catch fatal %d\n".ptr, errors.run_catch_fatal(2, &seven) as c.int);
 	let kept = errors.gen_catch_fatal<str>(1, "kept");
 	printf("generic catch fatal %s\n".ptr, kept.ptr);
-	printf("here %d %d %d\n".ptr, errors.run_here() as c.int,
-		errors.gen_here<int>() as c.int, errors.gen_here<bool>() as c.int);
-	let first = errors.line_of(here);
-	let second = errors.line_here();
-	printf("here in the client %d\n".ptr, (second - first) as c.int);
 	let got = errors.risky(9) catch e {
 		let refused = e as? *errors.Refused;
 		if refused == none {

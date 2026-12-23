@@ -18,8 +18,6 @@ ok com.example.values.pattern_in_a_helper
 ok com.example.values.pattern_in_tests
 ok com.example.values.bool_in_a_helper
 ok com.example.values.bool_in_tests
-ok com.example.values.here_in_a_helper
-ok com.example.values.here_in_tests
 ok com.example.values.array_in_a_helper
 ok com.example.values.array_in_tests
 ok com.example.values.array_repeat_in_a_helper
@@ -72,4 +70,4 @@ ok com.example.values.size_of_in_a_helper
 ok com.example.values.size_of_in_tests
 ok com.example.values.fn_in_a_helper
 ok com.example.values.fn_in_tests
-anti test: 74 tests in 1 modules, 0 modules failed
+anti test: 72 tests in 1 modules, 0 modules failed

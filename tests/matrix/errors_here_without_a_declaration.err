@@ -1,0 +1,2 @@
+errors_here_without_a_declaration.anti:6:36: error: unknown name `here`
+errors_here_without_a_declaration.anti:13:10: error: unknown name `here`

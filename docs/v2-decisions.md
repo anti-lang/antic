@@ -395,6 +395,11 @@ each, until Eddie reviews them.
   interface pointer to a class, is refused with "cannot convert `*Shape` to
   `*Circle` with `as`, write `as? *Circle`". `is` is an ordinary name by `L-10`,
   so `p is *Circle` gets the message of the parser for what stands after `p`.
+- `[provisional]` `L-10`, `E-9`: `here` is an ordinary name. A module under `anti` alone,
+  the package of the standard library, reads it as its position where nothing declares
+  it. Reason: the ledger drops the word, and the collections take the place of a change
+  as `at: lang.SourceLocation = here`. A program whose own file lies under `anti/` reads
+  it so as well, since the path is what names the package.
 - `[provisional]` `L-14`: a `?` that touches `as` belongs to it, so `p as?*C` is
   `p as? *C`. `p as ?*C` stays the conversion to a pointer that may be `none`.
 - `[provisional]` `C-18`, `G-2`: `as` between a class pointer and a `*T` of a type

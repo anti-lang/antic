@@ -1,6 +1,5 @@
 //! A program that calls functions of another module and leaves out the
-//! parameters that have a default. The position a default `here` gives is the
-//! call in this file.
+//! parameters that have a default.
 
 import anti.c;
 import com.example.greeter;
@@ -11,6 +10,7 @@ fn main() -> int
 {
 	greeter.greet("one");
 	greeter.greet("two", 1);
+	greeter.greet("three", 1, "work");
 	let t = greeter.Tally { };
 	t.add();
 	t.add(5);

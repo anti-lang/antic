@@ -946,19 +946,13 @@ struct type *sema_error_class(struct checker *c, struct pos pos)
 
 /* The struct `anti.lang.SourceLocation`, which `here` gives, or NULL
    after an error at pos. */
-struct type *sema_location_type(struct checker *c, struct pos pos)
+struct type *sema_location_type(struct checker *c)
 {
     static const struct name type_name = {
         LANG_SOURCE_LOCATION, sizeof LANG_SOURCE_LOCATION - 1};
     struct symbol *sym = sema_std_item(c, &lang_module, &type_name, true);
 
-    if (sym == NULL || sym->type->kind != TYPE_STRUCT) {
-        sema_error_at(c, pos, "`here` gives an `" LANG_MODULE "."
-                      LANG_SOURCE_LOCATION "`, and no search root holds `"
-                      LANG_MODULE "`");
-        return NULL;
-    }
-    return sym->type;
+    return sym != NULL && sym->type->kind == TYPE_STRUCT ? sym->type : NULL;
 }
 
 /* The type of a function item, fn(params) -> result. A function of a

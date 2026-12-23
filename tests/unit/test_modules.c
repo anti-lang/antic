@@ -325,7 +325,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 171, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 172, 0, 0, 0,               /* magic, version */
     171, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -8123,7 +8123,9 @@ static bool rule_reads(const struct text *lang, const struct rule_case *c,
                              &program, error, error_size);
     if (iface != NULL) {
         compilation_add(&s, iface);
-        built = build_damaged(&s, "tr", c->source, c->damage, &files[1]);
+        /* `here` is a word of the library alone, so the source stands in
+           a module of its package. */
+        built = build_damaged(&s, "anti.tr", c->source, c->damage, &files[1]);
     }
     ir_module_free(&program);
     compilation_close(&s);

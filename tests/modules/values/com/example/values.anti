@@ -230,28 +230,6 @@ pub fn gen_bool<T>(n: int) -> int
 	return acc;
 }
 
-/// `here`, the position it is written at.
-pub fn run_here(n: int) -> int
-{
-	let acc = 0;
-	let at = here;
-	if at.line > 0 && at.file.len > 0 {
-		acc += n;
-	}
-	return acc;
-}
-
-/// `here`, the position it is written at, in a generic function.
-pub fn gen_here<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	let at = here;
-	if at.line > 0 && at.file.len > 0 {
-		acc += n;
-	}
-	return acc;
-}
-
 /// An array literal.
 pub fn run_array(n: int) -> int
 {

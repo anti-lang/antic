@@ -112,7 +112,8 @@ enum expr_kind {
     EXPR_ALLOC,
     EXPR_DELETE,
     EXPR_SIZE_OF,
-    EXPR_HERE,                      /* `here`, the position it stands at */
+    EXPR_HERE,                      /* `here` of the library, a name that
+                                       the checker reads as its position */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
     EXPR_PATTERN                    /* `re"..."`, its bytes in text */

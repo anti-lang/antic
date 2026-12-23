@@ -1,0 +1,7 @@
+exit 0
+field 4
+parameter 2
+local 7
+loop 6
+catch 5
+function 3

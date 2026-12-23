@@ -403,7 +403,7 @@ struct type *sema_param_form(struct checker *c, struct type *t,
 struct symbol *sema_std_item(struct checker *c, const struct name *module,
                              const struct name *name, bool own);
 struct type *sema_error_class(struct checker *c, struct pos pos);
-struct type *sema_location_type(struct checker *c, struct pos pos);
+struct type *sema_location_type(struct checker *c);
 /* The type of the function item it, fn(params) -> result. */
 struct type *sema_function_type(struct checker *c, struct item *it);
 

@@ -950,7 +950,6 @@ static bool ends_value(const struct piece *p)
     case TOKEN_TRUE:
     case TOKEN_FALSE:
     case TOKEN_NONE:
-    case TOKEN_HERE:
         return true;
     default:
         return false;

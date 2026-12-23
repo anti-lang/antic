@@ -1,19 +1,13 @@
 //! The origin of an error: the first `fail` writes the position of its
 //! statement into `at`, and a later `fail` and a `try` that forwards leave it.
-//! Each function that fails stores the line after its `here`, which is the line
-//! of its `fail`, so a line prints 1 where the origin names that line. The
-//! column, the function, the module and the file follow. An error that no
-//! `fail` gave has line 0.
+//! Each function that fails stores the line of its `fail`, so a line prints 1
+//! where the origin names that line. The column, the function, the module and
+//! the file follow. An error that no `fail` gave has line 0.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-
-fn line_of(at: lang.SourceLocation) -> int
-{
-	return at.line;
-}
 
 fn show(what: str, e: *lang.Error, want: int)
 {
@@ -24,14 +18,14 @@ fn show(what: str, e: *lang.Error, want: int)
 
 fn with_a_text(want: *int) may fail
 {
-	*want = line_of(here) + 1;
+	*want = 22;
 	fail "a text";
 }
 
 fn with_an_error(want: *int) may fail
 {
 	let made = alloc lang.Error(5, "made before");
-	*want = line_of(here) + 1;
+	*want = 29;
 	fail made;
 }
 
@@ -51,7 +45,7 @@ class Inner
 {
 	pub fn run(self, want: *int) may fail
 	{
-		*want = line_of(here) + 1;
+		*want = 49;
 		fail "nested";
 	}
 }
@@ -60,7 +54,7 @@ class Host
 {
 	pub fn in_method(self, want: *int) may fail
 	{
-		*want = line_of(here) + 1;
+		*want = 58;
 		fail "method";
 	}
 
@@ -73,7 +67,7 @@ class Host
 
 fn in_generic<T>(want: *int) may fail
 {
-	*want = line_of(here) + 1;
+	*want = 71;
 	fail "generic";
 }
 
@@ -85,7 +79,7 @@ fn apply(want: *int, f: fn(*int) may fail) may fail
 fn in_closure(want: *int) may fail
 {
 	try apply(want, fn(w) {
-		*w = line_of(here) + 1;
+		*w = 83;
 		fail "closure";
 	});
 }

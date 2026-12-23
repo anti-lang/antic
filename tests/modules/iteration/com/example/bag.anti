@@ -60,12 +60,11 @@ pub class Shelf
 		},
 	},
 
-	pub fn add(self, n: int, keep at: lang.SourceLocation = here)
+	pub fn add(self, n: int)
 	{
 		self.items[self.count] = n;
 		self.count = self.count + 1;
 		self.changes.count += 1;
-		self.changes.at = at;
 	}
 
 	operator fn iter(self) -> ShelfIter

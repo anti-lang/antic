@@ -1,0 +1,15 @@
+//! `here` is an ordinary name. Without a declaration it is unknown, as the
+//! value of a `let` and as the default of a parameter. [L-10]
+
+import anti.lang;
+
+fn trace(at: lang.SourceLocation = here) -> int
+{
+	return at.line;
+}
+
+fn main() -> int
+{
+	let p = here;
+	return trace(p);
+}

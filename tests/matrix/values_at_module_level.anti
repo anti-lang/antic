@@ -1,10 +1,8 @@
 //! The constructs of the values area that stand at module level, each in a
 //! constant: a raw string, a byte string, a hex string, an element of a tuple,
-//! the bitwise operators and an index. `here` stands as the default of a
-//! parameter, the one place at module level that takes it.
+//! the bitwise operators and an index.
 
 import anti.c;
-import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -18,11 +16,6 @@ const BITS: int = (6 & 3) | (8 ^ 1) | (~0 & 16);
 const TABLE: [3]int = [10, 20, 30];
 const SECOND_OF_TABLE: int = TABLE[1];
 
-fn line_of(at: lang.SourceLocation = here) -> int
-{
-	return at.line;
-}
-
 fn main() -> int
 {
 	printf("raw %d %d\n".ptr, RAW.len as c.int, RAW[1] as c.int);
@@ -33,8 +26,5 @@ fn main() -> int
 	printf("tuple_element %d\n".ptr, SECOND_OF_PAIR as c.int);
 	printf("bitwise %d\n".ptr, BITS as c.int);
 	printf("index %d\n".ptr, SECOND_OF_TABLE as c.int);
-	let first = line_of();
-	let second = line_of();
-	printf("here %d\n".ptr, (second - first) as c.int);
 	return 0;
 }

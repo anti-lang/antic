@@ -65,7 +65,8 @@ Three limits of this reading matter to a matrix step:
 `let` `none` `pub` `return` `self` `size_of` `struct` `switch` `tests`
 `true` `try` `union` `while` `yield`
 
-Two words of v1 stay beside them until their steps: `here`.
+`here` is no word of the language. A module of the standard library alone reads
+the name as its position, and `EXPR_HERE` is that node.
 
 `src/antic/types.c` holds the names of the types in `type_names`. The 15 of
 `anti.lang` are `bool` `byte` `char` `f32` `f64` `i8` `i16` `i32` `i64`
@@ -204,7 +205,7 @@ A call takes a handler, from `enum handler_kind`:
 | `b"text"`, `br"text"`, `x"00 ff"` | `EXPR_BYTES` |
 | `f"{x:>8}"`, `rf"..."` | `EXPR_FORMAT` |
 | `re"..."` | `EXPR_PATTERN` |
-| `true`, `false`, `none`, `here` | `EXPR_BOOL`, `EXPR_NONE`, `EXPR_HERE` |
+| `true`, `false`, `none` | `EXPR_BOOL`, `EXPR_NONE` |
 | a name, `self`, `self.super` | `EXPR_NAME` |
 | a prefix operator | `EXPR_UNARY` |
 | a binary operator | `EXPR_BINARY` |
@@ -553,7 +554,6 @@ not change what it does. The second table holds each operator by itself.
 | interpolation `f"..."` and `rf"..."` | module level `errors/format_types`, function `programs/eq_default`, method `programs/format_strings`, loop body `programs/format_strings`, catch handler `matrix/errors_fail_in_the_arms_of_a_switch_on_an_enum`, generic body `modules/generics/com/example/gen`, library module `modules/generics/com/example/gen`, switch arm `matrix/values_text_literals`, `if let` `matrix/values_text_literals`, `defer` `matrix/values_text_literals`, closure `matrix/values_text_literals`, worker `matrix/values_text_literals`, `tests` block `anti-test/com/example/values` | none |
 | pattern literal `re"..."` | module level `errors/pattern_malformed`, function `programs/eq_handles`, loop body `matrix/modules_pattern_literal_groups_over_lines_in_a_loop`, method `matrix/values_text_literals`, switch arm `matrix/values_text_literals`, `if let` `matrix/values_text_literals`, `defer` `matrix/values_text_literals`, catch handler `matrix/values_text_literals`, closure `matrix/values_text_literals`, worker `matrix/values_text_literals`, `tests` block `anti-test/com/example/values`, generic body `matrix/values_text_literals`, library module `modules/values/com/example/values` | none |
 | `true` and `false` | module level `matrix/values_as_other_kinds`, function `programs/args`, method `programs/eq_default`, loop body `programs/args`, `if let` `matrix/flow_and`, catch handler `programs/closures`, closure `std/map`, worker `matrix/threads_statements_of_a_worker`, generic body `modules/generic_hooks/com/example/row`, library module `modules/generic_hooks/com/example/row`, switch arm `matrix/values_literals`, `defer` `matrix/values_literals`, `tests` block `anti-test/com/example/values` | none |
-| `here` | function `programs/location`, method `programs/location`, generic body `programs/walk_generic`, library module `modules/defaults/com/example/greeter`, module level `matrix/values_at_module_level`, loop body `matrix/values_literals`, switch arm `matrix/values_literals`, `if let` `matrix/values_literals`, `defer` `matrix/values_literals`, catch handler `matrix/values_literals`, closure `matrix/values_literals`, worker `matrix/values_literals`, `tests` block `anti-test/com/example/values` | none |
 | array literal `[a, b]` | module level `programs/const_data`, function `programs/alias_arrays`, method `matrix/classes_generics`, loop body `bench/ablate/mixed_work`, generic body `modules/generic_hooks/com/example/row`, library module `modules/generic_hooks/com/example/row`, switch arm `matrix/values_aggregates_arrays`, `if let` `matrix/values_aggregates_arrays`, `defer` `matrix/values_aggregates_arrays`, catch handler `matrix/values_aggregates_arrays`, closure `matrix/values_aggregates_arrays`, worker `matrix/values_aggregates_arrays`, `tests` block `anti-test/com/example/values` | none |
 | array repeat `[v; n]` | module level `programs/index_hooks`, function `programs/structs`, method `matrix/classes_generics`, generic body `matrix/classes_generics`, library module `modules/iteration/com/example/bag`, loop body `matrix/values_aggregates_arrays`, switch arm `matrix/values_aggregates_arrays`, `if let` `matrix/values_aggregates_arrays`, `defer` `matrix/values_aggregates_arrays`, catch handler `matrix/values_aggregates_arrays`, closure `matrix/values_aggregates_arrays`, worker `matrix/values_aggregates_arrays`, `tests` block `anti-test/com/example/values` | none |
 | slice literal | function `matrix/ownership_own_fields_in_contexts`, method `programs/generic_copies`, catch handler `std/fs`, generic body `programs/generic_copies`, library module `modules/generics/com/example/gen`, module level `matrix/values_slice_literal_at_module_level`, loop body `matrix/values_aggregates_arrays`, switch arm `matrix/values_aggregates_arrays`, `if let` `matrix/values_aggregates_arrays`, `defer` `matrix/values_aggregates_arrays`, closure `matrix/values_aggregates_arrays`, worker `matrix/values_aggregates_arrays`, `tests` block `anti-test/com/example/values` | none |
@@ -997,7 +997,6 @@ Where two rules meet, and where three do:
 | `catch fatal` | function `programs/construct_args`, method `matrix/errors_catch_fatal`, loop body `matrix/errors_catch_fatal`, switch arm `programs/nested_locals`, `defer` `programs/nested_locals`, catch handler `programs/nested_locals`, worker `matrix/errors_catch_fatal`, `if let` `matrix/errors_catch_fatal`, closure `matrix/errors_catch_fatal`, `tests` block `anti-test/com/example/errors`, generic body `matrix/errors_catch_fatal`, library module `modules/errors/com/example/errors` | none |
 | `yield` | function `programs/catch_exits`, catch handler `programs/catch_exits`, method `matrix/errors_yield`, loop body `matrix/errors_yield`, switch arm `matrix/errors_yield`, `if let` `matrix/errors_yield`, `defer` `matrix/errors_yield`, closure `matrix/errors_yield`, worker `matrix/errors_yield`, `tests` block `anti-test/com/example/errors`, generic body `matrix/errors_yield`, library module `modules/errors/com/example/errors` | none |
 | `-> never` | `programs/never_paths` | none |
-| `here` as an argument | function `programs/location`, method `matrix/errors_here`, generic body `matrix/errors_here`, library module `modules/errors/com/example/errors`, module level the refusal `matrix/errors_here_at_module_level`, loop body `matrix/errors_here`, switch arm `matrix/errors_here`, `if let` `matrix/errors_here`, `defer` `matrix/errors_here`, catch handler `matrix/errors_here`, closure `matrix/errors_here`, worker `matrix/errors_here`, `tests` block `anti-test/com/example/errors` | none |
 | `allow(name, "reason")` | `errors/allow_levels` | none |
 | `fail` with a text | `programs/closures` | none |
 
@@ -1034,8 +1033,8 @@ The step `errors` filled the two tables above on 2026-10-12.
   a handler, a handler that yields `none`, `if let` and `let ... else`.
   `matrix/errors_generic_numbers` and `matrix/errors_generic_values` pass
   each kind as the type argument of a generic function that may fail.
-- Two cells hold a refusal. A function of a `tests` block takes no
-  `may fail`, and a constant holds no `here`.
+- One cell holds a refusal. A function of a `tests` block takes no
+  `may fail`.
 
 The constructs of the area that have no row of their own:
 

@@ -467,18 +467,12 @@ void test_lexer(void)
               "yield",
               k, sizeof k / sizeof k[0]);
     }
-    /* The words of v1 that a later step removes with their forms. */
-    {
-        static const enum token_kind k[] = {
-            TOKEN_HERE};
-        kinds("here", k, sizeof k / sizeof k[0]);
-    }
     /* Identifiers: the contextual words of L-11, the type names of L-12 and
        words that earlier versions reserved. */
     names("align allow by fatal free framework keep link may never operator own "
           "packed super worker",
           15);
-    names("dup destroy", 2);
+    names("dup destroy here", 3);
     names("bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64", 15);
     names("constraint is type", 3);
     names("thread float uint c_int use singleton internal protected r b br _ "
