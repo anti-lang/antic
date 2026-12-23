@@ -1,4 +1,4 @@
-# The handles of LIB-2 and LIB-3 in a dev build, a release build and a build
+# The handles of [LIB-2] and [LIB-3] in a dev build, a release build and a build
 # of --memory-checks. tests/traps/handles.anti opens three types of the
 # module tests/matrix/types_handles_lib.anti and runs the case its argument
 # names. A stale handle ends the program at the operation, in a dev build with

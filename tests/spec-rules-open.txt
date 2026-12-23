@@ -42,8 +42,6 @@ R-7
 B-2
 
 # Standard library
-LIB-2
-LIB-3
 LIB-4
 LIB-5
 
