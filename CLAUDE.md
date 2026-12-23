@@ -512,6 +512,8 @@ The work orders of v1 and what each session built stand in this section of
 - Sprint 1 defined the core. Sprint 2 has built every step of its plan, with
   the manuals. No rule and no example of the specification is without a test.
   `docs/reports/2026-12-23-v2-batch-close.md` says what is open.
+  `docs/reports/2026-12-23-v2-manual.md` lists the defects that the check of the
+  manual found, and the questions for Eddie.
 - 7209 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
