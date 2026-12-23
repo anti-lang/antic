@@ -1,18 +1,83 @@
 ---
 title: "Functions"
-description: "Declaration, parameters, defaults, never, the calling convention, inlining, closures, function values and calls without effects."
-summary: "Declaration and parameters, default values, `never`, the calling convention, inlining, anonymous functions and closures with their captures, function values with their layout and the warning on calls without effects, each with how antic builds it and what it costs."
+description: "Declaration, parameters, defaults, never, the calling convention, inlining, closures and function values."
+summary: "Declaration and parameters, default values, `never`, the calling convention, inlining, anonymous functions and closures with their captures, and function values with their layout, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 50
 tags: [compilers, programming-languages]
-keywords: [functions, parameters, calling convention, inlining, closures, function values, noreturn, unused result]
+keywords: [functions, parameters, calling convention, inlining, closures, function values, noreturn]
 ---
 
-A function of Anti is a C function. It follows the C calling convention of its target, so a debugger, a profiler and a C caller read it as they read C. A call allocates nothing, and no function value owns heap memory.
+A function gives a name to a piece of work, so you write it once and use it in many places. This chapter describes how to declare and call functions, how to hand one function to another, and what a call costs.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those seven parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+
+| You want to | Section |
+|---|---|
+| write a function and give it values | [Declaration and parameters](#declaration-and-parameters) |
+| leave out an argument that is mostly the same | [Defaults](#defaults) |
+| write a function that ends the program | [never](#never) |
+| know how a value travels into a function, or call C | [The calling convention](#the-calling-convention) |
+| know what a small function costs | [Inlining](#inlining) |
+| write a function at the place that uses it | [Anonymous functions and closures](#anonymous-functions-and-closures) |
+| keep a function in a variable or a table | [Function values](#function-values) |
+
+Three rules hold in the whole chapter. A name has one function, so no two functions differ in their parameters alone. An argument is a copy, and a function changes a value of its caller through a pointer. A call allocates nothing, and no function value owns heap memory.
+
+A function of Anti is a C function. It follows the C calling convention of its target, the rules that say which register or stack slot holds each argument. A debugger, a profiler and a C caller therefore read it as they read C.
 
 ## Declaration and parameters
+
+### In short
+
+`fn` declares a function. You write the type of each parameter and, after `->`, the type of the result. A function without `->` gives no result. A function receives a copy of each argument. To let it change something of the caller, pass a pointer with `&`.
+
+```anti
+//! name: account
+import anti.io;
+
+struct Account
+{
+	owner: str,
+	cents: int,
+}
+
+fn interest(cents: int, percent: int) -> int
+{
+	return cents * percent / 100;
+}
+
+fn deposit(account: *Account, cents: int)
+{
+	account.cents += cents;
+}
+
+fn show(account: Account)
+{
+	io.println(f"{account.owner} has {account.cents} cents");
+}
+
+fn main() -> int
+{
+	let mine = Account { owner: "ann", cents: 20000 };
+	deposit(&mine, 5000);
+	deposit(&mine, interest(mine.cents, 2));
+	show(mine);
+	return 0;
+}
+```
+
+```text output
+ann has 25500 cents
+```
+
+`deposit` takes a `*Account`, so it changes `mine` itself. The `&` at the call shows you that it may. `show` takes an `Account`, which is a copy, and a change there would not reach `mine`.
+
+Pass a small struct by value. Pass a pointer when the function changes the value or when the struct is large. An object of a class always goes by pointer.
+
+Cost: one call instruction, and usually one register for each number or pointer. A struct above 16 bytes is copied whole for most calls, where a pointer to it takes 8 bytes. `Account` has 24.
 
 ### What you know
 
@@ -344,6 +409,51 @@ For a C++ programmer:
 
 ## Defaults
 
+### In short
+
+A parameter may have a default, which the call uses when you leave the argument out. Give one to a parameter that nearly every call would fill with the same value.
+
+```anti
+//! name: receipt
+import anti.io;
+import anti.text;
+
+fn rule(width: int = 16, mark: str = "-")
+{
+	let line = text.Builder { };
+	for 0..width {
+		line.add(mark);
+	}
+	io.println(line.text());
+}
+
+fn main() -> int
+{
+	rule(16, "=");
+	io.println("bread       2.40");
+	io.println("milk        1.15");
+	rule();
+	io.println("total       3.55");
+	rule(4);
+	return 0;
+}
+```
+
+```text output
+================
+bread       2.40
+milk        1.15
+----------------
+total       3.55
+----
+```
+
+`rule()` uses both defaults, and `rule(4)` the last one. Arguments go by position, so you cannot give `mark` and leave out `width`. Put the parameter that changes most often first.
+
+A default is a constant. A value that has to be worked out goes into the function itself.
+
+Cost: none beyond the argument. The compiler writes the default into the call, as if you had typed it.
+
 ### What you know
 
 C++ gives a parameter a default argument, which is an expression evaluated at each call. Java has no defaults and writes one overload per shorter list. C has none.
@@ -485,6 +595,50 @@ For a C++ programmer:
 - A changed default reaches a caller in another module when that module is compiled again.
 
 ## never
+
+### In short
+
+`-> never` marks a function that does not come back to its caller. It ends the program or loops for ever. The compiler then knows that nothing follows the call, so the path needs no `return`.
+
+```anti
+//! name: port
+import anti.io;
+import anti.text;
+
+fn stop(why: str) -> never
+{
+	io.eprintln(why);
+	io.exit(2);
+}
+
+fn port_of(setting: str) -> int
+{
+	let port = text.parse_int(setting) catch {
+		stop("the port is not a number");
+	};
+	if port > 0 && port < 65536 {
+		return port;
+	}
+	stop("the port is out of range");
+}
+
+fn main() -> int
+{
+	let port = port_of("8080");
+	io.println(f"listening on {port}");
+	return 0;
+}
+```
+
+```text output
+listening on 8080
+```
+
+`port_of` ends in the call of `stop` and compiles without a `return` there. With the setting `80x` the program prints `the port is not a number` and ends with status 2.
+
+Use `never` for a mistake that the program cannot go on with, such as a wrong setting at the start. A function that a caller could recover from says `may fail`, as [chapter 6]({{% relref "06-errors" %}}) describes. `io.exit` runs no `defer`.
+
+Cost: one call. The compiler writes no code after it.
 
 ### What you know
 
@@ -632,6 +786,43 @@ For a C++ programmer:
 - No value has the type. It does not convert to any other type, as the type of a `throw` expression does.
 
 ## The calling convention
+
+### In short
+
+A calling convention says where each argument and the result of a call are, in which registers or on the stack. Anti uses the one of C on every machine. So a C library is one call away, and C code can call your functions.
+
+You need this section to call C, or to choose the shape of the parameters of a function that runs often.
+
+```anti
+//! name: minutes
+import anti.c;
+import anti.io;
+
+struct Division
+{
+	quot: c.int,
+	rem: c.int,
+}
+
+extern fn div(n: c.int, by: c.int) -> Division;
+
+fn main() -> int
+{
+	let film = div(134, 60);
+	io.println(f"{film.quot} h {film.rem} min");
+	io.println(f"a Division has {size_of(Division)} bytes");
+	return 0;
+}
+```
+
+```text output
+2 h 14 min
+a Division has 8 bytes
+```
+
+`div` is a function of the C library that returns a struct. `Division` has the fields of that struct in the same order, so nothing is converted. `extern fn` declares a function that C defines.
+
+Cost: a number or a pointer takes one register while there are registers left. A struct of up to 16 bytes travels in registers too, on every target but windows-x86_64. Most larger ones are copied at each call, so a function that runs often takes a pointer to them.
 
 ### What you know
 
@@ -850,6 +1041,52 @@ For a C++ programmer:
 
 ## Inlining
 
+### In short
+
+Inlining puts the body of a function in the place of a call, so the call itself disappears. You do not ask for it. A release build does it for small functions, and a dev build never does, so that a debugger can step into each one.
+
+```anti
+//! name: target
+import anti.io;
+
+struct Point { x: int, y: int }
+
+fn square(n: int) -> int
+{
+	return n * n;
+}
+
+fn hits(p: Point, radius: int) -> bool
+{
+	return square(p.x) + square(p.y) <= square(radius);
+}
+
+fn main() -> int
+{
+	let shots = [
+		Point { x: 3, y: 4 },
+		Point { x: -6, y: 1 },
+		Point { x: 0, y: -2 },
+	];
+	let count = 0;
+	for shot in shots {
+		if hits(shot, 5) {
+			count += 1;
+		}
+	}
+	io.println(f"{count} of {shots.len} shots hit");
+	return 0;
+}
+```
+
+```text output
+2 of 3 shots hit
+```
+
+`square` and `hits` make the program readable. Split your code into functions like these where it helps the reader, and do not copy a body by hand to save a call.
+
+Cost: a dev build pays each call. In a release build a small function costs the instructions of its body and no call. The body then stands in the program once for each place that uses it.
+
 ### What you know
 
 `inline` in C and C++ is a hint and a linkage rule, and the optimizer decides. A C++ function in a header is inlined across files, and one in another translation unit only under link-time optimization. The JIT of Java inlines at run time by the counts it measures.
@@ -991,6 +1228,56 @@ For a C++ programmer:
 - A stack trace of a release build without `-g` lacks the frames of inlined functions.
 
 ## Anonymous functions and closures
+
+### In short
+
+An anonymous function is a function without a name, written at the place that uses it. You hand it to another function, which calls it. When it uses variables of the function around it, it is called a closure. It reads and changes those variables themselves, not copies.
+
+```anti
+//! name: nearest
+import anti.collection.{List};
+import anti.io;
+
+fn distance(a: int, b: int) -> int
+{
+	if a > b {
+		return a - b;
+	}
+	return b - a;
+}
+
+fn main() -> int
+{
+	let stops = List<int> { };
+	stops.push(2);
+	stops.push(19);
+	stops.push(11);
+	let home = 12;
+	let asked = 0;
+	collection.sort_by(stops.items(), fn(a, b) {
+		asked += 1;
+		return distance(a, home) < distance(b, home);
+	});
+	for stop in stops {
+		io.println(f"stop at km {stop}, {distance(stop, home)} km away");
+	}
+	io.println(f"sorting compared at least twice: {asked >= 2}");
+	return 0;
+}
+```
+
+```text output
+stop at km 11, 1 km away
+stop at km 19, 7 km away
+stop at km 2, 10 km away
+sorting compared at least twice: true
+```
+
+`sort_by` calls the closure to ask which of two stops comes first. The closure reads `home` and counts in `asked`. The types of `a` and `b` come from `sort_by`, so you leave them out.
+
+A closure stands as an argument of a call and nowhere else. You cannot store it or return it, since the variables it uses end with their function. Use a named function or an object for a callback that is kept.
+
+Cost: 16 bytes in the stack frame, and 8 more for each variable it uses. No heap block. Each call goes through a pointer, unless a release build inlines the function that takes the closure.
 
 ### What you know
 
@@ -1421,6 +1708,52 @@ For a C++ programmer:
 - A closure does not convert to a plain function pointer, and neither does a literal that captures nothing. Code that needs one names the function.
 
 ## Function values
+
+### In short
+
+The name of a function is a value, which a field or a variable can hold. That lets a program choose at run time what to call, from a table for instance.
+
+```anti
+//! name: checkout
+import anti.io;
+
+struct Step
+{
+	name: str,
+	run: fn(int) -> int,
+}
+
+fn member_discount(cents: int) -> int { return cents - cents / 10; }
+fn shipping(cents: int) -> int { return cents + 495; }
+fn round_down(cents: int) -> int { return cents / 5 * 5; }
+
+fn main() -> int
+{
+	let steps = [
+		Step { name: "discount", run: member_discount },
+		Step { name: "shipping", run: shipping },
+		Step { name: "rounding", run: round_down },
+	];
+	let cents = 4990;
+	for step in steps {
+		cents = step.run(cents);
+		io.println(f"after {step.name}: {cents}");
+	}
+	return 0;
+}
+```
+
+```text output
+after discount: 4491
+after shipping: 4986
+after rounding: 4985
+```
+
+`fn(int) -> int` is the type of a function that takes an `int` and gives one. A new step is one line in the table, and the loop stays as it is.
+
+Use a `switch` when the choices are few and fixed. Use an interface of [chapter 9]({{% relref "09-classes" %}}) when each choice has data of its own.
+
+Cost: 8 bytes in a field. A call goes to the address in the field. A release build inlines it only where it can prove which function that is.
 
 ### What you know
 

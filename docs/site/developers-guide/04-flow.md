@@ -3,18 +3,75 @@ title: "Flow"
 description: "if and while, for over ranges and collections, switch on values and on str, break and continue, defer, and the paths that end a function."
 summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and an enum, `break` and `continue`, `defer`, and the paths that end a function, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 40
 tags: [compilers, programming-languages]
 keywords: [control flow, if, while, for loop, switch, break, continue, defer, missing return, noreturn]
 ---
 
-A statement of this chapter becomes basic blocks and branches in the IR of antic, and nothing else. No statement here allocates or takes a lock. A `for` over a collection calls its iterator, and a `switch` on a `str` calls the runtime to compare the bytes. A dev build calls the runtime when a check fails.
+A program decides, repeats and stops. This chapter describes the statements that do this: which line runs next, how often it runs, and what still runs on the way out.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+
+| You want to | Section |
+|---|---|
+| run lines under a condition, or repeat them while one holds | [if and while](#if-and-while) |
+| count, or visit every element | [for over ranges and collections](#for-over-ranges-and-collections) |
+| pick one path by a value | [switch](#switch) |
+| leave a loop early, or skip a turn | [break and continue](#break-and-continue) |
+| give something back, whichever way a block ends | [defer](#defer) |
+| know why the compiler asks for a `return` | [Paths that end a function](#paths-that-end-a-function) |
+
+Three rules hold in the whole chapter. A condition is a `bool`, and no number or pointer counts as true. The braces of a body are always there, and a name declared between them ends with them. No statement here allocates or takes a lock.
+
+A statement of this chapter becomes basic blocks and branches in the IR of antic. A basic block is a run of instructions with one entry and one exit. Two statements call something as well. A `for` over a collection calls its iterator, and a `switch` on a `str` calls the runtime to compare the bytes. A dev build also calls the runtime when a check fails.
 
 An excerpt marked `ir` shows the IR of antic after lowering, which `antic --dump-ir` prints and [chapter 2]({{% relref "02-how-antic-works" %}}) explains. A block is `b0`, `b1` and on, `branch %c, b1, b2` goes to `b1` when `%c` is true, and `jump` goes unconditionally. Lowering writes the checks of dev mode into the IR in both modes, and a release build drops their blocks afterwards.
 
 ## if and while
+
+### In short
+
+`if` runs a block when its condition is true, and `else` gives the block for the other case. `while` tests a condition and runs its block again and again until the condition is false. Neither needs parentheses, and the condition of a `while` ends with the word `do`.
+
+```anti
+//! name: savings
+import anti.io;
+
+fn rate(balance: int) -> int
+{
+	if balance >= 2000 {
+		return 5;
+	} else if balance >= 1000 {
+		return 3;
+	} else {
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	let balance = 900;
+	let years = 0;
+	while balance < 1500 do {
+		balance += 100 + balance * rate(balance) / 100;
+		years += 1;
+	}
+	io.println(f"{balance} euro after {years} years");
+	return 0;
+}
+```
+
+```text output
+1553 euro after 5 years
+```
+
+`rate` tests its conditions from the top, and the first true one decides. The `while` tests before each turn, so a balance that starts at 1500 gives 0 years.
+
+Use a `while` when you cannot say beforehand how many turns there are. Use a `for` to count or to visit elements. An `if` gives no value, so assign to a variable in each branch or return from a function.
+
+Cost: one compare and one branch for each condition. A turn of a `while` costs its condition and a jump back.
 
 ### What you know
 
@@ -285,6 +342,48 @@ For a C++ programmer:
 - A name narrowed by `p != none` is a plain `*T` in the block. No `*p` there carries a hidden check.
 
 ## for over ranges and collections
+
+### In short
+
+`for` runs its block once for each number of a range or for each element of a sequence. `for i in 0..5` counts 0, 1, 2, 3 and 4. `for x in items` gives each element in turn, and `for i, x in items` gives its index as well.
+
+```anti
+//! name: week
+import anti.io;
+
+fn main() -> int
+{
+	let degrees = [14, 17, 21, 19, 16];
+	let warmest = 0;
+	for day, d in degrees {
+		if d > degrees[warmest] {
+			warmest = day;
+		}
+	}
+	io.println(f"day {warmest} was the warmest, {degrees[warmest]} degrees");
+
+	for d in &degrees {
+		*d = *d * 9 / 5 + 32;
+	}
+	for day in 0..degrees.len by 2 {
+		io.println(f"day {day}: {degrees[day]} F");
+	}
+	return 0;
+}
+```
+
+```text output
+day 2 was the warmest, 21 degrees
+day 0: 57 F
+day 2: 69 F
+day 4: 60 F
+```
+
+The end of a range is not part of it, so `0..degrees.len` stays inside the array. `for d in degrees` gives a copy that you cannot change. `for d in &degrees` gives a pointer to the element, and `*d` changes the element itself.
+
+A `for` works the same over a `List`, a `Map` and your own collections. Use a `while` when the body decides how far to go on.
+
+Cost: a counter and one compare for each turn of a range. Over an array each turn also copies one element, and a collection gets one call of `next`. Nothing is allocated.
 
 ### What you know
 
@@ -568,6 +667,52 @@ For a C++ programmer:
 - An iterator is not invalidated without notice in a dev build. The program stops at the next turn.
 
 ## switch
+
+### In short
+
+`switch` compares one value with a list of constants and runs the arm that names it. It reads better than a chain of `if` when every test asks about the same value. On an enum the compiler checks that you named every value.
+
+```anti
+//! name: robot
+import anti.io;
+
+enum Turn { Left, Right, Back }
+
+fn turned(heading: int, t: Turn) -> int
+{
+	switch t {
+		Turn.Left => return (heading + 270) % 360,
+		Turn.Right => return (heading + 90) % 360,
+		Turn.Back => return (heading + 180) % 360,
+	}
+}
+
+fn main() -> int
+{
+	let heading = 0;
+	for word in ["right", "right", "left", "jump"] {
+		switch word {
+			"left" => heading = turned(heading, Turn.Left),
+			"right" => heading = turned(heading, Turn.Right),
+			"back", "return" => heading = turned(heading, Turn.Back),
+			else => io.println(f"unknown word: {word}"),
+		}
+	}
+	io.println(f"heading {heading}");
+	return 0;
+}
+```
+
+```text output
+unknown word: jump
+heading 90
+```
+
+One arm runs, and no `break` ends it. A comma stands after each arm, and one arm may name more than one value. Add a value to `Turn`, and the compiler refuses `turned` until it has an arm for it. An `else` would silence that message, so leave it out on an enum where you can.
+
+Use an `if` chain for ranges, such as `age < 18`, since an arm names single values.
+
+Cost: a dev build compares the arms one after the other. A release build may make a table of them. A `switch` on a `str` compares the text with each arm in both builds.
 
 ### What you know
 
@@ -901,6 +1046,44 @@ For a C++ programmer:
 
 ## break and continue
 
+### In short
+
+`break` leaves a loop, and `continue` goes on with its next turn. Both act on the innermost loop around them.
+
+```anti
+//! name: settings
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let lines = ["# colours", "red", "", "green", "end", "blue"];
+	let used = 0;
+	for line in lines {
+		if line == "" || text.starts_with(line, "#") {
+			continue;
+		}
+		if line == "end" {
+			break;
+		}
+		used += 1;
+		io.println(f"{used}: {line}");
+	}
+	return 0;
+}
+```
+
+```text output
+1: red
+2: green
+```
+
+The `continue` skips the comment and the empty line. The `break` stops at `end`, so `blue` is never read. The rest of the body needs no `else` around it.
+
+`break` in an arm of a `switch` leaves the loop around the `switch`. To leave two loops at once, put them in a function and use `return`.
+
+Cost: one jump. A `defer` in the body runs first.
+
 ### What you know
 
 `break` leaves the innermost loop or `switch` in C, C++ and Java, and `continue` starts the next turn of the innermost loop. Java labels a loop to leave an outer one, and C and C++ use `goto` for that.
@@ -1108,6 +1291,57 @@ For a C++ programmer:
 - The deferred code is copied to each exit. It is not one function called from each.
 
 ## defer
+
+### In short
+
+`defer` keeps a statement for later: it runs when the block ends. You write the cleanup beside the line that needs it, and it runs at every way out, such as a `return` halfway.
+
+```anti
+//! name: stock
+import anti.io;
+import anti.text;
+
+fn report(name: str, counts: []int)
+{
+	let title = text.format(f"== {name} ==");
+	defer delete(title);
+	io.println(title);
+	defer io.println("end of report");
+
+	if counts.len == 0 {
+		io.println("nothing in stock");
+		return;
+	}
+	let total = 0;
+	for n in counts {
+		total += n;
+	}
+	io.println(f"{total} pieces");
+}
+
+fn main() -> int
+{
+	let apples = [12, 30];
+	report("apples", apples[0..2]);
+	report("pears", apples[0..0]);
+	return 0;
+}
+```
+
+```text output
+== apples ==
+42 pieces
+end of report
+== pears ==
+nothing in stock
+end of report
+```
+
+`text.format` makes a text that the program must delete. The `defer` on the next line does that at the early `return` and at the closing brace. The last `defer` runs first, so `end of report` is printed before `title` is deleted.
+
+Use `defer` for what a block opens or allocates and has to give back. A `List` and any other object of a class in a `let` cleans up by itself.
+
+Cost: the statement itself, once. The compiler writes its code at each way out, so the program grows a little and records nothing while it runs.
 
 ### What you know
 
@@ -1352,6 +1586,57 @@ For a C++ programmer:
 - The result of a `return` is fixed before the deferred statements run, a struct as well as an `int`. A deferred statement that changes the local changes nothing for the caller.
 
 ## Paths that end a function
+
+### In short
+
+With `-> int` in its header, a function promises an `int` on every path. The compiler follows each path to its end. It refuses the function when one ends without a `return`, so no caller reads a result that was never set.
+
+```anti
+//! name: parcel
+import anti.io;
+
+enum Size { Small, Medium, Large }
+
+fn size_of_parcel(grams: int) -> Size
+{
+	if grams <= 2000 {
+		return Size.Small;
+	} else if grams <= 10000 {
+		return Size.Medium;
+	} else {
+		return Size.Large;
+	}
+}
+
+fn cents(size: Size) -> int
+{
+	switch size {
+		Size.Small => return 425,
+		Size.Medium => return 695,
+		Size.Large => return 1325,
+	}
+}
+
+fn main() -> int
+{
+	for grams in [350, 4200, 18000] {
+		io.println(f"{grams} g costs {cents(size_of_parcel(grams))} cents");
+	}
+	return 0;
+}
+```
+
+```text output
+350 g costs 425 cents
+4200 g costs 695 cents
+18000 g costs 1325 cents
+```
+
+`size_of_parcel` ends in an `if` with an `else`, and every branch returns. `cents` ends in a `switch` that names every value of `Size`, and every arm returns. So neither needs a `return` after it.
+
+The compiler reads the form of the code and not the numbers in it. Two `if` statements that together cover every case are refused. Write the second one as an `else`.
+
+Cost: none. The check runs in the compiler, and a path that cannot be taken gets no code.
 
 ### What you know
 

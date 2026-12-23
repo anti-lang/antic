@@ -3,16 +3,84 @@ title: "Errors"
 description: "may fail, fail, try and handlers, how an error travels back, error origins and stack traces and their cost, assert and the dev checks, warnings with allow."
 summary: "`may fail`, `fail`, `try` and the handlers, how an error travels back from `fail` to its handler, error origins and stack traces and their cost, `assert` and the checks of dev mode, and the warnings with `allow` and the safety checks, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T23:00:00+01:00
 draft: true
 weight: 60
 tags: [compilers, programming-languages]
 keywords: [errors, may fail, fail, try, catch, stack trace, error origin, assert, dev checks, warnings, allow]
 ---
 
-An error of Anti is an object on the heap, and a function that fails returns a pointer to it. Nothing unwinds the stack. Every caller tests the pointer with one compare and one branch, and the path without an error pays that test and nothing else.
+Things go wrong while a program runs: a file is missing, a number is no number, a value is out of range. This chapter describes how a function says that it failed and how its caller answers. It also covers the checks that find mistakes in the program itself.
+
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those five parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+
+| You want to | Section |
+|---|---|
+| write a function that can fail | [Failing functions](#failing-functions) |
+| pass an error on, or answer it | [try and handlers](#try-and-handlers) |
+| know where an error came from | [Error origins and stack traces](#error-origins-and-stack-traces) |
+| stop at a mistake in your own program | [assert and the dev checks](#assert-and-the-dev-checks) |
+| read a warning, or silence one | [Warnings and allow](#warnings-and-allow) |
+
+Anti has a form for each kind of trouble. Choose by who has to act:
+
+| What happened | Use |
+|---|---|
+| a value is absent, and that is normal | `?T` of [chapter 7]({{% relref "07-optionals" %}}) |
+| the work failed, and the caller must know why | `may fail` and `fail` |
+| the program has a mistake | `assert`, and the checks of a dev build |
+| the program cannot go on | `catch fatal`, or a `never` function of [chapter 5]({{% relref "05-functions#never" %}}) |
+
+Three rules hold in the whole chapter. A function that can fail says so in its header. A call of one always carries its answer, so you cannot forget an error. An error ends where it is handled.
+
+An error of Anti is an object on the heap, and a function that fails returns a pointer to it. Nothing unwinds the stack: no hidden code walks back through the callers to find a handler. Every caller tests the pointer with one compare and one branch, and the path without an error pays little more than that test.
 
 ## Failing functions
+
+### In short
+
+`may fail` after the result marks a function that can fail. It leaves with `return` and a result, or with `fail` and an error. An error has a message for people and a code for the program.
+
+```anti
+//! name: tickets
+import anti.io;
+
+fn left_after(free: int, wanted: int) -> int may fail
+{
+	if wanted < 1 {
+		fail "order at least one ticket";
+	}
+	if wanted > free {
+		fail f"{wanted} tickets asked, {free} left";
+	}
+	return free - wanted;
+}
+
+fn main() -> int
+{
+	let free = 10;
+	for wanted in [4, 0, 8] {
+		free = left_after(free, wanted) catch e {
+			io.println(f"refused: {e.message}");
+			continue;
+		};
+		io.println(f"sold {wanted}, {free} left");
+	}
+	return 0;
+}
+```
+
+```text output
+sold 4, 6 left
+refused: order at least one ticket
+refused: 8 tickets asked, 6 left
+```
+
+The `catch` after the call says what to do with an error. Leave it out, and the compiler refuses the program. `free` keeps its value when the call fails, since a failed call gives no result.
+
+Use `fail` when the caller needs to know what went wrong. Return a `?T` when absence is an ordinary answer, as for a name that a list does not hold.
+
+Cost: a call that succeeds takes one compare, one branch and one more argument, which says where the result goes. A new error takes two blocks of the heap, 112 bytes for the error and one for its message. Its handler frees both. A dev build adds a stack trace, which a later section describes.
 
 ### What you know
 
@@ -370,6 +438,53 @@ For a C++ programmer:
 
 ## try and handlers
 
+### In short
+
+You answer a call that may fail in one of two ways. `try` passes the error on to your own caller, so your function may fail as well. `catch` handles it on the spot, and `yield` gives the value to use in place of the result.
+
+```anti
+//! name: volume
+import anti.io;
+import anti.text;
+
+fn percent(setting: str) -> int may fail
+{
+	let n = try text.parse_int(setting);
+	if n < 0 || n > 100 {
+		fail f"{n} is no percentage";
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	for setting in ["70", "loud", "250"] {
+		let volume = percent(setting) catch e {
+			io.println(f"`{setting}`: {e.message}, so take 50");
+			yield 50;
+		};
+		io.println(f"volume {volume}");
+	}
+	return 0;
+}
+```
+
+```text output
+volume 70
+`loud`: the text is not an integer, so take 50
+volume 50
+`250`: 250 is no percentage, so take 50
+volume 50
+```
+
+`percent` does not know what a wrong setting should lead to, so it passes the error of `parse_int` on. `main` does know, and handles both errors in one place. A handler may also leave with `return`, `break`, `continue` or a `fail` of its own.
+
+`catch fatal` prints the error and ends the program. It fits a small tool, or a file without which nothing can start.
+
+A call that may fail stands alone, after `=` or after `return`, and never inside a larger expression. Give its result a name first.
+
+Cost: one compare and one branch for each call, whichever form you choose. A handler that runs also deletes the error.
+
 ### What you know
 
 Java and C++ wrap a region in `try` and list handlers by type after it. A call outside any `try` lets the exception pass, without a mark at the call. C tests the return code after each call with an `if`, and shares the cleanup through a `goto`.
@@ -713,6 +828,60 @@ For a C++ programmer:
 
 ## Error origins and stack traces
 
+### In short
+
+An error knows where it was made. Its field `at` holds the file, the line and the function of the `fail`. In a dev build it also keeps a stack trace, the list of calls that led there. You write nothing for either.
+
+```anti
+//! name: level
+import anti.io;
+import anti.text;
+
+fn width_of(line: str) -> int may fail
+{
+	let n = try text.parse_int(line);
+	if n < 1 {
+		fail "a level is at least 1 wide";
+	}
+	return n;
+}
+
+fn load(name: str, line: str) -> int may fail
+{
+	let width = width_of(line) catch e {
+		io.println(f"{e.at.function} said: {e.message}");
+		let why = text.format(f"level {name}: {e.message}");
+		defer delete(why);
+		fail alloc lang.Error(4, why);
+	};
+	return width;
+}
+
+fn main() -> int
+{
+	let width = load("cave", "0") catch e {
+		io.println(f"{e}");
+		io.println(f"from {e.at.function}");
+		yield 80;
+	};
+	io.println(f"width {width}");
+	return 0;
+}
+```
+
+```text output
+level.width_of said: a level is at least 1 wide
+error 4: level cave: a level is at least 1 wide
+from level.load
+width 80
+```
+
+`load` knows the name of the level and `width_of` does not. So `load` fails with a new error that holds both, and that error has an origin of its own. `f"{e}"` writes the whole error, with the trace when it has one.
+
+Show `e.message` to the user of a program, and write `f"{e}"` and `e.at` to its log. A release program keeps no trace until you start it with `--anti.backtrace`.
+
+Cost: a new error copies 64 bytes for its origin, in every build. A trace takes two more blocks of the heap and a walk over the calls. A call that succeeds pays nothing for either.
+
 ### What you know
 
 A Java exception captures its stack trace when it is constructed, in every build, and prints it with the names of the methods. A C++ exception carries no position. `std::stacktrace` of C++23 and `backtrace()` of glibc capture addresses on request, and the names come from debug information. C has `errno`, which names no place.
@@ -985,6 +1154,42 @@ For a C++ programmer:
 
 ## assert and the dev checks
 
+### In short
+
+`assert` states what must be true at a line if the program is right. A dev build tests it and stops with the line when it is false. A dev build tests more by itself, such as an index past the end or a sum that does not fit. A release build does none of this.
+
+```anti
+//! name: average
+import anti.io;
+
+fn average(marks: []int) -> int
+{
+	assert(marks.len > 0, "an average needs a mark");
+	let sum = 0;
+	for m in marks {
+		sum += m;
+	}
+	return sum / marks.len;
+}
+
+fn main() -> int
+{
+	let marks = [7, 9, 5];
+	io.println(f"average {average(marks[0..3])}");
+	return 0;
+}
+```
+
+```text output
+average 7
+```
+
+Call `average(marks[0..0])` in a dev build, and the program stops with `trap: assertion failed: an average needs a mark`, the file and the line. The mistake is in the caller, and the message leads you there. Without the `assert` the check of the division would stop it one step later.
+
+Use `assert` for mistakes of the programmer. Never use it for input, since a release build goes on past a wrong value. Test input with an `if` and a `fail`.
+
+Cost: a compare and a branch for each assertion and each check in a dev build. A release build holds nothing of them.
+
 ### What you know
 
 `assert(c)` of C and C++ is a macro that vanishes under `NDEBUG`, with its argument. Java's `assert` runs only under `-ea`. Java checks every array index and every cast in every build. C and C++ check nothing, and a wrong index or a signed overflow is undefined behaviour.
@@ -1160,6 +1365,71 @@ For a C++ programmer:
 - `assert` takes no formatted message. The message is one literal, built into the read-only data.
 
 ## Warnings and allow
+
+### In short
+
+A warning points at code that compiles and is probably wrong. A dev build prints it and goes on, and a release build refuses the program. Fix the code, or write `allow` with the name of the warning and your reason.
+
+```anti
+//! name: quiet
+import anti.io;
+
+interface Log
+{
+	fn write(self, line: str) may fail;
+}
+
+class Lines implements Log
+{
+	room: int = 1,
+
+	pub fn write(self, line: str) may fail
+	{
+		if self.room == 0 {
+			fail "the log is full";
+		}
+		self.room -= 1;
+		io.println(f"log: {line}");
+	}
+}
+
+class Silent implements Log
+{
+	pub fn write(self, line: str) may fail
+		allow(never-fails, "the interface says that a log may fail")
+	{
+	}
+}
+
+fn report(log: *Log)
+{
+	for line in ["started", "stopped"] {
+		log.write(line) catch e {
+			io.println(f"lost `{line}`: {e.message}");
+		};
+	}
+}
+
+fn main() -> int
+{
+	let lines = Lines { };
+	let silent = Silent { };
+	report(&lines);
+	report(&silent);
+	return 0;
+}
+```
+
+```text output
+log: started
+lost `stopped`: the log is full
+```
+
+`Silent.write` says `may fail` and never does, which is the warning `never-fails`. Here the interface asks for it, so the code is right and the `allow` says why. Without that line a release build refuses the program.
+
+The name stands in brackets at the end of each warning. An `allow` that silences nothing is a warning too, so none stays behind after the code changed. An error and a safety check cannot be silenced.
+
+Cost: none in the program. A warning and its `allow` add no code.
 
 ### What you know
 
