@@ -327,7 +327,7 @@ A `Graphics2D` of Java holds a current colour and a current stroke, which each c
 
 | Function of the canvas | Draws |
 |---|---|
-| `clear(color)` | the whole window in one colour |
+| `clear(color)` | the whole window in one colour, over all that was drawn before |
 | `rect(r, color)` | a filled rectangle |
 | `rect_lines(r, thick, color)` | the edges of a rectangle, inside it |
 | `rect_gradient_v(r, top, bottom)` | a rectangle from one colour at its top to another at its bottom |
@@ -430,7 +430,7 @@ raylib counts four corners as one quad. The buffer has room for 8,192 of them.
 | `circle_lines` | 2 for each side |
 | `ellipse`, `circle_gradient` | 108 at every size |
 | `text`, `text_ex` | 4 for each character that shows |
-| `clear` | none. The card fills the window itself |
+| `clear` | none. The shapes before it go to the card, which then fills the window itself |
 
 A `Color` is 4 bytes, a `Vec2` 8 and a `Rect` 16. No function of the table allocates. `text_ex` and `texture` look their font or image up in the table of the handles, under its lock. The others take none.
 
@@ -439,7 +439,6 @@ The choice: a rectangle is the cheapest shape and an image costs as much. A draw
 ### Pitfalls
 
 - The order of the calls is the order of the layers. Draw the background first and the score last.
-- Call `clear` first in a frame, since the shapes drawn before it stay on the picture. `rect(f.bounds, color)` covers them.
 - A `circle` of the radius 0.0 or less is drawn with the radius 0.1, so leave the call out when a circle has shrunk to nothing.
 - `circle_lines` has no thickness. A ring of a given width is a large circle with a smaller one of the background in it.
 - `f.rect(Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, color)` leaves the sides of a wide window as they were. `clear(color)` or `rect(f.bounds, color)` fills all of it.

@@ -1116,6 +1116,12 @@ add_expect_test(std_graphics_calls_of_raylib STATUS 0
     PATTERN "Window\\.set_target_fps[^}]*call void [^@]*@SetTargetFPS.*Window\\.toggle_borderless[^}]*call void [^@]*@ToggleBorderlessWindowed"
     COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dump-llvm
             "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
+# [LIB-22]: what `clear` covers shows on a window alone, so this reads the LLVM
+# IR as well. `clear` draws the shapes that wait before it fills the window.
+add_expect_test(std_graphics_clear_covers_the_shapes STATUS 0
+    PATTERN "Canvas\\.clear\\([^}]*call void [^@]*@rlDrawRenderBatchActive\\([^}]*call void [^@]*@ClearBackground\\("
+    COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}" --dump-llvm
+            "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_allocations.anti")
 
 # [LIB-1]: anti.lang is the root of the standard library and imports nothing,
 # so the front end takes a copy of it where no other module stands.

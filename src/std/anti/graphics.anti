@@ -1133,7 +1133,8 @@ pub struct Canvas
 		return none;
 	}
 
-	/// Fill the whole window with `color`, as `ClearBackground`.
+	/// Fill the whole window with `color`, over all that was drawn before it, as
+	/// `ClearBackground`.
 	pub fn clear(self, color: Color)
 	{
 		let state = window_of(self.window, "Canvas.clear");
@@ -1141,6 +1142,10 @@ pub struct Canvas
 			r.add(Shape.Clear, xy(0.0, 0.0), xy(0.0, 0.0), color);
 			return;
 		}
+		// DESIGN: raylib clears at once, while the shapes wait in its buffer
+		// for the end of the frame. They are drawn first, so that the colour
+		// covers them.
+		rl.rlDrawRenderBatchActive();
 		rl.ClearBackground(raw(color));
 	}
 

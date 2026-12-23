@@ -1799,7 +1799,7 @@ tint)`. `move(x, y)`, `turn(degrees)` and `scale(k)` give a new canvas
 whose unit square is moved, turned or scaled. `text_width(size, f: Format)
 -> f32` and `text_width_ex(font, size, f: Format) -> f32` give the width in
 units that `text` and `text_ex` take on the same canvas, for more than one
-line that of the widest.
+line that of the widest. `clear` covers all that was drawn before it.
 
 `LIB-23`. `w.time()`, `w.frame_time()`, `w.set_target_fps(n)` and
 `w.toggle_borderless()` are the functions of raylib without the prefix.

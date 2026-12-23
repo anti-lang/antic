@@ -174,6 +174,12 @@ its positions and sizes in units: `clear`, `rect`, `rect_lines`,
 holds inside the module, so a triangle of the program fills whatever order its
 corners take. A circle has the sides that raylib gives its radius in pixels.
 
+raylib keeps the vertices of the shapes in a buffer until the frame ends or the
+buffer is full, and `ClearBackground` clears at once. `clear` therefore calls
+`rlDrawRenderBatchActive` first, so that the colour covers what the program drew
+before it. That shows on a window alone, so the test
+`std_graphics_clear_covers_the_shapes` reads the calls from the LLVM IR.
+
 ## Transforms
 
 `f.move(x, y)`, `f.turn(degrees)` and `f.scale(k)` return a new canvas whose
