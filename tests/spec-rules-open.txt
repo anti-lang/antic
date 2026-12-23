@@ -30,7 +30,6 @@ M-8
 M-10
 M-13
 M-15
-M-18
 
 # Functions, function types and closures
 F-5

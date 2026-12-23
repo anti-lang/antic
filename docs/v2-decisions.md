@@ -730,5 +730,8 @@ each, until Eddie reviews them.
   The function that sets the defaults of a class belongs to the `T { }` or `T()` that
   makes it. `anti_rt_lock_place` is part of the check of `K-11` in dev mode.
   `anti_rt_init` is the start of a shared library, as the start of a program before
-  `main` is. Reason: each stands for something the program writes or for the start,
-  and none hides work at a place of its own.
+  `main` is. `anti_rt_table_unset` is a check beside those of `B-1`. It stands before
+  a dispatch and an `as?` in dev mode, and before the teardown of a class value in
+  release mode as well, as v1 decided. It is called only to end the program. Reason:
+  each stands for something the program writes, for the start or for a check, and none
+  hides work at a place of its own.

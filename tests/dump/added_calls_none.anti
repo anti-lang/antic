@@ -1,4 +1,4 @@
-//! A program that uses none of the places of `M-18` calls what its source
+//! A program that uses none of the places of [M-18] calls what its source
 //! writes and nothing else: objects of two classes, a table, an interface, a
 //! generic, a closure, slices, a `switch`, a `defer`, a `?int` and a `catch` of
 //! an error that another module made. The object is never deleted, since
