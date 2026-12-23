@@ -1,0 +1,1 @@
+ownership_field_that_holds_a_lent_pointer.anti:19:8: error: `p` is not marked `keep`, so `store` cannot store it [escaping-local]

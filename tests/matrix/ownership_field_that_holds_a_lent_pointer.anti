@@ -1,0 +1,27 @@
+//! [M-14] A parameter without `keep` in a field of a local struct reaches no
+//! function that stores the field, so nothing outlives the call by that route.
+
+struct Holder
+{
+	at: *int,
+}
+
+let kept: ?*int = none;
+
+fn store(h: *Holder)
+{
+	kept = h.at;
+}
+
+fn lend(p: *int)
+{
+	let h = Holder { at: p };
+	store(&h);
+}
+
+fn main() -> int
+{
+	let x = 41;
+	lend(&x);
+	return 0;
+}
