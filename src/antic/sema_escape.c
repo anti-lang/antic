@@ -1995,7 +1995,11 @@ static struct origin holders_of(const struct escape_walk *w,
 }
 
 /* The depth of the shallowest block of the holders to, or -1 where one of
-   them may lie outside every local. */
+   them may lie outside every local. DESIGN: a value of the statement keeps no
+   record, so nothing would tell what a store puts into it. A name of an
+   `if let` or a `for` reads it again, `h.p = &x; return h.p;`. It therefore
+   takes no reference to a local, as a value that a call gives a pointer to
+   takes none. */
 static int holder_depth(const struct escape_walk *w, struct origin to)
 {
     int depth = -1;
@@ -2006,7 +2010,7 @@ static int holder_depth(const struct escape_walk *w, struct origin to)
     }
     for (i = 0; i < to.count; i++) {
         int d = reach_depth(w, &to.reach[i]);
-        if (behind(to.reach[i].boxes) != 0) {
+        if (to.reach[i].value != NULL || behind(to.reach[i].boxes) != 0) {
             return -1;
         }
         depth = i == 0 || d < depth ? d : depth;
@@ -2247,7 +2251,8 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     }
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
-        /* No statement after this one reads a value of the statement. */
+        /* A value of the statement has no record. What passes holder_depth
+           holds no local. */
         if ((to.reach[i].boxes & BOX_ITSELF) == 0 ||
             to.reach[i].value != NULL) {
             continue;

@@ -1,0 +1,8 @@
+ownership_store_into_a_value_of_the_statement.anti:37:9: error: `&x` refers to the local `x`, which ends at line 41 [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:47:9: error: `&x` refers to the local `x`, which ends at line 51 [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:48:10: error: `slot(...)` ends with this statement, bind it with `let` first [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:56:9: error: `slot(...)` ends with this statement, bind it with `let` first [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:57:10: error: `slot(...)` ends with this statement, bind it with `let` first [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:67:10: error: `&z` refers to the local `z`, which ends at line 68 [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:76:9: error: `q` is not marked `keep` and cannot be stored [escaping-local]
+ownership_store_into_a_value_of_the_statement.anti:77:10: error: `slot(...)` ends with this statement, bind it with `let` first [escaping-local]

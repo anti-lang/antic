@@ -1,0 +1,84 @@
+//! [M-12] [M-14] A name of an `if let` or a `for` leads into a value of the
+//! statement and reads again what a store put there. So the value takes no
+//! reference to a local, to a part of itself or to what a parameter lends.
+
+struct Slot
+{
+	p: ?*int = none,
+	n: int = 0,
+
+	fn maybe(self) -> ?*Slot
+	{
+		return self;
+	}
+}
+
+struct Box
+{
+	items: [2]Slot,
+}
+
+let seen: ?*int = none;
+
+fn slot() -> Slot
+{
+	return Slot { };
+}
+
+fn box() -> Box
+{
+	return Box { items: [slot(), slot()] };
+}
+
+fn in_a_loop(n: int) -> ?*int
+{
+	let x = n;
+	for h in &box().items {
+		h.p = &x;
+		return h.p;
+	}
+	return none;
+}
+
+fn in_an_if_let(n: int) -> ?*int
+{
+	let x = n;
+	if let h = slot().maybe() {
+		h.p = &x;
+		return h.p;
+	}
+	return none;
+}
+
+fn of_itself() -> ?*int
+{
+	if let h = slot().maybe() {
+		h.p = &h.n;
+		return h.p;
+	}
+	return none;
+}
+
+fn of_the_body()
+{
+	for h in &box().items {
+		if h.n == 0 {
+			let z = 3;
+			h.p = &z;
+		}
+		seen = h.p;
+	}
+}
+
+fn of_a_lent_pointer(q: *int)
+{
+	if let h = slot().maybe() {
+		h.p = q;
+		seen = h.p;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}
