@@ -4,6 +4,8 @@
 #ifndef ANTI_RT_H
 #define ANTI_RT_H
 
+#include <stdint.h>
+
 /* The state of the runtime. An executable initialises it in main. A
    static or a shared library for C initialises it in a constructor that
    runs when it loads. A call after the first does nothing. */
@@ -18,6 +20,10 @@ int anti_rt_ready(void);
    executable, else 0. `open` of anti.graphics asks it, since macOS takes
    a window from the main thread alone. */
 int anti_rt_main_thread(void);
+
+/* The nanoseconds since anti_rt_init, on the clock of anti_rt_monotonic.
+   `now` of anti.time gives them. */
+int64_t anti_rt_since_start(void);
 
 /* 1 when the command line holds `--anti.backtrace`, else 0. src/rt/conf.c
    writes it before main. */

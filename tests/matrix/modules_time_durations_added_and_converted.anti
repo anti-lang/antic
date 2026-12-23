@@ -12,14 +12,15 @@ fn say(s: lang.Format)
 
 fn main() -> int
 {
-	let a = time.seconds(2);
-	let b = time.milliseconds(1500);
-	let c = time.microseconds(250000);
-	let sum = time.add(time.add(a, b), c);
-	say(f"{time.as_milliseconds(sum)} {time.as_seconds(sum)}");
+	let a = time.Duration.seconds(2.0);
+	let b = time.Duration.milliseconds(1500);
+	let c = time.Duration.nanoseconds(250_000_000);
+	let sum = a.add(b).add(c);
+	say(f"{sum.as_milliseconds()} {sum.as_seconds()}");
 	let first = time.now();
 	let second = time.now();
-	let d = time.between(second, first);
-	say(f"{time.as_milliseconds(d) >= 0} {time.as_seconds(time.between(4000000000, 0))}");
+	let d = time.Duration.between(first, second);
+	let four = time.Duration.between(0, 4_000_000_000);
+	say(f"{d.as_milliseconds() >= 0} {four.as_seconds()}");
 	return 0;
 }

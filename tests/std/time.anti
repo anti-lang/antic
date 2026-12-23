@@ -1,28 +1,50 @@
+//! `Duration` counts nanoseconds in an `i64`, and its functions make one, add
+//! two and give the milliseconds and the seconds of one. `now` starts near 0
+//! when the program starts and never runs back, `wall` counts from 1970, and
+//! `sleep` waits. [LIB-11]
+
 import anti.io;
 import anti.time;
 
+/// The nanoseconds of a minute, far more than this program takes to start.
+const MINUTE: int = 60_000_000_000;
+
+/// The nanoseconds from 1970 to 2026-01-01.
+const YEAR_2026: int = 1_767_225_600_000_000_000;
+
 fn main() -> int
 {
-	if time.as_milliseconds(time.seconds(2)) != 2000 {
-		return 1;
-	}
-	if time.as_seconds(time.milliseconds(2500)) != 2 {
-		return 2;
-	}
-	let sum = time.add(time.seconds(1), time.microseconds(500));
-	if sum.nanoseconds != 1000500000 {
-		return 3;
-	}
+	let whole = time.Duration.milliseconds(2500);
+	io.println(f"{whole.as_milliseconds()} {whole.as_seconds()}");
+	let part = time.Duration.seconds(0.1).add(time.Duration.nanoseconds(1));
+	io.println(f"{part.count} {part.as_milliseconds()}");
+	let back = time.Duration.seconds(-1.5);
+	io.println(f"{back.count} {back.as_milliseconds()} {back.as_seconds()}");
+	let near = time.Duration.seconds(1.005);
+	io.println(f"{near.count}");
+	let short = time.Duration.nanoseconds(-1_999_999);
+	io.println(f"{short.as_milliseconds()} {size_of(time.Duration)}");
+	let ahead = time.Duration.between(1000, 4000);
+	let behind = time.Duration.between(4000, 1000);
+	io.println(f"{ahead.count} {behind.count}");
 
 	let start = time.now();
-	time.sleep(time.milliseconds(20));
-	let waited = time.between(time.now(), start);
-	if time.as_milliseconds(waited) < 15 {
-		return 4;
+	io.println(f"since the start {start >= 0 && start < MINUTE}");
+	let last = start;
+	for 0..1000 {
+		let next = time.now();
+		if next < last {
+			io.println("the clock ran back");
+		}
+		last = next;
 	}
-	if time.wall() <= 0 {
-		return 5;
-	}
-	io.println("ok");
+	io.println(f"since 1970 {time.wall() > YEAR_2026}");
+	let before = time.now();
+	time.sleep(time.Duration.milliseconds(20));
+	let slept = time.Duration.between(before, time.now());
+	io.println(f"slept {slept.as_milliseconds() >= 20}");
+	time.sleep(time.Duration.nanoseconds(0));
+	time.sleep(time.Duration.seconds(-1000.0));
+	io.println("no wait below 1");
 	return 0;
 }

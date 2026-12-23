@@ -1,9 +1,10 @@
 /* The start of the runtime: the flags that say it began and ran, the
-   seed of the hashing collections, and the option of the backtrace that
-   src/rt/conf.c sets. */
+   clock of the program, the seed of the hashing collections, and the
+   option of the backtrace that src/rt/conf.c sets. */
 
 #include "atomic.h"
 #include "hash.h"
+#include "platform.h"
 #include "rt.h"
 
 /* 1 once anti_rt_init began, and 1 once it ran. main, or the constructor
@@ -13,6 +14,11 @@
    a library loads, so both are atomic. */
 static int64_t started;
 static int64_t ready;
+
+/* The reading of the monotonic clock at the start. main, or the
+   constructor of a library for C, writes it before the program starts a
+   thread. */
+static int64_t origin;
 
 int anti_rt_option_backtrace;
 
@@ -28,8 +34,14 @@ void anti_rt_init(void)
         return;
     }
     main_thread = 1;
+    origin = anti_rt_monotonic();
     anti_rt_hash_seed_start();
     anti_rt_atomic_store(&ready, (int64_t)sizeof ready, 1);
+}
+
+int64_t anti_rt_since_start(void)
+{
+    return anti_rt_monotonic() - origin;
 }
 
 int anti_rt_ready(void)

@@ -1,2 +1,11 @@
 exit 0
-ok
+2500 2.5
+100000001 100
+-1500000000 -1500 -1.5
+1005000000
+-1 8
+3000 -3000
+since the start true
+since 1970 true
+slept true
+no wait below 1
