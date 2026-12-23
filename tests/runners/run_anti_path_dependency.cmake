@@ -46,6 +46,10 @@
 #   links_out             a build in which anti.lock and a library file are
 #                         links to a file outside the project leaves that
 #                         file alone
+#   check_fetch, doc_fetch
+#                         a project whose dependency stands in a repository,
+#                         with an empty cache of the user: the run fetches the
+#                         index and the library file and writes anti.lock
 #   fmt_link              fmt of a source that is a link writes the file the
 #                         link leads to and keeps the link. A link that
 #                         fmt finds itself becomes a plain file, and the file
@@ -290,6 +294,48 @@ elseif(CASE STREQUAL "library_under_another_key")
         message(FATAL_ERROR "status ${status}, and the build kept the older "
                             "library file\n${got}")
     endif()
+elseif(CASE MATCHES "^(check|doc)_fetch$")
+    set(command "${CMAKE_MATCH_1}")
+    set(here "${WORK}/base")
+    expect_run(0 "" build ${tools})
+    set(package "${WORK}/repo/com.example.base")
+    file(COPY_FILE "${here}/dist/${HOST}/dev/com/example/base.antl"
+         "${WORK}/base.antl")
+    file(MAKE_DIRECTORY "${package}/0.1.0")
+    file(RENAME "${WORK}/base.antl" "${package}/0.1.0/com.example.base.antl")
+    file(SHA256 "${package}/0.1.0/com.example.base.antl" digest)
+    file(WRITE "${package}/index.toml"
+         "name = \"com.example.base\"\nrevision = 1\n\n[[version]]\n"
+         "version = \"0.1.0\"\nmodules = [{ path = \"com.example.base\", "
+         "sha256 = \"${digest}\" }]\ndependencies = []\n")
+    if(WORK MATCHES "^/")
+        set(url "file://${WORK}/repo")
+    else()
+        set(url "file:///${WORK}/repo")
+    endif()
+    set(here "${WORK}/units")
+    file(WRITE "${here}/anti.toml"
+         "[package]\nname = \"com.example.units\"\nversion = \"0.1.0\"\n\n"
+         "[repositories]\nlocal = \"${url}\"\n\n[dependencies]\n"
+         "\"com.example.base\" = { version = \"0.1.0\", repo = \"local\" }\n")
+    set(ENV{XDG_CACHE_HOME} "${WORK}/cache")
+    set(ENV{LOCALAPPDATA} "${WORK}/cache")
+    if(command STREQUAL "check")
+        expect_run(0 "anti check: front end: 1 file, 1 target, 0 warnings
+anti check: formatting: 1 file
+" check ${tools})
+    else()
+        expect_run(0 "doc: 1 module into build/doc\n" doc ${tools})
+    endif()
+    file(GLOB_RECURSE fetched "${WORK}/cache/*com.example.base.antl")
+    if(fetched STREQUAL "")
+        message(FATAL_ERROR "the cache holds no com.example.base.antl")
+    endif()
+    file(SHA256 "${fetched}" got)
+    if(NOT got STREQUAL digest)
+        message(FATAL_ERROR "the cache holds another com.example.base.antl")
+    endif()
+    expect_file("${here}/anti.lock" "${digest}")
 elseif(CASE STREQUAL "links_out")
     set(library "${here}/build/${HOST}/dev/lib/com/example/app/labels.antl")
     file(WRITE "${WORK}/mine" "the file of the user\n")
