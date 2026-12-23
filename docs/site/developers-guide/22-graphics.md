@@ -162,6 +162,8 @@ fn run() may fail
 
 A point is the unit in which the system measures its windows. A dense screen, such as the Retina screen of a Mac, has two pixels per point on each axis.
 
+`fullscreen`, `maximized` and `borderless` do not use `width` and `height`. A window that leaves `maximized` or `borderless` takes that size.
+
 The size in points matters to the window alone. The drawing is in units of the square whatever the size is.
 
 | Function of the window | Does |
@@ -227,9 +229,9 @@ fn main() -> int
 
 A `Window` is a struct with the flags, the size and a handle. A handle is a number that names an entry of a table in the runtime, as that of a file in [chapter 14]({{% relref "14-files-time-system" %}}) is. A copy of an open window names the same window. A call on one that was closed ends the program with `stale handle in` and the name of the function, in both modes.
 
-raylib draws through OpenGL, the interface of the system to the graphics card. It holds one window at a time, so a program does as well. After the window closed, the program may open the next one. The end of the program closes what is still open.
+raylib draws through OpenGL, the interface of the system to the graphics card. It holds one window at a time, so a program does as well. After the window closed, the program may open the next one. That one cannot turn off `highdpi` or `msaa` when the first had them, since raylib keeps both. The end of the program closes what is still open.
 
-raylib writes what it does to the standard output, in lines that start with `INFO:` or `WARNING:`. A program stops them before it opens the window.
+raylib writes what it does to the standard output, in lines that start with `INFO:` or `WARNING:`. A program stops the `INFO:` lines before it opens the window. `LOG_NONE` in place of `LOG_WARNING` stops the warnings as well.
 
 ```anti
 import anti.c;
@@ -264,7 +266,7 @@ The choice: `graphics.open` is right for a program that takes any window. Write 
 - `break` leaves the loop and keeps the window. `w.close()` or the end of the program closes it.
 - A window opens on the main thread alone. macOS asks for that, and Anti asks for it on every system.
 - The escape key closes the window. A game that uses it for a menu calls `rl.SetExitKey(0)` of `anti.raylib` after the window opened.
-- F12 saves a picture of the window as `screenshot000.png` in the directory in which the program started. raylib does so by itself, so give F12 no other meaning.
+- F12 saves a picture of the window as `screenshot000.png`, and the next one as `screenshot001.png`, in the directory in which the program started. raylib does so by itself, so give F12 no other meaning.
 
 ## Shapes and colours
 
@@ -333,7 +335,7 @@ A `Graphics2D` of Java holds a current colour and a current stroke, which each c
 | `ellipse(at, rx, ry, color)` | a filled ellipse about `at` |
 | `line(a, b, thick, color)` | a line |
 | `triangle(a, b, c, color)` | a filled triangle, with its corners in any order |
-| `poly(at, sides, radius, degrees, color)` | a filled polygon of equal sides, turned by `degrees` |
+| `poly(at, sides, radius, degrees, color)` | a filled polygon of equal sides, turned by `degrees`. Fewer than 3 `sides` count as 3 |
 | `square(color)` | the unit square of the canvas |
 | `text(at, size, f, color)` | a text whose top left corner is `at` |
 | `text_ex(font, at, size, f, color)` | a text in a font of the program |
@@ -421,7 +423,7 @@ raylib counts four corners as one quad. The buffer has room for 8,192 of them.
 | `rect`, `square`, `triangle`, `rect_gradient_v`, `texture` | 4 |
 | `rect_lines` | 16 |
 | `line` | 6 |
-| `circle` | 4 for every two sides |
+| `circle` | 4 for every two sides, and 4 for the last one of an odd number |
 | `poly` | 4 for each side |
 | `circle_lines` | 2 for each side |
 | `ellipse`, `circle_gradient` | 108 at every size |
@@ -435,6 +437,8 @@ The choice: a rectangle is the cheapest shape and an image costs as much. A draw
 ### Pitfalls
 
 - The order of the calls is the order of the layers. Draw the background first and the score last.
+- Call `clear` first in a frame, since the shapes drawn before it stay on the picture. `rect(f.bounds, color)` covers them.
+- A `circle` of the radius 0.0 or less is drawn with the radius 0.1, so leave the call out when a circle has shrunk to nothing.
 - `circle_lines` has no thickness. A ring of a given width is a large circle with a smaller one of the background in it.
 - `f.rect(Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, color)` leaves the sides of a wide window as they were. `clear(color)` or `rect(f.bounds, color)` fills all of it.
 - A `line` of the thickness 0.0 draws nothing. The thinnest one is `f.pixel` thick.
@@ -514,7 +518,7 @@ fn main() -> int
 
 By frame, every rate ends at another height. By steps, all four end at the same one, so the game is one game on every screen. `left` holds the time for which no step was taken yet. It starts at half a step, so that rounding never adds or loses a step at the end.
 
-Cost: a compare and two additions per frame, and the work of a step 60 times a second.
+Cost: an addition and a compare per frame. Each step adds a subtraction, a compare and its own work, 60 times a second.
 
 ### What you know
 
@@ -584,14 +588,14 @@ raylib reads the clock at the end of each frame and keeps the difference to the 
 
 With `vsync`, the end of a frame waits until the screen takes the picture. The loop then runs at the rate of the screen by itself. `set_target_fps(n)` waits as well, until 1/n of a second is over.
 
-raylib waits for an event while the window is minimized, and draws no frame. It starts its clock afresh after each wait, so the time of the pause is not made up later.
+raylib waits for an event while the window is minimized. The loop stands still meanwhile, and the music with it. Each event, such as the return of the window, lets one frame run. raylib starts its clock afresh after each wait, so the time of the pause is not made up later.
 
 ### What it costs
 
 | Cost | Count |
 |---|---|
 | `frame_time()`, `time()` | one compare and one call of raylib. No lock, no allocation |
-| A frame without a step | one addition and one compare |
+| A frame without a step | one addition and two compares, one of them for `LONGEST` |
 | Memory | one `f32` that lives across the frames |
 
 The choice: use fixed steps for all that has a rule, such as a speed, a hit or a score. Use `w.time()` for what is only seen.
@@ -733,7 +737,7 @@ Swing and JavaFX call a listener for each key and each move of the mouse. SDL an
 | `mouse()` | where the mouse is, as a `Vec2` in units of the square |
 | `mouse_down(b)` | whether a button of the mouse is held |
 | `mouse_pressed(b)` | whether a button went down since the last frame |
-| `mouse_wheel()` | how far the wheel turned since the last frame |
+| `mouse_wheel()` | the last turn of the wheel that the system reported since the last frame, and 0.0 without one |
 | `gamepad_button_down(pad, b)` | whether a button of a gamepad is held, the first gamepad being 0 |
 
 The keys are the enum `graphics.Key`.
@@ -742,12 +746,26 @@ The keys are the enum `graphics.Key`.
 |---|---|
 | Letters and digits | `A` to `Z`, and `ZERO` to `NINE` |
 | Arrows | `LEFT`, `RIGHT`, `UP`, `DOWN` |
+| Moving in a text | `INSERT`, `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN` |
 | Large keys | `SPACE`, `ENTER`, `ESCAPE`, `TAB`, `BACKSPACE`, `DELETE` |
 | Held with another | `LEFT_SHIFT`, `LEFT_CONTROL`, `LEFT_ALT`, `LEFT_SUPER`, and the same with `RIGHT` |
 | Function keys | `F1` to `F12` |
-| Number block | `KP_0` to `KP_9`, `KP_ADD`, `KP_ENTER` |
+| Punctuation | `COMMA`, `PERIOD`, `MINUS`, `EQUAL`, `SLASH`, `BACKSLASH`, `SEMICOLON`, `APOSTROPHE`, `GRAVE`, `LEFT_BRACKET`, `RIGHT_BRACKET` |
+| Number block | `KP_0` to `KP_9`, `KP_ADD`, `KP_SUBTRACT`, `KP_MULTIPLY`, `KP_DIVIDE`, `KP_DECIMAL`, `KP_EQUAL`, `KP_ENTER` |
+| Rarely used | `CAPS_LOCK`, `NUM_LOCK`, `SCROLL_LOCK`, `PRINT_SCREEN`, `PAUSE`, `KB_MENU` |
+| Phones with Android | `BACK`, `MENU`, `VOLUME_UP`, `VOLUME_DOWN` |
 
-The buttons of the mouse are `graphics.Mouse.LEFT`, `RIGHT`, `MIDDLE` and four more. Those of a gamepad are `graphics.Pad`. `Pad.A`, `B`, `X` and `Y` have the places of an Xbox pad, and `LEFT_FACE_UP` and its three neighbours are the cross.
+The buttons of the mouse are `graphics.Mouse.LEFT`, `RIGHT` and `MIDDLE`, and `SIDE`, `EXTRA`, `FORWARD` and `BACK` for a mouse that has more. Those of a gamepad are the enum `graphics.Pad`.
+
+| Buttons of a gamepad | Names |
+|---|---|
+| The four at the right | `A`, `B`, `X`, `Y` at the places of an Xbox pad, or `RIGHT_FACE_DOWN` and its neighbours |
+| The cross | `LEFT_FACE_UP`, `LEFT_FACE_DOWN`, `LEFT_FACE_LEFT`, `LEFT_FACE_RIGHT` |
+| The shoulders | `LEFT_TRIGGER_1`, `LEFT_TRIGGER_2`, and the same with `RIGHT` |
+| The middle | `MIDDLE_LEFT` for select, `MIDDLE_RIGHT` for start, `MIDDLE` |
+| Pushed sticks | `LEFT_THUMB`, `RIGHT_THUMB` |
+
+No function tells that a button of a gamepad went down. Keep the answer of the last frame and compare.
 
 A button on the screen is a rectangle and a question whether the mouse is in it. This program counts the clicks.
 
@@ -812,7 +830,7 @@ anti test: 1 tests in 1 modules, 0 modules failed
 
 ### How it works
 
-The system reports keys and buttons at any time. raylib collects the reports at the end of a frame and keeps two arrays. One holds what was down in the last frame, and one what is down now. `key_down` reads the second one. `key_pressed` compares the two, so it is true for one frame alone.
+The system reports keys and buttons at any time. raylib collects the reports at the end of a frame and keeps two arrays. One holds what was down in the last frame, and one what is down now. `key_down` reads the second one. `key_pressed` compares the two, so it is true for one frame alone. A key that goes down and up again within one frame leaves no trace in the arrays, and no function reports it. The buttons of the mouse behave the same.
 
 A frame may hold no step or more than one. A loop that asks `key_pressed` inside the steps loses the press in the first case and counts it twice in the second. The program above asks once per frame, keeps the press in `input.jump` and clears it after the first step.
 
@@ -901,9 +919,9 @@ In C a text for the screen is built with `snprintf` into a buffer of a guessed s
 
 ### The feature
 
-`text` writes in the font that raylib brings. It has 224 characters, those of Unicode from 32 to 255, and holds English and most languages of Western Europe. Its letters are made of squares, which show at a large size. A `\n` in the text starts the next line, `size` below.
+`text` writes in the font that raylib brings. It has 224 characters, those of Unicode from 32 to 255, and holds English and most languages of Western Europe. Any other character, such as the euro sign, shows as a question mark. Its letters are made of squares, which show at a large size. A `\n` in the text starts the next line, `size` below.
 
-A program that wants other letters ships a TTF file and loads it.
+A program that wants another look of its letters ships a TTF file and loads it.
 
 ```anti
 import anti.graphics.{Font, xy};
@@ -922,7 +940,7 @@ fn show(path: str) may fail
 
 - `Font.load(path, size)` draws the letters of the font once, `size` pixels high, into an image on the graphics card. The window must be open.
 - `text_ex` scales that image to the height it is given. Choose a `size` near the height that the text has on the screen, in pixels.
-- A loaded font holds 95 characters, from the space to `~`. raylib shows a question mark for any other.
+- A loaded font holds 95 characters, from the space to `~`. It has no `é` and no `ß`, which the font of raylib has, and shows a question mark for them. `LoadFontEx` of `anti.raylib` loads other characters, and its `DrawTextEx` writes with them.
 - `font.unload()` gives a font back before the window closes. The end of the program gives back the rest.
 
 To centre a text, a program needs its width, which raylib measures. The spacing of the font of raylib is a tenth of the size.
@@ -959,7 +977,7 @@ A character is a rectangle with a part of the image of the font on it. The canva
 | Cost | Count |
 |---|---|
 | Heap allocations of `text` and `text_ex` | 0, for a text of any length |
-| A character | two searches through the list of the characters of the font, one compare for each, and one rectangle |
+| A character | two searches through the list of the characters of the font, and one rectangle. A search ends at the character and takes two compares per entry. A space takes one search and no rectangle |
 | Locks | none for `text`. `text_ex` takes that of the table of the handles, twice for a text of up to 255 bytes |
 | `Font.load` | the file and an image, read once |
 | A `Font` | 16 bytes, a handle |
@@ -1039,9 +1057,10 @@ fn show(picture: str) may fail
 ```
 
 - A PNG, BMP, GIF, QOI or DDS file loads. raylib is built without JPEG here. A GIF gives its first picture.
+- The ending of the name, in small letters or in capitals, tells raylib the format. A file without an ending does not load, and neither does one that ends in `.Png`.
 - The width is in units, and the height follows from the shape of the image.
 - The tint multiplies the colours of the image, so `WHITE` leaves them as they are. A white image takes any colour that way, and a tint with half the alpha makes an image half transparent.
-- `load` fails where the file is missing or holds no such image, and while no window is open.
+- `load` fails where the file is missing or holds no such image, and while no window is open. On another thread than the main one it fails with `graphics.NotMainThread`. `Font.load` fails for the same reasons.
 - `t.unload()` gives an image back before the window closes. The end of the window gives back the rest.
 
 A path is relative to the directory in which the user started the program. An image that travels with the program stands beside the executable. `os.program_dir()` of [chapter 14]({{% relref "14-files-time-system" %}}) gives that directory.
@@ -1080,6 +1099,7 @@ The choice: draw with shapes while the look is open. An image wins where the dra
 
 - Load an image before the loop. A `Texture.load` in the loop reads the file at every frame.
 - An image that is drawn larger than it is shows its pixels as squares. Make the image as large as the screen shows it.
+- Unload an image or a font before the first shape of a frame. The card draws when the frame ends, so one that you unload after its call of `texture` does not show as it should.
 - `texture` draws the whole image. A program that keeps many pictures in one image draws a part of it with `DrawTexturePro` of `anti.raylib`.
 
 ## Moving the canvas
@@ -1245,14 +1265,14 @@ A canvas holds six numbers, which say where its square lies in that of the frame
 | A `Canvas` | 64 bytes, on the stack |
 | `move` | 4 multiplications and the copy |
 | `scale` | 4 multiplications, a division and the copy |
-| `turn` | a sine, a cosine, 8 multiplications and the copy |
+| `turn` | a sine, a cosine, 9 multiplications and the copy |
 | A shape on any canvas | one product of two matrices, and one position per corner. A canvas that was never moved costs the same |
 
 The choice: give each thing a function that takes a canvas, and place it with `move`. Add the place to each number by hand where a thing is one shape.
 
 ### Pitfalls
 
-- A `turn` before a `move` turns about the corner of the window, and the thing leaves the picture.
+- A `turn` before a `move` turns about the top left corner of the square and not about the thing. A thing that is far from that corner can leave the picture.
 - `scale` has one factor for both axes. A negative one turns the drawing over, left to right and top to bottom at once.
 - A canvas belongs to its frame. One kept for the next frame has the `bounds` and the `pixel` of the old one.
 
@@ -1312,7 +1332,7 @@ anti test: 2 tests in 1 modules, 0 modules failed
 
 `drawn` opens a window, draws one frame and gives the record. A test of a picture so reads like a test of any other value. Use it for what a rule decides, such as a colour, a count or a place. Whether a picture looks good, only an eye can tell.
 
-Cost: nothing in the program. The `tests` block is left out of every other build.
+Cost: one compare per shape in the program. The `tests` block is left out of every build but that of `anti test`.
 
 ### What you know
 
@@ -1331,7 +1351,7 @@ A `Call` has four fields. Every number is in units of the frame, with the canvas
 |---|---|
 | `shape` | the kind: `Clear`, `Square`, `Rect`, `RectLines`, `RectGradient`, `Circle`, `CircleGradient`, `CircleLines`, `Ellipse`, `Line`, `Triangle`, `Poly`, `Text` or `Texture` |
 | `at` | the centre of a circle, an ellipse and a polygon, the first point of a line and a triangle, and the top left corner of the rest |
-| `size` | the width and height of a rectangle and an image, the radius on each axis of a round shape, the way from the start of a line to its end, and the height of a text in `y` |
+| `size` | the width and height of a rectangle and an image, the radius on each axis of a round shape, the way from the start of a line to its end, and the height of a text in `y`. A triangle and a `clear` have the size 0 |
 | `color` | the colour, and the first one of a gradient |
 
 The world of a test is fixed, so a test gives one result on every machine.
@@ -1339,9 +1359,10 @@ The world of a test is fixed, so a test gives one result on every machine.
 | Part | Under `anti test` |
 |---|---|
 | The monitor | 1920 by 1080 points |
-| The window | its `width` and `height`, or 1280 by 720 |
+| The window | its `width` and `height`, at most those of the monitor, or 1280 by 720. With `fullscreen`, `maximized` or `borderless` it is 1920 by 1080 |
 | The loop over `frames()` | one turn |
-| `frame_time()`, `time()` | a 60th of a second |
+| `frame_time()` | a 60th of a second |
+| `time()` | 0.0 before the frame, and a 60th of a second in it |
 | Keys, buttons, wheel | up, and still |
 | `mouse()` | the top left corner of the square |
 | `Texture.load`, `Font.load` | give a square image and a font without reading the file. An empty path fails |
@@ -1365,7 +1386,7 @@ The runner of `anti test` tells the runtime which test runs. `open` asks the run
 
 - The record holds the last frame. The next `open` empties it, so read it before.
 - A `break` in a test leaves the window open, and the next `open` of the module fails. Let the loop end by itself.
-- The text of a `Text` call is not kept. Put the text into a function of its own and test that one.
+- The record leaves out the text of a `Text`, the thickness of a line, the second colour of a gradient and the sides of a polygon. Give such a value a function of its own and test that one.
 - An `assert` that calls a function is a warning. Bind the count to a name first, as `half_the_health_is_half_the_bar` does with the bar.
 
 ## A frame
@@ -1510,7 +1531,7 @@ The library holds itself to the rule that a frame allocates nothing. Its test `s
 | Cost | Count |
 |---|---|
 | Heap allocations of a frame | 0 |
-| Locks | that of the table of the handles, once per `texture` and twice for a `text_ex` of up to 255 bytes |
+| Locks | that of the table of the handles, once per `texture` and twice for a `text_ex` of up to 255 bytes. Each piece of music that plays takes the lock of the mixer once |
 | A shape | one compare, one product of two matrices, and its corners |
 | A draw call | one for each change of image or kind |
 | `frames()` between two turns | the events, the clock, and the music that plays |
@@ -1555,14 +1576,14 @@ The choice: draw shapes of one kind and one image after each other where the lay
 ### Pitfalls
 
 - With `vsync` the number `frame_time()` is the time between two pictures and not the time of your code. Set `vsync: false` to see what the code takes.
-- A frame that loads a file is late once, and the music may break off.
+- A frame that loads a file is late once, and the music may be silent for a moment.
 - A thread may compute for the game, and must not draw. [Chapter 13]({{% relref "13-threads" %}}) shows how a worker hands its result back.
 
 ## A complete game
 
 ### In short
 
-The game is called Stars. Stars and rocks fall, and the arrow keys move a basket. A star in the basket is a point. A star that falls past it costs a life, and so does a rock in the basket. The game ends after three lost lives, and Enter starts it again. P holds it.
+The game is called Stars. Stars and rocks fall, and the arrow keys move a basket. A star that touches the basket is a point. A star that falls past it costs a life, and so does a rock that touches it. The game ends after three lost lives, and Enter starts it again. P holds a running game, and P again lets it go on.
 
 The program uses every step of the chapter but images and the mouse. Read it from the end: `main` holds the loop, `draw` the picture and `Game` the rules.
 
@@ -1602,6 +1623,7 @@ class Game
 	score: int = 0,
 	lives: int = LIVES,
 	wait: f32 = FIRST_WAIT,
+	held: bool = false,
 	own chance: *random.Random,
 
 	fn construct(self, seed: u64)
@@ -1617,6 +1639,14 @@ class Game
 		self.score = 0;
 		self.lives = LIVES;
 		self.wait = FIRST_WAIT;
+	}
+
+	/// Hold a running game, or let a held one go on.
+	fn hold(self)
+	{
+		if self.lives > 0 {
+			self.held = !self.held;
+		}
 	}
 
 	/// Add a star or a rock above the window, when there is room for one.
@@ -1645,16 +1675,17 @@ class Game
 		self.falls[i] = self.falls[self.live];
 	}
 
+	/// Whether the square around `f` touches the basket.
 	fn caught(self, f: *Fall) -> bool
 	{
-		return f.at.y + RADIUS >= BASKET_TOP && f.at.y < BASKET_TOP + BASKET.y
-			&& f.at.x >= self.basket && f.at.x <= self.basket + BASKET.x;
+		return f.at.x + RADIUS > self.basket && f.at.x - RADIUS < self.basket + BASKET.x
+			&& f.at.y + RADIUS > BASKET_TOP && f.at.y - RADIUS < BASKET_TOP + BASKET.y;
 	}
 
 	/// Take one step of the game, with the basket pushed to one side.
 	fn step(self, push: f32)
 	{
-		if self.lives == 0 {
+		if self.lives == 0 || self.held {
 			return;
 		}
 		self.basket = math.clamp(self.basket + push * BASKET_SPEED * STEP, 0.0, 1.0 - BASKET.x);
@@ -1716,6 +1747,9 @@ fn draw(c: Canvas, g: *Game)
 	if g.lives == 0 {
 		c.text(xy(0.2, 0.4), 0.1, "Game over", graphics.WHITE);
 		c.text(xy(0.2, 0.52), 0.04, "Press Enter to play again", graphics.LIGHTGRAY);
+	} else if g.held {
+		c.text(xy(0.2, 0.4), 0.1, "Held", graphics.WHITE);
+		c.text(xy(0.2, 0.52), 0.04, "Press P to go on", graphics.LIGHTGRAY);
 	}
 }
 
@@ -1736,10 +1770,9 @@ fn main() -> int
 	let w = graphics.open("Stars") catch fatal;
 	let g = Game(time.wall() as u64);
 	let left: f32 = 0.0;
-	let held = false;
 	for f in w.frames() {
 		if w.key_pressed(Key.P) {
-			held = !held;
+			g.hold();
 		}
 		if w.key_pressed(Key.ENTER) && g.lives == 0 {
 			g.restart();
@@ -1747,9 +1780,7 @@ fn main() -> int
 		let push = push_of(w);
 		left += math.min(w.frame_time(), LONGEST);
 		while left >= STEP do {
-			if !held {
-				g.step(push);
-			}
+			g.step(push);
 			left -= STEP;
 		}
 		draw(f, &g);
@@ -1766,6 +1797,16 @@ tests
 		g.live = 1;
 		g.step(0.0);
 		assert(g.score == 1 && g.live == 0 && g.lives == LIVES);
+	}
+
+	fn a_star_counts_as_soon_as_it_touches_the_basket()
+	{
+		let g = Game(1);
+		g.falls[0] = Fall { at: xy(0.60, 0.93), speed: 0.3 };
+		g.falls[1] = Fall { at: xy(0.61, 0.93), speed: 0.3 };
+		g.live = 2;
+		g.step(0.0);
+		assert(g.score == 1 && g.live == 1 && g.falls[0].at.x == 0.61);
 	}
 
 	fn a_star_that_is_missed_costs_a_life()
@@ -1788,6 +1829,32 @@ tests
 		assert(a.live == b.live && a.falls[0].at == b.falls[0].at);
 	}
 
+	fn a_held_game_stands_still_and_says_so()
+	{
+		let g = Game(1);
+		g.falls[0] = Fall { at: xy(0.1, 0.5), speed: 0.3 };
+		g.live = 1;
+		g.hold();
+		g.step(1.0);
+		assert(g.falls[0].at.y == 0.5 && g.basket == 0.42);
+		let w = graphics.open("Stars") catch fatal;
+		for f in w.frames() {
+			draw(f, &g);
+		}
+		let texts = graphics.count(graphics.Shape.Text);
+		assert(texts == 3);
+	}
+
+	fn a_game_that_is_over_cannot_be_held()
+	{
+		let g = Game(1);
+		g.lives = 0;
+		g.hold();
+		g.restart();
+		g.step(1.0);
+		assert(!g.held && g.basket > 0.42);
+	}
+
 	fn the_end_of_the_game_is_shown()
 	{
 		let g = Game(1);
@@ -1804,17 +1871,22 @@ tests
 
 ```text output
 ok stars.a_star_in_the_basket_is_a_point
+ok stars.a_star_counts_as_soon_as_it_touches_the_basket
 ok stars.a_star_that_is_missed_costs_a_life
 ok stars.one_seed_gives_one_game
+ok stars.a_held_game_stands_still_and_says_so
+ok stars.a_game_that_is_over_cannot_be_held
 ok stars.the_end_of_the_game_is_shown
-anti test: 4 tests in 1 modules, 0 modules failed
+anti test: 7 tests in 1 modules, 0 modules failed
 ```
 
 Build it with `antic stars.anti` and start `./stars`.
 
-- `Game` holds all that changes. It draws nothing and knows no window, so three of the four tests need none.
+- `Game` holds all that changes. It draws nothing and knows no window, so five of its seven tests need none.
 - `falls` is an array with a count. `drop` puts a new one behind the last, and `end` moves the last one into the gap. `step` stays at the place `i` after an `end`, since another one stands there now.
 - `chance` is a generator of [chapter 14]({{% relref "14-files-time-system" %}}) that the game owns. `main` starts it from the clock, so each game differs. A test starts it from a number, so each run is the same.
+- `caught` compares the square around a star with the basket. A star counts as soon as it touches the basket, also at a side, and so does a rock.
+- `hold` holds a running game alone. `draw` then writes how to go on, so nobody waits before a game that stands still.
 - `star` draws into a canvas that is scaled to the size of a star, so its corners are written in units of the star.
 - `push` is read once per frame and used in each step. `key_pressed` is read outside the steps.
 - All numbers of the rules stand at the top. Change `FIRST_WAIT` or `FASTEST` to change how hard the game is.
