@@ -1,0 +1,3 @@
+ownership_parts_of_a_node_of_a_call_returned.anti:26:9: error: `&b` refers to the local `b`, which ends at line 27, `text.copy` gives a text of its own [escaping-local]
+ownership_parts_of_a_node_of_a_call_returned.anti:35:10: error: `&b` refers to the local `b`, which ends at line 38, `text.copy` gives a text of its own [escaping-local]
+ownership_parts_of_a_node_of_a_call_returned.anti:46:11: error: `&x` refers to the local `x`, which ends at line 51 [escaping-local]

@@ -1,0 +1,56 @@
+//! [M-11] A text or a pointer read out of a node that points at its own type is
+//! the local reference that the call was given, so no function returns it.
+
+import anti.text;
+
+struct Node
+{
+	name: str,
+	p: *int,
+	next: ?*Node = none,
+	kids: ?*Node = none,
+}
+
+fn parse(name: str, p: *int) -> *Node
+{
+	let last = alloc Node { name: name, p: p };
+	return alloc Node { name: name, p: p, next: last };
+}
+
+fn name() -> str
+{
+	let x = 1;
+	let b = text.Builder { };
+	b.add("ann");
+	let n = parse(b.text(), &x);
+	return n.name;
+}
+
+fn name_below() -> str
+{
+	let x = 1;
+	let b = text.Builder { };
+	b.add("ann");
+	if let m = parse(b.text(), &x).next {
+		return m.name;
+	}
+	return "";
+}
+
+fn pointer() -> ?*int
+{
+	let x = 1;
+	let at: ?*Node = parse("ann", &x);
+	while at != none do {
+		if at.next == none {
+			return at.p;
+		}
+		at = at.next;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

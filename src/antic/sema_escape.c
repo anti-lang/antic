@@ -181,6 +181,8 @@ static struct origin value_of(const struct escape_walk *w,
                               const struct expr *e);
 static bool may_hold(const struct escape_walk *w, const struct type *t,
                      const struct reach *r);
+static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
+                         const struct type *param, const struct type *place);
 
 static const struct origin no_origin = {NULL, 0, 0, false, false};
 
@@ -620,6 +622,28 @@ static struct origin part_of_whole(const struct escape_walk *w,
     return o;
 }
 
+/* The local of r in a value of type t, once for each number of pointers behind
+   which t may hold a pointer into place. itself is the leave of a value that is
+   the reference or holds it behind no pointer. */
+static struct origin at_each_box(const struct escape_walk *w, struct reach r,
+                                 const struct type *t,
+                                 const struct type *place,
+                                 enum leave itself)
+{
+    struct origin out = no_origin;
+    enum leave leave = r.leave;
+    unsigned boxes = boxes_to(w, t, NULL, place);
+
+    for (r.boxed = 0; boxes != 0; boxes >>= 1, r.boxed++) {
+        if ((boxes & 1) != 0) {
+            r.place = r.boxed > 0 ? place : NULL;
+            r.leave = r.boxed > 0 ? leave : itself;
+            out = join(w, out, reach_one(w, r));
+        }
+    }
+    return out;
+}
+
 /* The origin of a value of type t read from the memory that a value of
    origin o points at. element is true for an element of a slice. */
 static struct origin read_through(const struct escape_walk *w,
@@ -645,6 +669,18 @@ static struct origin read_through(const struct escape_walk *w,
     for (i = 0; i < o.count; i++) {
         struct reach r = o.reach[i];
         if (r.boxed > 0) {
+            if (r.boxed == BOXED_MAX && r.place != NULL && t != NULL &&
+                !sema_has_params(t)) {
+                /* The number is unknown, so the types alone say what is
+                   left: `n.name` of a node that points at its own type is
+                   the text itself and no pointer to one. */
+                out = join(w, out,
+                           at_each_box(w, r, t, r.place,
+                                       is_view(under_none(t)) ? LEAVE_NONE
+                                                              : r.leave));
+                out.elsewhere = true;
+                continue;
+            }
             r.boxed -= r.boxed < BOXED_MAX ? 1 : 0;
             if (r.place == NULL || may_hold(w, t, &r)) {
                 /* A pointer may be the reference to the local itself, which
@@ -1236,18 +1272,13 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
     for (i = 0; i < o.count; i++) {
         struct reach r = o.reach[i];
         const struct type *place = r.place;
-        unsigned boxes;
         if (place == NULL || t == NULL || sema_has_params(t)) {
             r.place = NULL;
             out = join(w, out, reach_one(w, r));
             place = w->locals[r.local - 1].symbol->type;
         }
-        boxes = place != NULL && t != NULL ? boxes_to(w, t, NULL, place) : 0;
-        for (r.boxed = 0; boxes != 0; boxes >>= 1, r.boxed++) {
-            if ((boxes & 1) != 0) {
-                r.place = r.boxed > 0 ? place : NULL;
-                out = join(w, out, reach_one(w, r));
-            }
+        if (place != NULL && t != NULL) {
+            out = join(w, out, at_each_box(w, r, t, place, r.leave));
         }
     }
     out.elsewhere = true;

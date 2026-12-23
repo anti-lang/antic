@@ -1,0 +1,51 @@
+//! [M-11] A node that points at its own type and holds a local text and a local
+//! reference. A text or a pointer read out of it, at any depth, is the
+//! reference itself, so it is passed on alone.
+
+import anti.io;
+import anti.text;
+
+struct Node
+{
+	name: str,
+	p: *int,
+	next: ?*Node = none,
+	kids: ?*Node = none,
+}
+
+fn parse(name: str, p: *int) -> *Node
+{
+	let last = alloc Node { name: name, p: p };
+	return alloc Node { name: name, p: p, next: last };
+}
+
+fn read(p: *int) -> int
+{
+	return *p;
+}
+
+fn main() -> int
+{
+	let x = 4;
+	let b = text.Builder { };
+	b.add(" ann ");
+	let n = parse(b.text(), &x);
+	io.println(text.trim(n.name));
+	let sum = read(n.p);
+	if let m = n.next {
+		io.println(text.trim(m.name));
+		sum += read(m.p);
+	}
+	let at: ?*Node = n;
+	while at != none do {
+		io.println(text.trim(at.name));
+		sum += read(at.p);
+		at = at.next;
+	}
+	io.println(f"sum {sum}");
+	if let m = n.next {
+		delete(m);
+	}
+	delete(n);
+	return 0;
+}
