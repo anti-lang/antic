@@ -41,7 +41,4 @@ matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the 
 matrix_ownership_address_of_a_field_of_a_result_passed_on_refused T1105 antic takes the address of a field of what a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_generics_value_that_a_cast_makes_in_a_generic_refused T1110 antic takes a T that a generic makes of a place of its own by a cast, in another generic.
 matrix_ownership_own_field_read_out_past_its_owner_refused T1111 antic lets the text, the slice and the object of an own field leave the block of the object that deletes them.
-matrix_flow_return_of_a_part_before_the_teardown_dev T1112 antic copies the part that a return gives after the teardown of the local it lies in.
-matrix_flow_return_of_a_part_before_the_teardown_release T1112 antic copies the part that a return gives after the teardown of the local it lies in.
-matrix_flow_return_of_a_part_before_the_teardown_memory_checks T1112 antic copies the part that a return gives after the teardown of the local it lies in.
 matrix_ownership_loop_over_an_iter_into_its_collection_refused T1113 antic takes the element that an iter makes of a pointer into its collection out of the block of the collection.

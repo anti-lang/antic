@@ -28,6 +28,28 @@ bool lower_has_defers(const struct lowerer *l)
     return false;
 }
 
+/* The address of the aggregate e, whose value lies at v, for a `return` that
+   runs deferred statements and teardowns before it. DESIGN: a value in a
+   place is copied first. A `defer` may write to that place, and the teardown
+   of a local ends the fields that `return a.s;` reads. What a call or a
+   literal gives, and a `?T` that wraps a value, lies in a slot that no
+   statement names, so it stays there. */
+static struct ir_operand read_out(struct lowerer *l, const struct expr *e,
+                                  struct ir_operand v)
+{
+    struct ir_vtype type = lower_vtype_of(l, e->type);
+    struct ir_operand copy;
+
+    if (lower_wraps(e) || e->kind == EXPR_CALL || e->kind == EXPR_STRUCT_LIT ||
+        e->kind == EXPR_TUPLE || e->kind == EXPR_STRING ||
+        e->kind == EXPR_NONE) {
+        return v;
+    }
+    copy = lower_temp(l, ir_slot(l->f, l->b, type));
+    ir_memcopy(l->f, l->b, copy, v, type);
+    return copy;
+}
+
 /* Room for one more exit action in scope. */
 static struct exit_action *grow_defers(struct defers *scope)
 {
@@ -1236,9 +1258,11 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
                value has the type the function returns, which differs
                from that of the expression where `return` wraps it into a
                `?T`. */
-            if (lower_has_defers(l) && l->f->result != IR_AGG) {
-                v = lower_temp(l, ir_unary(l->f, l->b, IR_COPY, l->f->result,
-                                           v));
+            if (lower_has_defers(l)) {
+                v = l->f->result == IR_AGG
+                        ? read_out(l, s->as.return_value, v)
+                        : lower_temp(l, ir_unary(l->f, l->b, IR_COPY,
+                                                 l->f->result, v));
             }
             lower_run_defers_to(l, NULL, false);
             if (l->b == NULL) {
@@ -1282,9 +1306,9 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
     for (i = scope->count; i > 0 && l->b != NULL; i--) {
         const struct exit_action *action = &scope->items[i - 1];
         /* DESIGN: an exit of the function writes no end of a lifetime.
-           The return reads the value of an aggregate where it stands,
-           in the slot of the local `return v` names, after these actions
-           run, and the return itself ends every slot. */
+           Where no other action runs, the return reads the value of an
+           aggregate where it stands, in the slot of the local `return v`
+           names, after these actions. The return itself ends every slot. */
         if (action->life_end) {
             if (!l->leaving) {
                 ir_lifetime(l->f, l->b, IR_LIFE_END,

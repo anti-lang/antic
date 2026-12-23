@@ -35,9 +35,82 @@ fn number_of() -> int
 	return a.n;
 }
 
+fn part_of(i: int) -> (int, int)
+{
+	let all = [(1, 2), (3, 4)];
+	defer all[i] = (0, 0);
+	return all[i];
+}
+
+fn whole_of() -> (int, int)
+{
+	let pair = (5, 6);
+	defer {
+		pair = (0, 0);
+	}
+	return pair;
+}
+
+fn through(p: *(int, int)) -> (int, int)
+{
+	defer *p = (0, 0);
+	return *p;
+}
+
+fn maybe_of() -> ?str
+{
+	let a = Named { };
+	return a.s;
+}
+
+fn may_fail_of(n: int) -> str may fail
+{
+	let a = Named { };
+	if n > 0 {
+		fail a.s;
+	}
+	return a.s;
+}
+
+fn yielded() -> str
+{
+	let s = may_fail_of(1) catch e {
+		let b = Named { };
+		io.println(e.message);
+		yield b.s;
+	};
+	return s;
+}
+
+fn inner_block() -> str
+{
+	let a = Named { s: "outer" };
+	for i in 0..2 {
+		let b = Named { };
+		if i == 1 {
+			return b.s;
+		}
+	}
+	return a.s;
+}
+
 fn main() -> int
 {
 	let p = pair_of();
 	io.println(f"{text_of()} {p.0} {p.1} {number_of()}");
+	let at = part_of(1);
+	let whole = whole_of();
+	let there = (7, 8);
+	let read = through(&there);
+	io.println(f"{at.0} {at.1} {whole.0} {whole.1} {read.0} {read.1} {there.0}");
+	if let m = maybe_of() {
+		io.println(m);
+	}
+	let given = may_fail_of(0) catch {
+		yield "failed";
+	};
+	io.println(given);
+	io.println(yielded());
+	io.println(inner_block());
 	return 0;
 }
