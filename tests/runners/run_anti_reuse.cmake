@@ -276,7 +276,9 @@ elseif(CASE MATCHES "^(compiler|target|level)$")
     else()
         set(before_word "^([0-9a-f]+ [^ ]+ [^ ]+)")
     endif()
-    file(GLOB_RECURSE keys "${mode_dir}/*.key")
+    # A build with the memory checks has its keys beside those of the mode.
+    file(GLOB_RECURSE keys "${mode_dir}/*.key"
+         "${mode_dir}-memory-checks/*.key")
     if(NOT keys)
         message(FATAL_ERROR "the first run wrote no key")
     endif()
@@ -300,7 +302,9 @@ elseif(CASE STREQUAL "same_size")
 elseif(CASE STREQUAL "unreadable")
     file(CHMOD "${native}" PERMISSIONS OWNER_WRITE)
 elseif(CASE STREQUAL "no_key")
-    file(GLOB_RECURSE keys "${mode_dir}/*.key")
+    # A build with the memory checks has its keys beside those of the mode.
+    file(GLOB_RECURSE keys "${mode_dir}/*.key"
+         "${mode_dir}-memory-checks/*.key")
     if(NOT keys)
         message(FATAL_ERROR "the first run wrote no key")
     endif()
