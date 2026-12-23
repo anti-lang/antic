@@ -317,6 +317,10 @@ static void teardown(struct anti_object *self)
 {
     torn_down++;
     destructs++;
+    if (anti_rt_descriptor(self) == shapes[NODE]->descriptor) {
+        CHECK((uintptr_t)((struct node *)self)->items.ptr %
+                  sizeof(int64_t) == 0);
+    }
     tear_fields(self, anti_rt_shape_of(anti_rt_descriptor(self)));
 }
 
@@ -570,24 +574,25 @@ static void make_tables(void)
 /* The arena of a read: a list of blocks. */
 struct block {
     struct block *next;
-    int64_t align;
 };
 
 static struct block *arena;
 
-static void *place(void *to, const void *bytes, int64_t count, int64_t align)
+static unsigned char *place(void *to, const void *bytes, int64_t count)
 {
-    struct block *b = malloc(sizeof *b + (size_t)count);
+    struct block *b = malloc(sizeof *b + 1 + (size_t)count);
+    unsigned char *at;
 
     CHECK(to == &arena);
     if (b == NULL) {
         abort();
     }
     b->next = arena;
-    b->align = align;
     arena = b;
-    memcpy(b + 1, bytes, (size_t)count);
-    return b + 1;
+    /* An odd address, which no slice of numbers may stand at. */
+    at = (unsigned char *)(b + 1) + 1;
+    memcpy(at, bytes, (size_t)count);
+    return at;
 }
 
 static void empty_arena(void)
@@ -620,6 +625,7 @@ static bool read_bytes(const char *text, size_t len,
     struct anti_sink_table sink = {0};
     unsigned char *copy = malloc(len > 0 ? len : 1);
     struct anti_json_reader r = {0};
+    struct anti_text input;
     struct anti_json_writer w = {0};
     int64_t made = prepared;
     int64_t gone = torn_down;
@@ -629,13 +635,13 @@ static bool read_bytes(const char *text, size_t len,
         abort();
     }
     memcpy(copy, text, len);
-    r.scan.at = copy;
-    r.scan.end = copy + len;
+    input.ptr = copy;
+    input.len = (int64_t)len;
     r.arena = &arena;
     r.place = place;
     got_length = 0;
     got[0] = 0;
-    object = anti_rt_reader_value(&r, s);
+    object = anti_rt_reader_value(&r, input, s) ? r.made : NULL;
     free(copy);
     if (object == NULL) {
         CHECK(r.reason != NULL);

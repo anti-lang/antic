@@ -241,7 +241,7 @@ static bool read_text(struct anti_json_reader *r, struct anti_text *out,
     out->len = (int64_t)length;
     out->ptr = bytes;
     if (!owned) {
-        out->ptr = r->place(r->arena, bytes, (int64_t)length + 1, 1);
+        out->ptr = r->place(r->arena, bytes, (int64_t)length + 1);
         free(bytes);
     }
     return true;
@@ -736,6 +736,22 @@ static int64_t count_elements(struct anti_json_reader *r)
     return count;
 }
 
+/* The count bytes at items, in the arena at a multiple of align. spare bytes
+   follow them. */
+static const unsigned char *in_arena(struct anti_json_reader *r,
+                                     const unsigned char *items, int64_t count,
+                                     int64_t spare, size_t align)
+{
+    unsigned char *to = r->place(r->arena, items, count + spare);
+    size_t over = (size_t)((uintptr_t)to % align);
+
+    if (over == 0) {
+        return to;
+    }
+    memmove(to + (align - over), to, (size_t)count);
+    return to + (align - over);
+}
+
 static bool read_slice(struct anti_json_reader *r, void *at,
                        const struct anti_shape *s, bool owned)
 {
@@ -743,6 +759,10 @@ static bool read_slice(struct anti_json_reader *r, void *at,
     struct anti_text made = {NULL, 0};
     unsigned char *items = NULL;
     int64_t count = count_elements(r);
+    /* The arena gives bytes at any address, so the block of a slice that goes
+       there holds what moves it to the alignment of its elements. */
+    int64_t spare = owned || e->size == 0
+                        ? 0 : ((int64_t)align_of(e) + e->size - 2) / e->size;
     int64_t i;
     bool more;
 
@@ -750,7 +770,7 @@ static bool read_slice(struct anti_json_reader *r, void *at,
         return false;
     }
     if (count > 0) {
-        items = room_for(e, count);
+        items = room_for(e, count + spare);
     }
     made.ptr = items;
     made.len = count;
@@ -771,8 +791,8 @@ static bool read_slice(struct anti_json_reader *r, void *at,
     if (owned) {
         delete_value(at, s, true);
     } else if (items != NULL) {
-        made.ptr = r->place(r->arena, items, count * e->size,
-                            (int64_t)align_of(e));
+        made.ptr = in_arena(r, items, count * e->size, spare * e->size,
+                            align_of(e));
         free(items);
     }
     memcpy(at, &made, sizeof made);
@@ -1270,40 +1290,52 @@ static bool read_value(struct anti_json_reader *r, unsigned char *at,
     }
 }
 
-void *anti_rt_reader_value(struct anti_json_reader *r,
-                        const struct anti_shape *shape)
+/* The whole value from the text that r stands before, or NULL. */
+static void *read_top(struct anti_json_reader *r,
+                      const struct anti_shape *shape)
 {
     const void *const *table;
-    void *made = NULL;
+    struct anti_json name;
+    void *made;
 
-    r->owned = false;
     if (shape->kind == ANTI_SHAPE_CLASS) {
         shape = type_named(r, shape, &table);
-        made = shape != NULL ? make(r, shape, true) : NULL;
-    } else if (shape->kind == ANTI_SHAPE_STRUCT) {
-        struct anti_json name;
-        if (shape->custom != NULL || find_type(r, &name)) {
-            made = make(r, shape, true);
-        }
-    } else {
-        made = room_for(shape, 1);
-        if (!read_value(r, made, shape, false, true)) {
-            tear_down(made, shape);
-            free(made);
-            made = NULL;
-        }
+        return shape != NULL ? make(r, shape, true) : NULL;
     }
-    if (made == NULL) {
-        return NULL;
+    if (shape->kind == ANTI_SHAPE_STRUCT) {
+        return shape->custom != NULL || find_type(r, &name)
+                   ? make(r, shape, true) : NULL;
     }
-    anti_rt_json_space(&r->scan);
-    if (r->scan.at == r->scan.end) {
+    made = room_for(shape, 1);
+    if (read_value(r, made, shape, false, true)) {
         return made;
     }
-    refuse(r, "more text follows the value");
     tear_down(made, shape);
     free(made);
     return NULL;
+}
+
+bool anti_rt_reader_value(struct anti_json_reader *r, struct anti_text text,
+                          const struct anti_shape *shape)
+{
+    static const unsigned char nothing[1] = "";
+    void *made;
+
+    r->scan.at = text.ptr != NULL ? text.ptr : nothing;
+    r->scan.end = r->scan.at + text.len;
+    r->owned = false;
+    made = read_top(r, shape);
+    if (made == NULL) {
+        return false;
+    }
+    anti_rt_json_space(&r->scan);
+    if (r->scan.at == r->scan.end) {
+        r->made = made;
+        return true;
+    }
+    tear_down(made, shape);
+    free(made);
+    return refuse(r, "more text follows the value");
 }
 
 /* The elements of a collection */

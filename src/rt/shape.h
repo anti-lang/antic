@@ -155,8 +155,7 @@ struct anti_json_reader {
     struct anti_json scan;
     /* The arena of the read, and the function that copies bytes into it. */
     void *arena;
-    void *(*place)(void *arena, const void *bytes, int64_t count,
-                   int64_t align);
+    unsigned char *(*place)(void *arena, const void *bytes, int64_t count);
     void *object;
     const struct anti_shape *shape;
     /* Why the read failed, a constant text, and where. */
@@ -169,6 +168,8 @@ struct anti_json_reader {
     uint64_t closers[ANTI_JSON_WORDS];
     bool started;
     bool owned;                 /* `own` stands on the field of the value */
+    /* The whole value, in memory that `delete` takes. */
+    void *made;
 };
 
 /* Write the value at `at`. A struct or a class carries `$type`. */
@@ -207,10 +208,10 @@ const struct anti_shape *anti_rt_writer_arg(struct anti_json_writer *w,
 void anti_rt_writer_element(struct anti_json_writer *w, const void *at,
                             const struct anti_shape *shape);
 
-/* A new value of the shape from the whole text of r, in memory that `delete`
-   takes, or NULL with the reason in r. */
-void *anti_rt_reader_value(struct anti_json_reader *r,
-                           const struct anti_shape *shape);
+/* Make a new value of the shape from the whole text and put it into made of r.
+   False leaves the reason in r. */
+bool anti_rt_reader_value(struct anti_json_reader *r, struct anti_text text,
+                          const struct anti_shape *shape);
 
 /* The parts of a text that a `read_json` reads. Each that gives false leaves
    the reason in r. */

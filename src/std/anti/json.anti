@@ -1,105 +1,360 @@
-//! The JSON that `serialize` writes and `deserialize` reads.
+//! Objects as JSON and back.
 //!
-//! Every object writes itself as a JSON object. The default body of `serialize`
-//! writes the class name under `type`, then one member per field of the chain,
-//! the root's first. A field the field list cannot read is written as `null`,
-//! and a class that wants more replaces `serialize` and writes its members with
-//! the functions here.
+//! `write(out, value)` writes a value with everything it owns as one line, and
+//! `read<T>(text, texts)` makes a new one from such a text. Neither asks
+//! anything of the class. The names of the fields are the names of the members,
+//! and `$type` names the class of each object.
 //!
-//! `Object.deserialize(input)` builds an object back on the heap from the JSON
-//! of the default `serialize`. The functions here read the text of one member,
-//! for a class that writes its own members. `member` gives `false` for a member
-//! the object does not hold, and `unquote` may fail.
+//! A class or a struct that wants a form of its own implements `Custom`, with
+//! the calls of `Writer` and `Reader`.
 
-import anti.c;
 import anti.lang;
+import anti.mem;
 import anti.text;
 
-extern fn anti_rt_json_write_text(out: ?*text.Builder, bytes: ?*byte,
-	len: int);
-extern fn anti_rt_json_unquote(out: ?*text.Builder, bytes: ?*byte,
-	len: int) -> c.int;
-extern fn anti_rt_json_member(source: ?*byte, len: int, name: ?*byte,
-	name_len: int, start: ?*int, value_len: ?*int) -> bool;
+extern fn anti_rt_type_arg(object: ?*byte, depth: int, index: int) -> ?*Arg;
+extern fn anti_rt_writer_value(w: ?*Writer, at: ?*byte, shape: ?*byte);
+extern fn anti_rt_writer_open(w: ?*Writer, object: bool);
+extern fn anti_rt_writer_close(w: ?*Writer, object: bool);
+extern fn anti_rt_writer_name(w: ?*Writer, name: str);
+extern fn anti_rt_writer_text(w: ?*Writer, s: str);
+extern fn anti_rt_writer_whole(w: ?*Writer, value: int);
+extern fn anti_rt_writer_natural(w: ?*Writer, value: u64);
+extern fn anti_rt_writer_real(w: ?*Writer, value: f64);
+extern fn anti_rt_writer_truth(w: ?*Writer, value: bool);
+extern fn anti_rt_writer_nothing(w: ?*Writer);
+extern fn anti_rt_reader_value(r: ?*Reader, s: str, shape: ?*byte) -> bool;
+extern fn anti_rt_reader_open(r: ?*Reader, object: bool) -> bool;
+extern fn anti_rt_reader_more(r: ?*Reader, more: ?*bool) -> bool;
+extern fn anti_rt_reader_name(r: ?*Reader, out: ?*str) -> bool;
+extern fn anti_rt_reader_text(r: ?*Reader, out: ?*str) -> bool;
+extern fn anti_rt_reader_whole(r: ?*Reader, out: ?*int) -> bool;
+extern fn anti_rt_reader_natural(r: ?*Reader, out: ?*u64) -> bool;
+extern fn anti_rt_reader_real(r: ?*Reader, out: ?*f64) -> bool;
+extern fn anti_rt_reader_truth(r: ?*Reader, out: ?*bool) -> bool;
+extern fn anti_rt_reader_nothing(r: ?*Reader) -> bool;
+extern fn anti_rt_reader_skip(r: ?*Reader) -> bool;
+extern fn anti_rt_text_from_c(bytes: ?*byte) -> str;
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
 
-/// Write `value` as a JSON object.
-///
-/// A pointer that is `none` writes `null`.
-pub fn write(value: ?*Object, out: *text.Builder)
+/// The depth of a `Place` in its chain of descriptors, the root at 0.
+const TYPE_DEPTH: int = 1;
+
+/// The words of `closers`, one bit for each level that a text may nest.
+const CLOSER_WORDS: int = 4;
+
+/// The record of a type argument, `struct anti_field` of the runtime.
+struct Arg
 {
-	if value == none {
-		out.append("null");
-		return;
+	name: ?*byte,
+	name_len: int,
+	offset: int,
+	type: int,
+	owned: int,
+	/// The shape of the argument of a `Place`.
+	shape: ?*byte,
+}
+
+/// Where a value of type `T` stands that `write` or `read` is called for.
+///
+/// DESIGN: a copy of `Place` is what names a type to the runtime. The compiler
+/// writes the shape of `T` into the record of its type argument, checks by
+/// `J-4` that `T` holds nothing without a text, and looks for the copies that a
+/// program reaches to know which types a `$type` may name.
+class Place<T>
+{
+	value: ?*T = none,
+
+	/// The shape of `T`.
+	fn shape(self) -> ?*byte
+	{
+		let arg = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0) else {
+			lang.missing();
+		};
+		return arg.shape;
 	}
-	value.serialize(out);
 }
 
-/// Write `s` as a JSON string, with the quotes and the escapes.
+/// Write `value` into `out` as one line of JSON.
 ///
-/// It is the writer of the default `serialize`, so `unquote` gives back every
-/// byte of `s`.
-pub fn write_text(s: str, out: *text.Builder)
+/// The members of an object stand in order of declaration, those of its base
+/// first. A class that holds what JSON has no text for is refused at the call,
+/// such as a `*T` without `own`.
+pub fn write<T>(out: *lang.Sink, value: *T)
 {
-	anti_rt_json_write_text(out, s.ptr, s.len);
+	let at = Place<T> { value: value };
+	let w = Writer { out: out };
+	anti_rt_writer_value(&w, at.value as ?*byte, at.shape());
 }
 
-/// Write `value` as a JSON number, in decimal digits.
-pub fn write_int(value: int, out: *text.Builder)
+/// A new value of type `T` from the JSON of `s`, which the caller deletes.
+///
+/// `$type` names `T` or a class below it. A field that the text leaves out
+/// keeps its default, or what the `construct` gave it, and one that has neither
+/// fails the read. A member that no field has is passed over.
+///
+/// A text, or a slice, of a field without `own` stands in `texts`, which must
+/// live as long as the value. An `own` field holds memory of its own. A read
+/// that fails gives a `ReadError` and leaves nothing behind but what it put
+/// into `texts`.
+pub fn read<T>(s: str, texts: *mem.Arena) -> *T may fail
 {
-	out.add(f"{value}");
+	let at = Place<T> { };
+	let r = Reader { arena: texts, place: place };
+	if !anti_rt_reader_value(&r, s, at.shape()) {
+		let e = alloc ReadError { };
+		r.explain(e);
+		fail e;
+	}
+	let made = r.made else { lang.missing(); };
+	return made as *T;
 }
 
-/// Write `value` as `true` or `false`.
-pub fn write_bool(value: bool, out: *text.Builder)
+/// A type that writes and reads a form of its own.
+///
+/// `read_json` runs on an object whose fields hold their defaults. It must take
+/// exactly the value that `write_json` wrote.
+pub interface Custom
 {
-	if value {
-		out.append("true");
-	} else {
-		out.append("false");
+	/// Write one value into `w`.
+	fn write_json(self, w: *Writer);
+
+	/// Read one value from `r` into the fields.
+	fn read_json(self, r: *Reader) may fail;
+}
+
+/// A failure of `read`, with the place in the text.
+pub class ReadError inherits lang.Error
+{
+	/// The way from the top to the value that failed, `level.enemies[3].hp`. It
+	/// is empty for the top itself.
+	pub own path: str = "",
+	/// The bytes of `message`.
+	own line: str = "",
+}
+
+/// What a `write_json` writes with. Each call puts the comma that JSON asks for
+/// before it.
+pub class Writer
+{
+	/* DESIGN: the fields are `struct anti_json_writer` of the runtime. */
+	out: *lang.Sink,
+	object: ?*byte = none,
+	shape: ?*byte = none,
+	started: bool = false,
+
+	/// Open an object. Its members follow, each a `name` and a value.
+	pub fn begin_object(self)
+	{
+		anti_rt_writer_open(self, true);
+	}
+
+	/// Close the object.
+	pub fn end_object(self)
+	{
+		anti_rt_writer_close(self, true);
+	}
+
+	/// Open an array. Its elements follow.
+	pub fn begin_array(self)
+	{
+		anti_rt_writer_open(self, false);
+	}
+
+	/// Close the array.
+	pub fn end_array(self)
+	{
+		anti_rt_writer_close(self, false);
+	}
+
+	/// The name of the member whose value comes next.
+	pub fn name(self, name: str)
+	{
+		anti_rt_writer_name(self, name);
+	}
+
+	/// A text.
+	pub fn text(self, s: str)
+	{
+		anti_rt_writer_text(self, s);
+	}
+
+	/// An integer.
+	pub fn whole(self, value: int)
+	{
+		anti_rt_writer_whole(self, value);
+	}
+
+	/// An integer from 0 that a `u64` holds.
+	pub fn natural(self, value: u64)
+	{
+		anti_rt_writer_natural(self, value);
+	}
+
+	/// A float. A NaN and the infinities are the texts `"nan"`, `"inf"` and
+	/// `"-inf"`.
+	pub fn real(self, value: f64)
+	{
+		anti_rt_writer_real(self, value);
+	}
+
+	/// `true` or `false`.
+	pub fn truth(self, value: bool)
+	{
+		anti_rt_writer_truth(self, value);
+	}
+
+	/// `null`.
+	pub fn nothing(self)
+	{
+		anti_rt_writer_nothing(self);
 	}
 }
 
-/// The bytes of `s` from `low` up to `high`.
-///
-/// DESIGN: `member` gives a view of `source` through `out`, and nothing traces
-/// what `out` holds. The caller of `member` must keep `source` as long as it
-/// reads the view. A `keep` on `source` would refuse the text of a local
-/// builder. The result of a call is derived from no parameter, so the view
-/// passes through this one. Step L7 of v2 removes `member`.
-fn view(s: str, low: int, high: int) -> str
+/// What a `read_json` reads with. A read fails when the text holds something
+/// else, and `try` passes that on to the `read` of the program.
+pub class Reader
 {
-	return s[low..high];
+	/* DESIGN: the fields are `struct anti_json_reader` of the runtime. */
+	at: ?*byte = none,
+	end: ?*byte = none,
+	arena: ?*mem.Arena = none,
+	place: ?fn(*mem.Arena, *byte, int) -> *byte = none,
+	object: ?*byte = none,
+	shape: ?*byte = none,
+	reason: ?*byte = none,
+	path: ?*byte = none,
+	path_len: int = 0,
+	error: ?*lang.Error = none,
+	depth: int = 0,
+	closers: [CLOSER_WORDS]u64 = [0; CLOSER_WORDS],
+	started: bool = false,
+	owned: bool = false,
+	made: ?*byte = none,
+
+	/// Read the start of an object. `more` then says whether a member follows.
+	pub fn begin_object(self) may fail
+	{
+		try self.held(anti_rt_reader_open(self, true));
+	}
+
+	/// Read the start of an array. `more` then says whether an element follows.
+	pub fn begin_array(self) may fail
+	{
+		try self.held(anti_rt_reader_open(self, false));
+	}
+
+	/// Whether the object or the array holds another member or element. One
+	/// that holds none is closed.
+	pub fn more(self) -> bool may fail
+	{
+		let another = false;
+		try self.held(anti_rt_reader_more(self, &another));
+		return another;
+	}
+
+	/// The name of the member that `more` found. Its value comes next. The
+	/// bytes stay until the arena of the read goes.
+	pub fn name(self) -> str may fail
+	{
+		let s = "";
+		try self.held(anti_rt_reader_name(self, &s));
+		return s;
+	}
+
+	/// A text, whose bytes stay until the arena of the read goes.
+	pub fn text(self) -> str may fail
+	{
+		let s = "";
+		try self.held(anti_rt_reader_text(self, &s));
+		return s;
+	}
+
+	/// An integer.
+	pub fn whole(self) -> int may fail
+	{
+		let value = 0;
+		try self.held(anti_rt_reader_whole(self, &value));
+		return value;
+	}
+
+	/// An integer from 0 that a `u64` holds.
+	pub fn natural(self) -> u64 may fail
+	{
+		let value: u64 = 0;
+		try self.held(anti_rt_reader_natural(self, &value));
+		return value;
+	}
+
+	/// A float, or one of the texts that `Writer.real` writes.
+	pub fn real(self) -> f64 may fail
+	{
+		let value = 0.0;
+		try self.held(anti_rt_reader_real(self, &value));
+		return value;
+	}
+
+	/// `true` or `false`.
+	pub fn truth(self) -> bool may fail
+	{
+		let value = false;
+		try self.held(anti_rt_reader_truth(self, &value));
+		return value;
+	}
+
+	/// Whether `null` comes next, which it then takes.
+	pub fn nothing(self) -> bool
+	{
+		return anti_rt_reader_nothing(self);
+	}
+
+	/// Pass over the value that comes next.
+	pub fn skip(self) may fail
+	{
+		try self.held(anti_rt_reader_skip(self));
+	}
+
+	/// Fail with the reason of the runtime when a read did not succeed.
+	fn held(self, ok: bool) may fail
+	{
+		if !ok {
+			fail anti_rt_text_from_c(self.reason);
+		}
+	}
+
+	/// Give `e` the reason and the place of the failure. The error of a
+	/// `read_json` becomes its cause.
+	fn explain(self, e: *ReadError)
+	{
+		let reason = "";
+		if let cause = self.error {
+			self.error = none;
+			e.cause = cause;
+			reason = cause.message;
+		} else {
+			reason = anti_rt_text_from_c(self.reason);
+		}
+		if let path = self.path {
+			e.path = text.copy(anti_rt_text_slice(path, self.path_len));
+			e.line = text.format(f"{e.path}: {reason}");
+			e.message = e.line;
+		} else {
+			e.line = text.copy(reason);
+			e.message = e.line;
+		}
+	}
+
+	fn destruct(self)
+	{
+		delete(self.path);
+		delete(self.error);
+	}
 }
 
-/// The text of the member `name` of the JSON object `source`.
-///
-/// The text is the value as it stands, quotes included for a string, without
-/// the space around it. A key matches with its escapes read, and the first of
-/// two equal keys is the one found. The result is false when the object holds
-/// no such member, and when `source` is no single JSON object.
-pub fn member(source: str, name: str, out: *str) -> bool
+/// Copy `count` bytes into `arena`, for the reader of the runtime.
+fn place(arena: *mem.Arena, bytes: *byte, count: int) -> *byte
 {
-	let start = 0;
-	let len = 0;
-	if !anti_rt_json_member(source.ptr, source.len, name.ptr, name.len, &start,
-		&len) {
-		return false;
-	}
-	*out = view(source, start, start + len);
-	return true;
-}
-
-/// Write the bytes of the JSON string `source` into `out`, which may fail.
-///
-/// The string is read as `Object.deserialize` reads one, and may have space
-/// around it. A `\u` escape gives the bytes of its code point in UTF-8. A
-/// `source` that is no JSON string fails with code 0: an unknown escape, a
-/// control byte, a `\u` escape of a surrogate half and any text after the
-/// closing quote are refused, and `out` keeps the bytes read before the fault.
-pub fn unquote(source: str, out: *text.Builder) may fail
-{
-	let read = anti_rt_json_unquote(out, source.ptr, source.len);
-	if read == 0 {
-		fail "the text is no JSON string";
-	}
+	let to = mem.slice(arena, []byte { ptr: bytes, len: count });
+	let at = to.ptr else { lang.missing(); };
+	return at;
 }
