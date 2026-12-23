@@ -105,10 +105,13 @@ A use names its arguments, or the compiler infers them.
 - A call writes them out where nothing gives them, `largest<f64>(2.5, 1.5)`.
 - A literal number among the arguments takes the type that the others fix. `math.clamp(x, 0.1, 0.9)` with an `x: f32` is `clamp<f32>`.
 - A type always writes them: `Pair<int, str>`, `Cell<f64> { value: 2.5 }`.
-- A literal takes them from the type the context expects: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`.
+- A literal takes them from the type the context expects: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`. After `alloc` the literal of a class writes them, `alloc Cell<int> { value: 1 }`.
 - A literal of a generic struct infers them from its field values where the context gives none, as a call infers them from its arguments. `Pair { first: 1, second: "one" }` is a `Pair<int, str>`. Where the fields do not settle every argument, the literal writes them out. A field given `none` settles nothing.
+- A literal of a generic class never infers them from its fields. `Cell { value: 3 }` is refused where the context gives no type, and `Cell<int> { value: 3 }` writes them out.
 
 In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows it. The token after that `>` must be `(`, `.` or `{`. So `m < 9 && 2 > 1` stays two comparisons. `>>` closes two lists.
+
+A literal names each field without a default, as chapters 8 and 9 say. A field of type `T` in a generic class is the exception. It starts at the default of the type argument, so `Cell<int> { }` holds a 0. Where the argument has no default, as `*int` has none, the literal must name the field. A literal of a generic struct always names it.
 
 Two uses with the same arguments are one type, in every module. A generic that nothing uses compiles to nothing.
 
@@ -473,7 +476,7 @@ Where it lives: `sema_generic_call` and `sema_subst` of `src/antic/sema_generic.
 | Heap allocations | 0 beyond what the body allocates | the same |
 | Calls into the runtime | 0 beyond those of the body | the same |
 | Code | one function per distinct set of arguments that the program uses | the same, less the merged copies |
-| Read-only data per copy of a class | one table and one descriptor | the same |
+| Read-only data per copy of a class | one table, one descriptor, and 48 bytes per type argument | the same |
 
 The cost of a generic is its code size and nothing at run time. The section on copies counts the functions of a program.
 
@@ -489,7 +492,7 @@ The choice among the forms that serve more than one type:
 For a Java programmer:
 
 - `Cell<u8>` and `Cell<f64>` are two classes with two layouts and two tables. A `Cell<f64>` holds its `f64` inline, where `Cell<Double>` holds a reference to a box.
-- A type argument is any type, `int` and a struct included.
+- A type argument is any type but a function type, `int` and a struct included. A class goes where the body copies no `T`.
 - No raw type exists. `Pair` without arguments is refused wherever nothing gives them.
 
 For a C programmer:
@@ -554,19 +557,23 @@ A constraint after `:` states what the generic needs from a type argument. The b
 
 | Constraint | What the body may write | Met by |
 |---|---|---|
-| none | store, copy, pass on, `size_of(T)` | every type |
+| none | store, copy, pass on, `size_of(T)` | every type but a function type. A class where the body copies no `T` |
 | `lt`, `eq` | `a < b` and its derived comparisons, `a == b` | a type with that operator, built in or by `operator fn` |
 | `add`, `sub`, `mul`, `div`, `neg` | the operator | the same |
 | `hash` | `x.hash()` | every type with a hash |
 | `iter`, `next` | `for x in c` | a type with that hook |
 | `index`, `set_index` | `c[i]`, `c[i] = v` | the same |
 | an interface, `S: Shape` | the functions of the interface on an `S` | a class or a struct that implements it, and a pointer to one. A class itself goes where the body copies no `S`, see [Classes as type arguments](#classes-as-type-arguments) |
-| `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
+| `Float` | `+`, `-`, `*`, `/` and the sign `-a`, `a < b`, `a == b`, and `as` between a `T` and any number | `f32` and `f64` alone |
 | `Text` | `f"{x}"`, without a format specification such as `{x:5}` | numbers, `bool`, `char`, `str`, enums, every `*C` of a class, and a struct that implements `Text` of `anti.lang` or a pointer to one |
 | `Default` | `alloc [n]T`, `alloc T { }` and `alloc T()` | every type with a default value, which chapter 12 names |
 | `A + B` | what both give | a type that meets both |
 
 A set of constraints has no name. The parameter writes the sum, `T: add + lt`.
+
+A number in the body is no `T` by itself. Over `T: Float` you write `a * (2.0 as T)`, and `a * 2.0` is refused.
+
+A pointer to the interface, `*Shape`, does not meet the constraint `S: Shape`, since the copy would not know the type of the object. A function for a list of mixed shapes takes a `*Shape` and needs no generic.
 
 The checker checks twice. The body is checked against the constraints where the generic is written. Each use is checked where it stands: the type argument must meet every constraint. So an error that a constraint catches names the code that made it, the body or the call. A few rules hold for one copy alone, as the refusals of the next sections show. Their message stands at the line of the generic that the copy breaks.
 
@@ -956,7 +963,7 @@ area 4, same false
 
 `Box<Square>` holds the square itself and calls its `area` there. `Two<Square>` compares its two squares by the `operator fn eq` of the class, which takes the addresses.
 
-These uses copy: a parameter, a result, a local, an `=`, a `[]T`, and a `T` inside a struct, a tuple, an array or a `?T`. The two forms on the heap ask for the constraint `Default`. `alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing.
+These uses copy: a parameter, a result, a local, an `=`, a `[]T`, and a `T` inside a struct, a tuple, an array or a `?T`. A view of its address as another pointer, such as `&self.value as *byte`, counts as a copy too. The two forms on the heap ask for the constraint `Default`. `alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing.
 
 ```anti
 //! name: place
@@ -1301,7 +1308,7 @@ define weak_odr hidden noundef i64 @copies.pick$3cint$3e(i64 %p0.0, i64 %p0.1, i
 define weak_odr hidden noundef zeroext i8 @copies.pick$3cbyte$3e(i64 %p0.0, i64 %p0.1, i64 noundef %p1) #0 {
 ```
 
-Each copy is `weak_odr` in a dev object. Two modules that both use `pick<int>` each compile it. The linker keeps one definition of the name, as it does for an inline function of C++. `$2a` is the `*` of the pointer type. The dev object of this program holds 13 functions with a type argument in their name. They are 4 copies of `pick`, 3 of `Slot.get`, and 2 functions the compiler writes for each of the 3 copies of `Slot`.
+Each copy is `weak_odr` in a dev object. Two modules that both use `pick<int>` each compile it. The linker keeps one definition of the name, as it does for an inline function of C++. `$2a` is the `*` of the pointer type. The dev object of this program holds 15 functions with a type argument in their name. They are 4 copies of `pick` and 3 of `Slot.get`. For each of the 3 copies of `Slot` the compiler adds `destroy`, its teardown, and `init`, which sets the defaults. The last 2 are `drop` of the two copies over a pointer, whose `value` has no default. `anti.json` calls it for an object that it could not finish.
 
 A release build runs `merge_copies` in the whole-program pass. It compares every pair of copies, instruction by instruction, and lets the earlier one serve the calls of the later one. It repeats until nothing changes, since a merge can make two callers identical.
 
@@ -1339,7 +1346,7 @@ movq 0x8(%rdi), %rax
 retq
 ```
 
-The release object holds 3 functions with a type argument in their name, against 13 in the dev object. No copy of `pick` is among them: after the merge, `opt` inlined the three that were left into their callers. The functions of `Slot` stay, because the tables hold their addresses.
+The release object holds 3 functions with a type argument in their name, against 15 in the dev object. No copy of `pick` is among them: after the merge, `opt` inlined the three that were left into their callers. The functions of `Slot` stay, because the tables hold their addresses.
 
 `Slot<*Person>.get` and `Slot<int>.get` are the same two machine instructions and stay two functions. The merge works on the IR of antic, where a pointer and an `i64` are two types. The link of lld runs with `--icf=safe`, or `/OPT:SAFEICF` for a Windows target, which folds identical machine code of functions whose address nothing compares. A link with `--linker platform` folds nothing.
 
@@ -1350,9 +1357,9 @@ Where it lives: `llvm_emit_linkage` of `src/antic/llvm_emit_call.c` writes `weak
 | Cost | Dev | Release |
 |---|---|---|
 | Copies of a generic function | one per distinct set of arguments, in every object that uses it | one per set in the program, less the merged ones |
-| Functions per copy of a class | its own, and `destroy` and `init` | the same, less what is merged or never reached |
-| Read-only data per copy of a class | one table, one descriptor, its field list | the same |
-| Copies in this program | 13 functions | 3 functions |
+| Functions per copy of a class | its own, `destroy` and `init`, and `drop` where a field has no default | the same, less what is merged or never reached |
+| Read-only data per copy of a class | one table, one descriptor, and 48 bytes per type argument | the same |
+| Copies in this program | 15 functions | 3 functions |
 | Copies over two pointer types | two | one |
 | Run-time cost of a merged copy | none | none, the calls are direct |
 | Work of the build | every copy is checked and compiled | the same, and the pass over all pairs of copies |
@@ -1610,7 +1617,7 @@ Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the cop
 |---|---|---|
 | A function of a generic class | one per copy of the class | the same, less merged copies |
 | A generic `may fail` function | the out pointer and the error result of [chapter 6]({{% relref "06-errors" %}}) | the same |
-| Table entries | one per `pub` function of the class in each copy | the same, for the copies something reaches |
+| Table entries | one per function with `self` of the class in each copy, private ones included | the same, for the copies something reaches |
 
 The choice among the forms that add a type to a member:
 
@@ -1674,11 +1681,12 @@ A C++ template ships as source in a header, and every translation unit that incl
 
 ### The feature
 
-`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct or a class, it carries the checked syntax tree with the type parameters open. It carries no source text.
+`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, it carries the checked syntax tree with the type parameters open. That holds for functions, structs, classes and interfaces, and for the private generics that they use. It carries no source text.
 
 - A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
 - A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.
 - The library file carries every constant of a generic class that another module may name. Its type and its value keep the type parameters open, and a copy computes the constant with its own arguments. `shelf.Slot<u8>.BYTES` is 1 and `shelf.Slot<i32>.BYTES` is 4.
+- A library file records each generic of another module that it copied, with a digest of its tree. When that generic has changed since, the two versions do not mix. The build of the program is refused, and the message names the module to compile again.
 
 The library `com/example/shelf.anti`:
 
@@ -1784,13 +1792,13 @@ b0:
 
 A dev build compiles each module to an object of its own. The object of the library defines `com.example.shelf.clamp` and no copy. The object of the program defines each copy as a weak symbol, `.weak com.example.shelf.largest$3cint$3e`, and calls `clamp` by its symbol. The link keeps one definition of each copy that more than one module made.
 
-Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, and `carried_value` of `src/antic/antl_write.c` the constants of a generic class. `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a module. `sema_strip_generics` of `src/antic/sema_generic.c` takes the generics out of a module before lowering, so its IR holds copies alone.
+Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, and `antl_carried_value` of `src/antic/antl_write.c` picks the constants of a generic class. `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a module. `sema_strip_generics` of `src/antic/sema_generic.c` takes the generics out of a module before lowering, so its IR holds copies alone.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2629 bytes | the same |
+| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2,644 bytes | the same |
 | Code of a copy | one copy per module that uses it, kept once by the link | one copy per program |
 | Code of the library's own functions | once, in the object of the library | once, in the program |
 | A constant of a generic class | a number in place | a number in place |

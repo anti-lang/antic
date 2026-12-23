@@ -99,6 +99,7 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 A class is used as a value or behind a pointer, and the program chooses.
 
 - `Circle { r: 2.0 }` makes a class value where it stands. In a `let` it lives in the frame, as a field of a class it lies inline in its owner, and as an element it lies in its array. It stays there: it is never copied, passed or returned, and `&c` hands it on. The literal names fields of the whole chain in any order, and defaults fill the rest. Outside the class it names `pub` fields only.
+- Those three places and `alloc` are the only ones. `Circle { }` as an argument, before a dot or in an assignment such as `c = Circle { };` is refused, since the object would have no place to stay.
 - `alloc Circle { r: 2.0 }` makes the object on the heap and gives a `*Circle`. `delete(p)` tears it down and frees it. Nothing frees a heap object but `delete`.
 - `&c` is a `*Circle`. It converts to `*Shape` and to `*Object` without a cast and without a change of the address, since the base lies at offset 0.
 - A value never converts. A `Circle` is no `Shape`, and `&c.super` points at its base part.
@@ -108,6 +109,7 @@ A pointer to a class says what the object is at run time.
 - `p as? *Box` gives a `?*Box`: the object when its class is `Box` or below it, and `none` otherwise. `if let b = p as? *Box { }` binds it.
 - A pointer to an interface takes `as?` as well. A struct behind it gives `none`.
 - `as` goes to a base and never down. `p as *Box` on a `*Shape` is refused, and the message names `as? *Box`.
+- `as?` goes to a class alone. A target that is an interface or a struct is refused. So is a class that the object cannot be, as one that stands neither above nor below `Shape`.
 - `==` on two class pointers compares the identity of the objects.
 - `p.type_name()` gives the name of the class with its module path, such as `app.Circle`. A copy of a generic class carries the paths of its arguments, as `anti.collection.List<app.Spot>`. Every class has the three functions of `Object`: `type_name`, `to_text` and `destruct`.
 
@@ -363,7 +365,7 @@ movq 0x28(%rax), %rax
 
 `is_box` is `s as? *Box != none` on a `*Shape`. It loads the table, then entry 0, the descriptor. The descriptor holds the depth of the class in its chain at offset `0x20` and an array of its ancestors at `0x28`. `Box` has depth 2, so the test reads ancestor 2 of the object's class and compares it with the descriptor of `Box`. The cost is the same for a chain of any length.
 
-A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_check_failed` with the class name and the place. Memory that the program took from C and viewed as an object has such a pointer.
+A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_check_failed` with the class name and the place. Both builds test the pointer before the teardown of an object and end the program in `anti_rt_table_unset`. Memory that came from C may have such a pointer. So has an object that C code cleared: an `extern fn` can take or give a `?*Circle`.
 
 Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete` and `checked_object` of `src/rt/object.c`.
 
@@ -373,13 +375,13 @@ Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` 
 |---|---|---|
 | Bytes of an object | 8 for the table pointer, then the fields of the chain in C layout: `Dot` 8, `Circle` 40 | the same |
 | Bytes per class in read-only data | a table of 8 bytes per entry, 4 entries before the first function of the program, and a descriptor of 80 | the same |
-| A class value as a local or a field | no allocation, one store of the table pointer, one store per field | the same |
+| A class value as a local or a field | no allocation, one store of the table pointer, one store per field, one direct call per field that holds an object | the same, or inlined |
 | `alloc T { }` | one `malloc`, one test, the same stores | the same |
 | `delete(p)` | one call of `anti_rt_delete` | the same |
 | `&d` to a base pointer | nothing | nothing |
 | `p as? *T` | six loads and two compares, and the test of the table | five loads and two compares |
 | Locks, atomic operations | 0 | 0 |
-| Checks inserted | the zero table before `as?` and a dispatch | none |
+| Checks inserted | the zero table before `as?`, a dispatch and a teardown | the zero table before a teardown |
 
 Two fields as a struct and as a class value show what the class adds to a local. Each function below makes one and reads a field.
 
@@ -417,7 +419,7 @@ Both functions are the move of the argument into the result. Nothing takes the a
 The choice between a class and the other forms:
 
 - A struct of [chapter 8]({{% relref "08-structs-enums" %}}) costs its fields. A function that makes one and reads it is free of memory traffic, as `make_struct` shows.
-- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `as?` and `type_name` read.
+- A class value adds 8 bytes and the store of its table pointer. It brings private fields, a base class, `construct`, `destruct`, dispatch and the descriptor that `as?` and `type_name` read.
 - A class on the heap adds a `malloc` and a `delete` to that. It is the form for an object whose life does not follow a block, or whose class the code that holds it does not know.
 - Many small values of one kind in a loop are a struct. A thing with identity, behaviour and a life of its own is a class.
 
@@ -431,7 +433,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- The table pointer is the first field of every class, and the header of a library declares it. A `memset` over an object clears it.
+- The table pointer is the first field of every class, and a `memset` over an object clears it. No class goes into the header of a library. C code can receive the address of an object and has no declaration of its fields.
 - `as` on a class pointer goes to a base alone, at no cost. `as?` goes down and tests the class of the object.
 
 For a C++ programmer:
@@ -510,10 +512,11 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 
 A class with a `construct` is made by `Circle(...)` alone, and one without a `construct` by the literal `Circle { ... }` alone. `alloc` stands before either form. The defaults fill the fields first, then `construct` runs.
 
-- A `construct` without parameters runs for `Circle()`, and for the literal of a class below that has no `construct` of its own.
+- A `construct` without parameters runs for `Circle()`, and for the literal of a class below that has no `construct` of its own. Such a literal still names each field of the base that has no default. When the `construct` of the base takes parameters or may fail, the class below needs a `construct` of its own.
 - `fn construct(self, args)` takes arguments, and the class is then made with `Circle(args)` as a value or `alloc Circle(args)` on the heap.
 - A `construct` without `pub` is private to its module, so functions of that module alone make the class, and a class of another module that runs or calls it is refused: "`construct` is private to `game.units`". A module keeps it private to hand its objects out through functions of its own.
 - A `construct` that can fail is written `may fail`. It leaves with `fail` and succeeds at its end. The call takes a handler like any failing call. A failure tears down what was built before it, and a failed `alloc` frees the object.
+- A `construct` that stores the address of its object somewhere is written `construct(keep self)`. `alloc` alone makes such an object, since the object has to outlive the block.
 - A class has one `construct`. Another way to make an object is a static function with a name.
 - A `construct` runs the one of its base where its first statement is `self.super.construct(args)`. `try` forwards a failure of the base, and no handler goes on after it.
 - A class whose base has a `construct` with parameters has one that makes this call. A `construct` over any other base may leave the call out. The fields of the base then keep their defaults, and it sets each field without one itself.
@@ -524,7 +527,7 @@ A class with a `construct` is made by `Circle(...)` alone, and one without a `co
 `delete(p)` tears a heap object down in this order:
 
 1. `destruct` of the class,
-2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}), each with its own teardown,
+2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}), in reverse order of declaration, each with its own teardown,
 3. the inline class fields, in reverse order of declaration,
 4. the same three steps for each base, up the chain,
 5. the memory of the object.
@@ -860,7 +863,7 @@ Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the cha
 | Each base with a `destruct` | one store of a table | the same |
 | The end of a block with a class local that owns something | the teardown without the `free` | the same |
 | Heap allocations of a class value | 0 | 0 |
-| Checks inserted | `anti_rt_delete` ends the program on a zero table, in both modes | the same |
+| Checks inserted | a test of the table pointer before each teardown, in `anti_rt_delete` or in place. Zero ends the program with the name of the class | the same |
 
 A class whose chain declares no `destruct` and owns nothing has no teardown at the end of a block. Its local costs nothing there.
 
@@ -887,7 +890,7 @@ For a C programmer:
 For a C++ programmer:
 
 - A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. A `defer` with a flag releases what the failing path holds in a local.
-- The teardown runs `destruct` of the class, then its fields, then its base, as C++ does. The `own` fields go before the inline ones, where C++ takes the members in reverse order alone.
+- The teardown runs `destruct` of the class, then its fields, then its base, as C++ does. All `own` fields go before the inline ones, each group in reverse order of declaration. C++ takes all members in one reverse order.
 - No copy constructor and no move constructor exist. A class value is never copied. A thing that is copied is a struct.
 
 ## Fields and methods
@@ -964,9 +967,51 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `self.super.f(args)` calls the body of the base, directly.
 - `let f = c.scaled;` is refused: a function of a value is no function value, since it would outlive its statement. `c.scaled()` calls it, and a closure that calls it is the value.
 
-A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. `own` is a marker of [chapter 11]({{% relref "11-ownership" %}}). Every object has its own fields. What one module shares stands in a module variable of [chapter 3]({{% relref "03-values" %}}).
+A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field that holds an object of a class starts as `Part { }` or `Part()` when it has no default of its own. Its default may be a literal, `part: Part = Part { tag: 3 }`. Where the `construct` of `Part` takes parameters, the literal of the outer class gives the field, as `Car { part: Part(3) }`. An outer class with a `construct` of its own has no literal, so it cannot hold such a `Part`. No class can where the `construct` of `Part` may fail. An `own` pointer holds the part in both cases. `own` is a marker of [chapter 11]({{% relref "11-ownership" %}}). Every object has its own fields. What one module shares stands in a module variable of [chapter 3]({{% relref "03-values" %}}).
 
-`v.f(args)` looks in the class, then up its chain. A free function of the module is called as `f(&v)`. A class that holds another as a field reaches its members through the field, `car.engine.start()`. `use` is no form of a field and is refused.
+`v.f(args)` looks in the class, then up its chain. A free function of the module is called as `f(&v)`.
+
+The form `Ticket.price(p)` names the class and passes the object by hand. It is a direct call of the function that `Ticket` has, also when `p` points at an object of a class below that replaces it. `p.price()` reaches the function of the object's own class.
+
+```anti
+//! name: tickets
+import anti.io;
+
+class Ticket
+{
+	pub cents: int = 1000,
+
+	pub fn price(self) -> int { return self.cents; }
+}
+
+class ChildTicket inherits Ticket
+{
+	concrete fn price(self) -> int { return self.cents / 2; }
+}
+
+fn show(ticket: *Ticket)
+{
+	io.println(f"to pay {ticket.price()}, full price {Ticket.price(ticket)}");
+}
+
+fn main() -> int
+{
+	let adult = Ticket { };
+	let child = ChildTicket { };
+	show(&adult);
+	show(&child);
+	return 0;
+}
+```
+
+```text output
+to pay 1000, full price 1000
+to pay 500, full price 1000
+```
+
+Write `p.price()` unless you mean the function of one class and no other. An abstract function has no body, so a call such as `Shape.area(p)` is refused.
+
+The members of a field are reached through the field, as in `car.engine.start()`. `use` is no form of a field and is refused.
 
 A type is declared at module level. A type that one class alone uses is a private item of its module.
 
@@ -1279,7 +1324,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- The first parameter `self` is the struct pointer a C function would take. `Class.f(&v, args)` is the same call without the method form.
+- The first parameter `self` is the struct pointer a C function would take. `Ticket.price(&t)` passes it by hand, as a C call does. It calls the function of `Ticket` directly, where `p.price()` on a pointer goes through the table.
 
 For a C++ programmer:
 
@@ -1553,7 +1598,7 @@ Each type has one table per interface it implements.
 @faces.Square.faces.Drawable.table$3awritten = hidden constant
 ```
 
-Entry 0 of such a table is the teardown of the type, which `delete` calls, or null for a struct that owns nothing. Entry 1 is the descriptor of the type. The functions of the interface follow, in the order of its declaration. The table of the class ends with one entry per interface, which points at that table.
+Entry 0 of such a table is the teardown of the class, which `delete` calls. It is null for a struct, which has no teardown. Entry 1 is the descriptor of the type. The functions of the interface follow, in the order of its declaration. The table of the class ends with one entry per interface, which points at that table.
 
 ```asm excerpt=faces target=linux-x86_64 mode=release keep=functions
 <faces.either>:
@@ -2172,7 +2217,7 @@ Where it lives: `src/antic/sema_operator.c` finds the function of an operator. `
 |---|---|---|
 | An operator on a struct | one direct call | inlined where `opt` chooses, one instruction in `pay` |
 | `eq` or `lt` on an object | one direct call | inlined where `opt` chooses |
-| Default `==` of a struct | one compare per field, in place | the same |
+| Default `==` of a struct | one compare per number, a loop over an array, one call of the runtime for a `str` | the same |
 | `==` on two class pointers, and on two objects without `eq` | a compare of two addresses | the same |
 | `e[i]` and `e[i] = v` through the hooks | one call of `index` or `set_index`, through the table for a hook of a class behind a pointer | the same, or one load or store where the call is bound and inlined, as in `corner` |
 | Heap allocations | 0 | 0 |
@@ -2301,7 +2346,52 @@ kinds.Circle with radius 2
 kinds.Ring with radius 5
 ```
 
-The name serves a log or a message. A program that acts on the class of an object asks with `as?`, or gives the base a function that each class fills.
+An object of a class may stand in a text, as in `f"{room}"`. That calls `to_text`, and the one of `Object` writes the name of the class. A class with something better to say replaces it with a `concrete fn to_text(self, out: *Sink)`. A `Sink` is the place the text goes to, such as the screen or a file. An `f"..."` stands as an argument alone, so the small function `put` takes one and writes it to the sink.
+
+```anti
+//! name: rooms
+import anti.io;
+
+class Room
+{
+	pub number: int = 0,
+}
+
+class Suite inherits Room
+{
+	pub beds: int = 2,
+
+	concrete fn to_text(self, out: *Sink)
+	{
+		put(out, f"suite {self.number} with {self.beds} beds");
+	}
+}
+
+fn put(out: *Sink, words: Format)
+{
+	words.write(out);
+}
+
+fn main() -> int
+{
+	let small = Room { number: 4 };
+	let large = Suite { number: 9 };
+	let rooms: [2]*Room = [&small, &large];
+	for room in rooms {
+		io.println(f"free: {room}");
+	}
+	return 0;
+}
+```
+
+```text output
+free: rooms.Room
+free: suite 9 with 2 beds
+```
+
+The loop holds each room as a `*Room`, and `to_text` still reaches the class of the object, as any call through a pointer does.
+
+The name of a class serves a log or a message. A program that acts on the class of an object asks with `as?`, or gives the base a function that each class fills.
 
 The descriptor of a class does not list its fields. `anti.json` saves and loads an object by its fields, through a record of its own that only a program with JSON carries. [Chapter 24]({{% relref "24-json" %}}) describes both.
 
@@ -2318,7 +2408,7 @@ type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, siz
 - `depth` and `ancestors` serve `as?`. The array of ancestors starts at `Object` and ends with the class itself.
 - `field_count` is 0 for a class. A struct has a descriptor too, whose fields `to_text` of a collection reads. [Chapter 8]({{% relref "08-structs-enums" %}}) counts it.
 
-Where it lives: `src/antic/lower_desc.c` writes the descriptors, and `struct anti_descriptor` of `src/rt/` declares one for C. `src/rt/object.c` reads the name.
+Where it lives: `src/antic/lower_desc.c` writes the descriptors, and `struct anti_descriptor` of `src/rt/object.h` declares one for the C code of the runtime. `src/rt/object.c` reads the name.
 
 ### What it costs
 
@@ -2342,7 +2432,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- The descriptor is ordinary read-only data. C code that holds an object can read it.
+- The descriptor is ordinary read-only data of the program. The header of a library declares neither a class nor its descriptor.
 
 For a C++ programmer:
 

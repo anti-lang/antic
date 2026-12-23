@@ -89,9 +89,10 @@ A `struct` of C is its fields in order, with padding where a field needs its ali
 
 A struct declares fields, then functions and constants. Each field is a name and a type, the fields are separated by commas, and a trailing comma is allowed.
 
-- Every field is readable and writable wherever the struct is visible. A struct has no `pub` and no private field.
+- Every field is readable and writable wherever the struct is visible, and takes no `pub`. A function or a constant of the body is private to its module unless it is `pub`.
 - A field takes a constant default, `w: int = 1`. A literal names every field without a default, in any order, and a field it leaves out takes its default.
 - The body declares functions and constants after the fields. A function with `self` takes a pointer to the value, and a function without `self` is called as `Rect.unit()`. A struct takes no `construct`, `destruct` or `inherits`, which belong to a class of [chapter 9]({{% relref "09-classes" %}}).
+- A struct may name interfaces after `implements` and give their functions, as [chapter 9]({{% relref "09-classes#interfaces-and-dispatch" %}}) shows.
 - Structs are nominal. Two declarations with the same fields are two types, and neither converts to the other.
 - A struct holds another struct inline. A struct that holds itself is refused, and a pointer to itself is an ordinary field, as `next: ?*Node` is.
 - A struct of another module is named with its module, `geo.Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }`.
@@ -136,7 +137,7 @@ A struct has no default `<`. An `operator fn` in its body replaces a default or 
 
 `size_of(T)` is the size of a type in bytes on the target, padding included.
 
-`export struct` writes the struct into the C header of a library. An `export fn` names only exported types in its signature.
+`export struct` writes the struct into the C header of a library. A `pub` function of its body goes into the header as well, under the name of the struct and its own. `pub fn area(self)` of an exported `Rect` becomes `Rect_area(Rect *self)`. An `export fn` names only exported types in its signature.
 
 ```anti
 //! name: rects
@@ -326,7 +327,7 @@ define hidden noundef i64 @rects.main() noinline #0 {
 
 `%s0` is `r`, a `Rect`: 16 bytes aligned to 4, since an `f32` aligns to 4. `%s5` is the `Line` and `%s6` a `Mixed`, both aligned to 8. This `[N x i8]` with its alignment is the only type the LLVM module gives a struct. The `store` writes `8.0` into the field `w` of the literal.
 
-A copy of a struct is one `memcpy` of its size, which the code generator turns into moves.
+A copy of a struct is one `memcpy` of its size. The code generator turns a small one into moves and leaves a call for a large one.
 
 ```llvm excerpt=rects target=linux-x86_64 mode=dev
 define internal void @put(ptr noundef nonnull dereferenceable(32) %p0, ptr noundef nonnull dereferenceable(32) %p1) #0 {
@@ -356,9 +357,9 @@ vmovups (%rsi), %ymm0
 vmovups %ymm0, (%rdi)
 ```
 
-`total` is one load at offset `0x10`. `same` is the default `==` of `Point`. It compares `x`, leaves with `false` at the first difference, and compares `y`. The compiler writes that code where the `==` stands and calls no function. `put` copies the 32 bytes of a `Mixed` through one `ymm` register, which the default level x86-64-v3 has. On arm64 the copy is one `ldp` and one `stp` of two 16-byte registers, and `total` is `ldr x0, [x0, #0x10]`.
+`total` is one load at offset `0x10`. `same` is the default `==` of `Point`. It compares `x`, leaves with `false` at the first difference, and compares `y`. The compiler writes that code where the `==` stands and calls no function for a number. A `str` field is one call of `anti_rt_same_bytes` in the runtime, which compares the bytes, and an array field is a loop. `put` copies the 32 bytes of a `Mixed` through one `ymm` register, which the default level x86-64-v3 has. On arm64 the copy is one `ldp` and one `stp` of two 16-byte registers, and `total` is `ldr x0, [x0, #0x10]`.
 
-The default hash is written in place as well. `key` runs the finalizer of MurmurHash3 over each field and again over the running value, four multiplications per field. It reads no seed and calls nothing.
+The default hash is written in place as well. `key` runs the finalizer of MurmurHash3 over each field and again over the running value, four multiplications per field. It reads no seed. A number takes no call. A `str` field takes one, of `anti_rt_hash_bytes`, which runs over the bytes of the text. An array field is a loop over its elements.
 
 A value of struct type passes as the C convention of the target passes that struct, which [chapter 5]({{% relref "05-functions" %}}) covers. On linux-x86_64 a `Rect` travels in two `xmm` registers and comes back in two.
 
@@ -378,20 +379,20 @@ Where it lives: `compute` of `src/antic/layout.c` lays out every aggregate, and 
 | Bytes beside the fields | 0 | 0 |
 | A field read or write | one load or store at a constant offset | the same, one instruction |
 | A literal | one store per field | the same, or fewer after folding |
-| A copy | one `memcpy` of the size | moves through registers up to a few words, a call of `memcpy` above |
-| `a == b` | one compare and one branch per field, in place | the same |
-| `a.hash()` | four multiplications per field, in place | the same, eight `imulq` in `key` for the two fields of `Point` |
+| A copy | moves through registers for a small struct, still so at 128 bytes. A call of `memcpy` for a large one, as at 320 bytes | the same |
+| `a == b` | one compare and one branch per number, and a loop over an array. For a `str`, one call of the runtime | the same |
+| `a.hash()` | four multiplications per number, and a loop over an array. For a `str`, two multiplications and one call of the runtime | the same, eight `imulq` in `key` for the two fields of `Point` |
 | Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 | 0 |
+| Calls into the runtime | 0, and one per `str` field in `==` and in `hash` | the same |
 | Checks inserted | none for a struct, the checks of the operators on its fields remain | none |
-| Read-only data | a descriptor of 80 bytes and 48 per field, per struct | only the descriptors something refers to |
+| Read-only data per struct | in the object file: a descriptor of 80 bytes, a record of 168 for `anti.json`, and 48 bytes per field in each. In the program: only what something refers to | in the program: only what something refers to |
 
 The padding is part of the cost. Reordering the fields of `Mixed` as `total`, `count`, `last`, `tag`, `flag` gives 16 bytes. The compiler never reorders, because the layout is the C layout.
 
 The choice among the forms that group values:
 
 - A struct costs its fields and nothing else. It is the form for data that a function computes on, that an array holds by the thousand, and that crosses to C.
-- A class value costs 8 more bytes for its table pointer, and every value made runs one store of that pointer. In return it has defaults, private fields, `construct` and `destruct` and functions that dispatch. [Chapter 9]({{% relref "09-classes" %}}) counts each. A type without behaviour is a struct.
+- A class value costs 8 more bytes for its table pointer, and every value made runs one store of that pointer. In return it has private fields, a base class, `construct` and `destruct`, and functions that dispatch. [Chapter 9]({{% relref "09-classes" %}}) counts each. A type without behaviour is a struct.
 - A tuple of [chapter 3]({{% relref "03-values" %}}) has the layout of a struct with the same fields and no name. It suits a result of two or three values that no other function names.
 
 ### Pitfalls
@@ -406,7 +407,7 @@ For a C programmer:
 
 - A literal names every field without a default. No field is left zero by leaving it out.
 - `==` on two structs compiles and compares field by field. The padding is never read.
-- Two structs with the same fields are two types, and a cast between them is refused.
+- Two structs with the same fields are two types, and `as` between their values is refused. A pointer converts, `&a as *Extent`, and [chapter 12]({{% relref "12-memory" %}}) says which reads through such a view are allowed.
 
 For a C++ programmer:
 
@@ -948,7 +949,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- A union holds plain data. A member with a destructor is not torn down, since a union owns nothing.
+- A union holds plain data. An object of a class is refused as a field, so no member ever needs a destructor.
 - The layout of bitfields on Windows is the layout of MSVC, and it differs from Linux and macOS for fields of mixed types.
 
 ## Enums
@@ -1020,9 +1021,11 @@ An `enum` of C is an `int` with names, and any integer converts to it without a 
 - An enum without values compiles and has the size of `c.int`.
 - Two values may share a number, `Ok = 0, Success = 0`. They are then equal, and a `switch` refuses two arms that name them both.
 - The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
-- A class body may declare an enum, which only that class names.
+- An enum is declared at module level. No body of a class or a struct and no function holds one.
 
-An enum body takes functions and constants after its values. A function there takes `self`, a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`. Neither changes the size of the enum.
+An enum body takes functions and constants after its values. A function there takes `self`, a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`. Both are private to the module unless they are `pub`, and neither changes the size of the enum.
+
+The call needs a value that stands in memory, since it passes the address. `Speed.Fast.rank()` is refused, so put the value into a variable first.
 
 ```anti
 //! name: speeds
@@ -1263,7 +1266,7 @@ retq
 
 `next` is the `switch` over `Kind`. Its arms name every value and each returns, so the `switch` ends the path of the function and no `return` follows it. antic writes a chain of compares and marks the path after the last one as never reached, so `opt` keeps two compares: a value that is neither `Circle` nor `Square` is `Empty`. `writes` tests two values with one mask and one compare. `mode_of` of a release build returns its argument: the conversion is free and unchecked.
 
-The C header of a library writes an exported enum as an `enum` of C.
+The C header of a library writes an exported enum as an `enum` of C, for the names. A struct field or a parameter of that type is the integer itself, `int32_t` for a `Kind` and `uint8_t` for a `Mode`, since C gives no size to an `enum`. A `pub` function of the enum body goes into the header under a name such as `Mode_rank`.
 
 A function of an enum body is an ordinary function of the module whose `self` points at the integer.
 

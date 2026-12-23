@@ -75,7 +75,7 @@ cas reports to bob reports to ann
 ann
 ```
 
-`at.name` compiles because the condition of the loop has tested `at`. The test counts for a variable or a parameter. The field `who.boss` is therefore copied into `at` first.
+`at.name` compiles because the condition of the loop has tested `at`. The test counts for a local variable or a parameter. The field `who.boss` is therefore copied into `at` first.
 
 Take a `*T` as a parameter when the function needs the object. Take a `?*T` when "no object" is an ordinary input, as at the end of a chain.
 
@@ -101,10 +101,14 @@ A comparison with `none` narrows a local or a parameter of type `?*T`.
 
 Four things may change the name where the order of the text does not show it, so a check says nothing about it there.
 
-- A closure of the function assigns the name. A check never narrows it.
+- A closure, a function written in place that uses a name around it, assigns the name. A check never narrows it.
 - The function takes its address, as in `f(&p)` for a C function that fills `p`. A check never narrows it.
 - The body of a loop assigns the name. A check before the loop does not reach into it, and `while p != none do { }` checks it each turn.
 - A statement below a `defer` assigns the name. The `defer` reads it unchecked.
+
+Only a test in a condition narrows. `assert(p != none)` does not, and neither does a `bool` that holds the result of a test, as in `let ok = p != none;`.
+
+A closure does not see the narrowing of a name around it. That holds even when nothing assigns the name. Bind the value with `if let` before the closure, and use the new name inside it.
 
 `if let` reads such a name. It binds the value to a name of its own, which nothing else changes:
 
@@ -122,7 +126,7 @@ fn found() -> int
 }
 ```
 
-Narrowing reaches a name and nothing else. A field such as `n.next` keeps its declared type after a test, because any call in between may write it. Such a value is copied into a local first, or bound with a form of the last section.
+Narrowing reaches a local or a parameter and nothing else. A module variable and a field such as `n.next` keep their declared type after a test, because any call in between may write them. Copy such a value into a local first, or bind it with a form of the last section.
 
 `alloc T { }` gives a `*T` and `alloc [n]T` a `[]T`: when no memory is left, the program ends. Every pointer in the signature of an `extern fn` is a `?*T`, since C says nothing about null. A function value follows the same rule: `fn(A) -> R` never holds `none`, and `?fn(A) -> R` may.
 
@@ -287,7 +291,7 @@ Where it lives: `types_with_none` and `types_is_nullable` of `src/antic/types.c`
 | Cost | Dev | Release |
 |---|---|---|
 | Bytes of a `*T` | 8 | 8 |
-| Bytes of a `?*T` | 8 | 8 |
+| Bytes of a `?*T` | 8, and 16 for a pointer to an interface of [chapter 9]({{% relref "09-classes" %}}) | the same |
 | A test of `none` | one compare, one branch | the same, two instructions on x86-64 and one on arm64 |
 | Narrowing | nothing: a rule of the checker | nothing |
 | A read through a `*T` | one load, no test | one load, no test |
@@ -376,15 +380,15 @@ Java has `Optional<T>`, an object on the heap that itself may be null, and boxed
 
 ### The feature
 
-`?T` is a `T` or `none`, for any type `T`: `?int`, `?str`, `?Point`. A value of type `T` converts to `?T` wherever one is expected, and `none` is the empty one.
+`?T` is a `T` or `none`, for any type `T` but a class: `?int`, `?str`, `?Point`. An object of a class is never copied, so for one that may be absent you write a pointer, `?*Page`. A value of type `T` converts to `?T` wherever one is expected, and `none` is the empty one.
 
 A `?T` follows every rule of a `?*T`. It compares with `none`, a test narrows a local or a parameter to `T`, and no operation reads the value before a test.
 
-Two `?T` values compare with `==` when `T` has `==`. They are equal when both are `none`, or when both hold values that are equal.
+Two `?T` values compare with `==` when `T` has `==`. They are equal when both are `none`, or when both hold values that are equal. Both sides have to be a `?T`. For a `v` of type `?int`, `v == 5` is refused, because it reads `v` before a test. Test `v` first, or give the 5 a name of type `?int`, as the example below does with `filled`.
 
 `none` means that nothing is there, which is an ordinary answer. A lookup that finds no entry gives `none`. A failure that the caller should hear about is an error of [chapter 6]({{% relref "06-errors" %}}). The standard library follows that line: `map.get(key)` gives a `?V`, and `text.parse_int(s)` may fail.
 
-A `?T` whose `T` is a pointer or a function type is that pointer, with `none` as 0. `??T` is an optional of an optional, with two flags. A `?U` passes where a `??U` is expected, as the value of the outer optional, and so does `none`. `o ?? b` on a `??U` with a `?U` on the right gives a `?U`, which may itself be `none`.
+A `?T` whose `T` is a pointer or a function type is that pointer, with `none` as 0. A pointer to an interface is two words, the object and a table. A `?*I` of an interface `I` stays those two words, and `none` is 0 in the word of the object. `??T` is an optional of an optional, with two flags. A `?U` passes where a `??U` is expected, as the value of the outer optional, and so does `none`. `o ?? b` on a `??U` with a `?U` on the right gives a `?U`, which may itself be `none`.
 
 No `as` converts to an optional value: `n as ?int` is refused, and its message names `as? int`, the form that takes a pointer down to a class. A value becomes a `?T` where one is expected, and `p as ?*T` stays the conversion of a pointer to one that may be `none`. No `as` goes the other way: `p as *T` on a `?*T` is refused, and `if let` or `let ... else` takes the pointer.
 
@@ -541,7 +545,7 @@ retq
 
 The value comes back in `rax` and the flag in `rdx`. The function has no branch: the flag is the result of the compare, and the value is `n` in both cases.
 
-A C header writes a `?T` as `struct anti_opt_<T>` with the fields `value` and `has`, `struct anti_opt_int` for a `?int`.
+A C header writes a `?T` as `struct anti_opt_<T>` with the fields `value` and `has`, `struct anti_opt_int` for a `?int`. A type of the program puts the length of its name in front, so a `?Point` is `struct anti_opt_5Point`.
 
 A `?T` holds no class value, so it is copied as its bytes and has no teardown. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule.
 
@@ -552,7 +556,7 @@ Where it lives: `TYPE_OPTIONAL` and `types_with_none` of `src/antic/types.c` mak
 | Cost | Dev | Release |
 |---|---|---|
 | Bytes of a `?T` of a value | the size of `T` plus one byte, rounded up to the alignment of `T` | the same |
-| Bytes of a `?T` of a pointer or a function | 8, the pointer | 8 |
+| Bytes of a `?T` of a pointer or a function | 8, the pointer. A `?*I` of an interface is 16 | the same |
 | Making one from a value | one store of the value, one store of the flag | the same, or two registers |
 | Making `none` | one store of the flag | the same |
 | A test of `none` | one load of the flag byte, one compare, one branch | one test of a register or a byte |
@@ -584,7 +588,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- A `?int` has the layout of `struct { int64_t value; uint8_t has; }`. The header writes that struct, and C reads `has` before `value`.
+- A `?int` has the layout of `struct { int64_t value; bool has; }`. The header writes that struct, and C reads `has` before `value`.
 - The value of a `none` is not defined. The flag alone says what is there.
 - A `?*T` is one pointer, not a struct. Null is `none`.
 
@@ -659,6 +663,8 @@ Three forms read a `?*T` or a `?T`. Each evaluates the optional once.
 | `e ?? d` | gives the value of `e`, or `d` when `e` is `none`. `d` is evaluated only then |
 
 `if let` and `let ... else` bind a new name, so they also read a field or the result of a call, which narrowing does not reach.
+
+The two names differ in one point. The name of an `if let` is a narrowed `?T`, so an assignment such as `x = 9` ends the narrowing and the next read needs a test. The name of a `let ... else` has the plain type `T`. You assign it and read it as any other variable.
 
 `try` is no fourth form, and neither is `catch`. It forwards an error, and a value that may be `none` carries none, so the checker refuses `try` on an optional and names the two forms that fit. A function that forwards a missing value as an error writes `let x = e else { fail "missing"; };`.
 
@@ -834,7 +840,7 @@ retq
 
 In the release build the optional arrives in two registers, the value in `rdi` and the flag in the low byte of `rsi`. `testb` tests the flag and `cmoveq` takes the default when it is 0. The branch is gone.
 
-Where it lives: `sema_if_let_none` of `src/antic/sema_pattern.c` rewrites `if let`. `coalesce` of `src/antic/lower_expr.c` writes `??`. `lower_let_unwrap` of `src/antic/lower_stmt.c` writes `let ... else`.
+Where it lives: `if_let_none` of `src/antic/sema_stmt.c` rewrites `if let`. `coalesce` of `src/antic/lower_expr.c` writes `??`. `lower_let_unwrap` of `src/antic/lower_stmt.c` writes `let ... else`.
 
 ### What it costs
 
@@ -883,7 +889,7 @@ For a Java programmer:
 
 - No `?.` reads a member through an optional. `if let q = p { }` reads `q.count`.
 - `??` evaluates its right side only for `none`, as `orElseGet` does. `orElse` evaluates its argument always.
-- Narrowing and `if let` differ in what they reach: narrowing tests a name, and `if let` binds any expression.
+- Narrowing and `if let` differ in what they reach. Narrowing tests a local or a parameter, and `if let` binds any expression.
 
 For a C programmer:
 
@@ -894,5 +900,5 @@ For a C programmer:
 For a C++ programmer:
 
 - `e ?? d` is `value_or(d)` with a lazy `d`.
-- `if let x = e` copies the value, as `if (auto x = e)` does. Writing `x` does not change `e`.
+- `if let x = e` copies the value, as `if (auto x = e)` does. Writing `x` does not change `e`. After such a write the next read of `x` needs a test.
 - No `and_then` and no `?.` exist. A member is read after `if let` or a test.
