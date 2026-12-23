@@ -970,13 +970,14 @@ Java and Python pass every object as a reference, and nothing says whether the c
 
 ### The feature
 
-A parameter receives a copy of its argument, and the caller keeps the argument.
+A parameter receives a copy of its argument, and the caller keeps the argument. A `str`, a slice and a struct with one of them hold a pointer, so the rules for pointers cover them.
 
 | Parameter | What the call passes | What the function may do with it |
 |---|---|---|
-| `p: Point`, a value | the bytes of the value | read it, change its own copy, store it, return it |
+| `p: Point`, a value without a pointer in it | the bytes of the value | read it, change its own copy, store it, return it |
+| `s: str`, or another value that holds a pointer | the bytes, and what the pointer leads to is **lent** | read it, change its own copy, return it |
 | `b: *Box` | the address, **lent** for the call | read and change the object, pass it to another function that is lent it, return it |
-| `keep b: *Box` | the address | the same, and store it |
+| `keep b: *Box`, `keep s: str` | the same | the same, and store it |
 | `b: Box`, an object | refused | |
 
 ```anti
@@ -1100,6 +1101,38 @@ class Wave
 	pub fn add(self, e: *Enemy)
 	{
 		self.enemies.push(e);
+	}
+}
+```
+
+A `str` is a pointer to bytes, so a function that stores a text needs the mark as well.
+
+```anti refused
+//! error: `n` is not marked `keep` and cannot be stored [escaping-local]
+class Player
+{
+	pub name: str = "",
+
+	pub fn set(self, n: str)
+	{
+		self.name = n;
+	}
+}
+```
+
+`pub fn set(self, keep n: str)` compiles. The caller then passes a text that outlives the player, such as a literal, and no text of a local builder. A player that takes any text makes a copy of its own:
+
+```anti
+import anti.text;
+
+class Player
+{
+	pub own name: str = "",
+
+	pub fn set(self, n: str)
+	{
+		delete(self.name);
+		self.name = text.copy(n);
 	}
 }
 ```
@@ -1602,7 +1635,10 @@ The check sees one function, and what a type does not show it does not see. Each
 - An iterator of the program that points into its collection. Its element leaves the block of a local collection, as `leaves` below shows. The collections of the library have no such iterator.
 - A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
-- A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })`, whose part `use` stores.
+- An object of a class below the one that a call names as its result. After `made(&x)` of type `*Base`, `if let low = made(&x) as? *Low { return low.p; }` hands out the `&x` that `Low` holds.
+- A cast that hides what a pointer leads to, such as `p as *u32` of a `p: *int` in a struct that a function returns.
+- A store through the address of an `own` field, `let at = &b.one; *at = &n;`. The teardown of `b` then deletes a local, which is a bad free.
+- A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })` or `store(&h)` of a local `h` that holds it, whose part the function stores.
 - The result of a call that holds a reference, `stash(hold(&x))`, where `stash` stores a part of it.
 - An `eq` or another operator function that stores a field of its operand.
 - A `defer` or a `destruct` that stands before a local and reads it after its teardown.
@@ -1645,7 +1681,7 @@ fn leaves() -> ?*int
 
 `leaves` compiles, and its caller reads a frame that has ended. An iterator that gives values, `?int`, has no such mistake.
 
-**A use after the end** of an object on the heap compiles as well. `delete` ends an object for every pointer to it, and no check of the compiler follows them. That covers a second `delete`, two `own` fields with one object, and a function literal that reads an object after its `delete`.
+**A use after the end** of an object on the heap compiles as well. `delete` ends an object for every pointer to it, and no check of the compiler follows them. That covers a second `delete`, two `own` fields with one object, and a function literal that reads an object after its `delete`. It covers the slice of `items()` and the pointers of `refs()` of a list too, since a `push` that grows the list frees the block they lead into. [Chapter 16]({{% relref "16-collections#list" %}}) describes the growth.
 
 ```anti
 class Node
@@ -1653,26 +1689,16 @@ class Node
 	pub n: int = 0,
 }
 
-class Box
+fn end_and_read(p: *Node, read: fn() -> int) -> int
 {
-	pub own one: *Node,
-
-	pub fn renew(self, n: int)
-	{
-		delete(self.one);
-		self.one = alloc Node { n: n };
-	}
+	delete(p);
+	return read();
 }
 
-fn main() -> int
+fn late() -> int
 {
-	let b = alloc Box { one: alloc Node { n: 1 } };
-	b.renew(2);
-	let n = b.one.n;
-	let k = alloc Node { n: 3 };
-	delete(k);
-	delete(b);
-	return n - 2;
+	let p = alloc Node { n: 1 };
+	return end_and_read(p, fn() { return p.n; });
 }
 ```
 
@@ -1686,7 +1712,7 @@ fn main() -> int
 | A second `delete` of an object | reported as a use after free in `anti_rt_delete` |
 | A second `delete` of a slice or of a struct | reported as a double free |
 | A value that `=` into an `own` field loses, and a `delete` that is missing | reported as a leak at exit. The runtime of AddressSanitizer of Windows has no leak check |
-| A literal or a local that an `own` field deletes | stopped at the bad free |
+| A literal or a local that an `own` field deletes | stopped at the `free` |
 | A reference to a local read after its block ends | nothing. The memory checks cover the heap alone |
 
 The last row is why `escaping-local` stops a build: no later check finds what it refuses.
