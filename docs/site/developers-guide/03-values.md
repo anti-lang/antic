@@ -1761,7 +1761,7 @@ Parentheses make a group, and `group(2)` gives the text of the second one. A gro
 
 Use `text.find` or `==` for a fixed text and a pattern for a shape.
 
-Cost: a search takes two blocks of the heap and frees them again. Reading a group searches the match once more. The first pattern of a program adds about 390 KB to its file, for the library that searches.
+Cost: a search takes two blocks of the heap and frees them again. Reading a group searches the match once more. The first pattern of a program adds 340 to 390 KB to its file by the target, for the library that searches.
 
 ### What you know
 
