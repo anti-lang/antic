@@ -43,6 +43,8 @@
 #                         a library file in build/ that is older than its
 #                         key, as two builds of two versions of a source may
 #                         leave it, is written again
+#   object_under_another_key
+#                         the same for the object of a module in a dev build
 #   library_key_without_digest
 #                         a key without the digest of its library file does
 #                         not hold, and the build writes the whole key
@@ -306,6 +308,21 @@ elseif(CASE STREQUAL "library_under_another_key")
     if(NOT status EQUAL 0 OR NOT after STREQUAL new)
         message(FATAL_ERROR "status ${status}, and the build kept the older "
                             "library file\n${got}")
+    endif()
+elseif(CASE STREQUAL "object_under_another_key")
+    set(object "${here}/build/${HOST}/dev/obj/com/example/app/labels.o")
+    run_anti(status got build ${tools})
+    file(COPY_FILE "${object}" "${WORK}/old.o")
+    file(APPEND "${here}/src/com/example/app/labels.anti"
+         "\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
+    run_anti(status got build ${tools})
+    file(SHA256 "${object}" new)
+    file(COPY_FILE "${WORK}/old.o" "${object}")
+    run_anti(status got build ${tools})
+    file(SHA256 "${object}" after)
+    if(NOT status EQUAL 0 OR NOT after STREQUAL new)
+        message(FATAL_ERROR "status ${status}, and the build kept the older "
+                            "object\n${got}")
     endif()
 elseif(CASE STREQUAL "library_key_without_digest")
     set(here "${WORK}/base")

@@ -51,14 +51,15 @@ antic the path is the user's, and a link is followed.
 ## Open
 
 antic writes objects and programs in `build/` in place. Two builds of one project at once,
-with changed sources, may meet there. A check or a page writes none of them, unless a path
+with changed sources, may meet there, and an older object may stand under a newer key
+(T1347). A check or a page writes none of them, unless a path
 dependency holds `main`.
 
 `check` and `doc` take no `--offline`, which `build` has.
 
 ## Tests
 
-`tests/runners/run_anti_path_dependency.cmake` has 33 cases over the projects `app`,
+`tests/runners/run_anti_path_dependency.cmake` has 34 cases over the projects `app`,
 `units` and `base`, each of which depends on the next. Eight of the first eleven failed
 before the change. `fmt`, `test` and `no_dependency` passed before it and hold what
 worked. `beside_build` runs a build and three checks at once for eight rounds.
