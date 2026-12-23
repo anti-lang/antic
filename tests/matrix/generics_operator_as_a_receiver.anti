@@ -1,0 +1,134 @@
+//! The result of an operator on a `T` is the result of a call, so a function
+//! with `self`, `hash` and an index of a `T` take it as their receiver. Each
+//! copy runs the hook of its type and reads the value. [T-7] [C-20]
+
+import anti.io;
+
+interface Sized
+{
+	fn size(self) -> int;
+}
+
+/// A pair with each hook that gives a `Pair`, and with an index that prints
+/// what it reads.
+struct Pair implements Sized
+{
+	a: int,
+	b: int,
+
+	operator fn add(self, o: Pair) -> Pair
+	{
+		return Pair { a: self.a + o.a, b: self.b + o.b };
+	}
+
+	operator fn sub(self, o: Pair) -> Pair
+	{
+		return Pair { a: self.a - o.a, b: self.b - o.b };
+	}
+
+	operator fn mul(self, o: Pair) -> Pair
+	{
+		return Pair { a: self.a * o.a, b: self.b * o.b };
+	}
+
+	operator fn div(self, o: Pair) -> Pair
+	{
+		return Pair { a: self.a / o.a, b: self.b / o.b };
+	}
+
+	operator fn neg(self) -> Pair
+	{
+		return Pair { a: -self.a, b: -self.b };
+	}
+
+	operator fn lt(self, o: Pair) -> bool
+	{
+		return self.a < o.a;
+	}
+
+	operator fn index(self, i: int) -> int
+	{
+		io.println(f"index {i} of {self.a} {self.b}");
+		return self.b;
+	}
+
+	pub fn size(self) -> int
+	{
+		return self.a * 100 + self.b;
+	}
+}
+
+/// The `hash` of each operator, which is that of the same value in a variable.
+fn hashed<T: hash + add + sub + mul + div + neg>(x: T, y: T)
+{
+	let sum = x + y;
+	let less = x - y;
+	let times = x * y;
+	let part = x / y;
+	let minus = -x;
+	io.println(f"add {(x + y).hash() == sum.hash()} sub {(x - y).hash() == less.hash()}");
+	io.println(f"mul {(x * y).hash() == times.hash()} div {(x / y).hash() == part.hash()}");
+	io.println(f"neg {(-x).hash() == minus.hash()} nested {(x + y - y).hash() == x.hash()}");
+}
+
+/// The function of an interface on each operator.
+fn sized<T: Sized + add + sub + mul + div + neg>(x: T, y: T)
+{
+	io.println(f"add {(x + y).size()} sub {(x - y).size()}");
+	io.println(f"mul {(x * y).size()} div {(x / y).size()}");
+	io.println(f"neg {(-x).size()} nested {(-(x + y)).size()}");
+}
+
+/// The index of each operator, whose value a generic cannot print. The hook
+/// `index` prints instead.
+fn indexed<T: index + add + sub + mul + div + neg>(x: T, y: T)
+{
+	let sum = (x + y)[1];
+	let less = (x - y)[1];
+	let times = (x * y)[1];
+	let part = (x / y)[1];
+	let minus = (-x)[1];
+}
+
+/// A comparison gives a `bool`, whose own `hash` it is.
+fn compared<T: eq + lt>(x: T, y: T)
+{
+	io.println(f"eq {(x == y).hash() == false.hash()} ne {(x != y).hash() == true.hash()}");
+	io.println(f"lt {(x < y).hash() == true.hash()} ge {(x >= y).hash() == false.hash()}");
+}
+
+/// A row whose `index` gives a `T`, so an element is the result of a call.
+struct Row<T>
+{
+	first: T,
+	rest: T,
+
+	operator fn index(self, i: int) -> T
+	{
+		if i == 0 {
+			return self.first;
+		}
+		return self.rest;
+	}
+}
+
+fn element<T: Sized + hash + add>(r: Row<T>)
+{
+	io.println(f"hash {r[0].hash() == r.first.hash()} size {r[1].size()}");
+	io.println(f"sum {(r[0] + r[1]).size()}");
+}
+
+fn main() -> int
+{
+	let x = Pair { a: 6, b: 8 };
+	let y = Pair { a: 12, b: 2 };
+	hashed(x, y);
+	hashed(84, 2);
+	hashed(1.5, 0.5);
+	sized(x, y);
+	indexed(x, y);
+	compared(x, y);
+	compared(1, 2);
+	element(Row<Pair> { first: x, rest: y });
+	return 0;
+}

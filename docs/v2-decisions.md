@@ -750,3 +750,6 @@ each, until Eddie reviews them.
   generic too. `hash`, an index and a function of an interface on a `T` refuse such a
   receiver there: "calling `T.hash` needs a place". Reason: the copy for a struct is
   refused, and its message would name an expression that the caller never wrote.
+- `[provisional]` `T-7`: an operator on values of a `T`, one of `+ - * /` and the unary
+  `-`, is a receiver in the body of a generic, as the result of a call is. Reason: it
+  is a call of its hook by `C-20` in the copy for a struct, which takes it.

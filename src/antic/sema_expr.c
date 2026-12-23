@@ -54,11 +54,13 @@ bool sema_is_receiver(const struct expr *e)
 
 /* DESIGN: a receiver whose type is a parameter follows the rule of a
    struct, by `T-7` of docs/v2-spec.md. A copy for a struct would be refused
-   for an expression that the caller never sees, so the body is. */
+   for an expression that the caller never sees, so the body is. An operator
+   on a value of the parameter is a call of its hook in such a copy, so its
+   result is the result of a call. */
 bool sema_param_receiver(struct checker *c, const struct expr *e,
                          const struct type *p, const struct name *name)
 {
-    if (sema_is_receiver(e)) {
+    if (sema_is_receiver(e) || sema_is_operator(e)) {
         return true;
     }
     sema_error_at(c, e->pos, "calling `%s.%.*s` needs a place", sema_tn(p),

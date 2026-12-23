@@ -449,8 +449,8 @@ bool sema_is_untyped(const struct expr *e);
    literal or the result of a call. */
 bool sema_is_receiver(const struct expr *e);
 /* Refuse e, a value of the type parameter p, as the receiver of the function
-   name where sema_is_receiver refuses it. Returns false after the
-   report. */
+   name where it is neither what sema_is_receiver takes nor an operator.
+   Returns false after the report. */
 bool sema_param_receiver(struct checker *c, const struct expr *e,
                          const struct type *p, const struct name *name);
 bool sema_refuse_void(struct checker *c, const struct expr *e,
@@ -470,6 +470,9 @@ bool sema_reached_by_pointer(const struct expr *e);
 /* The hook `text` in the body of the type t or, for a class, of a base of
    it, or NULL. */
 const struct item *sema_operator_item(const struct type *t, const char *text);
+/* Whether e is an operator that a hook of `C-20` may give: the unary `-`,
+   `+ - * /` and the comparisons. */
+bool sema_is_operator(const struct expr *e);
 /* The same for a `*T`, through the pointer. */
 const struct item *sema_hook(const struct type *t, const char *text);
 bool sema_is_iterator(const struct type *t);

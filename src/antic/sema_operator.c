@@ -145,6 +145,12 @@ static const char *operator_name(enum token_kind op)
     }
 }
 
+bool sema_is_operator(const struct expr *e)
+{
+    return (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_MINUS) ||
+           (e->kind == EXPR_BINARY && operator_name(e->as.binary.op) != NULL);
+}
+
 bool sema_is_hook(const struct type *t, const struct item *m)
 {
     for (; m != NULL && m->kind == ITEM_FN; t = t->base) {
