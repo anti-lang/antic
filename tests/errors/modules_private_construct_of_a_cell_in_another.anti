@@ -1,0 +1,15 @@
+//! The value of a generic inside another copy of it starts at `T()` as well,
+//! which the module that writes the literal must reach [C-4].
+
+import com.example.makers;
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+fn main() -> int
+{
+	let root = Cell<Cell<makers.Root>> { };
+	return 0;
+}

@@ -1,0 +1,79 @@
+//! An inline class field without a default is made by `T { }` or `T()` and
+//! needs the default of `T-15`. A literal that leaves out any other says what
+//! the class of the field lacks [C-3].
+
+class Named
+{
+	pub fn construct(self, n: int)
+	{
+	}
+}
+
+class Frail
+{
+	pub fn construct(self) may fail
+	{
+		fail "no";
+	}
+}
+
+class Bare
+{
+	pub p: *int,
+}
+
+class Plain
+{
+	pub n: int = 3,
+}
+
+class Made
+{
+	pub fn construct(self)
+	{
+	}
+}
+
+class WithNamed
+{
+	pub body: Named,
+	pub plain: Plain,
+	pub made: Made,
+}
+
+class WithFrail
+{
+	pub body: Frail,
+}
+
+class WithBare
+{
+	pub body: Bare,
+}
+
+class WithRow
+{
+	pub row: [2]Named,
+}
+
+class Outer
+{
+	pub inner: WithNamed,
+}
+
+class Taken
+{
+	pub plain: Plain,
+	pub made: Made,
+}
+
+fn main() -> int
+{
+	let a = WithNamed { };
+	let b = WithFrail { };
+	let c = WithBare { };
+	let d = WithRow { };
+	let e = Outer { };
+	let f = Taken { };
+	return f.plain.n;
+}

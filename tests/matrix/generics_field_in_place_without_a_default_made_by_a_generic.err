@@ -1,1 +1,1 @@
-generics_field_in_place_without_a_default_made_by_a_generic.anti:17:15: error: the literal of `Cell<NoDef>` misses the field `value`
+generics_field_in_place_without_a_default_made_by_a_generic.anti:17:15: error: the field `value` needs a value, `NoDef` has a field `p` without a default

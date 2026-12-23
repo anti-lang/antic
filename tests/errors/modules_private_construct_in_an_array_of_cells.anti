@@ -1,0 +1,17 @@
+//! `alloc [n]Cell<T>` of a generic that holds its `T` in place starts each
+//! value at `T()`, which the module that writes the `alloc` must reach [C-4]
+//! [T-15].
+
+import com.example.makers;
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+fn main() -> int
+{
+	let roots = alloc [3]Cell<makers.Root>;
+	delete(roots);
+	return 0;
+}

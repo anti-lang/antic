@@ -1,7 +1,8 @@
 //! Classes whose `construct` is private, so the functions of this module alone
 //! make them: `Shape`, whose `construct` takes a number, and `Root`, whose
 //! `construct` takes nothing. `Below` runs the one of `Root`, and `Holder` has
-//! a field of it. `Vault` and `Drawer` hold it as the argument of a `Locked`.
+//! a field of it. `Vault` and `Drawer` hold it as the argument of a `Locked`,
+//! and `Vault` and `root` give it to a parameter with `Default`.
 
 import anti.thread;
 
@@ -42,6 +43,25 @@ pub class Holder
 pub class Vault
 {
 	pub root: thread.Locked<Root>,
+	pub cell: Cell<Root>,
+}
+
+/// A generic that holds its argument in place and needs a default of it.
+pub class Cell<T: Default>
+{
+	pub value: T,
+}
+
+/// A value of `T`, which the caller deletes.
+pub fn fresh<T: Default>() -> *T
+{
+	return alloc T();
+}
+
+/// A `Root`, whose `construct` this module reaches as an argument too.
+pub fn root() -> *Root
+{
+	return fresh<Root>();
 }
 
 pub class Drawer<T>

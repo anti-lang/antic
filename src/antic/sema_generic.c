@@ -517,7 +517,8 @@ static void name_generic(struct text *out, const struct type *p,
 /* Whether `T { }`, or `T()` when called is set, makes a value of t, by
    `C-9` of docs/v2-spec.md. A class with a `construct` is made by the
    call, any other class and a struct by the literal, and no other type by
-   either. */
+   either. By `T-15` the `construct` takes no parameters and cannot fail.
+   refuse_hidden judged before whether the module reaches it. */
 static bool made_by(const struct type *t, bool called)
 {
     size_t i;
@@ -533,7 +534,7 @@ static bool made_by(const struct type *t, bool called)
         if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
             m->symbol != NULL && m->symbol->type != NULL) {
             return called && m->symbol->type->kind == TYPE_FN &&
-                   m->symbol->type->param_count == 1;
+                   m->symbol->type->param_count == 1 && !m->may_fail;
         }
     }
     return !called;
@@ -637,6 +638,26 @@ bool sema_argument_refused(const struct checker *c, const struct type *t)
     return false;
 }
 
+/* Refuse the argument t of a parameter with `Default` where its default
+   value runs a `construct` that this module does not reach. */
+static bool refuse_hidden(struct checker *c, const struct type *t,
+                          const struct name *generic, struct pos pos)
+{
+    const struct type *hidden = sema_hidden_in_argument(c, t);
+
+    if (hidden == NULL) {
+        return false;
+    }
+    /* A refused argument inside t is the same mistake. */
+    if (!refused_before(c, t, &default_part, generic) &&
+        !sema_argument_refused(c, t)) {
+        sema_error_at(c, pos, "`%s` has a `construct` private to `%.*s`",
+                      sema_tn(hidden), (int)hidden->module.length,
+                      hidden->module.text);
+    }
+    return true;
+}
+
 /* Check the argument t of the parameter p of the generic named by
    generic at pos, and report the first hook or interface it lacks. of is
    the generic when it is a type, and NULL for a function. map holds the
@@ -667,6 +688,13 @@ static void check_meets(struct checker *c, struct type *t,
         queue_check(&c->placing, &c->placing_count, &c->placing_capacity, t, p,
                     of, generic, pos, map)
             ->call = c->meets_call;
+        return;
+    }
+    /* DESIGN: a class with a `construct` private to another module has no
+       `Default` for a module that writes it as an argument, by `C-4` of
+       docs/v2-spec.md. So the body of the generic needs no such check. */
+    if ((p->hooks & TYPE_PARAM_DEFAULT) != 0 && refuse_hidden(c, t, generic,
+                                                              pos)) {
         return;
     }
     if (refuse_use(c, t, p, generic, pos)) {

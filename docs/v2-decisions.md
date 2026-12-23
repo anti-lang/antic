@@ -917,6 +917,13 @@ each, until Eddie reviews them.
   class M inherits H { }`, and a class of another module below `M` is refused. A class below
   with a `construct` of its own may still leave the call out, by `C-10`, since the private
   one does not run.
+- `[provisional]` `C-4`, `G-7`: a class with a private `construct` does not meet `Default`
+  as an argument that another module writes. The refusal stands at the argument, "`H` has
+  a `construct` private to `a`". Reason: the body of the generic then needs no check.
+- `[provisional]` `C-3`: the reasons after "needs a value" are "with parameters", "that may
+  fail" and "private to `m`" of a `construct`, and "has a field `x` without a default" of
+  a class without one. A field of any other type keeps "misses the field". Reason: the
+  rule shows one reason alone.
 - `[provisional]` `C-5`: a private function of a class of another module keeps its entry
   of the table. A function of its name in a class here takes one of its own. Reason:
   `C-4` hides the private one. A new private function of a library would otherwise refuse

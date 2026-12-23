@@ -496,15 +496,21 @@ bool sema_refuse_hidden_fields(struct checker *c, struct pos pos,
     return refuse_hidden_class(c, pos, found);
 }
 
-/* Whether the type of the field f, as its class writes it, runs a
-   `construct` that the module of the class does not reach. */
-static bool hides_construct(const struct struct_field *f)
+const struct type *sema_hidden_in_argument(const struct checker *c,
+                                           const struct type *t)
+{
+    return hidden_class(t, &c->module_name);
+}
+
+/* The class whose `construct` the type of the field f runs, as its class
+   writes it, and that the module of the class does not reach, or NULL. */
+static const struct type *hidden_by_field(const struct struct_field *f)
 {
     const struct struct_field *open = open_field(f);
 
-    return f->home != NULL &&
-           hidden_class(open != NULL ? open->type : f->type,
-                        &f->home->module) != NULL;
+    return f->home != NULL ? hidden_class(open != NULL ? open->type : f->type,
+                                          &f->home->module)
+                           : NULL;
 }
 
 /* DESIGN: an inline class field without a default takes `T { }` when a
@@ -656,7 +662,7 @@ static bool takes_literal(const struct struct_field *f,
     return f->value == NULL && f->constant == NULL && f->type != NULL &&
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            f->form == FIELD_PLAIN &&
-           !hides_construct(f) &&
+           hidden_by_field(f) == NULL &&
            (holds_argument(f) ? has_default(f->type, answered)
                               : literal_complete(f->type, answered));
 }
@@ -704,6 +710,55 @@ const struct struct_field *sema_missing_field(const struct type *t,
         }
     }
     return NULL;
+}
+
+/* Why the class of the field f, or of its elements, has no default of
+   `T-15` of docs/v2-spec.md. Returns false for a field of any other type. */
+static bool say_lack(struct text *lack, const struct struct_field *f)
+{
+    const struct type *t = sema_class_of_value(f->type);
+    const struct type *hidden;
+    const struct struct_field *missing;
+    const struct item *made;
+
+    if (t == NULL) {
+        return false;
+    }
+    hidden = hidden_by_field(f);
+    made = sema_construct_of(t);
+    if (hidden != NULL) {
+        text_appendf(lack, "`%s` has a `construct` private to `%.*s`",
+                     sema_tn(hidden), (int)hidden->module.length,
+                     hidden->module.text);
+    } else if (made != NULL) {
+        text_appendf(lack, "`%s` has a `construct` %s", sema_tn(t),
+                     made->param_count > 0 ? "with parameters"
+                                           : "that may fail");
+    } else {
+        missing = sema_missing_field(t, NULL, 0);
+        if (missing == NULL) {
+            return false;
+        }
+        text_appendf(lack, "`%s` has a field `%.*s` without a default",
+                     sema_tn(t), (int)missing->name.length,
+                     missing->name.text);
+    }
+    return true;
+}
+
+void sema_refuse_left_out(struct checker *c, struct pos pos,
+                          const char *type_name, const struct struct_field *f)
+{
+    struct text lack = {0};
+
+    if (say_lack(&lack, f)) {
+        sema_error_at(c, pos, "the field `%.*s` needs a value, %s",
+                      (int)f->name.length, f->name.text, text_cstr(&lack));
+    } else {
+        sema_error_at(c, pos, "the literal of `%s` misses the field `%.*s`",
+                      type_name, (int)f->name.length, f->name.text);
+    }
+    text_free(&lack);
 }
 
 bool sema_field_takes_literal(const struct struct_field *f)
@@ -2787,10 +2842,7 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
             !sema_field_takes_literal(&fields[j]) &&
             !sema_field_is_open(&fields[j]) &&
             !holds_abstract_argument(&fields[j])) {
-            sema_error_at(c, e->pos,
-                          "the literal of `%s` misses the field `%.*s`",
-                          type_name, (int)fields[j].name.length,
-                          fields[j].name.text);
+            sema_refuse_left_out(c, e->pos, type_name, &fields[j]);
             return false;
         }
     }

@@ -177,9 +177,8 @@ static void refuse_missing(struct clone *cl, const struct expr *e,
         return;
     }
     cl->k->failed = true;
-    sema_error_at(cl->k->c, cl->foreign ? cl->k->asked : e->pos,
-                  "the literal of `%s` misses the field `%.*s`", sema_tn(t),
-                  (int)f->name.length, f->name.text);
+    sema_refuse_left_out(cl->k->c, cl->foreign ? cl->k->asked : e->pos,
+                         sema_tn(t), f);
 }
 
 /* Add p, a parameter the checker made for the value a hook gives, with

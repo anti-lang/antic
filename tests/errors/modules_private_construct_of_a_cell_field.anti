@@ -1,0 +1,20 @@
+//! A field of a generic that holds its `T` in place has no default where `T()`
+//! is private to another module [C-4] [T-15].
+
+import com.example.makers;
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+class Pool
+{
+	pub root: Cell<makers.Root>,
+}
+
+fn main() -> int
+{
+	let pool = Pool { };
+	return 0;
+}

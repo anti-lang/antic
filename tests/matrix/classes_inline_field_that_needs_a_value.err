@@ -1,0 +1,5 @@
+classes_inline_field_that_needs_a_value.anti:72:10: error: the field `body` needs a value, `Named` has a `construct` with parameters
+classes_inline_field_that_needs_a_value.anti:73:10: error: the field `body` needs a value, `Frail` has a `construct` that may fail
+classes_inline_field_that_needs_a_value.anti:74:10: error: the field `body` needs a value, `Bare` has a field `p` without a default
+classes_inline_field_that_needs_a_value.anti:75:10: error: the field `row` needs a value, `Named` has a `construct` with parameters
+classes_inline_field_that_needs_a_value.anti:76:10: error: the field `inner` needs a value, `WithNamed` has a field `body` without a default

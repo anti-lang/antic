@@ -44,7 +44,10 @@ fn main() -> int
 	let drawer = makers.Drawer<int> { };
 	let cellar = Cellar { };
 	let many = alloc [2]makers.Below;
-	io.println(f"vault {value(&vault.root)}");
+	io.println(f"vault {value(&vault.root)} {vault.cell.value.n}");
+	let root = makers.root();
+	io.println(f"root {root.n}");
+	delete(root);
 	io.println(f"drawer {value(&drawer.root)}");
 	io.println(f"cellar {value(&cellar.vault.root)} {cellar.below.n}");
 	io.println(f"many {many[1].n}");

@@ -1,0 +1,26 @@
+//! A class with a field of a generic that holds a class with a private
+//! `construct` has no default as the field of a third class either [C-4]
+//! [T-15].
+
+import com.example.makers;
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+class Pool
+{
+	pub root: Cell<makers.Root>,
+}
+
+class House
+{
+	pub pool: Pool,
+}
+
+fn main() -> int
+{
+	let house = House { };
+	return 0;
+}

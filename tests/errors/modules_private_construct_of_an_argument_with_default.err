@@ -1,0 +1,2 @@
+modules_private_construct_of_an_argument_with_default.anti:24:9: error: `Root` has a `construct` private to `com.example.makers`
+modules_private_construct_of_an_argument_with_default.anti:25:14: error: `Root` has a `construct` private to `com.example.makers`

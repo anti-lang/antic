@@ -542,6 +542,14 @@ bool sema_refuse_hidden_construct(struct checker *c, struct pos pos,
 bool sema_refuse_hidden_fields(struct checker *c, struct pos pos,
                                const struct type *t,
                                const struct field_init *inits, size_t count);
+/* The class whose `construct` a default value of the type argument t would
+   run and that the module checked now does not reach, by C-4, or NULL. */
+const struct type *sema_hidden_in_argument(const struct checker *c,
+                                           const struct type *t);
+/* Refuse a literal of the type type_name that leaves out the field f, by
+   C-3 where f is an inline class field and by T-6 for any other. */
+void sema_refuse_left_out(struct checker *c, struct pos pos,
+                          const char *type_name, const struct struct_field *f);
 /* Refuse a literal of a class t with a `construct`, by C-9. */
 bool sema_refuse_made_by_literal(struct checker *c, struct pos pos,
                                  const struct type *t);

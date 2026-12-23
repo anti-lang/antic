@@ -1,0 +1,21 @@
+//! A class below a generic that holds its `T` in place runs `T()`, so the
+//! module that writes the class must reach it [C-4].
+
+import com.example.makers;
+
+class Cell<T>
+{
+	pub value: T,
+}
+
+class Pool inherits Cell<makers.Root>
+{
+	fn construct(self)
+	{
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

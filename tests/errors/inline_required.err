@@ -1,2 +1,2 @@
-inline_required.anti:27:10: error: the literal of `Holder` misses the field `need`
-inline_required.anti:28:10: error: the literal of `Holder` misses the field `sized`
+inline_required.anti:27:10: error: the field `need` needs a value, `Needs` has a field `v` without a default
+inline_required.anti:28:10: error: the field `sized` needs a value, `Sized` has a `construct` with parameters

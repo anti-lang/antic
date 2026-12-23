@@ -1,6 +1,6 @@
 //! [G-7] `alloc T { }` makes a class without a `construct` and `alloc T()` one
-//! whose `construct` takes nothing. A generic refuses any other class, a type
-//! that has neither form and an abstract class.
+//! whose `construct` takes nothing and cannot fail. A generic refuses any other
+//! class, a type that has neither form and an abstract class.
 
 class Enemy
 {
@@ -64,5 +64,14 @@ fn main() -> int
 	let c = hand<Enemy>();
 	let d: ?*Box<Shape> = none;
 	let e = hand<Tank>();
+	let f = hand<Frail>();
 	return 0;
+}
+
+class Frail
+{
+	pub fn construct(self) may fail
+	{
+		fail "no";
+	}
 }

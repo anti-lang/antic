@@ -1,0 +1,29 @@
+//! A class whose `construct` is private to another module has no `Default`
+//! where that module's type is written as an argument, for a function and for a
+//! class alike [C-4] [G-7]. The class that its own module offers has one.
+
+import com.example.makers;
+
+class Cell<T: Default>
+{
+	pub value: T,
+}
+
+fn made<T: Default>() -> *T
+{
+	return alloc T { };
+}
+
+fn called<T: Default>() -> *T
+{
+	return alloc T();
+}
+
+fn main() -> int
+{
+	delete(called<makers.Root>());
+	let cell: ?*Cell<makers.Root> = none;
+	let deep: ?*Cell<Cell<makers.Root>> = none;
+	delete(made<makers.Below>());
+	return 0;
+}

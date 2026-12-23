@@ -1,0 +1,1 @@
+modules_private_construct_of_a_cell_field_two_classes_deep.anti:24:14: error: the field `pool` needs a value, `Pool` has a field `root` without a default

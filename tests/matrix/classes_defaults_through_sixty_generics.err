@@ -1,1 +1,2 @@
-classes_defaults_through_sixty_generics.anti:376:10: error: the literal of `G60<int, int>` misses the field `x`
+classes_defaults_through_sixty_generics.anti:381:10: error: the field `x` needs a value, `G59<int, [2]int>` has a field `x` without a default
+classes_defaults_through_sixty_generics.anti:382:10: error: the field `x` needs a value, `G59<Plain, [2]int>` has a field `x` without a default
