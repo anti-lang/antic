@@ -26,8 +26,10 @@ extern fn fread(into: ?*byte, size: c.size_t, count: c.size_t,
 extern fn fwrite(bytes: ?*byte, size: c.size_t, count: c.size_t,
 	file: ?*byte) -> c.size_t;
 extern fn ferror(file: ?*byte) -> c.int;
+extern fn clearerr(file: ?*byte);
 extern fn fflush(file: ?*byte) -> c.int;
 extern fn fclose(file: ?*byte) -> c.int;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// How `open` opens a file.
 ///
@@ -102,6 +104,9 @@ pub struct File implements lang.Sink
 	pub fn read(self, buf: []byte) -> int may fail
 	{
 		let f = files.get(self.handle, "File.read") as *Open;
+		/* The mark of a write that failed stays on the stream, and is no
+		   failure of this read. `failed` holds its number. */
+		clearerr(f.stream);
 		let count = fread(buf.ptr, 1 as c.size_t, buf.len as c.size_t,
 			f.stream) as int;
 		if count < buf.len && ferror(f.stream) != 0 {
@@ -231,22 +236,37 @@ pub fn rename(from: str, to: str) may fail
 /// The bytes of the whole file at `path`, in heap memory.
 ///
 /// The caller frees them with `delete(bytes)`. An empty file gives a slice of
-/// no bytes, whose `ptr` is `none`. A stream without an end, such as a pipe,
-/// fails as `File.size` does.
+/// no bytes, whose `ptr` is `none`. The read goes on to the end of the file, so
+/// a pipe ends where its writer closes it. It fails when the file will not open
+/// and when the system refuses a read, as it does of a directory.
 pub fn read_file(path: str) -> []byte may fail
 {
 	let f = try open(path);
 	defer f.close();
-	let n = try f.size();
-	if n <= 0 {
+	/* DESIGN: the size of the file is not asked for. A file may grow while it
+	   is read, and a pipe or a device has no size, so only the read knows the
+	   end. The block doubles, and holds up to twice the bytes it gives. */
+	let room = alloc [4096]byte;
+	let used = 0;
+	while true do {
+		let got = f.read(room[used..room.len]) catch e {
+			delete(room);
+			fail e;
+		};
+		used += got;
+		if used < room.len {
+			break;
+		}
+		let more = alloc [room.len * 2]byte;
+		memcpy(more.ptr, room.ptr, used as c.size_t);
+		delete(room);
+		room = more;
+	}
+	if used == 0 {
+		delete(room);
 		return []byte { ptr: none, len: 0 };
 	}
-	let room = alloc [n]byte;
-	let got = f.read(room) catch e {
-		delete(room);
-		fail e;
-	};
-	return room[0..got];
+	return room[0..used];
 }
 
 /// Write `data` as the whole file at `path`, which it creates or empties first.

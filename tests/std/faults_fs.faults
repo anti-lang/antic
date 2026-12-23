@@ -1,8 +1,8 @@
 # The cases of faults_fs.anti: a name and the value of ANTI_FAULT, see
 # tests/CMakeLists.txt. The counts follow the calls of the program in its
-# order: write_file opens the file, read_file opens it and measures it with
-# four seeks, rename and remove follow, and list opens and reads the
-# directory.
+# order: write_file and read_file open the file, measure opens it and asks for
+# the size, which takes four seeks, rename and remove follow, and list opens
+# and reads the directory.
 # alloc counts the memory of the runtime after the start, the arguments,
 # the list of them and the two slices, and env the copy of the environment.
 # copy_path is the path that an open file keeps, and list_slice and list_name
@@ -15,7 +15,8 @@ start_variable env:2:ENOMEM
 start_later_variable env:3:ENOMEM
 write_open_refused open:1:EACCES
 read_open_refused open:2:EACCES
-list_open_refused open:3:EACCES
+size_open_refused open:3:EACCES
+list_open_refused open:4:EACCES
 size_tell_refused seek:1:EINVAL
 size_end_refused seek:2:EINVAL
 size_back_refused seek:4:EINVAL

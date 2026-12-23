@@ -111,6 +111,9 @@ fn refused() may fail
 	f.write(b"lost as well");
 	f.flush() catch e { say("flush", e); };
 	f.flush() catch e { say("flush again", e); };
+	let much: [64]byte = [0; 64];
+	let whole = try f.read(much[0..64]);
+	io.println(f"{whole} bytes read after it");
 	f.close();
 	let g = try fs.open(SECOND, fs.Mode.Write);
 	let room: [4]byte = [0; 4];
@@ -156,6 +159,10 @@ fn missing()
 		say("read_file", e);
 		yield b"";
 	};
+	let inside = fs.read_file(".") catch e {
+		say("read_file", e);
+		yield b"";
+	};
 	let names = fs.list("fs-test-missing.dir") catch e {
 		say("list", e);
 		yield []str { ptr: none, len: 0 };
@@ -165,7 +172,7 @@ fn missing()
 	};
 	fs.remove(MISSING) catch e { say("remove", e); };
 	fs.rename(MISSING, SECOND) catch e { say("rename", e); };
-	io.println(f"{f.handle.generation} {bytes.len} {names.len}");
+	io.println(f"{f.handle.generation} {bytes.len} {inside.len} {names.len}");
 }
 
 fn run() may fail

@@ -1,9 +1,9 @@
 //! Files and directories when the system refuses a call. A file is written,
-//! read back whole and renamed, its old name is removed, which is no longer
-//! there, and the new one is found in the listing of the directory and removed.
-//! Each step prints what it got. A run of the suite refuses no call, and a case
-//! of `faults_fs.faults` refuses one, through the variable `ANTI_FAULT` of
-//! `src/rt/fault.h`, and holds what each step prints then.
+//! read back whole, measured and renamed, its old name is removed, which is no
+//! longer there, and the new one is found in the listing of the directory and
+//! removed. Each step prints what it got. A run of the suite refuses no call,
+//! and a case of `faults_fs.faults` refuses one, through the variable
+//! `ANTI_FAULT` of `src/rt/fault.h`, and holds what each step prints then.
 //!
 //! The program runs in a directory of its own in a case, and leaves nothing in
 //! the build directory of the suite when it passes there.
@@ -15,7 +15,8 @@ import anti.text;
 
 const FIRST: str = "faults-fs-first.txt";
 const SECOND: str = "faults-fs-second.txt";
-const TEXT: str = "hello, file\n";
+/// The bytes of the file, more than one block of `read_file` holds.
+const LENGTH: int = 5000;
 
 /// Print `label` and the code and the message of `e` on one line.
 fn failed(label: str, e: *lang.Error)
@@ -50,9 +51,22 @@ fn holds(names: []str, name: str) -> bool
 	return false;
 }
 
+/// Print the size that the open file at `path` gives.
+fn measure(path: str) may fail
+{
+	let f = try fs.open(path);
+	defer f.close();
+	let n = try f.size();
+	number("size", n);
+}
+
 fn main() -> int
 {
-	fs.write_file(FIRST, text.to_bytes(TEXT)) catch e {
+	let content = alloc [LENGTH]byte;
+	for i in 0..LENGTH {
+		content[i] = (i % 251) as byte;
+	}
+	fs.write_file(FIRST, content) catch e {
 		failed("write", e);
 	};
 	let bytes = fs.read_file(FIRST) catch e {
@@ -60,7 +74,16 @@ fn main() -> int
 		yield []byte { ptr: none, len: 0 };
 	};
 	number("read", bytes.len);
+	let same = 0;
+	for i in 0..bytes.len {
+		if bytes[i] == content[i] { same += 1; }
+	}
+	number("the same", same);
 	delete(bytes);
+	delete(content);
+	measure(FIRST) catch e {
+		failed("size", e);
+	};
 	fs.rename(FIRST, SECOND) catch e {
 		failed("rename", e);
 	};

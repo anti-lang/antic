@@ -8,14 +8,16 @@ appended, size 8
 fs-test-appended.txt: one two then 0
 flush: 9 fs-test-first.txt: Bad file descriptor, of the system true
 flush again: 9 fs-test-first.txt: Bad file descriptor, of the system true
+18 bytes read after it
 read: 9 fs-test-second.txt: Bad file descriptor, of the system true
 read -1
 0 and 11 bytes, 0 inside
 listed true, renamed true, removed true
 open: 2 fs-test-missing.txt: No such file or directory, of the system true
 read_file: 2 fs-test-missing.txt: No such file or directory, of the system true
+read_file: 21 .: Is a directory, of the system true
 list: 2 fs-test-missing.dir: No such file or directory, of the system true
 write_file: 2 fs-test-missing.dir/a.txt: No such file or directory, of the system true
 remove: 2 fs-test-missing.txt: No such file or directory, of the system true
 rename: 2 fs-test-missing.txt to fs-test-second.txt: No such file or directory, of the system true
-0 0 0
+0 0 0 0

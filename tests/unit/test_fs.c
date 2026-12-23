@@ -43,6 +43,23 @@ static bool holds(const struct anti_text *names, int64_t n, const char *name)
     return false;
 }
 
+/* A directory has no size. The end of its stream lies at the largest offset
+   on some systems, for which a caller would ask 2^63 bytes. */
+static void size_of_a_directory(void)
+{
+#if !defined(_WIN32)
+    void *dir = anti_rt_fs_open((const unsigned char *)".", 1, 0);
+
+    CHECK(dir != NULL);
+    if (dir != NULL) {
+        errno = 0;
+        CHECK(anti_rt_fs_size(dir) == -1);
+        CHECK(errno == EISDIR);
+        CHECK(fclose(dir) == 0);
+    }
+#endif
+}
+
 /* The listing passes over `.` and `..` alone. A name of one byte that is
    no dot, a name of two bytes that starts with no dot and one of a dot
    and another byte are entries. */
@@ -54,6 +71,12 @@ static void list_short_names(void)
     size_t i;
 
     CHECK(files_make_dirs(LISTED));
+    listed = anti_rt_fs_list((const unsigned char *)LISTED,
+                             (int64_t)strlen(LISTED), &count);
+    CHECK(listed != NULL);
+    CHECK(count == 0);
+    free(listed);
+    count = -1;
     for (i = 0; i < sizeof names / sizeof names[0]; i++) {
         char path[64];
         snprintf(path, sizeof path, "%s/%s", LISTED, names[i]);
@@ -113,5 +136,6 @@ void test_fs(void)
 #if !defined(_WIN32)
     CHECK(errno == EISDIR);
 #endif
+    size_of_a_directory();
     list_short_names();
 }

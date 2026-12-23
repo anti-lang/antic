@@ -94,13 +94,20 @@ void *anti_rt_fs_open(const unsigned char *path, int64_t len, int32_t mode)
    what is buffered first, so a file being written counts every byte
    written so far. fflush cannot do that for both modes, since the C
    library of macOS refuses it on a stream opened for reading. The
-   position is put back afterwards. */
+   position is put back afterwards. A directory opens as a stream on some
+   systems, where its end lies at the largest offset. It has no size, so
+   a caller never asks for 2^63 bytes. */
 int64_t anti_rt_fs_size(void *file)
 {
     FILE *f = file;
-    int64_t at = anti_rt_file_tell(f);
+    int64_t at;
     int64_t end;
 
+    if (anti_rt_file_is_directory(f)) {
+        errno = EISDIR;
+        return -1;
+    }
+    at = anti_rt_file_tell(f);
     if (at < 0 || anti_rt_file_seek(f, 0, SEEK_END) != 0) {
         return -1;
     }
@@ -120,14 +127,6 @@ unsigned char *anti_rt_fs_read(const char *path, int64_t *length)
     int64_t size;
 
     if (f == NULL) {
-        return NULL;
-    }
-    /* A directory opens as a stream on macOS and Linux, and on Linux its
-       end lies at the largest offset, so the size below would ask for
-       2^63 bytes. */
-    if (anti_rt_file_is_directory(f)) {
-        ANTI_FCLOSE(f);
-        errno = EISDIR;
         return NULL;
     }
     size = anti_rt_fs_size(f);
