@@ -257,6 +257,10 @@ One file per command, and the code the commands share. Every file but
 | `src/anti/jsontree.h` | The interface of `jsontree.c`. |
 | `src/anti/licensing.c` | `anti license` over the runtime archive, a project and a static archive, with the reader of an `ar` archive. |
 | `src/anti/licensing.h` | The interface of `licensing.c`. |
+| `src/anti/inputs.c` | The files a key names, looked at again after the compile that read them. |
+| `src/anti/inputs.h` | The interface of `inputs.c`. |
+| `src/anti/linked.c` | The link of a program in a directory of the process, and the move of its files to their places. |
+| `src/anti/linked.h` | The interface of `linked.c`. |
 | `src/anti/main.c` | The command line of `anti`, its usage text and one function per command. |
 | `src/anti/manifest.c` | The reader of `anti.toml`, and the grammar of a name, a version and a digest. |
 | `src/anti/manifest.h` | The interface of `manifest.c`. |
@@ -590,6 +594,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_anti_memory_checks.cmake` | Reads the reports of the memory checks of `anti run` and `anti test`. |
 | `tests/runners/run_anti_memory_default.cmake` | One case per command and option that turns the memory checks on or off, by `B-7`. |
 | `tests/runners/run_anti_memory_dll.cmake` | Cross builds for windows-x86_64 with memory checks and looks for the DLL. |
+| `tests/runners/run_anti_input_changed.cmake` | Changes a source, or runs another anti, before each call of one kind that a run of anti makes, and compares what the next run gives. |
 | `tests/runners/run_anti_messages.cmake` | Runs one case of a table of messages of `anti` or of the driver of antic, and compares the whole standard error. |
 | `tests/runners/run_anti_options.cmake` | Runs `anti` with one option beside the run without it, and names what differs. |
 | `tests/runners/run_anti_path_dependency.cmake` | Runs the commands of anti in a project whose path dependency has one of its own. |

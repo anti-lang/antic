@@ -89,6 +89,12 @@ static bool ends_with(const char *s, const char *suffix)
    counts the reads of a run does not follow its size. */
 enum { READ_BLOCK = 256 * 1024 };
 
+/* The options of the run that wants to know each file it reads, or NULL.
+
+   DESIGN: every read of a file goes through read_file, which has the path
+   alone, and one process runs one compile at a time. */
+static const struct options *watched;
+
 /* Read the whole file into out. A source stops at LEX_SOURCE_MAX, and a
    larger one is refused before more of it is read. A read that fails
    leaves out as it was, so no caller reads the part before the failure,
@@ -133,6 +139,10 @@ static bool read_file(const char *path, struct text *out, bool source,
     if (!ok && out->data != NULL) {
         out->length = before;
         out->data[before] = '\0';
+    }
+    if (ok && watched != NULL) {
+        watched->file_read(watched->file_context, path,
+                           text_cstr(out) + before, total);
     }
     return ok;
 }
@@ -1684,7 +1694,7 @@ bool driver_file_named(const char *path)
     return false;
 }
 
-int driver_run(const struct options *given)
+static int run(const struct options *given)
 {
     struct options resolved = *given;
     const struct options *o = &resolved;
@@ -1807,6 +1817,10 @@ int driver_run(const struct options *given)
         status = DRIVER_OBJECT_ONLY;
         goto done;
     }
+    if (o->object_ready != NULL &&
+        !o->object_ready(o->object_context, &obj_path)) {
+        goto done;
+    }
     if (o->lib != LIB_NONE) {
         status = driver_build_c_library(o, text_cstr(&obj_path),
                                         text_cstr(&base), &extras)
@@ -1830,5 +1844,15 @@ done:
     text_free(&base);
     text_free(&asm_path);
     text_free(&obj_path);
+    return status;
+}
+
+int driver_run(const struct options *given)
+{
+    int status;
+
+    watched = given->file_read != NULL ? given : NULL;
+    status = run(given);
+    watched = NULL;
     return status;
 }

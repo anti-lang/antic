@@ -26,36 +26,35 @@
 #include "sha256.h"
 #include "userdirs.h"
 
-void cache_key(const char *input, const struct cache_flags *f,
-               struct text *out)
+/* The word that starts the line of an output of a key. */
+#define OUTPUT_LINE "output "
+
+void cache_key(struct inputs *in, enum input_kind kind, const char *input,
+               const struct cache_flags *f, struct text *out)
 {
-    struct anti_sha256 digest;
-    struct text bytes = {0};
     char hex[65];
 
-    anti_rt_sha256_init(&digest);
-    if (files_read(input, &bytes)) {
-        anti_rt_sha256_update(&digest, bytes.data, bytes.length);
+    /* The compile names a file that it cannot read. */
+    if (!inputs_digest(in, kind, input, hex)) {
+        text_format(hex, sizeof hex, "unread");
     }
-    anti_rt_sha256_hex(&digest, hex);
     text_appendf(out, "%s %s %s %s %s%s%s%s\n", hex, ANTIC_VERSION,
                  target_name(f->target), cpu_name(f->cpu),
                  f->debug ? "g" : "no-g", f->strict ? " strict" : "",
                  f->checked ? " memory-checks" : "",
                  f->tests ? " tests" : "");
-    text_free(&bytes);
 }
 
 /* Append the line of the digest of the bytes of an output to a key. */
-static void output_line(const struct text *bytes, struct text *key)
+static void output_line(const struct text *bytes, struct text *key,
+                        char hex[65])
 {
     struct anti_sha256 digest;
-    char hex[65];
 
     anti_rt_sha256_init(&digest);
     anti_rt_sha256_update(&digest, bytes->data, bytes->length);
     anti_rt_sha256_hex(&digest, hex);
-    text_appendf(key, "output %s\n", hex);
+    text_appendf(key, OUTPUT_LINE "%s\n", hex);
 }
 
 bool cache_holds(const char *output, const struct text *key)
@@ -73,7 +72,8 @@ bool cache_holds(const char *output, const struct text *key)
     return same;
 }
 
-bool cache_holds_output(const char *output, const struct text *key)
+bool cache_holds_output(const char *output, const struct text *key,
+                        char hex[65])
 {
     struct text whole = {0};
     struct text bytes = {0};
@@ -82,7 +82,7 @@ bool cache_holds_output(const char *output, const struct text *key)
     text_append_bytes(&whole, key->data, key->length);
     holds = files_read(output, &bytes);
     if (holds) {
-        output_line(&bytes, &whole);
+        output_line(&bytes, &whole, hex);
         holds = cache_holds(output, &whole);
     }
     text_free(&whole);
@@ -111,25 +111,87 @@ bool cache_store(const char *output, const struct text *key)
 }
 
 bool cache_store_output(const char *output, const struct text *key,
-                        const struct text *bytes)
+                        const struct text *bytes, struct inputs *in,
+                        char hex[65])
 {
     struct text whole = {0};
     bool ok;
 
+    if (!inputs_unchanged(in)) {
+        return false;
+    }
     text_append_bytes(&whole, key->data, key->length);
-    output_line(bytes, &whole);
+    output_line(bytes, &whole, hex);
     ok = cache_store(output, &whole);
     text_free(&whole);
     return ok;
 }
 
-/* cache_file, which names a file it cannot read when say is set. */
-static bool file_line(const char *label, const char *path, struct text *out,
-                      bool say)
+bool cache_file_line(const char *path, const char *name, struct text *out)
 {
     char hex[65];
 
     if (!sha256_file(path, hex)) {
+        say_anti("cannot read %s\n", path);
+        return false;
+    }
+    text_appendf(out, OUTPUT_LINE "%s %s\n", hex, name);
+    return true;
+}
+
+/* Whether every line of lines names a file below dir with its digest, and
+   there is one. */
+static bool files_hold(const struct text *dir, const char *lines)
+{
+    bool ok = *lines != '\0';
+
+    while (ok && *lines != '\0') {
+        const char *end = strchr(lines, '\n');
+        const char *digest = lines + strlen(OUTPUT_LINE);
+        struct text path = {0};
+        char hex[65];
+        ok = end != NULL &&
+             strncmp(lines, OUTPUT_LINE, strlen(OUTPUT_LINE)) == 0 &&
+             end - digest > 65 && digest[64] == ' ';
+        if (ok) {
+            text_append(&path, text_cstr(dir));
+            text_append_bytes(&path, digest + 65, (size_t)(end - digest) - 65);
+            ok = sha256_file(text_cstr(&path), hex) &&
+                 strncmp(digest, hex, 64) == 0;
+            lines = end + 1;
+        }
+        text_free(&path);
+    }
+    return ok;
+}
+
+bool cache_holds_files(const char *program, const struct text *key)
+{
+    struct text path = {0};
+    struct text stored = {0};
+    struct text dir = {0};
+    bool holds;
+
+    text_appendf(&path, "%s%s", program, CACHE_KEY_SUFFIX);
+    text_append_bytes(&dir, program,
+                      (size_t)(files_base_name(program) - program));
+    holds = files_exists(program) && files_read(text_cstr(&path), &stored) &&
+            stored.length > key->length &&
+            memcmp(stored.data, key->data, key->length) == 0 &&
+            files_hold(&dir, text_cstr(&stored) + key->length);
+    text_free(&path);
+    text_free(&stored);
+    text_free(&dir);
+    return holds;
+}
+
+/* cache_file, which names a file it cannot read when say is set. */
+static bool file_line(struct inputs *in, const char *label, const char *path,
+                      struct text *out, bool say)
+{
+    char hex[65];
+
+    if (!inputs_digest(in, INPUT_BUILT, path, hex)) {
         if (say) {
             say_anti("cannot read %s\n", path);
         }
@@ -139,32 +201,15 @@ static bool file_line(const char *label, const char *path, struct text *out,
     return true;
 }
 
-bool cache_file(const char *label, const char *path, struct text *out)
+bool cache_file(struct inputs *in, const char *label, const char *path,
+                struct text *out)
 {
-    return file_line(label, path, out, true);
-}
-
-bool cache_key_of(const char *output, struct text *out)
-{
-    struct text path = {0};
-    struct text stored = {0};
-    bool ok;
-
-    text_appendf(&path, "%s%s", output, CACHE_KEY_SUFFIX);
-    ok = files_read(text_cstr(&path), &stored);
-    if (!ok) {
-        say_anti("cannot read %s\n", text_cstr(&path));
-    } else {
-        text_appendf(out, "key %s\n%s", output, text_cstr(&stored));
-    }
-    text_free(&path);
-    text_free(&stored);
-    return ok;
+    return file_line(in, label, path, out, true);
 }
 
 /* cache_imports, which names a file it cannot read when say is set. */
-static bool imports(const struct options *search, const char *library,
-                    struct text *out, bool say)
+static bool imports(struct inputs *in, const struct options *search,
+                    const char *library, struct text *out, bool say)
 {
     struct arena arena = {0};
     struct options walk = *search;
@@ -185,7 +230,7 @@ static bool imports(const struct options *search, const char *library,
              : driver_libraries_quietly(&walk, &arena, &closure, &count);
     for (i = 0; ok && i < count; i++) {
         if (strcmp(closure[i], library) != 0) {
-            ok = file_line("import", closure[i], out, say);
+            ok = file_line(in, "import", closure[i], out, say);
         }
     }
     free((void *)seed);
@@ -193,16 +238,16 @@ static bool imports(const struct options *search, const char *library,
     return ok;
 }
 
-bool cache_imports(const struct options *search, const char *library,
-                   struct text *out)
+bool cache_imports(struct inputs *in, const struct options *search,
+                   const char *library, struct text *out)
 {
-    return imports(search, library, out, true);
+    return imports(in, search, library, out, true);
 }
 
 bool cache_imports_quietly(const struct options *search, const char *library,
                            struct text *out)
 {
-    return imports(search, library, out, false);
+    return imports(NULL, search, library, out, false);
 }
 
 /* The file of the cache of the user that keeps the digest of each
@@ -365,8 +410,8 @@ static bool regular_digest(const char *path, char hex[65])
    of them differs from what the file of digests holds. A write in place
    moves the time of change, and a file put in its place has another
    identity. */
-static bool archive_digest(struct known_digests *k, const char *path,
-                           char hex[65])
+static bool archive_digest(struct inputs *in, struct known_digests *k,
+                           const char *path, char hex[65])
 {
     struct platform_identity id;
     struct known_digest *d;
@@ -375,15 +420,15 @@ static bool archive_digest(struct known_digests *k, const char *path,
         return regular_digest(path, hex);
     }
     d = known_entry(k, path);
-    if (d->hex[0] != '\0' && d->identity.size == id.size &&
-        d->identity.changed == id.changed &&
-        d->identity.device == id.device && d->identity.file == id.file) {
+    if (d->hex[0] != '\0' && platform_same_identity(&d->identity, &id)) {
         memcpy(hex, d->hex, 65);
+        inputs_note(in, INPUT_ARCHIVE, path, &id, hex);
         return true;
     }
     if (!regular_digest(path, hex)) {
         return false;
     }
+    inputs_note(in, INPUT_ARCHIVE, path, &id, hex);
     d->identity = id;
     memcpy(d->hex, hex, 65);
     k->changed = true;
@@ -392,7 +437,8 @@ static bool archive_digest(struct known_digests *k, const char *path,
 
 /* Append `archive <path> <digest>` for every file of the list that the
    link takes, with the path below the runtime archive at runtime. */
-static bool archive_lines(const char *runtime, const struct files_list *list,
+static bool archive_lines(struct inputs *in, const char *runtime,
+                          const struct files_list *list,
                           struct known_digests *k, struct text *out)
 {
     size_t skip = strlen(runtime);
@@ -404,7 +450,7 @@ static bool archive_lines(const char *runtime, const struct files_list *list,
         if (!link_is_input(path)) {
             continue;
         }
-        if (!archive_digest(k, path, hex)) {
+        if (!archive_digest(in, k, path, hex)) {
             say_anti("cannot read %s\n", path);
             return false;
         }
@@ -438,8 +484,8 @@ static bool target_archives(const char *runtime, enum target t,
     return ok;
 }
 
-bool cache_runtime(const char *runtime, enum target t, enum cpu_level cpu,
-                   struct text *out)
+bool cache_runtime(struct inputs *in, const char *runtime, enum target t,
+                   enum cpu_level cpu, struct text *out)
 {
     struct files_list list = {0};
     struct known_digests known;
@@ -455,7 +501,7 @@ bool cache_runtime(const char *runtime, enum target t, enum cpu_level cpu,
     ok = target_archives(runtime, t, cpu, false, &list) &&
          (target_info(t)->os != OS_LINUX ||
           target_archives(runtime, t, cpu, true, &list)) &&
-         archive_lines(runtime, &list, &known, out);
+         archive_lines(in, runtime, &list, &known, out);
     known_write(&known);
     known_free(&known);
     files_list_free(&list);

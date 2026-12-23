@@ -199,6 +199,9 @@ function(anti_message name)
     string(REGEX REPLACE
            "==[0-9]+==WARN: No external symbolizers found[^\n]*\n==[0-9]+==HINT: Is PATH set[^\n]*\n"
            "" err "${err}")
+    # A name that anti gives a file or a directory for the time of a write
+    # holds the number of its process. The tables write PID for it.
+    string(REGEX REPLACE "[.][0-9]+[.]new" ".PID.new" err "${err}")
     lines_of(expected_err ${arg_ERR})
     if(DEFINED arg_OUT_FILE)
         if(DEFINED arg_OUT)

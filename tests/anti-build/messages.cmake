@@ -1147,19 +1147,28 @@ anti_message(fault_source_unread
     ERR "anti: cannot read ./${app_source}")
 anti_message(fault_key_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:19:EACCES
+    FAULT open:20:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/lib/com/example/app.antl.key")
+# [TOOL-2] A source that changes between its compile and its key. The word RUN
+# runs the command before the call. T1349 of docs/audit/tests-findings.md, and
+# run_anti_input_changed.cmake takes every other moment.
+anti_message(fault_source_changed
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    ENV "ANTI_FAULT_RUN=echo // >> ${app_source}"
+    FAULT rename:2:RUN
+    ARGS build ${tools}
+    ERR "anti: `./${app_source}` changed while the build read it, build again")
 # files_copy_program of files.c: the open of the copy, and the rename that
 # puts it in place.
 anti_message(fault_program_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:43:EACCES
+    FAULT open:73:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 anti_message(fault_program_not_replaced
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT rename:6:EACCES
+    FAULT rename:10:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 # The close of the copy, which flushes its last bytes, and the stat of the
@@ -1173,22 +1182,22 @@ anti_message(fault_lock_not_closed
     ERR "anti: cannot write ./anti.lock")
 anti_message(fault_program_not_closed
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT close:31:ENOSPC
+    FAULT close:36:ENOSPC
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 anti_message(fault_program_permissions_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT stat:22:EACCES
+    FAULT stat:83:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 anti_message(fault_sources_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:48:EACCES
+    FAULT open:78:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ${RUNTIME}/licenses/sources.txt")
 anti_message(fault_notice_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:50:EACCES
+    FAULT open:80:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/NOTICE.txt")
 # own_package of build.c reads the licence file again for the notice,
@@ -1196,7 +1205,7 @@ anti_message(fault_notice_not_written
 anti_message(fault_license_text_unread_for_the_notice
     FILES anti.toml "[package]\nname = \"com.example.app\"\nversion = \"0.1.0\"\nlicense_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${app_text}"
-    FAULT open:51:EACCES
+    FAULT open:83:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ./LICENSE")
 anti_message(fault_build_directory_not_made
@@ -1232,34 +1241,36 @@ anti_message(fault_library_read_partway
 # The release build writes the text of its one link, which takes -g, the
 # twin of the program, the map of the sections and the symbols archive.
 set(release_dir "./build/${HOST}/release")
+# The directory of the process that the program is linked in, linked.c.
+set(release_link "${release_dir}/app.PID.new")
 anti_message(fault_map_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT write:10:ENOSPC
+    FAULT write:7:ENOSPC
     ARGS build --release ${tools}
-    ERR "anti: cannot write ${release_dir}/app.map")
+    ERR "anti: cannot write ${release_link}/app.map")
 anti_message(fault_symbols_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT write:11:ENOSPC
+    FAULT write:13:ENOSPC
     ARGS build --release ${tools}
     ERR "anti: cannot write ./dist/${HOST}/release/app-symbols.zip")
 anti_message(fault_debug_text_not_created
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:34:EACCES
+    FAULT open:35:EACCES
     ARGS build --release ${tools}
-    ERR "antic: cannot create ${release_dir}/app.ll")
+    ERR "antic: cannot create ${release_link}/app.ll")
 # The link stays in the build directory as the twin of the program, which
 # build_release of build.c copies before it strips the program.
 anti_message(fault_debug_twin_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT write:5:ENOSPC
     ARGS build --release ${tools}
-    ERR "anti: cannot write ${release_dir}/app.debug${EXE}")
+    ERR "anti: cannot write ${release_link}/app.debug${EXE}")
 # On macOS dsymutil gathers the debug information of the link, with its
 # standard error on a pipe, and llvm-strip writes the program,
 # driver_strip_debug of driver_link.c. The pipe is the third program of
 # the run, dsymutil the fourth and llvm-strip the fifth. Between the two
 # tools the build reads the link and the DWARF of the dSYM for its lines,
-# the forty-fifth and the forty-sixth open, by check 2 of "Answers of
+# the forty-sixth and the forty-seventh open, by check 2 of "Answers of
 # 2026-11-08".
 if(CMAKE_HOST_APPLE)
     anti_message(fault_dsymutil_no_pipe
@@ -1282,14 +1293,14 @@ if(CMAKE_HOST_APPLE)
             "antic: llvm-strip failed")
     anti_message(fault_link_unread_for_lines
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT open:45:EACCES
-        ARGS build --release ${tools}
-        ERR "antic: cannot open ${release_dir}/app.debug")
-    anti_message(fault_dsym_unread_for_lines
-        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
         FAULT open:46:EACCES
         ARGS build --release ${tools}
-        ERR "antic: cannot open ${release_dir}/app.debug.dSYM/Contents/Resources/DWARF/app.debug")
+        ERR "antic: cannot open ${release_link}/app.debug")
+    anti_message(fault_dsym_unread_for_lines
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        FAULT open:47:EACCES
+        ARGS build --release ${tools}
+        ERR "antic: cannot open ${release_link}/app.debug.dSYM/Contents/Resources/DWARF/app.debug")
 endif()
 # T212: dsymutil exits with 0 when it cannot open an object of the debug
 # map, and the dSYM it writes then holds no line. A release build refuses
@@ -1323,14 +1334,14 @@ if(CMAKE_HOST_APPLE)
     function(dsymutil_without_object)
         stand_in_dsymutil("rm -f \"$(dirname \"$1\")\"/*.lto/*.o\nexec \"${RUNTIME}/bin/dsymutil\" \"$@\"\n")
     endfunction()
-    set(lto_object "${release_dir}/app.lto/0.${host_arch}.lto.o")
+    set(lto_object "${release_link}/app.lto/0.${host_arch}.lto.o")
     anti_message(dsymutil_object_not_opened
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
         SETUP dsymutil_without_object
         ARGS build --release --runtime "${stand_in}"
         ERR "warning: (${host_arch}) ${lto_object} unable to open object file: No such file or directory"
             "warning: no debug symbols in executable (-arch ${host_arch})"
-            "antic: dsymutil could not open ${lto_object}, an object of the debug map of ${release_dir}/app")
+            "antic: dsymutil could not open ${lto_object}, an object of the debug map of ${release_link}/app")
     # A dsymutil that finds no object of the debug map and says nothing:
     # it runs without --oso-prepend-path, from the project, where the
     # relative path of the debug map names no file, and drops its
@@ -1343,7 +1354,7 @@ if(CMAKE_HOST_APPLE)
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
         SETUP dsymutil_without_lines
         ARGS build --release --runtime "${stand_in}"
-        ERR "antic: dsymutil wrote no line table for the code of ${release_dir}/app")
+        ERR "antic: dsymutil wrote no line table for the code of ${release_link}/app")
     # A dsymutil whose standard error holds lines of other kinds: a line
     # that is no warning, a warning without a path and one of another
     # reason, which ends without a line feed. The build passes, and the
@@ -1373,29 +1384,29 @@ if(CMAKE_HOST_APPLE)
             FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
             SETUP dsymutil_then_${lost}
             ARGS build --release --runtime "${stand_in}"
-            ERR "antic: dsymutil wrote no line table for the code of ${release_dir}/app")
+            ERR "antic: dsymutil wrote no line table for the code of ${release_link}/app")
     endforeach()
     # The debug map names its object from the build directory, which the
-    # link makes absolute, link_facts of driver_link.c: the twentieth and
-    # the twenty-first stat. The message names the root, by Q6 of
+    # link makes absolute, link_facts of driver_link.c: the 23rd and the
+    # 24th stat. The message names the root, by Q6 of
     # "Answers of 2026-11-11". Under --lto none it names the object of the
-    # program, the twenty-third and the twenty-fourth.
+    # program, the 26th and the 27th.
     anti_message(fault_debug_map_root_not_found
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT stat:20:EACCES,stat:21:EACCES
+        FAULT stat:23:EACCES,stat:24:EACCES
         ARGS build --release ${tools}
-        ERR "antic: cannot find the directory of ${release_dir}")
+        ERR "antic: cannot find the directory of ${release_link}")
     anti_message(fault_debug_map_object_not_found
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT stat:23:EACCES,stat:24:EACCES
+        FAULT stat:26:EACCES,stat:27:EACCES
         ARGS build --release --lto none ${tools}
-        ERR "antic: cannot find the directory of ${release_dir}/app.o")
+        ERR "antic: cannot find the directory of ${release_link}/app.o")
 endif()
 # A library project copies each library file into dist/, build.c.
 anti_message(fault_library_not_copied
     FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
           src/com/example.anti "${library_text}"
-    FAULT open:19:EACCES
+    FAULT open:20:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/com/example.antl")
 # anti run without the memory checks starts the program it built as the
@@ -1418,28 +1429,32 @@ anti_message(fault_run_not_waited
 # The symbols archive of a release build reads the program for its build
 # id, its twin with debug information for the map of its sections, and
 # that twin and the map again for the archive, symmap.c and zip.c. On
-# macOS these are the fifty-fifth to the sixty-second open of the build, after
-# the two reads of the check of the dSYM, which no other host makes.
-# The DWARF of the dSYM stands between them twice, read for the map and
-# for the archive, with the map itself.
+# macOS the first reads are the 48th to the 50th open of the build, after the
+# two of the check of the dSYM, which no other host makes. The map is written
+# in the directory of the link. The key then takes the digest of every file of
+# the link, and the walk of the dSYM and of the objects of the LTO opens 18
+# files and directories more there. The archive reads the files at their places
+# from the 99th open on.
 set(dsym_opens 0)
+set(stored_opens 0)
 if(CMAKE_HOST_APPLE)
     set(dsym_opens 2)
+    set(stored_opens 20)
 endif()
-math(EXPR open_id "53 + ${dsym_opens}")
-math(EXPR open_twin "54 + ${dsym_opens}")
-math(EXPR open_entry "58 + ${dsym_opens}")
-math(EXPR open_map "60 + ${dsym_opens}")
+math(EXPR open_id "46 + ${dsym_opens}")
+math(EXPR open_twin "47 + ${dsym_opens}")
+math(EXPR open_entry "79 + ${stored_opens}")
+math(EXPR open_map "81 + ${stored_opens}")
 anti_message(fault_program_unread_for_id
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT open:${open_id}:EACCES
     ARGS build --release ${tools}
-    ERR "anti: cannot read ${release_dir}/app${EXE}")
+    ERR "anti: cannot read ${release_link}/app${EXE}")
 anti_message(fault_debug_program_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT open:${open_twin}:EACCES
     ARGS build --release ${tools}
-    ERR "anti: cannot read ${release_dir}/app.debug${EXE}")
+    ERR "anti: cannot read ${release_link}/app.debug${EXE}")
 anti_message(fault_archive_entry_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT open:${open_entry}:EACCES
@@ -1455,17 +1470,17 @@ anti_message(fault_archive_map_unread
 # carries that DWARF, by Q1 of "Answers of 2026-11-07, sixth set". T154:
 # a file that cannot be read stops the build.
 if(CMAKE_HOST_APPLE)
-    set(dwarf "${release_dir}/app.debug.dSYM/Contents/Resources/DWARF/app.debug")
+    set(dwarf "${release_link}/app.debug.dSYM/Contents/Resources/DWARF/app.debug")
     anti_message(fault_dsym_unread_for_map
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT open:57:EACCES
+        FAULT open:50:EACCES
         ARGS build --release ${tools}
         ERR "anti: cannot read ${dwarf}")
     anti_message(fault_archive_dsym_unread
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT open:61:EACCES
+        FAULT open:100:EACCES
         ARGS build --release ${tools}
-        ERR "anti: cannot read ${dwarf}")
+        ERR "anti: cannot read ${release_dir}/app.debug.dSYM/Contents/Resources/DWARF/app.debug")
 endif()
 # anti run with the memory checks starts the program with its standard error
 # on a pipe, which anti reads for the report of AddressSanitizer,
@@ -1576,21 +1591,21 @@ function(path_message name fault)
         ARGS build ${tools}
         ERR ${ARGN})
 endfunction()
-path_message(fault_path_listing_unstated stat:18:EACCES
+path_message(fault_path_listing_unstated stat:20:EACCES
     "anti: cannot read ./units/lib/dist/${HOST}/dev/com")
-path_message(fault_path_module_unread open:27:EACCES
+path_message(fault_path_module_unread open:28:EACCES
     "anti: cannot read ${path_library}")
-path_message(fault_path_module_digest_unread open:30:EACCES
+path_message(fault_path_module_digest_unread open:31:EACCES
     "anti: cannot read ${path_library}")
-path_message(fault_path_key_unread open:49:EACCES
+path_message(fault_path_key_unread open:50:EACCES
     "anti: cannot read ${path_library}")
-path_message(fault_path_closure_unread open:58:EACCES
+path_message(fault_path_closure_unread open:60:EACCES
     "anti: cannot read ${path_library}")
-path_message(fault_path_link_unopened open:60:EACCES
+path_message(fault_path_link_unopened open:62:EACCES
     "antic: cannot open ${path_library}")
-path_message(fault_path_interface_unopened open:63:EACCES
+path_message(fault_path_interface_unopened open:65:EACCES
     "antic: cannot open ${path_library}")
-path_message(fault_path_interfaces_unopened open:64:EACCES
+path_message(fault_path_interfaces_unopened open:66:EACCES
     "antic: cannot open ${path_library}")
 # The library file of the program's own module, read for the closure of
 # the link, driver_libraries of driver_search.c and build_dev of build.c.
@@ -1602,12 +1617,12 @@ anti_message(fault_closure_unopened
 
 # The paths of build.c that batch 3d of the third phase of coverage sorted.
 # program_reuse of build.c makes the key of the program from the import
-# closure of the module that links, its twenty-fourth open, and from the
+# closure of the module that links, its twenty-fifth open, and from the
 # objects and the licence text of a program of two modules. The key and
 # the facts of the link go beside the program, program_store.
 anti_message(fault_imports_unread_for_the_program_key
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:24:EACCES
+    FAULT open:25:EACCES
     ARGS build ${tools}
     ERR "antic: cannot open ${dev_dir}/lib/com/example/app.antl")
 set(two_text "//! The program.\n\nimport com.example.one;\n\nfn main() -> int\n{\n\treturn one.one() - 1;\n}\n")
@@ -1615,50 +1630,50 @@ anti_message(fault_license_text_unread_for_the_program_key
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:65:EACCES
+    FAULT open:69:EACCES
     ARGS build ${tools}
     ERR "anti: cannot read ./LICENSE")
-anti_message(fault_object_key_unread_for_the_program_key
+anti_message(fault_object_unread_for_the_link
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:70:EACCES
+    FAULT open:75:EACCES
     ARGS build ${tools}
-    ERR "anti: cannot read ${dev_dir}/obj/com/example/one.o.key")
+    ERR "anti: cannot read ${dev_dir}/obj/com/example/one.o")
 anti_message(fault_object_not_written
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:61:EACCES
+    FAULT open:65:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/obj/com/example/one.o")
 anti_message(fault_object_key_not_written
     FILES anti.toml "${manifest_package}license_text = \"LICENSE\"\n"
           LICENSE "MIT\n" ${app_source} "${two_text}"
           src/com/example/one.anti "${library_text}"
-    FAULT open:63:EACCES
+    FAULT open:67:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/obj/com/example/one.o.key")
 anti_message(fault_links_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:40:EACCES
+    FAULT open:64:EACCES
     ARGS build ${tools}
-    ERR "anti: cannot write ${dev_dir}/app.links")
+    ERR "anti: cannot write ${dev_dir}/app.PID.new/app.links")
 anti_message(fault_program_key_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:42:EACCES
+    FAULT open:71:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ${dev_dir}/app.key")
 # deliver_notice of build.c reads the import closure of the program.
 anti_message(fault_imports_unread_for_the_notice
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:46:EACCES
+    FAULT open:76:EACCES
     ARGS build ${tools}
     ERR "antic: cannot open ${dev_dir}/lib/com/example/app.antl")
 # copy_into of build.c makes the directory of dist/ before the copy.
 anti_message(fault_dist_directory_not_made
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT mkdir:19:EACCES
+    FAULT mkdir:34:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/app${EXE}")
 # An unnamed project takes the name of its directory, which a project
@@ -1687,21 +1702,21 @@ anti_message(fault_path_dependency_named_with_a_slash
 # link are written after the two reads of the check of the dSYM.
 anti_message(fault_release_imports_unread_for_the_program_key
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:23:EACCES
+    FAULT open:24:EACCES
     ARGS build --release ${tools}
     ERR "antic: cannot open ${release_dir}/lib/com/example/app.antl")
-math(EXPR open_links "64 + ${dsym_opens}")
+math(EXPR open_links "52 + ${dsym_opens}")
 anti_message(fault_release_links_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT open:${open_links}:EACCES
     ARGS build --release ${tools}
-    ERR "anti: cannot write ${release_dir}/app.links")
+    ERR "anti: cannot write ${release_link}/app.links")
 # A Windows release link writes the PDB beside the program, which the
-# symbols archive takes, build_symbols of build.c: the twenty-seventh
+# symbols archive takes, build_symbols of build.c: the 47th
 # stat.
 anti_message(fault_pdb_not_found
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT stat:27:EACCES
+    FAULT stat:47:EACCES
     ARGS build --release --target windows-x86_64 ${tools}
     ERR "anti: the link of ./build/windows-x86_64/release/app.exe wrote no ./build/windows-x86_64/release/app.pdb")
 # A build after a build reuses what the cache holds, and compiles or
@@ -1790,7 +1805,7 @@ anti_message(fault_library_directory_in_dist_not_made
         "anti: cannot write ./dist/${HOST}/dev/com/example/app.antl")
 anti_message(fault_library_project_notice_sources_unread
     FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
-    FAULT open:25:EACCES
+    FAULT open:26:EACCES
     ARGS license --project ${tools}
     ERR "anti: cannot read ${RUNTIME}/licenses/sources.txt")
 # A library for C: the compile of the library itself, and the copies of
@@ -1810,12 +1825,12 @@ anti_message(lib_static_memory_checks STATUS 0
     ARGS build --lib static --memory-checks ${tools})
 anti_message(fault_shared_header_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
-    FAULT open:36:EACCES
+    FAULT open:39:EACCES
     ARGS build --lib shared --target linux-x86_64 ${tools}
     ERR "anti: cannot write ./dist/linux-x86_64/dev/app.h")
 anti_message(fault_shared_library_not_copied
     FILES anti.toml "${manifest_package}" ${app_source} "${library_text}"
-    FAULT open:39:EACCES
+    FAULT open:42:EACCES
     ARGS build --lib shared --target linux-x86_64 ${tools}
     ERR "anti: cannot write ./dist/linux-x86_64/dev/libapp.so")
 # The targets of [targets] that --target all builds, and an antic of the

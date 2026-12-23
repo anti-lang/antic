@@ -364,6 +364,20 @@ int platform_run_symbolized(const char *const argv[], const char *name,
 /* The time of change is that of the last write in units of 100
    nanoseconds, and the file index with the serial number of the volume
    names the file. */
+bool platform_link(const char *from, const char *to)
+{
+    wchar_t *wide_from = platform_widen(from);
+    wchar_t *wide_to = platform_widen(to);
+    bool ok = wide_from != NULL && wide_to != NULL &&
+              ANTI_FAULT_SYSTEM(OPEN, FALSE,
+                                CreateHardLinkW(wide_to, wide_from, NULL)) !=
+                  0;
+
+    free(wide_from);
+    free(wide_to);
+    return ok;
+}
+
 bool platform_identity(const char *path, struct platform_identity *out)
 {
     wchar_t *wide = platform_widen(path);
@@ -509,6 +523,11 @@ FILE *platform_open_file(const char *path)
 /* DESIGN: the time of change comes in nanoseconds: st_mtim of POSIX 2008
    on Linux, and st_mtime with st_mtimensec on macOS, whose header gives
    those two under _POSIX_C_SOURCE in place of st_mtim. */
+bool platform_link(const char *from, const char *to)
+{
+    return ANTI_FAULT(OPEN, -1, link(from, to)) == 0;
+}
+
 bool platform_identity(const char *path, struct platform_identity *out)
 {
     struct stat st;
@@ -544,3 +563,10 @@ int platform_run_symbolized(const char *const argv[], const char *name,
 }
 
 #endif
+
+bool platform_same_identity(const struct platform_identity *a,
+                            const struct platform_identity *b)
+{
+    return a->size == b->size && a->changed == b->changed &&
+           a->device == b->device && a->file == b->file;
+}

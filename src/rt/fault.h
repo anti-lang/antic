@@ -14,7 +14,10 @@
    Each entry is a kind, a count from 1 and the name of an errno value.
    The calls of each kind are counted for the whole process, over every
    thread. The call that fails is not made: errno takes the error and the
-   seam gives the value of a failed call. A build without ANTI_FAULTS
+   seam gives the value of a failed call. The word RUN in place of the
+   error runs the command of the variable ANTI_FAULT_RUN before the call,
+   which then goes on. A test so puts an edit or a run of another process
+   between two calls of this one. A build without ANTI_FAULTS
    compiles every seam to the call itself, so antic, anti and the runtime
    that ship hold no trace of it. The test faults_not_shipped reads their
    symbols.

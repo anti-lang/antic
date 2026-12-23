@@ -8,6 +8,7 @@
 
 #include "cpu.h"
 #include "driver.h"
+#include "inputs.h"
 #include "target.h"
 #include "text.h"
 
@@ -31,10 +32,14 @@ struct cache_flags {
     bool tests;
 };
 
+/* Every function below that puts a file into a key notes the file in in, by
+   inputs.h, where in is not NULL. */
+
 /* Append the first line of the key of one output to out: the digest of
-   input, the version of the compiler and the flags f. */
-void cache_key(const char *input, const struct cache_flags *f,
-               struct text *out);
+   input, which is a file of kind, the version of the compiler and the
+   flags f. */
+void cache_key(struct inputs *in, enum input_kind kind, const char *input,
+               const struct cache_flags *f, struct text *out);
 
 /* Whether the output stands and the key beside it is key. */
 bool cache_holds(const char *output, const struct text *key);
@@ -47,11 +52,14 @@ void cache_drop(const char *output);
 bool cache_store(const char *output, const struct text *key);
 
 /* cache_holds of a library file or an object of a module, whose key ends
-   with the digest of the file. A key without it, or with that of other
-   bytes, does not hold. */
-bool cache_holds_output(const char *output, const struct text *key);
+   with the digest of the file, which hex takes. A key without it, or with
+   that of other bytes, does not hold. */
+bool cache_holds_output(const char *output, const struct text *key,
+                        char hex[65]);
 
-/* cache_store of such a file with its bytes, whose digest follows the key.
+/* cache_store of such a file with its bytes, whose digest follows the key
+   and goes into hex. Returns false with a message when a file noted in in
+   is not what the compile read, and stores no key then.
 
    DESIGN: the file and its key take two renames, so two builds that run
    at once over two versions of a source could leave the older file under
@@ -64,15 +72,24 @@ bool cache_holds_output(const char *output, const struct text *key);
    a project of 150 modules hold 4.1 MB, and the file of digests is one of
    the user, which would grow by a line for every object of every project. */
 bool cache_store_output(const char *output, const struct text *key,
-                        const struct text *bytes);
+                        const struct text *bytes, struct inputs *in,
+                        char hex[65]);
 
-/* Append `<label> <path> <digest>` of the file at path to out. Returns
+/* cache_holds of a program, whose key ends with a line `output <digest>
+   <path>` for each file of its link, with the path below the directory of
+   the program. A key does not hold when it has no such line, or when a file
+   is missing or has other bytes. The program and the files beside it then
+   come from one link. */
+bool cache_holds_files(const char *program, const struct text *key);
+
+/* Append that line of the file at path, by the name name, to out. Returns
    false with a message when the file cannot be read. */
-bool cache_file(const char *label, const char *path, struct text *out);
+bool cache_file_line(const char *path, const char *name, struct text *out);
 
-/* Append the key that stands beside the output to out, under the line
-   `key <output>`. Returns false with a message when there is none. */
-bool cache_key_of(const char *output, struct text *out);
+/* Append `<label> <path> <digest>` of the built file at path to out. Returns
+   false with a message when the file cannot be read. */
+bool cache_file(struct inputs *in, const char *label, const char *path,
+                struct text *out);
 
 /* Append to out a line `import <path> <digest>` for every library file
    that library reaches through its imports, and for every library file
@@ -85,8 +102,8 @@ bool cache_key_of(const char *output, struct text *out);
    docs/audit/anti-tool.md. The key of a library file was over its own
    source, so a module whose import changed its interface was not checked
    again, and its object kept the layout of a struct that had grown. */
-bool cache_imports(const struct options *search, const char *library,
-                   struct text *out);
+bool cache_imports(struct inputs *in, const struct options *search,
+                   const char *library, struct text *out);
 
 /* cache_imports without a message, for the check of a library file that a
    run cached. A check that fails compiles the file again, by Q5 of
@@ -110,7 +127,7 @@ bool cache_imports_quietly(const struct options *search, const char *library,
    mimalloc, and of the library directory of the sysroot of the target,
    in the glibc mode of Linux as well. Which of them a link takes is known
    after the link alone, so the key names every one the link may take. */
-bool cache_runtime(const char *runtime, enum target t, enum cpu_level cpu,
-                   struct text *out);
+bool cache_runtime(struct inputs *in, const char *runtime, enum target t,
+                   enum cpu_level cpu, struct text *out);
 
 #endif

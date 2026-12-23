@@ -212,6 +212,7 @@ static bool link_facts(const struct options *o, struct link_inputs *in,
     in->linker = o->linker;
     in->cpu = o->cpu;
     in->debug = o->debug;
+    in->objects_root = o->objects_root;
     if (o->debug_map_root != NULL) {
         /* The message names the root, by Q6 of "Answers of 2026-11-11"
            in docs/decisions.md. */

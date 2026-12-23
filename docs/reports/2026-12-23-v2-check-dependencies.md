@@ -48,18 +48,37 @@ antic itself writes in place, and so do the tools anti runs. Before each such ru
 removes the links that stand in `build/` at the paths of its output (T1346). With `-o` of
 antic the path is the user's, and a link is followed.
 
+## Inputs that change during a build
+
+A link runs in a directory of its process, and its files then take their places (T1348).
+The key of a program names the digest of each. The linker reads each object under a second
+name, which keeps the bytes when another build replaces the first.
+
+`src/anti/inputs.c` notes every file that goes into a key. After the compile it compares
+each with what antic read. A file of the user must have the same digest and the same state,
+so an edit that is undone counts as well. A library file may be replaced by equal bytes, so
+the digest of the bytes antic read decides there. A changed input ends the run with 1 and
+"`src/part.anti` changed while the build read it, build again" (T1349, T1350).
+
+`tests/runners/run_anti_input_changed.cmake` puts an edit, an undo or an equal build before
+each call of a kind in turn. The seam of `src/rt/fault.h` got the word `RUN` for it.
+
+Two runs of `anti test` at once in one project both end well. A run no longer empties
+`build/tests/lib/`. It removes what is none of its own files there. Its modules import each
+other from the library files of the build, so no key depends on what an earlier run left.
+
+A dev build of a small project from nothing took 32.4 s with the comparison and 33.4 s
+without it, the means of two runs each. The processor time was 31.6 s and 31.3 s.
+
 ## Open
 
-antic writes objects and programs in `build/` in place. Two builds of one project at once,
-with changed sources, may meet there. The cached objects are out of it since T1347, and
-the program and the runner of a test are not. A check or a page writes none of them, unless
-a path dependency holds `main`.
+The build of a C library has no key, so it runs each time and compares no input.
 
 `check` and `doc` take no `--offline`, which `build` has.
 
 ## Tests
 
-`tests/runners/run_anti_path_dependency.cmake` has 34 cases over the projects `app`,
+`tests/runners/run_anti_path_dependency.cmake` has 37 cases over the projects `app`,
 `units` and `base`, each of which depends on the next. Eight of the first eleven failed
 before the change. `fmt`, `test` and `no_dependency` passed before it and hold what
 worked. `beside_build` runs a build and three checks at once for eight rounds.

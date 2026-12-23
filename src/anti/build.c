@@ -24,6 +24,7 @@
 #include "driver.h"
 #include "files.h"
 #include "licensing.h"
+#include "linked.h"
 #include "manifest.h"
 #include "memreport.h"
 #include "modpath.h"
@@ -126,7 +127,8 @@ struct build {
    holds that version. Every option a compile takes from the manifest is
    in the key, and the frameworks, which the link alone reads, are
    not. */
-static bool options_key(const struct options *o, struct text *out)
+static bool options_key(struct inputs *in, const struct options *o,
+                        struct text *out)
 {
     size_t i;
 
@@ -138,7 +140,7 @@ static bool options_key(const struct options *o, struct text *out)
     }
     if (o->license_text != NULL) {
         char hex[65];
-        if (!sha256_file(o->license_text, hex)) {
+        if (!inputs_digest(in, INPUT_USER, o->license_text, hex)) {
             say_anti("cannot read %s\n", o->license_text);
             return false;
         }
@@ -221,9 +223,9 @@ static void graph_libraries(const struct build *b, struct strings *out)
    library file of the graph stands under no root its module path names,
    so every one of them is in the key. A new version of a dependency then
    builds every module again, which the lock file makes rare. */
-static bool imports_key(const struct build *b, enum target t,
-                        enum cpu_level cpu, const char *library, bool say,
-                        struct text *out)
+static bool imports_key(struct inputs *in, const struct build *b,
+                        enum target t, enum cpu_level cpu, const char *library,
+                        bool say, struct text *out)
 {
     struct options search;
     struct strings graph = {0};
@@ -236,7 +238,7 @@ static bool imports_key(const struct build *b, enum target t,
                  1, t, cpu);
     search.libraries = graph.items;
     search.library_count = graph.count;
-    ok = say ? cache_imports(&search, library, out)
+    ok = say ? cache_imports(in, &search, library, out)
              : cache_imports_quietly(&search, library, out);
     strings_free(&graph);
     return ok;
@@ -272,6 +274,8 @@ static bool module_library(struct build *b, const struct unit *u,
     struct text base = {0};
     struct text key = {0};
     struct text library = {0};
+    struct inputs in = {0};
+    char hex[65];
     bool ok = false;
 
     if (!unit_file(text_cstr(&b->lib_dir), text_cstr(&u->path), ANTL_SUFFIX,
@@ -294,20 +298,21 @@ static bool module_library(struct build *b, const struct unit *u,
     flags.target = t;
     flags.cpu = cpu;
     flags.strict = b->r->release;
-    cache_key(u->source, &flags, &base);
-    if (!options_key(&o, &base)) {
+    inputs_watch(&in, &o);
+    cache_key(&in, INPUT_USER, u->source, &flags, &base);
+    if (!options_key(&in, &o, &base)) {
         goto done;
     }
     /* The imports of the library file that stands are those of its
        source, which the digest of the source holds. A new library file
-       takes its key from the imports it names after the compile. A
-       check that cannot read the file or its imports says nothing and
+       takes its key from the imports it names after the compile, and
+       cache_store_output compares each with what antic read. A check that cannot read the file or its imports says nothing and
        compiles it again, as in test.c, by T240 of
        docs/audit/tests-findings.md. */
     text_append(&key, text_cstr(&base));
     if (library_readable(text_cstr(output)) &&
-        imports_key(b, t, cpu, text_cstr(output), false, &key) &&
-        cache_holds_output(text_cstr(output), &key)) {
+        imports_key(NULL, b, t, cpu, text_cstr(output), false, &key) &&
+        cache_holds_output(text_cstr(output), &key, hex)) {
         ok = true;
         goto done;
     }
@@ -317,9 +322,10 @@ static bool module_library(struct build *b, const struct unit *u,
     }
     key.length = 0;
     text_append(&key, text_cstr(&base));
-    ok = imports_key(b, t, cpu, text_cstr(output), true, &key) &&
-         cache_store_output(text_cstr(output), &key, &library);
+    ok = imports_key(&in, b, t, cpu, text_cstr(output), true, &key) &&
+         cache_store_output(text_cstr(output), &key, &library, &in, hex);
 done:
+    inputs_free(&in);
     text_free(&base);
     text_free(&key);
     text_free(&library);
@@ -366,10 +372,10 @@ struct object_context {
 };
 
 /* Write the object of one library file into obj/ of c, unless the cache
-   holds it, and its path into out. A module without `main` stops at its
+   holds it, its path into out and its digest into hex. A module without `main` stops at its
    object, which antic reports as status 3. */
 static bool object_compile(const struct object_context *c, const char *library,
-                           struct text *out)
+                           struct text *out, char hex[65])
 {
     struct options o;
     struct options search;
@@ -379,6 +385,7 @@ static bool object_compile(const struct object_context *c, const char *library,
     struct text base = {0};
     struct text key = {0};
     struct text object = {0};
+    struct inputs in = {0};
     size_t i;
     int status;
     bool ok = false;
@@ -409,23 +416,26 @@ static bool object_compile(const struct object_context *c, const char *library,
     flags.cpu = c->cpu;
     flags.debug = c->debug;
     flags.checked = c->checked;
-    cache_key(library, &flags, &key);
+    inputs_watch(&in, &o);
+    cache_key(&in, INPUT_BUILT, library, &flags, &key);
     unit_options(&search, c->package, c->runtime, &c->lib_dir, 1, c->target,
                  c->cpu);
     search.libraries = c->graph;
     search.library_count = c->graph_count;
-    if (!options_key(&o, &key) || !cache_imports(&search, library, &key)) {
+    if (!options_key(&in, &o, &key) ||
+        !cache_imports(&in, &search, library, &key)) {
         goto done;
     }
-    if (cache_holds_output(text_cstr(out), &key)) {
+    if (cache_holds_output(text_cstr(out), &key, hex)) {
         ok = true;
         goto done;
     }
     cache_drop(text_cstr(out));
     status = unit_object(&o, text_cstr(out), &object);
     ok = (status == 0 || status == DRIVER_OBJECT_ONLY) &&
-         cache_store_output(text_cstr(out), &key, &object);
+         cache_store_output(text_cstr(out), &key, &object, &in, hex);
 done:
+    inputs_free(&in);
     text_free(&object);
     strings_free(&rest);
     text_free(&module);
@@ -439,7 +449,8 @@ done:
    graph those of the dependency graph. */
 static bool module_object(struct build *b, const char *library, enum target t,
                           enum cpu_level cpu, const struct strings *libraries,
-                          const struct strings *graph, struct text *out)
+                          const struct strings *graph, struct text *out,
+                          char hex[65])
 {
     struct object_context c;
 
@@ -459,7 +470,7 @@ static bool module_object(struct build *b, const char *library, enum target t,
     c.graph_count = graph->count;
     c.libraries = libraries->items;
     c.library_count = libraries->count;
-    return object_compile(&c, library, out);
+    return object_compile(&c, library, out, hex);
 }
 
 /* Copy the file from into the directory to, under the name it carries. */
@@ -694,11 +705,11 @@ static bool name_program(struct build *b, const char *manifest_path,
     return ok;
 }
 
-/* The facts of the link of the program of b that the notice reads,
-   beside the cached program. */
-static void links_path(const struct build *b, struct text *out)
+/* The facts of the link of the program at program that the notice reads,
+   beside it. */
+static void links_path(const struct text *program, struct text *out)
 {
-    text_appendf(out, "%s%s", text_cstr(&b->name), BUILD_LINKS_SUFFIX);
+    text_appendf(out, "%s%s", text_cstr(program), BUILD_LINKS_SUFFIX);
 }
 
 /* Read what the link of the cached program took into b. Returns false
@@ -712,7 +723,7 @@ static bool links_read(struct build *b)
     unsigned natives = 0;
     bool ok;
 
-    links_path(b, &path);
+    links_path(&b->name, &path);
     ok = files_read(text_cstr(&path), &text) &&
          sscanf(text_cstr(&text), "musl %u natives %u", &musl, &natives) == 2;
     if (ok) {
@@ -724,36 +735,40 @@ static bool links_read(struct build *b)
     return ok;
 }
 
-/* Whether the file of the symbols of a release program stands, at the
-   path that build_symbols writes it to. */
-static bool symbols_stand(const struct build *b, enum target t);
-
 static void program_name(const struct build *b, enum target t,
                          struct text *out);
 
 /* Append to out the path of the twin of the release program of b on t
-   in the build directory, <stem>.debug, with .exe on Windows. */
-static void debug_twin(const struct build *b, enum target t,
-                       struct text *out);
+   in dir, the build directory or that of a link, <stem>.debug, with .exe
+   on Windows. */
+static void debug_twin(const struct build *b, const struct text *dir,
+                       enum target t, struct text *out);
 
-/* Append to out the path of the DWARF file of the dSYM of the twin of the
-   release program of b on t, and give true, when the program is a
-   stripped Mach-O one. Give false with out untouched otherwise. */
-static bool dsym_dwarf(const struct build *b, enum target t,
-                       struct text *out);
+/* Append to out the path of the DWARF file of the dSYM of that twin, and
+   give true, when the program is a stripped Mach-O one. Give false with
+   out untouched otherwise. */
+static bool dsym_dwarf(const struct build *b, const struct text *dir,
+                       enum target t, struct text *out);
+
+/* Write the map of the release program of b, which a link left in dir. */
+static bool write_map(const struct build *b, const struct text *dir,
+                      enum target t);
 
 /* DESIGN: Q2 of "Answers of 2026-11-06, fourth set" in docs/decisions.md.
    The key of a program holds what its link reads: the key of the source
    of the module with `main`, the options of the manifest, the digest of
-   every library file that module reaches, the key of every object of a
-   dev link, the digest of every archive of the runtime archive the link
+   every library file that module reaches, the digest of every object of
+   a dev link, the digest of every archive of the runtime archive the link
    may take and the options of the link. When the program that stands
-   has the same key, and the facts of its link and, in release mode, its
-   symbols stand beside it, the build links nothing. Sets b->program_key and
+   has the same key, and it and every file its link left beside it hold the
+   bytes of that link, the build links nothing. Sets b->program_key and
    b->program_reused. library is the library file of the module with
-   `main`. Returns false when an input of the key cannot be read. */
-static bool program_reuse(struct build *b, enum target t, enum cpu_level cpu,
-                          const struct options *o, const char *library)
+   `main`, and digests[i] the digest of objects[i] of o. in takes the files
+   of the key. Returns false when an input of the key cannot be read. */
+static bool program_reuse(struct inputs *in, struct build *b, enum target t,
+                          enum cpu_level cpu, const struct options *o,
+                          const struct linked_digest *digests,
+                          const char *library)
 {
     struct cache_flags flags = {0};
     size_t i;
@@ -764,19 +779,18 @@ static bool program_reuse(struct build *b, enum target t, enum cpu_level cpu,
     flags.cpu = cpu;
     flags.debug = o->debug;
     flags.checked = o->memory_checks;
-    cache_key(o->input, &flags, &b->program_key);
+    cache_key(in, INPUT_USER, o->input, &flags, &b->program_key);
     text_appendf(&b->program_key, "program %s\n",
                  b->r->release ? "release" : "dev");
-    if (!options_key(o, &b->program_key) ||
-        !imports_key(b, t, cpu, library, true, &b->program_key)) {
+    if (!options_key(in, o, &b->program_key) ||
+        !imports_key(in, b, t, cpu, library, true, &b->program_key)) {
         return false;
     }
     for (i = 0; i < o->object_count; i++) {
-        if (!cache_key_of(o->objects[i], &b->program_key)) {
-            return false;
-        }
+        text_appendf(&b->program_key, "object %s %s\n", o->objects[i],
+                     digests[i].hex);
     }
-    if (!cache_runtime(o->runtime, t, cpu, &b->program_key)) {
+    if (!cache_runtime(in, o->runtime, t, cpu, &b->program_key)) {
         return false;
     }
     for (i = 0; i < o->framework_count; i++) {
@@ -785,28 +799,28 @@ static bool program_reuse(struct build *b, enum target t, enum cpu_level cpu,
     if (o->lto_given) {
         text_appendf(&b->program_key, "lto %s\n", link_lto_name(o->lto));
     }
-    b->program_reused = cache_holds(text_cstr(&b->name), &b->program_key) &&
-                        links_read(b) &&
-                        (!b->r->release || symbols_stand(b, t));
+    b->program_reused =
+        cache_holds_files(text_cstr(&b->name), &b->program_key) &&
+        links_read(b);
     if (!b->program_reused) {
         cache_drop(text_cstr(&b->name));
     }
     return true;
 }
 
-/* Write the facts of the link and the key of the program b linked, once
-   everything the key stands for is written. */
-static bool program_store(const struct build *b)
+/* Write the facts of the link l of the program of b, put its files at
+   their places and store the key. */
+static bool program_store(const struct build *b, struct linked *l)
 {
     struct text path = {0};
     struct text text = {0};
     bool ok;
 
-    links_path(b, &path);
+    links_path(&l->program, &path);
     text_appendf(&text, "musl %u natives %u\n", b->links_musl ? 1u : 0u,
                  b->natives);
     ok = files_replace_or_say(text_cstr(&path), &text) &&
-         cache_store(text_cstr(&b->name), &b->program_key);
+         linked_store(l, &b->program_key);
     text_free(&path);
     text_free(&text);
     return ok;
@@ -825,6 +839,8 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
     struct strings objects = {0};
     struct strings graph = {0};
     struct text *paths = NULL;
+    struct linked_digest *digests = NULL;
+    struct inputs in = {0};
     const char **closure = NULL;    /* the memory pool holds the list */
     size_t count = 0;
     size_t at = 0;
@@ -849,12 +865,13 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
     }
     graph_libraries(b, &graph);
     paths = files_array(count + 1, sizeof *paths);
+    digests = files_array(count + 1, sizeof *digests);
     for (i = 0; i < count; i++) {
         if (strcmp(closure[i], text_cstr(&files[main_at])) == 0) {
             continue;
         }
         if (!module_object(b, closure[i], t, cpu, libraries, &graph,
-                           &paths[at])) {
+                           &paths[at], digests[at].hex)) {
             goto done;
         }
         strings_add(&objects, text_cstr(&paths[at]));
@@ -864,7 +881,7 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
        so the module that links is compiled from its source, together
        with the link. By Q2 of "Answers of 2026-11-06, fourth set" the
        build links nothing when the key of the program is the one of the
-       program that stands, which names the key of every object. */
+       program that stands, which names the digest of every object. */
     base_options(b, &o, t, cpu);
     header_options(b, &o);
     o.input = b->units[main_at].source;
@@ -876,16 +893,26 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
     o.object_count = objects.count;
     o.links_musl = &b->links_musl;
     o.links_natives = &b->natives;
-    if (!program_reuse(b, t, cpu, &o, text_cstr(&files[main_at]))) {
+    inputs_watch(&in, &o);
+    if (!program_reuse(&in, b, t, cpu, &o, digests,
+                       text_cstr(&files[main_at]))) {
         goto done;
     }
-    ok = b->program_reused ||
-         (unit_run(&o) == 0 && program_store(b));
+    ok = b->program_reused;
+    if (!ok) {
+        struct linked l;
+        ok = linked_open(&l, text_cstr(&b->name), t, &in) &&
+             linked_objects(&l, &o, digests) &&
+             linked_run(&l, &o, true) == 0 && program_store(b, &l);
+        linked_close(&l);
+    }
 done:
     for (i = 0; paths != NULL && i < count; i++) {
         text_free(&paths[i]);
     }
     free(paths);
+    free(digests);
+    inputs_free(&in);
     strings_free(&seed);
     strings_free(&objects);
     strings_free(&graph);
@@ -916,6 +943,8 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
 {
     struct options o;
     struct text twin = {0};
+    struct inputs in = {0};
+    struct linked l;
     bool ok;
 
     base_options(b, &o, t, cpu);
@@ -925,27 +954,31 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
     o.libraries = libraries->items;
     o.library_count = libraries->count;
     o.debug = true;
-    /* The program that is stripped names no directory of this build, by
-       Q2 of "Answers of 2026-11-07, sixth set". */
-    o.debug_map_root = text_cstr(&b->build_dir);
     release_lto(b, &o);
     o.links_musl = &b->links_musl;
     o.links_natives = &b->natives;
-    /* The key is stored after the symbols archive, which the link
-       writes. */
-    if (!program_reuse(b, t, cpu, &o, library)) {
-        return false;
+    inputs_watch(&in, &o);
+    ok = program_reuse(&in, b, t, cpu, &o, NULL, library);
+    if (!ok || b->program_reused) {
+        inputs_free(&in);
+        return ok;
     }
-    if (b->program_reused) {
-        return true;
-    }
-    debug_twin(b, t, &twin);
-    ok = unit_run(&o) == 0;
-    if (ok && !files_copy_program(text_cstr(&b->name), text_cstr(&twin))) {
+    ok = linked_open(&l, text_cstr(&b->name), t, &in);
+    /* The program that is stripped names no directory of this build, by
+       Q2 of "Answers of 2026-11-07, sixth set". */
+    o.debug_map_root = text_cstr(&l.dir);
+    debug_twin(b, &l.dir, t, &twin);
+    ok = ok && linked_run(&l, &o, false) == 0;
+    if (ok &&
+        !files_copy_program(text_cstr(&l.program), text_cstr(&twin))) {
         say_anti("cannot write %s\n", text_cstr(&twin));
         ok = false;
     }
-    ok = ok && driver_strip_debug(&o, text_cstr(&twin), text_cstr(&b->name));
+    ok = ok &&
+         driver_strip_debug(&o, text_cstr(&twin), text_cstr(&l.program)) &&
+         write_map(b, &l.dir, t) && program_store(b, &l);
+    linked_close(&l);
+    inputs_free(&in);
     text_free(&twin);
     return ok;
 }
@@ -958,33 +991,74 @@ static void archive_stem(enum target t, const char *name, struct text *out)
     files_cut_suffix(out, target_info(t)->executable_suffix);
 }
 
-static void debug_twin(const struct build *b, enum target t,
-                       struct text *out)
+static void debug_twin(const struct build *b, const struct text *dir,
+                       enum target t, struct text *out)
 {
     struct text deliverable = {0};
     struct text stem = {0};
 
     program_name(b, t, &deliverable);
     archive_stem(t, text_cstr(&deliverable), &stem);
-    text_appendf(out, "%s/%s" SYMS_DEBUG_SUFFIX "%s", text_cstr(&b->build_dir),
+    text_appendf(out, "%s/%s" SYMS_DEBUG_SUFFIX "%s", text_cstr(dir),
                  text_cstr(&stem),
                  target_info(t)->format == FORMAT_COFF ? ".exe" : "");
     text_free(&deliverable);
     text_free(&stem);
 }
 
-static bool dsym_dwarf(const struct build *b, enum target t,
-                       struct text *out)
+static bool dsym_dwarf(const struct build *b, const struct text *dir,
+                       enum target t, struct text *out)
 {
     struct text twin = {0};
 
     if (target_info(t)->format != FORMAT_MACHO || !b->r->release) {
         return false;
     }
-    debug_twin(b, t, &twin);
+    debug_twin(b, dir, t, &twin);
     driver_dsym_dwarf(text_cstr(&twin), out);
     text_free(&twin);
     return true;
+}
+
+/* The path of the map of the release program of b in dir. */
+static void map_file(const struct build *b, const struct text *dir,
+                     enum target t, struct text *out)
+{
+    struct text deliverable = {0};
+    struct text stem = {0};
+
+    program_name(b, t, &deliverable);
+    archive_stem(t, text_cstr(&deliverable), &stem);
+    text_appendf(out, "%s/%s" SYMS_MAP_SUFFIX, text_cstr(dir),
+                 text_cstr(&stem));
+    text_free(&deliverable);
+    text_free(&stem);
+}
+
+static bool write_map(const struct build *b, const struct text *dir,
+                      enum target t)
+{
+    struct text program = {0};
+    struct text twin = {0};
+    struct text dwarf = {0};
+    struct text map = {0};
+    struct text id = {0};
+    bool ok;
+
+    text_appendf(&program, "%s/", text_cstr(dir));
+    program_name(b, t, &program);
+    debug_twin(b, dir, t, &twin);
+    map_file(b, dir, t, &map);
+    ok = symmap_build_id(text_cstr(&program), &id) &&
+         symmap_write(text_cstr(&twin),
+                      dsym_dwarf(b, dir, t, &dwarf) ? text_cstr(&dwarf) : NULL,
+                      t, text_cstr(&id), text_cstr(&map));
+    text_free(&program);
+    text_free(&twin);
+    text_free(&dwarf);
+    text_free(&map);
+    text_free(&id);
+    return ok;
 }
 
 /* DESIGN: a release binary carries no symbol data, so the build writes
@@ -1014,7 +1088,6 @@ static bool build_symbols(struct build *b, enum target t,
     struct text pdb_path = {0};
     struct text pdb_name = {0};
     struct text archive = {0};
-    struct text id = {0};
     size_t count = 0;
     bool ok = false;
 
@@ -1022,21 +1095,11 @@ static bool build_symbols(struct build *b, enum target t,
     archive_stem(t, deliverable, &stem);
     text_appendf(&debug_name, "%s" SYMS_DEBUG_SUFFIX, text_cstr(&stem));
     text_appendf(&map_name, "%s" SYMS_MAP_SUFFIX, text_cstr(&stem));
-    debug_twin(b, t, &debug_path);
-    dwarf = dsym_dwarf(b, t, &dwarf_path);
-    text_appendf(&map_path, "%s/%s", text_cstr(&b->build_dir),
-                 text_cstr(&map_name));
+    debug_twin(b, &b->build_dir, t, &debug_path);
+    dwarf = dsym_dwarf(b, &b->build_dir, t, &dwarf_path);
+    map_file(b, &b->build_dir, t, &map_path);
     text_appendf(&archive, "%s/%s%s", text_cstr(&b->dist_dir),
                  text_cstr(&stem), SYMS_ARCHIVE_SUFFIX);
-    /* A program of an earlier build has its symbols beside it, which
-       symbols_stand checked. */
-    if (!b->program_reused &&
-        (!symmap_build_id(text_cstr(&b->name), &id) ||
-         !symmap_write(text_cstr(&debug_path),
-                       dwarf ? text_cstr(&dwarf_path) : NULL, t,
-                       text_cstr(&id), text_cstr(&map_path)))) {
-        goto done;
-    }
     entries[count].name = text_cstr(&debug_name);
     entries[count].file = text_cstr(&debug_path);
     entries[count].executable = true;
@@ -1070,8 +1133,7 @@ static bool build_symbols(struct build *b, enum target t,
     entries[count].file = text_cstr(&map_path);
     entries[count].executable = false;
     count++;
-    ok = zip_write(text_cstr(&archive), entries, count) &&
-         (b->program_reused || program_store(b));
+    ok = zip_write(text_cstr(&archive), entries, count);
 done:
     text_free(&stem);
     text_free(&debug_path);
@@ -1083,32 +1145,6 @@ done:
     text_free(&pdb_path);
     text_free(&pdb_name);
     text_free(&archive);
-    text_free(&id);
-    return ok;
-}
-
-static bool symbols_stand(const struct build *b, enum target t)
-{
-    struct text deliverable = {0};
-    struct text stem = {0};
-    struct text path = {0};
-    bool ok;
-
-    program_name(b, t, &deliverable);
-    archive_stem(t, text_cstr(&deliverable), &stem);
-    debug_twin(b, t, &path);
-    ok = files_exists(text_cstr(&path));
-    path.length = 0;
-    text_appendf(&path, "%s/%s" SYMS_MAP_SUFFIX, text_cstr(&b->build_dir),
-                 text_cstr(&stem));
-    ok = ok && files_exists(text_cstr(&path));
-    path.length = 0;
-    if (ok && dsym_dwarf(b, t, &path)) {
-        ok = files_exists(text_cstr(&path));
-    }
-    text_free(&deliverable);
-    text_free(&stem);
-    text_free(&path);
     return ok;
 }
 
@@ -1154,8 +1190,8 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
                             const struct strings *libraries)
 {
     struct options o;
-    struct text header = {0};
     const char *base = modpath_last(text_cstr(&b->m.name));
+    struct linked l;
     bool ok;
 
     base_options(b, &o, t, cpu);
@@ -1165,13 +1201,10 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
     o.libraries = libraries->items;
     o.library_count = libraries->count;
     o.lib = b->r->lib == BUILD_LIB_STATIC ? LIB_STATIC : LIB_SHARED;
-    /* The header takes the name of the package without the `lib` of the
-       library. */
-    text_appendf(&header, "%s/%s%s", text_cstr(&b->build_dir), base,
-                 HEADER_SUFFIX);
-    files_drop_links(text_cstr(&header));
-    text_free(&header);
-    ok = unit_run(&o) == 0;
+    /* A library has no key, since every build links it. */
+    ok = linked_open(&l, text_cstr(&b->name), t, NULL) &&
+         linked_run(&l, &o, false) == 0 && linked_install(&l);
+    linked_close(&l);
     if (ok) {
         struct text file = {0};
         struct text name = {0};
@@ -1342,7 +1375,7 @@ static const char **cstrs_of(const struct text *items, size_t count)
 }
 
 bool build_object(const struct build_tested *t, const char *library,
-                  struct text *out)
+                  struct text *out, char hex[65])
 {
     struct object_context c;
     const char *src = text_cstr(&t->src);
@@ -1365,7 +1398,7 @@ bool build_object(const struct build_tested *t, const char *library,
     c.graph_count = t->library_count;
     c.libraries = compiled;
     c.library_count = t->compiled_count;
-    ok = object_compile(&c, library, out);
+    ok = object_compile(&c, library, out, hex);
     free((void *)graph);
     free((void *)compiled);
     return ok;

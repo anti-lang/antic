@@ -55,6 +55,8 @@ struct link_inputs {
        removes from the path of the LTO object in the debug map, or of the
        object under --lto none, or NULL. driver.h gives the reason. */
     const char *debug_map_root;
+    /* objects_root of the options, absolute, or NULL. */
+    const char *objects_root;
 };
 
 /* DESIGN: a macOS link of --lto with -g keeps the objects that the LTO of

@@ -81,14 +81,14 @@ anti_message(fault_runner_not_written
 # runner_frameworks of test.c.
 anti_message(fault_imports_unread
     FILES com/example/twice.anti "${twice_text}"
-    FAULT read:13:EIO
+    FAULT read:17:EIO
     OUT "anti test: 1 tests in 1 modules, 1 module failed"
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
         "antic: cannot read ../test/twice.antl")
 anti_message(fault_frameworks_unread
     FILES com/example/twice.anti "${twice_text}"
-    FAULT read:15:EIO
+    FAULT read:19:EIO
     OUT "anti test: 1 tests in 1 modules, 1 module failed"
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
@@ -158,11 +158,11 @@ function(write_project)
 endfunction()
 set(built "./build/${HOST}/dev")
 set(failed_module "anti test: 1 tests in 1 modules, 1 module failed")
-# The library directory of the run, test_run of test.c, which it empties
-# first: the stat of the walk that removes it, and then its mkdir.
+# The library directory of the run, test_run of test.c: the stat of the
+# walk that removes its links, and then its mkdir.
 anti_message(project_library_directory_not_replaced
     SETUP write_project
-    FAULT stat:38:EACCES
+    FAULT stat:46:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot replace build/tests/lib")
 anti_message(project_library_directory_not_made
@@ -186,7 +186,7 @@ anti_message(project_library_not_compiled
     ERR "anti: cannot write ${built}/obj/com/example/twice.tests.antl")
 anti_message(project_library_imports_unread
     SETUP write_project
-    FAULT open:79:EACCES
+    FAULT open:85:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_library_key_not_written
@@ -203,9 +203,9 @@ anti_message(project_library_not_copied
 # cached, and reads it and the library files it imports for the key. When
 # a read fails, the run compiles the library file again and passes, and
 # says nothing, by Q5 of "Answers of 2026-11-11": the cached file, the
-# thirty-eighth open, the import that the walk opens, the forty-second, the
+# forty-fourth open, the import that the walk opens, the forty-eighth, the
 # digest of the import, the next one, and the cached file again for the
-# digest its key holds, the forty-fifth.
+# digest its key holds, the fiftieth.
 function(write_project_and_run)
     write_project()
     execute_process(COMMAND "${ANTI}" test --runtime "${RUNTIME}"
@@ -218,42 +218,45 @@ function(write_project_and_run)
 endfunction()
 anti_message(project_cached_library_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:38:EACCES
+    FAULT open:44:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_import_unopened STATUS 0
     SETUP write_project_and_run
-    FAULT open:42:EACCES
+    FAULT open:48:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_imports_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:43:EACCES
+    FAULT open:49:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_digest_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:45:EACCES
+    FAULT open:50:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
-# A read of the walk of the imports of the cached file, the ninety-seventh,
+# A read of the walk of the imports of the cached file, the 113th,
 # which read_file of driver.c makes without a message, fails the same way.
 anti_message(project_cached_library_walk_unread STATUS 0
     SETUP write_project_and_run
-    FAULT read:97:EIO
+    FAULT read:113:EIO
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
-# The library directory of a second run, which files_remove_tree of
-# files.c empties first: the removal of a library file of the first run,
-# and the directory, which then still holds the others.
+# A library file in the directory of the run that is none of its own,
+# which files_keep_only of files.c removes before the first compile.
+function(write_project_and_stray)
+    write_project()
+    write_bytes("${PROJECT}/build/tests/lib/com/stray.antl" "stray\n")
+endfunction()
 anti_message(project_library_file_not_removed
-    SETUP write_project_and_run
-    FAULT remove:1:EACCES
+    SETUP write_project_and_stray
+    FAULT remove:4:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot replace build/tests/lib")
 # The object of the module, compile_object of test.c: the directory of its
@@ -265,7 +268,7 @@ anti_message(project_object_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_object_imports_unread
     SETUP write_project
-    FAULT open:91:EACCES
+    FAULT open:97:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_object_key_not_written
@@ -280,7 +283,7 @@ anti_message(project_import_not_compiled
     FAULT write:16:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR_MATCH "^antic: cannot write [^\n]*/obj/com/example/half[.]o[.][0-9]+[.]new[.]ll\n$")
+    ERR_MATCH "^antic: cannot write [^\n]*/obj/com/example/half[.]o[.]PID[.]new[.]ll\n$")
 # The runner, run_unit of test.c: the directory of its cache, the files
 # its key reads, which are the library file of the run, the library files
 # it imports and the key of an object it links, its link and its key.
@@ -292,28 +295,28 @@ anti_message(project_runner_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
-    FAULT open:151:EACCES
+    FAULT open:159:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read build/tests/lib/com/example/twice.antl")
 anti_message(project_runner_imports_unread
     SETUP write_project
-    FAULT open:157:EACCES
+    FAULT open:165:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
-anti_message(project_runner_object_key_unread
+anti_message(project_runner_object_unread
     SETUP write_project
-    FAULT open:158:EACCES
+    FAULT open:167:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o.key")
+    ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o")
 anti_message(project_runner_not_linked
     SETUP write_project
     FAULT write:19:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
-    ERR "antic: cannot write ${built}/obj/com/example/twice.runner.ll")
+    ERR "antic: cannot write ${built}/obj/com/example/twice.runner.PID.new/twice.runner.ll")
 anti_message(project_runner_key_not_written
     SETUP write_project
     FAULT write:20:EACCES

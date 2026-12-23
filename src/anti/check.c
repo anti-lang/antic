@@ -22,6 +22,7 @@
 #include "driver.h"
 #include "files.h"
 #include "fmt.h"
+#include "inputs.h"
 #include "manifest.h"
 #include "project.h"
 #include "say.h"
@@ -206,6 +207,8 @@ static size_t format_class(const struct unit *units, size_t count)
 int check_run(const struct check_request *r)
 {
     struct files_list found = {0};
+    struct inputs seen = {0};
+    char hex[65];
     struct options base;
     struct dep_graph graph = {0};
     const char **search = NULL;
@@ -280,12 +283,17 @@ int check_run(const struct check_request *r)
     for (i = 0; i < count; i++) {
         const char *source =
             r->source_count > 0 ? r->sources[i] : text_cstr(&found.items[i]);
+        /* The front end and the formatting each read the file as well. */
+        inputs_digest(&seen, INPUT_USER, source, hex);
         unit_read(source, path_roots, path_root_count, work, &units[i]);
     }
     if (!units_add_imported(&units, &unit_count, path_roots, path_root_count,
                             work)) {
         status = 1;
         goto done;
+    }
+    for (i = count; i < unit_count; i++) {
+        inputs_digest(&seen, INPUT_USER, units[i].source, hex);
     }
     order = files_array(unit_count + 1, sizeof *order);
     if (!unit_order(units, unit_count, order)) {
@@ -318,7 +326,12 @@ int check_run(const struct check_request *r)
        compiles every pattern literal with PCRE2, as antic does in every
        build, so a malformed one fails the first class. */
 
+    if (!inputs_unchanged(&seen)) {
+        status = 1;
+    }
+
 done:
+    inputs_free(&seen);
     for (i = 0; i < unit_count; i++) {
         unit_free(&units[i]);
     }

@@ -902,6 +902,11 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-8`: `read_file` reads to the end and does not ask for the size, so
   its block holds up to twice the bytes it gives. Reason: a file may grow under the read,
   and a pipe or a device has no size.
+- `[provisional]` `TOOL-2`: an input that changes while a build reads it ends the build with
+  1 and "`src/part.anti` changed while the build read it, build again". An edit that is
+  undone during the compile counts as a change. `anti run`, `anti test` and `anti check` do
+  the same. Reason: an output of one text under the key of another stays wrong in every
+  later build, and a second try could meet the next edit.
 - `[provisional]` `LIB-10`: `env` gives `none` for an empty name and for one with a `=` or
   a NUL. Reason: the C library ends the name there and answers for another variable.
 - `[provisional]` `M-18`: every other call the compiler writes stands for something the

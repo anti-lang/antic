@@ -42,6 +42,13 @@ bool files_make_dirs_or_say(const char *path);
    removed already. A symbolic link is removed, never followed. */
 bool files_remove_tree(const char *path);
 
+/* Remove every link below the directory path, and path itself where it is a
+   link or a file. With keep, remove every file as well whose path is not one
+   of the count paths of keep. The directories stay, and so do the files that
+   a process fills under a name of its own. Another process may do the same
+   at the same time. Returns false when an entry cannot be removed. */
+bool files_keep_only(const char *path, const char *const *keep, size_t count);
+
 /* Copy the bytes of the file from to the file to, by files_replace. */
 bool files_copy(const char *from, const char *to);
 
@@ -83,6 +90,10 @@ bool files_read_reported(const char *path, struct text *out);
 /* Append to out the name of that file for path: path, the number of the
    process and FILES_NEW_SUFFIX. */
 void files_new_name(const char *path, struct text *out);
+
+/* Remove the files and the directories of that name that processes which
+   run no more, or this one, left for path, with what they hold. */
+void files_remove_new_dirs(const char *path);
 
 /* Write bytes as the whole file at path, which keeps its old bytes until
    every new one is written. A path that holds the bytes already is not

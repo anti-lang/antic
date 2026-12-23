@@ -115,6 +115,20 @@ struct options {
     bool library;               /* -c, write a library file. */
     struct text *library_bytes; /* Takes the bytes of that file in place of
                                    -o. anti alone sets it. */
+    /* Called with object_context and the path of the object before the
+       link reads it. It may move the object and then changes the path, and
+       a false answer ends the run. anti alone sets it. */
+    bool (*object_ready)(void *context, struct text *object);
+    void *object_context;
+    /* Called with file_context for each file this run read whole, with its
+       path as the run names it and its bytes. anti alone sets it. */
+    void (*file_read)(void *context, const char *path, const char *bytes,
+                      size_t length);
+    void *file_context;
+    /* The directory below which the objects of the program stand by their
+       absolute paths, or NULL. The debug map of a Mach-O link then names
+       each by that path alone. anti alone sets it. */
+    const char *objects_root;
     bool assembly_only;         /* -S, stop after assembly. */
     bool dump_tokens;           /* --dump-tokens. */
     bool dump_ast;              /* --dump-ast. */

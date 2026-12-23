@@ -6935,6 +6935,19 @@ add_test(NAME anti_build_running
         "-DHOST=${ANTIC_HOST_TARGET}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-running"
         -P "${ANTIC_RUNNERS}/run_anti_build_running.cmake")
+# The same for the program in the build directory, which the link replaces.
+foreach(mode dev release)
+    add_test(NAME anti_build_running_in_build_${mode}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/anti-build"
+            "-DHOST=${ANTIC_HOST_TARGET}"
+            "-DPLACE=build/${ANTIC_HOST_TARGET}/${mode}"
+            "-DMODE=${mode}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-running-${mode}"
+            -P "${ANTIC_RUNNERS}/run_anti_build_running.cmake")
+endforeach()
 
 # The rules of the canonical form on one file, the format stability of
 # docs/tooling.md and `--check`, which writes nothing.
@@ -7185,7 +7198,9 @@ endif()
 foreach(case check check_all_targets check_file check_error check_cycle doc
         beside_build doc_file doc_library check_dependency_source
         doc_dependency_source library_under_another_key
-        object_under_another_key library_key_without_digest doc_damaged_library
+        object_under_another_key program_under_another_key
+        release_under_another_key runner_under_another_key
+        library_key_without_digest doc_damaged_library
         test fmt no_dependency check_fetch doc_fetch check_unread_module
         doc_unread_module ${dependency_links}
         check_file_sibling check_file_chain check_file_sibling_error
@@ -7199,6 +7214,39 @@ foreach(case check check_all_targets check_file check_error check_cycle doc
             "-DCASE=${case}"
             -P "${ANTIC_RUNNERS}/run_anti_path_dependency.cmake")
 endforeach()
+
+# [TOOL-2] An input that changes while a run of anti reads it, T1348, T1349
+# and T1350 of docs/audit/tests-findings.md. Each entry is a mode, an order,
+# a kind of call and the calls of that kind it takes, as the header of the
+# runner says. The suite takes a part of the calls, and `1/1` by hand takes
+# every one of them in some minutes per entry. The opens of the order undo
+# are those of the library files, from the digest of a source to the store.
+# Without the comparison of inputs_unchanged a run of each gives a wrong
+# program.
+if(ANTIC_FAULTS)
+    foreach(entry
+            "build|edit|rename|1/1" "build|undo|rename|1/3"
+            "build|undo|open|10/1/30" "build|undo|run|1/1"
+            "build|same|open|20/17" "build|same|rename|1/4"
+            "release|undo|open|22/1/30"
+            "test|undo|open|10/1/18" "test|same|rename|3/6")
+        string(REPLACE "|" ";" entry "${entry}")
+        list(GET entry 0 mode)
+        list(GET entry 1 order)
+        list(GET entry 2 kind)
+        list(GET entry 3 part)
+        set(name "anti_input_changed_${mode}_${order}_${kind}")
+        add_test(NAME ${name}
+            COMMAND "${CMAKE_COMMAND}"
+                "-DANTI=$<TARGET_FILE:anti>"
+                "-DFAULTS=$<TARGET_FILE:anti_faults>"
+                "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/${name}"
+                "-DMODE=${mode}" "-DORDER=${order}" "-DKIND=${kind}"
+                "-DPART=${part}"
+                -P "${ANTIC_RUNNERS}/run_anti_input_changed.cmake")
+    endforeach()
+endif()
 
 # Both classes of `anti check`: the front end on every source of a project
 # and the form of `anti fmt`.

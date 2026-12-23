@@ -10,6 +10,9 @@
 #   FIXTURE  the directory that holds running/
 #   HOST     the target name of this host
 #   WORK     a directory this run writes into
+#   PLACE    the directory of the program below the project, dist/<host>/dev
+#            without it
+#   MODE     dev, which stands without it, or release
 # The script runs itself once more with REBUILD set, as the second command
 # of a pipeline, so that it builds while the program runs.
 
@@ -23,12 +26,20 @@ set(exe "")
 if(HOST MATCHES "^windows-")
     set(exe ".exe")
 endif()
-set(program "${project}/dist/${HOST}/dev/running${exe}")
+if(NOT PLACE)
+    set(PLACE "dist/${HOST}/dev")
+endif()
+set(extra "")
+if(MODE STREQUAL "release")
+    set(extra --release)
+endif()
+set(program "${project}/${PLACE}/running${exe}")
 set(state "${WORK}/state")
 
 # The cache of the repositories is the user's, so the run names its own.
 function(build what)
-    anti_run(status out err "${project}" build --runtime "${RUNTIME}")
+    anti_run(status out err "${project}" build ${extra}
+             --runtime "${RUNTIME}")
     if(NOT status EQUAL 0)
         set(failure "${what} failed with ${status}\n${out}${err}" PARENT_SCOPE)
     endif()
@@ -71,6 +82,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" -DREBUILD=ON
             "-DANTI=${ANTI}" "-DRUNTIME=${RUNTIME}"
             "-DHOST=${HOST}" "-DWORK=${WORK}"
+            "-DPLACE=${PLACE}" "-DMODE=${MODE}"
             -P "${CMAKE_CURRENT_LIST_FILE}"
     WORKING_DIRECTORY "${state}"
     RESULTS_VARIABLE statuses

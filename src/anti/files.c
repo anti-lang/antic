@@ -173,6 +173,63 @@ bool files_remove_tree(const char *path)
     return platform_remove_entry(path) && ok;
 }
 
+/* Whether files_keep_only leaves the entry of kind at path. */
+static bool stays(const char *path, enum platform_kind kind,
+                  const char *const *keep, size_t count)
+{
+    size_t i;
+
+    if (kind != PLATFORM_FILE) {
+        return kind == PLATFORM_MISSING;
+    }
+    if (keep == NULL || files_ends_with(path, FILES_NEW_SUFFIX)) {
+        return true;
+    }
+    for (i = 0; i < count; i++) {
+        if (strcmp(keep[i], path) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* files_keep_only for an entry below the directory. */
+static bool keep_below(const char *path, const char *const *keep,
+                       size_t count)
+{
+    enum platform_kind kind = platform_kind(path, false);
+    struct files_list names = {0};
+    bool ok;
+    size_t i;
+
+    if (kind == PLATFORM_UNREADABLE) {
+        return false;
+    }
+    if (kind != PLATFORM_DIRECTORY) {
+        /* Another process may have removed it in between. */
+        return stays(path, kind, keep, count) ||
+               platform_remove_entry(path) ||
+               platform_kind(path, false) == PLATFORM_MISSING;
+    }
+    ok = files_list_names(path, &names);
+    for (i = 0; i < names.count; i++) {
+        struct text child = {0};
+        text_appendf(&child, "%s/%s", path, text_cstr(&names.items[i]));
+        ok = keep_below(text_cstr(&child), keep, count) && ok;
+        text_free(&child);
+    }
+    files_list_free(&names);
+    return ok;
+}
+
+bool files_keep_only(const char *path, const char *const *keep, size_t count)
+{
+    if (platform_kind(path, false) == PLATFORM_FILE) {
+        return platform_remove_entry(path);
+    }
+    return keep_below(path, keep, count);
+}
+
 enum files_copied files_copy_which(const char *from, const char *to)
 {
     struct text bytes = {0};
@@ -295,11 +352,12 @@ static bool left_behind(const char *name, const char *base)
            (id == platform_process_id() || !platform_process_runs(id));
 }
 
-/* Remove the new files of path that a signal kept their processes from
-   removing. A directory that cannot be read keeps them, and the write
-   that follows reports what is wrong with it. The calls go uncounted in
-   a build with faults, since they decide no answer of the command. */
-static void remove_left_behind(const char *path)
+/* Remove what a signal kept the processes of path from removing: the new
+   files, or with directories the new directories. A directory that cannot
+   be read keeps them, and the write that follows reports what is wrong with
+   it. The calls go uncounted in a build with faults, since they decide no
+   answer of the command. */
+static void remove_left_behind(const char *path, bool directories)
 {
     const char *base = files_base_name(path);
     struct files_list names = {0};
@@ -314,7 +372,9 @@ static void remove_left_behind(const char *path)
             enum platform_kind kind;
             text_append(&dir, text_cstr(&names.items[i]));
             kind = platform_kind(text_cstr(&dir), false);
-            if (kind == PLATFORM_FILE || kind == PLATFORM_LINK) {
+            if (directories && kind == PLATFORM_DIRECTORY) {
+                files_remove_tree(text_cstr(&dir));
+            } else if (kind == PLATFORM_FILE || kind == PLATFORM_LINK) {
                 platform_remove(text_cstr(&dir));
             }
             dir.length = (size_t)(base - path);
@@ -323,6 +383,11 @@ static void remove_left_behind(const char *path)
     ANTI_FAULT_HOLD(false);
     files_list_free(&names);
     text_free(&dir);
+}
+
+void files_remove_new_dirs(const char *path)
+{
+    remove_left_behind(path, true);
 }
 
 /* DESIGN: the bytes go to a file beside path, which takes the
@@ -342,7 +407,7 @@ static bool put_in_place(const char *path, const struct text *bytes,
     FILE *f;
     bool ok;
 
-    remove_left_behind(path);
+    remove_left_behind(path, false);
     files_new_name(path, &temporary);
     f = platform_open_new(text_cstr(&temporary));
     ok = f != NULL && write_stream(f, bytes) &&

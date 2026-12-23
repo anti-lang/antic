@@ -58,6 +58,10 @@ static const struct {
     {"ELOOP", ELOOP, 1921},         /* ERROR_CANT_RESOLVE_FILENAME */
 };
 
+/* The word that runs a command in place of an error, and its code. */
+#define RUN_WORD "RUN"
+#define RUN_CODE (-1)
+
 /* ERROR_GEN_FAILURE, for an errno value the table does not hold. */
 #define WINDOWS_GENERAL_FAILURE 31
 
@@ -113,11 +117,15 @@ static enum anti_rt_fault_kind kind_named(const char *name, size_t len)
     return ANTI_RT_FAULT_KINDS;
 }
 
-/* The errno value named by the len bytes at name, or 0. */
+/* The errno value named by the len bytes at name, RUN_CODE for RUN_WORD,
+   or 0. */
 static int code_named(const char *name, size_t len)
 {
     size_t i;
 
+    if (len == strlen(RUN_WORD) && memcmp(name, RUN_WORD, len) == 0) {
+        return RUN_CODE;
+    }
     for (i = 0; i < sizeof errors / sizeof errors[0]; i++) {
         if (strlen(errors[i].name) == len &&
             memcmp(errors[i].name, name, len) == 0) {
@@ -217,6 +225,19 @@ void anti_rt_fault_hold(bool hold)
     atomic_fetch_add_explicit(&holds, hold ? 1 : -1, memory_order_relaxed);
 }
 
+/* Run the command of ANTI_FAULT_RUN. One that is missing or fails is a
+   mistake of the test, as a malformed variable is. */
+static void run_command(void)
+{
+    const char *command = getenv("ANTI_FAULT_RUN");
+
+    fflush(NULL);
+    if (command == NULL || system(command) != 0) {
+        malformed(getenv("ANTI_FAULT"),
+                  "the command of ANTI_FAULT_RUN failed");
+    }
+}
+
 bool anti_rt_fault(enum anti_rt_fault_kind kind)
 {
     int64_t n;
@@ -230,6 +251,10 @@ bool anti_rt_fault(enum anti_rt_fault_kind kind)
     n = atomic_fetch_add_explicit(&counts[kind], 1, memory_order_relaxed) + 1;
     for (i = 0; i < fault_count; i++) {
         if (faults[i].kind == kind && faults[i].at == n) {
+            if (faults[i].code == RUN_CODE) {
+                run_command();
+                return false;
+            }
             errno = faults[i].code;
             return true;
         }

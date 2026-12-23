@@ -45,6 +45,11 @@
 #                         leave it, is written again
 #   object_under_another_key
 #                         the same for the object of a module in a dev build
+#   program_under_another_key, release_under_another_key,
+#   runner_under_another_key
+#                         the same for the program of a dev build, for that of
+#                         a release build and for the runner of a test, and
+#                         for each file that the same link left beside it
 #   library_key_without_digest
 #                         a key without the digest of its library file does
 #                         not hold, and the build writes the whole key
@@ -323,6 +328,60 @@ elseif(CASE STREQUAL "object_under_another_key")
     if(NOT status EQUAL 0 OR NOT after STREQUAL new)
         message(FATAL_ERROR "status ${status}, and the build kept the older "
                             "object\n${got}")
+    endif()
+elseif(CASE MATCHES "^(program|release|runner)_under_another_key$")
+    set(command_program build)
+    set(command_release build --release)
+    set(command_runner test)
+    set(command ${command_${CMAKE_MATCH_1}} ${tools})
+    set(dir "${here}/build/${HOST}/dev")
+    set(files app app.o app.links)
+    if(CASE MATCHES "^release")
+        set(dir "${here}/build/${HOST}/release")
+        set(files app app.debug app.map
+            app.debug.dSYM/Contents/Resources/DWARF/app.debug)
+    elseif(CASE MATCHES "^runner")
+        set(files obj/com/example/app/labels.runner)
+    endif()
+    run_anti(status got ${command})
+    file(COPY "${dir}/" DESTINATION "${WORK}/old")
+    foreach(source app.anti app/labels.anti)
+        file(READ "${here}/src/com/example/${source}" text)
+        string(REPLACE "l.metres;" "l.metres + n / 1000000;" text "${text}")
+        file(WRITE "${here}/src/com/example/${source}" "${text}"
+             "\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
+    endforeach()
+    run_anti(status got ${command})
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "the second run: status ${status}\n${got}")
+    endif()
+    set(changed 0)
+    foreach(file IN LISTS files)
+        if(NOT EXISTS "${WORK}/old/${file}")
+            continue()
+        endif()
+        file(SHA256 "${WORK}/old/${file}" old)
+        file(SHA256 "${dir}/${file}" new)
+        if(old STREQUAL new)
+            continue()
+        endif()
+        math(EXPR changed "${changed} + 1")
+        file(COPY_FILE "${WORK}/old/${file}" "${dir}/${file}")
+        run_anti(status got ${command})
+        file(SHA256 "${dir}/${file}" after)
+        if(NOT status EQUAL 0 OR after STREQUAL old)
+            message(FATAL_ERROR "status ${status}, and the run kept the "
+                                "older ${file}\n${got}")
+        endif()
+    endforeach()
+    if(changed EQUAL 0)
+        message(FATAL_ERROR "no file differs between the two sources")
+    endif()
+    file(GLOB_RECURSE left LIST_DIRECTORIES true "${here}/*.new")
+    # CMake lists every directory on the way as well.
+    list(FILTER left INCLUDE REGEX "[.]new$")
+    if(left)
+        message(FATAL_ERROR "the runs left ${left}")
     endif()
 elseif(CASE STREQUAL "library_key_without_digest")
     set(here "${WORK}/base")

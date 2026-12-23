@@ -89,6 +89,16 @@ struct platform_identity {
    not say. */
 bool platform_identity(const char *path, struct platform_identity *out);
 
+/* Whether a and b are the same state of the same file. */
+bool platform_same_identity(const struct platform_identity *a,
+                            const struct platform_identity *b);
+
+/* Give the file from the second name to, which is not there yet. Both then
+   name one file, and a file that later takes the place of one of them
+   leaves the other. Returns false when the file system has no such names or
+   refuses this one. */
+bool platform_link(const char *from, const char *to);
+
 /* A number no other process of this host has at the same time. */
 unsigned long platform_process_id(void);
 

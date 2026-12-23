@@ -235,6 +235,31 @@ static void replace_whole(void)
     CHECK(files_exists(TREE "/a.bin.1" FILES_NEW_SUFFIX));
     CHECK(files_exists(TREE "/a.bin.x" FILES_NEW_SUFFIX));
 
+    /* files_keep_only leaves the named files, the directories and a file
+       that another process fills. */
+    {
+        const char *const kept[] = {TREE "/keep/below/a"};
+        CHECK(files_make_dirs(TREE "/keep/below"));
+        CHECK(files_replace(TREE "/keep/below/a", &one));
+        CHECK(files_replace(TREE "/keep/b", &one));
+        CHECK(files_replace(TREE "/keep/c" FILES_NEW_SUFFIX, &one));
+        CHECK(files_keep_only(TREE "/keep", NULL, 0));
+        CHECK(files_exists(TREE "/keep/b"));
+        CHECK(files_keep_only(TREE "/keep", kept, 1));
+        CHECK(files_exists(TREE "/keep/below/a"));
+        CHECK(!files_exists(TREE "/keep/b"));
+        CHECK(files_exists(TREE "/keep/c" FILES_NEW_SUFFIX));
+        CHECK(files_keep_only(TREE "/keep/below/a", kept, 1));
+        CHECK(!files_exists(TREE "/keep/below/a"));
+    }
+
+    /* The new directories leave with files_remove_new_dirs alone. */
+    CHECK(files_make_dirs(TREE "/a.bin.999999998" FILES_NEW_SUFFIX "/below"));
+    CHECK(platform_make_dir(TREE "/a.bin.1" FILES_NEW_SUFFIX ".o"));
+    files_remove_new_dirs(TREE "/a.bin");
+    CHECK(!files_exists(TREE "/a.bin.999999998" FILES_NEW_SUFFIX));
+    CHECK(files_exists(TREE "/a.bin.1" FILES_NEW_SUFFIX ".o"));
+
     CHECK(!files_replace(TREE "/absent/a.bin", &one));
     CHECK(!files_copy_program(TREE "/absent.bin", TREE "/a.bin"));
     CHECK(files_remove_tree(TREE));

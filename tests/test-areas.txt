@@ -177,6 +177,8 @@ src/anti/fmt.* anti-fmt
 src/anti/jsontree.* anti-bind
 src/anti/licensing.* anti-license anti-symbols
 src/anti/main.c anti-options anti-license
+src/anti/inputs.* anti-build anti-test anti-check
+src/anti/linked.* anti-build anti-test
 src/anti/manifest.* anti-build anti-license
 src/anti/memreport.* anti-test rt-memory
 src/anti/platform.* anti-build anti-sdk
@@ -565,6 +567,7 @@ test anti_bind anti-bind
 test anti_(build|reuse_build|lto|memory|target) anti-build
 test anti_(test|reuse_test) anti-test
 test anti_check anti-check
+test anti_input_changed anti-build anti-test
 test anti_path_dependency anti-build anti-check anti-doc anti-test anti-fmt
 test anti_doc anti-doc
 test (anti_fmt|fmt)(_|$) anti-fmt

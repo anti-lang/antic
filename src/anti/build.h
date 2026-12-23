@@ -41,13 +41,14 @@ struct build_tested {
 void build_tested_free(struct build_tested *t);
 
 /* Write the dev object of the library file library into obj/ of the
-   build t records, unless the cache holds it, and its path into out.
+   build t records, unless the cache holds it, its path into out and its
+   digest into hex.
    By Q2 of "Answers of 2026-11-06, fourth set" in docs/decisions.md a
    dev run of `anti test` takes the object of a module it does not test
    from there, which is the object `anti build` writes. Returns false
    when the compile fails. */
 bool build_object(const struct build_tested *t, const char *library,
-                  struct text *out);
+                  struct text *out, char hex[65]);
 
 /* What `anti build` and `anti run` were asked for. A field that names
    nothing is NULL, and the manifest or the host decides in its place. */

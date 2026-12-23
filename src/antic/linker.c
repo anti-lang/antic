@@ -400,6 +400,12 @@ static void macos(struct link_command *c, enum target t,
     add(c, in->executable);
     drop_unused(c, t, in);
     lto_level(c, t, in);
+    if (in->objects_root != NULL) {
+        /* No separator ends the prefix, so the rest of the path of each
+           object starts with its own and is absolute. */
+        add(c, "-oso_prefix");
+        add(c, in->objects_root);
+    }
     if (in->lto == LTO_NONE && in->debug && in->debug_map_root != NULL) {
         /* The object of the program stands below the root by the path
            link_facts gives it, so the debug map names it relative to the

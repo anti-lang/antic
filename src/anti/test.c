@@ -17,6 +17,8 @@
 #include "cpu.h"
 #include "driver.h"
 #include "files.h"
+#include "inputs.h"
+#include "linked.h"
 #include "memreport.h"
 #include "modpath.h"
 #include "platform.h"
@@ -47,6 +49,7 @@
 struct test_unit {
     struct unit unit;
     struct text object;         /* the .o of a dev build */
+    struct linked_digest digest;    /* its digest, in a run over a project */
 };
 
 /* The flags of the key of a file of the run. */
@@ -131,6 +134,8 @@ static bool compile_library(const struct test_request *r,
     struct text start = {0};
     struct text key = {0};
     struct text library = {0};
+    struct inputs in = {0};
+    char hex[65];
     bool ok = false;
 
     o.input = u->unit.source;
@@ -143,7 +148,8 @@ static bool compile_library(const struct test_request *r,
         goto done;
     }
     o.output = text_cstr(&cached);
-    cache_key(u->unit.source, &flags, &start);
+    inputs_watch(&in, &o);
+    cache_key(&in, INPUT_USER, u->unit.source, &flags, &start);
     test_options_key(base, &start);
     /* The imports of the library file that stands are those of its
        source, which the digest of the source holds, as in build.c. A
@@ -152,15 +158,16 @@ static bool compile_library(const struct test_request *r,
     text_append(&key, text_cstr(&start));
     if (!(files_exists(text_cstr(&cached)) &&
           cache_imports_quietly(base, text_cstr(&cached), &key) &&
-          cache_holds_output(text_cstr(&cached), &key))) {
+          cache_holds_output(text_cstr(&cached), &key, hex))) {
         cache_drop(text_cstr(&cached));
         if (!unit_library(&o, &library)) {
             goto done;
         }
         key.length = 0;
         text_append(&key, text_cstr(&start));
-        if (!cache_imports(base, text_cstr(&cached), &key) ||
-            !cache_store_output(text_cstr(&cached), &key, &library)) {
+        if (!cache_imports(&in, base, text_cstr(&cached), &key) ||
+            !cache_store_output(text_cstr(&cached), &key, &library, &in,
+                                hex)) {
             goto done;
         }
     }
@@ -169,6 +176,7 @@ static bool compile_library(const struct test_request *r,
         say_anti("cannot write %s\n", text_cstr(&u->unit.library));
     }
 done:
+    inputs_free(&in);
     text_free(&cached);
     text_free(&start);
     text_free(&key);
@@ -187,6 +195,7 @@ static bool compile_object(const struct test_request *r, struct test_unit *u,
     struct text base_path = {0};
     struct text key = {0};
     struct text object = {0};
+    struct inputs in = {0};
     int status;
     bool ok = false;
 
@@ -204,12 +213,14 @@ static bool compile_object(const struct test_request *r, struct test_unit *u,
     o.output = text_cstr(&base_path);
     o.dev = true;
     if (r->tested != NULL) {
-        cache_key(u->unit.source, &flags, &key);
+        inputs_watch(&in, &o);
+        cache_key(&in, INPUT_USER, u->unit.source, &flags, &key);
         test_options_key(base, &key);
-        if (!cache_imports(base, text_cstr(&u->unit.library), &key)) {
+        if (!cache_imports(&in, base, text_cstr(&u->unit.library), &key)) {
             goto done;
         }
-        if (cache_holds_output(text_cstr(&u->object), &key)) {
+        if (cache_holds_output(text_cstr(&u->object), &key,
+                               u->digest.hex)) {
             ok = true;
             goto done;
         }
@@ -221,8 +232,10 @@ static bool compile_object(const struct test_request *r, struct test_unit *u,
                  : unit_object(&o, text_cstr(&u->object), &object);
     ok = (status == 0 || status == DRIVER_OBJECT_ONLY) &&
          (r->tested == NULL ||
-          cache_store_output(text_cstr(&u->object), &key, &object));
+          cache_store_output(text_cstr(&u->object), &key, &object, &in,
+                             u->digest.hex));
 done:
+    inputs_free(&in);
     text_free(&object);
     text_free(&base_path);
     text_free(&key);
@@ -232,6 +245,7 @@ done:
 /* The objects of the modules a unit imports, for a dev link. */
 struct imports {
     struct text *items;
+    struct linked_digest *digests;
     size_t count;
 };
 
@@ -243,6 +257,8 @@ static void imports_free(struct imports *list)
         text_free(&list->items[i]);
     }
     free(list->items);
+    free(list->digests);
+    list->digests = NULL;
     list->items = NULL;
     list->count = 0;
 }
@@ -302,6 +318,7 @@ static bool compile_imports(const struct test_request *r,
         goto done;
     }
     out->items = files_array(count + 1, sizeof *out->items);
+    out->digests = files_array(count + 1, sizeof *out->digests);
     for (i = 0; ok && i < count; i++) {
         struct options one = *base;
         struct text base_path = {0};
@@ -326,11 +343,13 @@ static bool compile_imports(const struct test_request *r,
         }
         if (j < unit_count) {
             text_append(&object, text_cstr(&units[j].object));
+            out->digests[out->count] = units[j].digest;
             out->items[out->count++] = object;
             continue;
         }
         if (r->tested != NULL) {
-            ok = build_object(r->tested, paths[i], &object);
+            ok = build_object(r->tested, paths[i], &object,
+                              out->digests[out->count].hex);
             if (ok) {
                 out->items[out->count++] = object;
             } else {
@@ -436,34 +455,49 @@ static bool runner_frameworks(const struct test_unit *u,
 
 /* The key of the runner of u that the compile with the options o writes,
    into key: the key of its source, the options of the run, the digest of
-   the library file of u and of every library file it reaches, the key of
-   every object of a dev link, the runtime and the links. */
-static bool runner_key(const struct test_unit *u, const struct options *base,
-                       const struct options *o, bool release,
+   the library file of u and of every library file it reaches, the digest
+   of every object of a dev link, the runtime and the links. digests[i] is
+   that of objects[i] of o, and in takes the files of the key. */
+static bool runner_key(struct inputs *in, const struct test_unit *u,
+                       const struct options *base, const struct options *o,
+                       const struct linked_digest *digests, bool release,
                        struct text *key)
 {
     struct cache_flags flags = test_flags(base, false, o->debug);
     size_t i;
 
-    cache_key(o->input, &flags, key);
+    cache_key(in, INPUT_BUILT, o->input, &flags, key);
     text_appendf(key, "runner %s\n", release ? "release" : "dev");
     test_options_key(base, key);
-    if (!cache_file("library", text_cstr(&u->unit.library), key) ||
-        !cache_imports(base, text_cstr(&u->unit.library), key)) {
+    if (!cache_file(in, "library", text_cstr(&u->unit.library), key) ||
+        !cache_imports(in, base, text_cstr(&u->unit.library), key)) {
         return false;
     }
     for (i = 0; i < o->object_count; i++) {
-        if (!cache_key_of(o->objects[i], key)) {
-            return false;
-        }
+        text_appendf(key, "object %s %s\n", o->objects[i], digests[i].hex);
     }
-    if (!cache_runtime(o->runtime, o->target, o->cpu, key)) {
+    if (!cache_runtime(in, o->runtime, o->target, o->cpu, key)) {
         return false;
     }
     for (i = 0; i < o->framework_count; i++) {
         text_appendf(key, "framework %s\n", o->frameworks[i]);
     }
     return true;
+}
+
+/* Link the runner that o names, and store its key. */
+static bool link_runner(const struct options *o,
+                        const struct linked_digest *digests,
+                        struct inputs *in, const struct text *key)
+{
+    struct linked l;
+    bool ok;
+
+    ok = linked_open(&l, o->output, o->target, in) &&
+         linked_objects(&l, o, digests) &&
+         linked_run(&l, o, true) == 0 && linked_store(&l, key);
+    linked_close(&l);
+    return ok;
 }
 
 /* Build the runner of one module and run it. units are the modules of the
@@ -482,7 +516,9 @@ static bool run_unit(const struct test_request *r,
     struct text key = {0};
     struct imports imports = {0};
     struct arena framework_arena = {0};
+    struct inputs in = {0};
     const char **objects = NULL;
+    struct linked_digest *digests = NULL;
     const char *argv[2];
     bool linked = false;
     bool ok = false;
@@ -520,9 +556,12 @@ static bool run_unit(const struct test_request *r,
             goto done;
         }
         objects = files_array(imports.count + 1, sizeof *objects);
+        digests = files_array(imports.count + 1, sizeof *digests);
         objects[0] = text_cstr(&u->object);
+        digests[0] = u->digest;
         for (i = 0; i < imports.count; i++) {
             objects[i + 1] = text_cstr(&imports.items[i]);
+            digests[i + 1] = imports.digests[i];
         }
         o.objects = objects;
         o.object_count = imports.count + 1;
@@ -531,17 +570,18 @@ static bool run_unit(const struct test_request *r,
         goto done;
     }
     if (r->tested != NULL) {
-        if (!runner_key(u, base, &o, r->release, &key)) {
+        inputs_watch(&in, &o);
+        if (!runner_key(&in, u, base, &o, digests, r->release, &key)) {
             goto done;
         }
-        linked = cache_holds(text_cstr(&program), &key);
+        linked = cache_holds_files(text_cstr(&program), &key);
         if (!linked) {
             cache_drop(text_cstr(&program));
         }
     }
     if (!linked) {
-        if (unit_run(&o) != 0 ||
-            (r->tested != NULL && !cache_store(text_cstr(&program), &key))) {
+        if (r->tested == NULL ? unit_run(&o) != 0
+                              : !link_runner(&o, digests, &in, &key)) {
             goto done;
         }
     }
@@ -550,8 +590,10 @@ static bool run_unit(const struct test_request *r,
     ok = (o.memory_checks ? memreport_run(argv) : platform_run(argv)) == 0;
 done:
     imports_free(&imports);
+    inputs_free(&in);
     arena_free(&framework_arena);
     free((void *)objects);
+    free(digests);
     text_free(&source);
     text_free(&path);
     text_free(&program);
@@ -561,9 +603,31 @@ done:
     return ok;
 }
 
+/* Remove from the library directory of a run over a project every file that
+   is no library file of the run. */
+static bool keep_libraries(const char *library_dir,
+                           const struct test_unit *units, size_t count)
+{
+    const char **keep = files_array(count + 1, sizeof *keep);
+    size_t i;
+    bool ok;
+
+    for (i = 0; i < count; i++) {
+        keep[i] = text_cstr(&units[i].unit.library);
+    }
+    ok = files_keep_only(library_dir, keep, count);
+    if (!ok) {
+        say_anti("cannot replace %s\n", library_dir);
+    }
+    free((void *)keep);
+    return ok;
+}
+
 int test_run(const struct test_request *r)
 {
     struct options base;
+    struct options modules;
+    struct inputs seen = {0};
     const char **search;
     struct test_unit *units;
     struct text libraries = {0};
@@ -586,11 +650,14 @@ int test_run(const struct test_request *r)
        leaves out among the library files of the build, which stand
        behind the files of the run. A library file that an earlier run
        wrote of such a module would stand before them, so the files of
-       the run stand in a directory of their own, emptied first. */
+       the run stand in a directory of their own. The run removes every
+       other file of it before the first compile. It leaves its own, since
+       another run of the same project may read them. The links leave
+       first, before anything is written below them. */
     if (r->project) {
         text_appendf(&libraries, "%s/" TEST_LIBRARY_DIR, r->work);
         library_dir = text_cstr(&libraries);
-        if (!files_remove_tree(library_dir)) {
+        if (!files_keep_only(library_dir, NULL, 0)) {
             say_anti("cannot replace %s\n", library_dir);
             text_free(&libraries);
             return 1;
@@ -624,8 +691,14 @@ int test_run(const struct test_request *r)
     if (r->tested != NULL && r->tested->version.length > 0) {
         base.package_version = text_cstr(&r->tested->version);
     }
+    /* The runner names the tests that the first read of a source gave, and
+       the library file and the object come from two more. So the run looks
+       at every source again after the compiles. */
     for (i = 0; i < r->source_count; i++) {
-        bool read = read_unit(r->sources[i], r->roots, r->root_count,
+        char hex[65];
+        bool read;
+        inputs_digest(&seen, INPUT_USER, r->sources[i], hex);
+        read = read_unit(r->sources[i], r->roots, r->root_count,
                               library_dir, &units[count]);
         if (!read) {
             count++;
@@ -646,13 +719,30 @@ int test_run(const struct test_request *r)
         total += units[count].unit.test_count;
         count++;
     }
+    if (r->project && !keep_libraries(library_dir, units, count)) {
+        goto done;
+    }
     /* Every library file first, so a module that imports another of the
-       run finds it however the files were ordered. */
+       run finds it however the files were ordered.
+
+       DESIGN: the modules of a project import each other from the library
+       files of the build, which names every one of them. The directory of
+       the run holds what an earlier run or one beside this one left there,
+       so a compile that searched it would take another file, and another
+       key, by which modules stand there. The runner alone searches it. */
+    modules = base;
+    if (r->project) {
+        modules.roots = search + 1;
+        modules.root_count = r->root_count;
+    }
     for (i = 0; i < count; i++) {
-        if (!compile_library(r, &units[i], &base) ||
-            (!r->release && !compile_object(r, &units[i], &base))) {
+        if (!compile_library(r, &units[i], &modules) ||
+            (!r->release && !compile_object(r, &units[i], &modules))) {
             goto done;
         }
+    }
+    if (!inputs_unchanged(&seen)) {
+        goto done;
     }
     for (i = 0; i < count; i++) {
         if (units[i].unit.test_count == 0) {
@@ -666,6 +756,7 @@ int test_run(const struct test_request *r)
            total, count, failed, failed == 1 ? "" : "s");
     status = failed == 0 ? 0 : 1;
 done:
+    inputs_free(&seen);
     for (i = 0; i < count; i++) {
         unit_free(&units[i].unit);
         text_free(&units[i].object);
