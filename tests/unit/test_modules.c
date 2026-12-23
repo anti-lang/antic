@@ -5192,6 +5192,12 @@ static void walk_without_a_step(struct damaged *s)
     kinds_walk(s, 1)->as.for_loop.step_value = 0;
 }
 
+/* A size of 2^64 - 1 would move the index below 0. [S-19] */
+static void walk_with_a_step_past_one(struct damaged *s)
+{
+    kinds_walk(s, 1)->as.for_loop.step_value = UINT64_MAX;
+}
+
 static void switch_on_a_struct(struct damaged *s)
 {
     struct stmt *over = stmt_of(s, "kinds", STMT_SWITCH, 0);
@@ -8050,6 +8056,7 @@ static const struct rule_case rule_cases[] = {
     BREAKS("hooks_types", kinds_source, walk_with_half_a_watch),
     BREAKS("sequence_types", kinds_source, walk_with_a_struct_index),
     BREAKS("sequence_types", kinds_source, walk_without_a_step),
+    BREAKS("sequence_types", kinds_source, walk_with_a_step_past_one),
     BREAKS("for_types", rules_source, range_to_a_float),
     BREAKS("for_types", rules_source, step_past_the_type_of_the_range),
     BREAKS("antl_verify_result", rules_source, written_result_of_another_type),

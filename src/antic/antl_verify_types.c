@@ -1271,7 +1271,8 @@ static bool sequence_types(const struct stmt *s)
         !types_is_integer(s->as.for_loop.names[0].symbol->type)) {
         return false;
     }
-    if (s->as.for_loop.step_value == 0) {
+    /* The index moves by the step, and a walk without a range has none. */
+    if (s->as.for_loop.step_value != 1) {
         return false;
     }
     return is_kind(over, TYPE_PARAM) || is_kind(over, TYPE_POINTER) ||
