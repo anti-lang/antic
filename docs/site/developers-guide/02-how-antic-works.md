@@ -164,7 +164,7 @@ Where it lives: `lexer_lex`, `skip_trivia`, `doc_marker` and `word_kind` of `src
 | A comment, a doc comment | no byte of the program and no instruction | the same |
 | Bytes at run time | none: the source text makes no value, so no `size_of` applies | none |
 | Heap allocations, calls into the runtime, atomic operations, locks, checks | none | none |
-| The library file | the text of every `///` and `//!` comment. The file of `com.example.units` of [chapter 18]({{% relref "18-the-tool#library-files" %}}) is 828 bytes, and 676 with `--strip-docs` | the same |
+| The library file | the text of every `///` and `//!` comment. The file of `com.example.units` of [chapter 18]({{% relref "18-the-tool#library-files" %}}) is 896 bytes, and 744 with `--strip-docs` | the same |
 | Compile time | one pass of the lexer over the bytes | the same |
 
 The comment forms differ in who reads them, not in what they cost the program.

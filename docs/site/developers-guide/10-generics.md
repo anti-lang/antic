@@ -1323,7 +1323,7 @@ Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, 
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2736 bytes | the same |
+| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2629 bytes | the same |
 | Code of a copy | one copy per module that uses it, kept once by the link | one copy per program |
 | Code of the library's own functions | once, in the object of the library | once, in the program |
 | A constant of a generic class | a number in place | a number in place |

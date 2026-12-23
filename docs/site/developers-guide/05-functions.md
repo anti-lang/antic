@@ -1566,8 +1566,8 @@ Where it lives: `types_fn_form` of `src/antic/types.c` holds the forms of a func
 
 | Cost | Dev | Release |
 |---|---|---|
-| A value in a field or a result | 8 bytes | 8 bytes |
-| A value at a parameter or in a local | 16 bytes | 16 bytes, or none when inlined |
+| A value in a field, a local or a result | 8 bytes | 8 bytes |
+| A value at a parameter | 16 bytes | 16 bytes, or none when inlined |
 | `?fn` | 8 bytes, the same as `fn` | 8 bytes |
 | A call through it | one indirect call | one indirect call, or a direct or inlined one when `opt` proves the target |
 | The test of a `?fn` | one compare with null | the same |
