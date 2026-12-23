@@ -554,7 +554,7 @@ executable carries its licence with it:
 | Component | Licence | Binary obligation |
 |---|---|---|
 | Thread-pool runtime and standard library | 0BSD | None |
-| raylib | zlib | None. Notice only in source distributions |
+| raylib | zlib | None for raylib itself. Its source holds libraries under the MIT licence, whose notices go with the binary |
 | miniaudio | MIT-0 | None |
 | Mbed TLS | Apache 2.0 | Ship the licence and notice with the binary |
 | PCRE2 | BSD 3-clause | Reproduce the copyright notice with the binary |
@@ -562,8 +562,12 @@ executable carries its licence with it:
 | mimalloc, in every program of musl | MIT | Include the copyright and permission notice with the binary |
 | CA bundle | MPL 2.0 | None. The file is loaded from the archive, not shipped |
 
-A program that imports `anti.raylib` and `anti.miniaudio` owes nobody anything, and its
-notice names raylib and miniaudio all the same. A program that imports `anti.net` or
+A program that imports `anti.miniaudio` alone owes nobody anything, and its notice names
+miniaudio all the same. A program that links raylib, through `anti.raylib`, `anti.graphics`
+or `anti.audio`, carries the notices of the libraries inside raylib. Those are the QOA and
+QOI codecs, `par_shapes`, cgltf with jsmn, the OBJ, VOX and M3D loaders and the OpenGL
+header of Khronos. `LICENSES/raylib.txt` holds them after the text of raylib, and the
+notice of the program holds that file. A program that imports `anti.net` or
 `anti.regex` owes an attribution, and `anti_licenses` plus `NOTICE.txt` supply it. A
 program of `anti.regex` names PCRE2 in both, with its text and the line of
 `licenses/sources.txt`. Every program of musl carries the notices of musl and

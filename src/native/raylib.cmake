@@ -7,7 +7,49 @@
 # raylib-source.cmake fetches as ANTIC_RAYLIB_SOURCE.
 
 set(ANTIC_RAYLIB_WORK "${CMAKE_BINARY_DIR}/native/raylib")
-antic_native_license(raylib "${ANTIC_RAYLIB_SOURCE}/LICENSE")
+
+# DESIGN: LICENSE of the release names raylib alone. Its modules compile
+# single-file libraries of src/external/ under the MIT licence as well, whose
+# notice travels with every copy, and the loader of OpenGL holds a header of
+# Khronos under the same terms. The licence text of raylib in the runtime
+# tree carries them all, so a package and the notice of every program that
+# links raylib do. Each copyright line comes from its source, and the test
+# raylib_licenses names the files. The others of src/external/ are in the
+# public domain, offer it as a choice or ask nothing of a binary.
+set(antic_raylib_mit qoa.h qoaplay.c qoi.h par_shapes.h cgltf.h cgltf_write.h
+    tinyobj_loader_c.h vox_loader.h m3d.h)
+file(READ "${ANTIC_RAYLIB_SOURCE}/LICENSE" antic_raylib_text)
+string(STRIP "${antic_raylib_text}" antic_raylib_text)
+string(APPEND antic_raylib_text "\n\n"
+    "raylib holds the libraries below, each under the MIT licence that "
+    "follows them.\n\n")
+foreach(file IN LISTS antic_raylib_mit)
+    file(READ "${ANTIC_RAYLIB_SOURCE}/src/external/${file}" source)
+    string(REGEX MATCHALL "Copyright \\([cC]\\) [0-9][^\n]*" lines "${source}")
+    if(lines STREQUAL "")
+        message(FATAL_ERROR "src/external/${file} of raylib names no copyright")
+    endif()
+    foreach(line IN LISTS lines)
+        string(STRIP "${line}" line)
+        string(APPEND antic_raylib_text "${file}: ${line}\n")
+    endforeach()
+endforeach()
+file(READ "${ANTIC_RAYLIB_SOURCE}/src/external/vox_loader.h" source LIMIT 2048)
+string(REGEX MATCH "Permission is hereby granted.*THE SOFTWARE\\." lines
+       "${source}")
+file(READ "${ANTIC_RAYLIB_SOURCE}/src/external/glad.h" source)
+string(REGEX MATCH "\\*\\* Copyright \\(c\\) [-0-9]+ The Khronos.*IN THE MATERIALS\\."
+       khronos "${source}")
+if(lines STREQUAL "" OR khronos STREQUAL "")
+    message(FATAL_ERROR "the sources of raylib hold no text of the MIT licence")
+endif()
+string(REGEX REPLACE "\n   " "\n" lines "${lines}")
+string(REGEX REPLACE "^\\*\\* " "" khronos "${khronos}")
+string(REGEX REPLACE "\n\\*\\* ?" "\n" khronos "${khronos}")
+string(APPEND antic_raylib_text "\n${lines}\n\nglad.h: ${khronos}\n")
+file(CONFIGURE OUTPUT "${ANTIC_RAYLIB_WORK}/licence.txt"
+     CONTENT "@antic_raylib_text@" @ONLY NEWLINE_STYLE UNIX)
+antic_native_license(raylib "${ANTIC_RAYLIB_WORK}/licence.txt")
 # The four headers of raylib_public_headers in src/CMakeLists.txt of the
 # release.
 antic_native_headers(raylib "${ANTIC_RAYLIB_SOURCE}/src" raylib.h rcamera.h
@@ -350,6 +392,11 @@ add_test(NAME raylib_module_symbols
         "-DOBJDUMP=${ANTIC_RUNTIME_DIR}/bin/llvm-objdump${CMAKE_EXECUTABLE_SUFFIX}"
         "-DTARGETS=${antic_raylib_targets}"
         -P "${ANTIC_RUNNERS}/run_raylib_symbols.cmake")
+
+add_test(NAME raylib_licenses
+    COMMAND "${CMAKE_COMMAND}" "-DRAYLIB=${ANTIC_RAYLIB_SOURCE}"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            -P "${ANTIC_RUNNERS}/run_raylib_licenses.cmake")
 
 add_test(NAME raylib_miniaudio_pin
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"

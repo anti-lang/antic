@@ -755,6 +755,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_probe_self.cmake` | Tests that `run_probe.cmake` fails for two probes that print the same and end with a status other than 0. |
 | `tests/runners/run_program.cmake` | Compiles one program, runs it and compares with the expected file. |
 | `tests/runners/run_raw_output.cmake` | Checks the raw bytes rule and scans every runner for it. |
+| `tests/runners/run_raylib_licenses.cmake` | Checks that the licence text of raylib names every library inside it whose notice travels with a binary. |
 | `tests/runners/run_raylib_miniaudio_pin.cmake` | Checks that the miniaudio raylib bundles is the pinned one. |
 | `tests/runners/run_raylib_module.cmake` | Links a program of `anti.raylib` for one target with no option and checks what it loads. |
 | `tests/runners/run_raylib_symbols.cmake` | Checks that the libraries of every target define each function of `anti.raylib`. |

@@ -67,7 +67,7 @@ project_of(sine "${WORK}/sine.anti")
 project_of(game "${RAYLIB}")
 
 set(identifier_pcre2 "BSD-3-Clause WITH PCRE2-exception")
-set(identifier_raylib "Zlib")
+set(identifier_raylib "Zlib AND MIT")
 set(identifier_miniaudio "Unlicense OR MIT-0")
 foreach(name pcre2 raylib miniaudio)
     file(READ "${RUNTIME}/licenses/${name}.txt" text_${name})

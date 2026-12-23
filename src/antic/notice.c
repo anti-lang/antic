@@ -50,7 +50,7 @@ static const struct {
     {"sqlite", "blessing"},
     {"mbedtls", "Apache-2.0 OR GPL-2.0-or-later"},
     {MINIAUDIO_PACKAGE, "Unlicense OR MIT-0"},
-    {RAYLIB_PACKAGE, "Zlib"},
+    {RAYLIB_PACKAGE, "Zlib AND MIT"},
 };
 
 void notice_component_license(const char *component, struct text *out)
