@@ -118,8 +118,9 @@ void lower_implemented_tables(struct lowerer *l, const struct type *t)
 }
 
 /* The table for the interface iface of the object at object, whose static
-   type is t, for the expression at the place at. A struct is of its static type. A class may be one below it,
-   whose table for the interface its own table names. */
+   type is t, for the expression at the place at. A struct is of its static
+   type. A class may be one below it, whose table for the interface its own
+   table names. */
 static struct ir_operand table_for(struct lowerer *l,
                                    struct ir_operand object,
                                    const struct type *t,

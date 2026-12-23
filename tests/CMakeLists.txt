@@ -1919,7 +1919,6 @@ add_test(NAME check_trap_form
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/trap_form.anti"
-        "-DPATTERN=${CMAKE_CURRENT_SOURCE_DIR}/traps/pattern_group_bytes.anti"
         "-DOBJECTS=${trap_form_objects}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-form"
         -P "${ANTIC_RUNNERS}/run_trap_form.cmake")

@@ -1,0 +1,3 @@
+errors_assert_text_with_a_nul.anti:6:18: error: NUL is not allowed here
+errors_assert_text_with_a_nul.anti:7:18: error: NUL is not allowed here
+errors_assert_text_with_a_nul.anti:8:18: error: NUL is not allowed here

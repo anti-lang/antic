@@ -253,8 +253,9 @@ each, until Eddie reviews them.
   itself therefore has no function, and a handle of another type is stale.
 - `[provisional]` `LIB-2`, `B-2`: a stale handle in a dev build writes `trap:
   stale handle in` and the operation, then the frames, and no position, since the
-  runtime knows none. A release build writes the same line with `anti:` in the
-  place of `trap:`, and the frames under `--anti.backtrace` alone. Both abort, as
+  runtime knows none. A `send` on a closed channel has none either. A release
+  build writes the same line with `anti:` in the place of `trap:`, and the frames
+  under `--anti.backtrace` alone. Both abort, as
   `send` on a closed channel does, so the handles still open are not closed then.
 - `[provisional]` `LIB-3`: the handles close at exit in the order opposite to
   the one they opened in, so a texture closes before its window. The report of

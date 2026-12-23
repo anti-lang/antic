@@ -51,3 +51,11 @@ stops(assert 104:9 "assertion failed: n > 0")
 stops(message 109:9 "assertion failed: n is above zero")
 stops(dispatch 157:17 "table not set: the object is no trap_form.Shape")
 stops(as? 158:18 "table not set: the object is no trap_form.Shape")
+
+# No buffer cuts the text of a check. This one is 3000 bytes long.
+string(REPEAT "long" 750 long)
+file(WRITE "${WORK}/long.anti"
+     "fn main() -> int\n{\n\tassert(false, \"${long}\");\n\treturn 0;\n}\n")
+antic_program("${WORK}/long" "${WORK}/long.anti" --dev ${objects})
+program_expect(long COMMAND "${WORK}/long" ABORTS ERR_MATCH
+    "^trap: assertion failed: ${long} at long\\.anti:3:9\n${frames}$")

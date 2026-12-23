@@ -1400,7 +1400,7 @@ tests
 }
 ```
 
-`anti test` compiles each module with `--tests`, writes a runner that calls its tests, links it and runs it. The dev run links an object of every module the one under test imports, so a module of the standard library carries a `tests` block too. It prints `ok <module>.<test>` for a test that returned, and a failed assertion prints `FAIL <module>.<test>` and then the file and the line. `anti test --release` runs the same tests with the checks and the assertions off. In a project, `anti test` without `-I` finds the library files of the modules of the project itself, as a build of `anti build` in the same mode writes them, and without a file it tests every module of `src/` that declares a test. `anti test --release` reads the release library files.
+`anti test` compiles each module with `--tests`, writes a runner that calls its tests, links it and runs it. The dev run links an object of every module the one under test imports, so a module of the standard library carries a `tests` block too. It prints `ok <module>.<test>` for a test that returned, and a test that traps prints `FAIL <module>.<test>` and then the line of the trap and the frames. `anti test --release` runs the same tests with the checks and the assertions off. In a project, `anti test` without `-I` finds the library files of the modules of the project itself, as a build of `anti build` in the same mode writes them, and without a file it tests every module of `src/` that declares a test. `anti test --release` reads the release library files.
 
 ## C interop
 
@@ -1466,7 +1466,7 @@ x86-64-v3 writes the VEX forms of the scalar float instructions, and an atomic o
 
 ## Warnings and safety checks
 
-The compiler reports four kinds of problem. An error stops every build and nothing silences it. A warning prints and carries on in a dev build and stops a release build, and `allow(name, "reason")` silences it. A safety check stops every build and has a name, and nothing silences it. A run-time check traps with file and line in a dev build and is not compiled in release.
+The compiler reports four kinds of problem. An error stops every build and nothing silences it. A warning prints and carries on in a dev build and stops a release build, and `allow(name, "reason")` silences it. A safety check stops every build and has a name, and nothing silences it. A run-time check of a dev build writes `trap: <check> at <file>:<line>:<column>` and the frames and aborts. It is not compiled in release.
 
 ```anti
 import anti.text;

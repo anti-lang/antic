@@ -1,0 +1,10 @@
+//! The text of an assertion holds no NUL. The runtime parts the text of a
+//! failed check from its place at one.
+
+fn main() -> int
+{
+	assert(false, "a\0b");
+	assert(false, "a\x00b");
+	assert(false, "a\u{0}b");
+	return 0;
+}

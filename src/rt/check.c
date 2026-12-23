@@ -10,8 +10,8 @@
 /* DESIGN: B-2 of docs/v2-spec.md gives a trap its check, then its place. The
    compiler builds both as one text of the read-only data of the module, the
    check, a NUL and `<file>:<line>:<column>`, and the values of the check
-   stand between the two. A file name holds no NUL and the text of an
-   assertion may, so the last one ends the check. */
+   stand between the two. Neither holds a NUL: a source and a path hold
+   none, and antic refuses one in the text of an assertion. */
 struct trap_text {
     int check_length;
     int place_length;
