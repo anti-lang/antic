@@ -1154,15 +1154,66 @@ const char *const link_raylib_linux[LINK_RAYLIB_LINUX_COUNT] = {
     "GL", "m", "pthread", "dl", "rt", "X11"
 };
 
+/* Whether a shell of the system os takes c as a byte of a word and as
+   nothing else. A byte outside ASCII is part of a word everywhere. `\`
+   and `~` are plain in a path of Windows, whose cmd ends a word at `,`
+   and `=`. */
+static bool plain_in_a_word(enum target_os os, char c)
+{
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+        (c >= '0' && c <= '9') || (unsigned char)c >= 0x80) {
+        return true;
+    }
+    return c != '\0' &&
+           strchr(os == OS_WINDOWS ? "_@+:./-\\~" : "_@%+=:,./-", c) != NULL;
+}
+
+/* Append word to the line of a static library, and free it.
+
+   DESIGN: a user pastes the line into a shell of the target. A word with a
+   byte that such a shell reads stands in single quotes for macOS and
+   Linux, with `'` as `'\''`, and in double quotes for Windows, whose
+   paths hold no `"`. Every other word stands as it is. */
+static void line_word(struct text *out, enum target t, struct text *word)
+{
+    enum target_os os = target_info(t)->os;
+    const char *text = text_cstr(word);
+    bool plain = word->length > 0;
+    size_t i;
+
+    for (i = 0; i < word->length; i++) {
+        plain = plain && plain_in_a_word(os, text[i]);
+    }
+    if (plain) {
+        text_append(out, text);
+    } else if (os == OS_WINDOWS) {
+        text_appendf(out, "\"%s\"", text);
+    } else {
+        text_append(out, "'");
+        for (i = 0; i < word->length; i++) {
+            if (text[i] == '\'') {
+                text_append(out, "'\\''");
+            } else {
+                text_append_bytes(out, &text[i], 1);
+            }
+        }
+        text_append(out, "'");
+    }
+    text_free(word);
+}
+
 /* Append " <prefix><name>" for each line of names. */
-static void name_lines(struct text *out, const char *prefix,
+static void name_lines(struct text *out, enum target t, const char *prefix,
                        const char *names)
 {
     const char *p = names;
 
     while (*p != '\0') {
         size_t n = strcspn(p, "\n");
-        text_appendf(out, " %s%.*s", prefix, (int)n, p);
+        struct text name = {0};
+        text_append_bytes(&name, p, n);
+        text_appendf(out, " %s", prefix);
+        line_word(out, t, &name);
         p += n + (p[n] == '\n');
     }
 }
@@ -1171,8 +1222,19 @@ void link_line_frameworks(struct text *out, enum target t,
                           const char *frameworks)
 {
     if (target_info(t)->os == OS_MACOS) {
-        name_lines(out, "-framework ", frameworks);
+        name_lines(out, t, "-framework ", frameworks);
     }
+}
+
+/* Append " <path>" for the native library name of the runtime archive. */
+static void line_native(struct text *out, enum target t, const char *runtime,
+                        const char *name)
+{
+    struct text word = {0};
+
+    link_native_library(&word, runtime, t, name);
+    text_append(out, " ");
+    line_word(out, t, &word);
 }
 
 void link_line_raylib(struct text *out, enum target t, const char *runtime,
@@ -1180,10 +1242,8 @@ void link_line_raylib(struct text *out, enum target t, const char *runtime,
 {
     size_t i;
 
-    text_append(out, " ");
-    link_native_library(out, runtime, t, NATIVE_RAYLIB);
-    text_append(out, " ");
-    link_native_library(out, runtime, t, NATIVE_MINIAUDIO);
+    line_native(out, t, runtime, NATIVE_RAYLIB);
+    line_native(out, t, runtime, NATIVE_MINIAUDIO);
     switch (target_info(t)->os) {
     case OS_LINUX:
         for (i = 0; i < LINK_RAYLIB_LINUX_COUNT; i++) {
@@ -1203,19 +1263,28 @@ void link_line_raylib(struct text *out, enum target t, const char *runtime,
 static void name_memcheck(struct text *out, const char *before,
                           const char *runtime, enum target t, const char *name)
 {
-    text_appendf(out, " %s", before);
-    link_memcheck_file(out, runtime, t, target_info(t)->os == OS_LINUX, name);
+    struct text word = {0};
+
+    text_append(&word, before);
+    link_memcheck_file(&word, runtime, t, target_info(t)->os == OS_LINUX,
+                       name);
+    text_append(out, " ");
+    line_word(out, t, &word);
 }
 
 /* Append AddressSanitizer as the link of a program of --memory-checks
    takes it, in the form a C compiler hands to its linker. */
 static void line_memcheck(struct text *out, enum target t, const char *runtime)
 {
+    struct text rpath = {0};
+
     switch (target_info(t)->os) {
     case OS_MACOS:
         name_memcheck(out, "", runtime, t, MEMCHECK_MACOS_DYLIB);
-        text_appendf(out, " -Wl,-rpath,%s/%s/", runtime, RUNTIME_LIB_DIR);
-        link_target_dir(out, t, false);
+        text_appendf(&rpath, "-Wl,-rpath,%s/%s/", runtime, RUNTIME_LIB_DIR);
+        link_target_dir(&rpath, t, false);
+        text_append(out, " ");
+        line_word(out, t, &rpath);
         break;
     case OS_LINUX:
         text_append(out, " -Wl,--whole-archive");
@@ -1240,42 +1309,45 @@ void link_line(struct text *out, enum target t, const char *library,
     /* AddressSanitizer is built against glibc, and so is the runtime
        beside it. */
     bool glibc = memory_checks && target_info(t)->os == OS_LINUX;
+    struct text word = {0};
 
     /* DESIGN: a line of Windows names the libraries alone, by Q8 of
        "Answers of 2026-10-24" in docs/decisions.md. cl is no tool of the
        pinned toolchain, and a C compiler of Windows takes the libraries
        in its own syntax around them. */
-    if (target_info(t)->os == OS_WINDOWS) {
-        text_append(out, library);
-    } else {
-        text_appendf(out, "cc main.c %s", library);
+    if (target_info(t)->os != OS_WINDOWS) {
+        text_append(out, "cc main.c ");
     }
+    text_append(&word, library);
+    line_word(out, t, &word);
     /* The checked files of the runtime stand before the glue, as in
        add_inputs. */
     if (memory_checks) {
+        runtime_object(&word, runtime, t, cpu, glibc, RUNTIME_OBJECT_CHECKS);
         text_append(out, " ");
-        runtime_object(out, runtime, t, cpu, glibc, RUNTIME_OBJECT_CHECKS);
+        line_word(out, t, &word);
+        runtime_checks(&word, runtime, t, cpu, glibc);
         text_append(out, " ");
-        runtime_checks(out, runtime, t, cpu, glibc);
+        line_word(out, t, &word);
     }
     /* The glue calls the runtime and PCRE2, so a linker that reads its
        inputs once takes it before both, T146 of
        docs/audit/tests-findings.md. */
     if (regex) {
-        text_append(out, " ");
-        link_native_library(out, runtime, t, NATIVE_REGEX_GLUE);
-        text_append(out, " ");
-        link_native_library(out, runtime, t, NATIVE_PCRE2);
+        line_native(out, t, runtime, NATIVE_REGEX_GLUE);
+        line_native(out, t, runtime, NATIVE_PCRE2);
     }
     /* DESIGN: a static library for C is no program, so it carries no
        notice, and the runtime defines none, so a program that lost its
        notice fails to link. The line names the licence stub before the
        runtime library, which a C program of the library links with, by
        item 14 of "Answers of 2026-11-29". */
+    runtime_object(&word, runtime, t, cpu, glibc, RUNTIME_LICENSE_STUB);
     text_append(out, " ");
-    runtime_object(out, runtime, t, cpu, glibc, RUNTIME_LICENSE_STUB);
+    line_word(out, t, &word);
+    runtime_library(&word, runtime, t, cpu, glibc, LTO_NONE);
     text_append(out, " ");
-    runtime_library(out, runtime, t, cpu, glibc, LTO_NONE);
+    line_word(out, t, &word);
     if (memory_checks) {
         line_memcheck(out, t, runtime);
     }

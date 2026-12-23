@@ -156,6 +156,9 @@ link line:
 cc main.c libgeometry.a /path/to/lib/linux-x86_64/v3/anti_rt_license_stub.o /path/to/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm
 ```
 
+A path with a space or another byte that a shell reads stands in quotes on the
+line. They are single quotes for macOS and Linux and double quotes for Windows.
+
 A static library is no program, so it carries no licence notice. The line names the
 licence stub beside the runtime library. The runtime defines no notice, so a program
 that lost its own still fails to link.

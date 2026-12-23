@@ -626,6 +626,50 @@ static void libraries(void)
     text_free(&line);
 }
 
+/* A path that a shell would take apart stands in quotes on the line of a
+   static library: in single quotes for a target whose shell is one of
+   POSIX, and in double quotes for Windows. Any other path stands as it
+   is. T1435 of docs/audit/tests-findings.md. [P-11] */
+static void quotes_the_paths_of_the_line(void)
+{
+    struct text line = {0};
+
+    link_line(&line, TARGET_LINUX_X86_64, "my libs/it's.a", "/a b", CPU_V3,
+              false, false);
+    CHECK_STR(text_cstr(&line),
+              "cc main.c 'my libs/it'\\''s.a' "
+              "'/a b/lib/linux-x86_64/v3/anti_rt_license_stub.o' "
+              "'/a b/lib/linux-x86_64/v3/libanti_rt.a' -lpthread -lm");
+    text_free(&line);
+    link_line(&line, TARGET_MACOS_ARM64, "$x/lib_a-1.2+3.a", "/a(b", CPU_ARMV8_5,
+              true, true);
+    CHECK_STR(text_cstr(&line),
+              "cc main.c '$x/lib_a-1.2+3.a' "
+              "'/a(b/lib/macos-arm64/armv8.5/anti_rt_object_checks.o' "
+              "'/a(b/lib/macos-arm64/armv8.5/libanti_rt_checks.a' "
+              "'/a(b/lib/macos-arm64/libanti_rt_regex.a' "
+              "'/a(b/lib/macos-arm64/libpcre2-8.a' "
+              "'/a(b/lib/macos-arm64/armv8.5/anti_rt_license_stub.o' "
+              "'/a(b/lib/macos-arm64/armv8.5/libanti_rt.a' "
+              "'/a(b/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib' "
+              "'-Wl,-rpath,/a(b/lib/macos-arm64'");
+    text_free(&line);
+    link_line(&line, TARGET_WINDOWS_X86_64, "C:\\my libs\\geo.lib",
+              "C:\\PROGRA~1\\anti", CPU_V3, false, false);
+    CHECK_STR(text_cstr(&line),
+              "\"C:\\my libs\\geo.lib\" "
+              "C:\\PROGRA~1\\anti/lib/windows-x86_64/v3/"
+              "anti_rt_license_stub.obj "
+              "C:\\PROGRA~1\\anti/lib/windows-x86_64/v3/anti_rt.lib");
+    text_free(&line);
+    link_line_raylib(&line, TARGET_MACOS_ARM64, "/a b", "My Kit\nCocoa\n");
+    CHECK_STR(text_cstr(&line),
+              " '/a b/lib/macos-arm64/libraylib.a' "
+              "'/a b/lib/macos-arm64/libminiaudio.a' -framework 'My Kit' "
+              "-framework Cocoa");
+    text_free(&line);
+}
+
 /* A macOS program that names no framework links against the stubs of the
    sysroot. One that names a framework links against Apple's SDK, whose
    path and version the driver finds, with each framework after -lSystem.
@@ -1106,6 +1150,7 @@ void test_link(void)
 {
     sdk_names();
     libraries();
+    quotes_the_paths_of_the_line();
     frameworks();
     musl_allocator();
     dynamic_modes();
