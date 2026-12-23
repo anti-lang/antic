@@ -14,7 +14,9 @@
 # names a free of memory that malloc did not give. On macOS the frame of the
 # program stands right under the one that the report starts with. With KIND
 # `heap`, `heap_empty` and `empty` each run ends with 0 and reports nothing, and
-# KIND `empty` runs the place `of_anti_text` too. windows-arm64 has no runtime of
+# KIND `empty` runs the place `of_anti_text` too. The place `by_json`, where the
+# reader of JSON replaces a default, runs with KIND `empty` and alone with
+# KIND `default`, whose frame is one of the reader. windows-arm64 has no runtime of
 # AddressSanitizer, so the test reports itself skipped there.
 
 cmake_minimum_required(VERSION 3.21)
@@ -35,7 +37,9 @@ antic_program("${WORK}/dev" "${SOURCE}" --dev --memory-checks ${objects})
 foreach(build release dev)
     set(places in_a_field in_a_list by_hand)
     if(KIND STREQUAL "empty")
-        list(APPEND places of_anti_text)
+        list(APPEND places of_anti_text by_json)
+    elseif(KIND STREQUAL "default")
+        set(places by_json)
     endif()
     foreach(place IN LISTS places)
         set(case "${build} ${place} ${KIND}")
@@ -51,7 +55,7 @@ foreach(build release dev)
                                 "${program_stderr}")
         endif()
         if(HOST MATCHES "^macos" AND NOT program_stderr MATCHES
-           " #1 0x[0-9a-f]+ in (anti\\.rt\\.main|anti\\.collection\\.List|memory_checks_own_text\\.)")
+           " #1 0x[0-9a-f]+ in (anti\\.rt\\.main|anti\\.collection\\.List|memory_checks_own_text\\.|delete_value|read_value)")
             message(FATAL_ERROR "${case} names no frame of the program under "
                                 "the free:\n${program_stderr}")
         endif()

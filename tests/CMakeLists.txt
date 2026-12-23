@@ -2403,7 +2403,7 @@ foreach(module IN LISTS own_text_modules)
 endforeach()
 antic_dev_inputs(std_objects std_fixtures ${own_text_modules})
 list(JOIN std_objects "," std_objects)
-foreach(kind literal part arena heap heap_empty empty)
+foreach(kind literal part arena heap heap_empty empty default)
     add_test(NAME memory_checks_own_text_${kind}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}

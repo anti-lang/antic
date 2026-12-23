@@ -4,9 +4,12 @@
 //! writes. The second one names the text. The kinds `heap`, `heap_empty` and
 //! `empty` are right ones, whose runs report nothing. So is the place
 //! `of_anti_text`, which deletes the empty heap text that each function of
-//! anti.text gives.
+//! anti.text gives. The place `by_json` replaces a default, which
+//! the reader of JSON deletes. It is a literal for the kind `default`, and `""`
+//! for the kind `empty`.
 
 import anti.collection;
+import anti.json;
 import anti.mem;
 import anti.text;
 
@@ -57,6 +60,31 @@ fn of_anti_text() -> int
 	return 0;
 }
 
+class Label
+{
+	pub own name: str = "a default",
+}
+
+class Empty
+{
+	pub own name: str = "",
+}
+
+fn by_json(right: bool) -> int
+{
+	let texts = mem.Arena { };
+	if right {
+		let words = r#"{"$type": "memory_checks_own_text.Empty", "name": "new"}"#;
+		let e = json.read<Empty>(words, &texts) catch fatal;
+		defer { delete(e); }
+		return e.name.len - 3;
+	}
+	let words = r#"{"$type": "memory_checks_own_text.Label", "name": "new"}"#;
+	let l = json.read<Label>(words, &texts) catch fatal;
+	defer { delete(l); }
+	return l.name.len - 3;
+}
+
 fn main(args: []str, env: []str) -> int
 {
 	let whole = text.copy("  a long name");
@@ -75,6 +103,7 @@ fn main(args: []str, env: []str) -> int
 	switch args[1] {
 		"in_a_field" => { return in_a_field(s); },
 		"of_anti_text" => { return of_anti_text(); },
+		"by_json" => { return by_json(args[2] == "empty"); },
 		"in_a_list" => { return in_a_list(s); },
 		else => { return by_hand(s); },
 	}

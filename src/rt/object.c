@@ -667,8 +667,6 @@ void __asan_describe_address(void *address);
 const char *__asan_locate_address(void *address, char *name, size_t name_size,
                                   void **region, size_t *region_size);
 
-void *anti_rt_check_free(void *p);
-
 /* AddressSanitizer keeps the state of a block this many bytes before it, and
    these two states name a block that is in use and one that is freed. */
 enum { ASAN_STATE_BEFORE = 16, ASAN_IN_USE = 2, ASAN_FREED = 3 };
@@ -735,11 +733,7 @@ void *anti_rt_check_free(void *p)
     }
     return realloc(p, 1);
 }
-#define CHECK_FREE(p) anti_rt_check_free(p)
 #endif
-#endif
-#ifndef CHECK_FREE
-#define CHECK_FREE(p) do { } while (0)
 #endif
 
 void anti_rt_delete_interface(void *object, const void *const *table)
@@ -749,7 +743,7 @@ void anti_rt_delete_interface(void *object, const void *const *table)
     if (object == NULL) {
         return;
     }
-    CHECK_FREE(object);
+    ANTI_RT_CHECK_FREE(object);
     cast.entry = table[ANTI_INTERFACE_TEARDOWN];
     if (cast.body != NULL) {
         ((void (*)(struct anti_object *))cast.body)(object);
@@ -764,7 +758,7 @@ void anti_rt_delete(void *object, const struct anti_descriptor *type)
     if (start == NULL) {
         return;
     }
-    CHECK_FREE(start);
+    ANTI_RT_CHECK_FREE(start);
     anti_rt_destroy(start);
     free(start);
 }

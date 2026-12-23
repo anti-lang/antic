@@ -247,4 +247,17 @@ struct anti_text anti_lang_Object_type_name(struct anti_object *self);
 void anti_lang_Object_to_text(struct anti_object *self, struct anti_sink out);
 void anti_lang_Object_destruct(struct anti_object *self);
 
+/* The check of --memory-checks before a `free` of memory that a program
+   handed the runtime. src/rt/object.c defines it in the object that those
+   programs link, and every other build of a file passes over it. */
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+void *anti_rt_check_free(void *p);
+#define ANTI_RT_CHECK_FREE(p) anti_rt_check_free(p)
+#endif
+#endif
+#ifndef ANTI_RT_CHECK_FREE
+#define ANTI_RT_CHECK_FREE(p) do { } while (0)
+#endif
+
 #endif

@@ -433,7 +433,9 @@ static bool is_byte(const struct anti_shape *s)
 
 /* What the teardown of an `own` field does, by `M-8`, or `delete` for owned
    false. A field that holds nothing stays as it is. Memory of bytes goes back
-   as a text does, by `M-6`, since `b""` is the empty text. */
+   as a text does, by `M-6`, since `b""` is the empty text. A default may be
+   memory that `alloc` did not give, which --memory-checks reports here, by
+   `M-10`. */
 static void delete_value(void *at, const struct anti_shape *s, bool owned)
 {
     struct anti_text words;
@@ -446,6 +448,7 @@ static void delete_value(void *at, const struct anti_shape *s, bool owned)
     }
     switch (s->kind) {
     case ANTI_SHAPE_STR:
+        ANTI_RT_CHECK_FREE(p);
         anti_rt_delete_text(p);
         return;
     case ANTI_SHAPE_INTERFACE: {
@@ -459,6 +462,7 @@ static void delete_value(void *at, const struct anti_shape *s, bool owned)
             anti_rt_delete(p, s->element->descriptor);
             return;
         }
+        ANTI_RT_CHECK_FREE(p);
         if (is_byte(s->element)) {
             anti_rt_delete_text(p);
             return;
@@ -467,6 +471,7 @@ static void delete_value(void *at, const struct anti_shape *s, bool owned)
         free(p);
         return;
     case ANTI_SHAPE_SLICE:
+        ANTI_RT_CHECK_FREE(p);
         if (is_byte(s->element)) {
             anti_rt_delete_text(p);
             return;
