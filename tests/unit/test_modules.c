@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 162, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 163, 0, 0, 0,               /* magic, version */
     175, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -1738,9 +1738,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 163;
+    copy[4] = 164;
     refuses_file(copy, sizeof copy,
-                 "has format version 163, and antic reads version 162");
+                 "has format version 164, and antic reads version 163");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -5865,9 +5865,10 @@ static void keep_changes_the_file(void)
     text_free(&bytes[1]);
 }
 
-/* A type parameter `T` of the type table with that role, no constraint,
-   no hook and no interface. */
-static bool param_role_reads(uint8_t role)
+/* A type parameter `T` of the type table with that role and the uses of
+   `uses`, the first of them in `f`, no constraint, no hook and no
+   interface. */
+static bool param_reads(uint8_t role, uint8_t uses)
 {
     struct text e = {0};
     bool ok;
@@ -5877,6 +5878,10 @@ static bool param_role_reads(uint8_t role)
     put_u8(&e, role);
     put_u32(&e, 0);
     put_u32(&e, 0);
+    put_u8(&e, uses);
+    if ((uses & 15) != 0) {
+        put_str(&e, "f");
+    }
     put_u32(&e, 0);
     ok = scale_reads(1, &e, NULL);
     text_free(&e);
@@ -5886,8 +5891,16 @@ static bool param_role_reads(uint8_t role)
 /* The roles of a type parameter end at 2, the value `e[i]` reads. */
 static void damaged_param_roles(void)
 {
-    CHECK(param_role_reads(0));
-    CHECK(!param_role_reads(3));
+    CHECK(param_reads(0, 0));
+    CHECK(!param_reads(3, 0));
+}
+
+/* The uses of a type parameter take four bits, by `G-7`. */
+static void damaged_param_uses(void)
+{
+    CHECK(param_reads(0, 1));
+    CHECK(param_reads(0, 8));
+    CHECK(!param_reads(0, 16));
 }
 
 /* `[L]uint`, whose length L is the symbolic value of kind and op over the
@@ -7809,6 +7822,7 @@ void test_modules(void)
     damaged_keeps();
     keep_changes_the_file();
     damaged_param_roles();
+    damaged_param_uses();
     damaged_type_entries();
     damaged_symbolic_ops();
     missing_struct();
