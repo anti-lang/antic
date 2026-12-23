@@ -443,7 +443,7 @@ function(antic_cross_runtime_at target triple level root)
     set(command "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
         ${ANTIC_C_WARNINGS} ${sections} ${align}
         "${march}" "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." ${ARGN}
-        -MMD -MF "${stub}.d"
+        -MMD -MF "${work}/license_stub.d"
         -c "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c" -o "${stub}")
     antic_runtime_compiled(anti_rt_license_stub "${target}" "${level}"
         ${command})
@@ -451,7 +451,7 @@ function(antic_cross_runtime_at target triple level root)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
         COMMAND ${command}
         DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c"
-        DEPFILE "${stub}.d"
+        DEPFILE "${work}/license_stub.d"
         VERBATIM)
     # The stub stays beside the library, never a member of it. `rcs` adds to
     # the archive that stands there and drops no member, so the rule removes

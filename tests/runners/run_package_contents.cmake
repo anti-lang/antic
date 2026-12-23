@@ -1,8 +1,8 @@
 # The package of this host holds what a package holds: antic and anti
 # with the LLVM tools of the host in bin/, the sysroots of every target,
 # every licence and every header of the runtime tree, and a runtime with
-# its bitcode of full LTO for every target and level. It holds no tools/
-# and no stubs of Apple's SDK. [TOOL-14]
+# its bitcode of full LTO for every target and level. It holds no tools/,
+# no stubs of Apple's SDK and no dependency file of a compile. [TOOL-14]
 #
 #   cmake -DROOT=<repository> -DHOST=<host> -DRUNTIME=<dir>
 #         -DPACKAGE=<dir of package_pack> -DWORK=<dir>
@@ -86,6 +86,14 @@ endforeach()
 if(package_entries MATCHES "(^|\n)anti/tools/")
     message(FATAL_ERROR "${package_archive} carries tools/, and no installer "
                         "runs a script or reads a pin of the package")
+endif()
+# A dependency file of a compile serves the build tree alone, and it names
+# the sources by their paths on the machine that built it.
+string(REGEX MATCHALL "anti/lib/[^\n]+\\.d\n" dependencies "${package_entries}")
+if(NOT dependencies STREQUAL "")
+    list(JOIN dependencies "" dependencies)
+    message(FATAL_ERROR "${package_archive} carries dependency files:\n"
+                        "${dependencies}")
 endif()
 # Every licence of the runtime tree goes in, those of the native libraries
 # among them.
