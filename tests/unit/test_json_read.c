@@ -685,6 +685,7 @@ static bool read_bytes(const char *text, size_t len,
 #define DEEP "the text nests too deep"
 #define TWICE "the text names it twice"
 #define LACKS "the text lacks it, and it has no default"
+#define NO_PAIR "the entry of a map is no pair"
 #define UTF8 "the text is no valid UTF-8 without a NUL"
 
 #define N(member) "{\"$type\": \"app.Numbers\", " member "}"
@@ -969,6 +970,81 @@ static void test_custom(void)
     swallow = false;
 }
 
+/* Delete an owned key or value that a read gave. */
+static void delete_part(void *at, const struct anti_shape *s)
+{
+    void *p;
+
+    memcpy(&p, at, sizeof p);
+    if (s->kind == ANTI_SHAPE_STR) {
+        free(p);
+    } else if (s->kind == ANTI_SHAPE_POINTER) {
+        anti_rt_delete(p, NULL);
+    }
+}
+
+/* Read text as one entry of a map with keys and values of these shapes, which
+   it owns, and give whether it read. got takes `path: reason`. */
+static bool read_entry(const char *text, const struct anti_shape *key,
+                       const struct anti_shape *value)
+{
+    struct anti_json_reader r = {0};
+    unsigned char k[64] = {0};
+    unsigned char v[64] = {0};
+    int64_t before = prepared - torn_down;
+    bool ok;
+
+    CHECK(key->size <= (int64_t)sizeof k && value->size <= (int64_t)sizeof v);
+    r.scan.at = (const unsigned char *)text;
+    r.scan.end = r.scan.at + strlen(text);
+    r.arena = &arena;
+    r.place = place;
+    ok = anti_rt_reader_entry(&r, k, key, v, value, true, 0);
+    snprintf(got, sizeof got, "%.*s: %s", (int)r.path_length,
+             r.path != NULL ? (const char *)r.path : "",
+             r.reason != NULL ? r.reason : "");
+    if (ok) {
+        delete_part(k, key);
+        delete_part(v, value);
+    }
+    free(r.path);
+    empty_arena();
+    CHECK(prepared - torn_down == before);
+    return ok;
+}
+
+#define ENTRY_FAILS(text, key, value, expected)       \
+    do {                                              \
+        CHECK(!read_entry(text, &(key), &(value)));   \
+        CHECK_STR(got, expected);                     \
+    } while (0)
+
+/* An entry that fails in its key, in its value or behind them leaves neither
+   of the two. */
+static void test_entries(void)
+{
+    static const char whole[] =
+        "\"a\": {\"$type\": \"app.Node\", \"next\": null}";
+
+    CHECK(read_entry(whole, &str_s, &node_pointer_s));
+    CHECK(read_entry("[7, {\"$type\": \"app.Node\"}]", &i32_s,
+                     &node_pointer_s));
+    ENTRY_FAILS("7: null", str_s, node_pointer_s, ": " KIND);
+    ENTRY_FAILS("\"a\" null", str_s, node_pointer_s, ": " SYNTAX);
+    ENTRY_FAILS("\"a\": 7", str_s, node_pointer_s, "a: " KIND);
+    ENTRY_FAILS("\"a\": {\"$type\": \"app.Node\", \"next\": 7}", str_s,
+                node_pointer_s, "a.next: " KIND);
+    ENTRY_FAILS("7", i32_s, node_pointer_s, "[0]: " KIND);
+    ENTRY_FAILS("[]", i32_s, node_pointer_s, "[0]: " NO_PAIR);
+    ENTRY_FAILS("[7]", i32_s, node_pointer_s, "[0]: " NO_PAIR);
+    ENTRY_FAILS("[true, null]", i32_s, node_pointer_s, "[0][0]: " KIND);
+    ENTRY_FAILS("[7, 8]", i32_s, node_pointer_s, "[0][1]: " KIND);
+    ENTRY_FAILS("[{\"$type\": \"app.Node\"}, {\"$type\": \"app.Node\"}, 1]",
+                node_pointer_s, node_pointer_s, "[0]: " NO_PAIR);
+    ENTRY_FAILS("[{\"$type\": \"app.Node\"}, {\"$type\": \"app.Node\"}",
+                node_pointer_s, node_pointer_s, "[0]: " SYNTAX);
+}
+
 /* A text of count levels that each open with before and end with after. */
 static char *nested(const char *before, const char *middle, const char *after,
                     size_t count)
@@ -1082,6 +1158,7 @@ int main(void)
     test_required();
     test_syntax();
     test_custom();
+    test_entries();
     test_depth();
     test_damage();
     return check_failures == 0 ? 0 : 1;

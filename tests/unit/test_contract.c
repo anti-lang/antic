@@ -29,6 +29,7 @@
 
 #include "object.h"
 #include "regex.h"
+#include "shape.h"
 #include "trace.h"
 
 /* The modules of the standard library compiled as antic compiles them,
@@ -314,8 +315,65 @@ static void regex_contract(void)
     library_close(&lib);
 }
 
+/* DESIGN: anti.json declares the state of the writer and of the reader as
+   classes, and the record of a type argument, which src/rt/json_write.c,
+   src/rt/json_read.c and src/rt/object.c fill as the structs of shape.h and
+   object.h. The first member of a class is its table. */
+static void json_contract(void)
+{
+    static const struct c_member writer[] = {
+        C_MEMBER(anti_json_writer, table),
+        C_MEMBER(anti_json_writer, out),
+        C_MEMBER(anti_json_writer, object),
+        C_MEMBER(anti_json_writer, shape),
+        C_MEMBER(anti_json_writer, started)
+    };
+    static const struct c_member reader[] = {
+        C_MEMBER(anti_json_reader, table),
+        C_MEMBER(anti_json_reader, scan.at),
+        C_MEMBER(anti_json_reader, scan.end),
+        C_MEMBER(anti_json_reader, arena),
+        C_MEMBER(anti_json_reader, place),
+        C_MEMBER(anti_json_reader, object),
+        C_MEMBER(anti_json_reader, shape),
+        C_MEMBER(anti_json_reader, reason),
+        C_MEMBER(anti_json_reader, path),
+        C_MEMBER(anti_json_reader, path_length),
+        C_MEMBER(anti_json_reader, error),
+        C_MEMBER(anti_json_reader, depth),
+        C_MEMBER(anti_json_reader, closers),
+        C_MEMBER(anti_json_reader, started),
+        C_MEMBER(anti_json_reader, owned),
+        C_MEMBER(anti_json_reader, made)
+    };
+    static const struct c_member arg[] = {
+        C_MEMBER(anti_field, name),
+        C_MEMBER(anti_field, name_length),
+        C_MEMBER(anti_field, offset),
+        C_MEMBER(anti_field, type),
+        C_MEMBER(anti_field, owned),
+        C_MEMBER(anti_field, descriptor)
+    };
+    static const struct c_struct writer_c = C_STRUCT(anti_json_writer, writer);
+    static const struct c_struct reader_c = C_STRUCT(anti_json_reader, reader);
+    static const struct c_struct arg_c = C_STRUCT(anti_field, arg);
+    struct library lib;
+
+    library_open(&lib);
+    if (library_load(&lib, "anti.lang", NULL) &&
+        library_load(&lib, "anti.mem", NULL) &&
+        library_load(&lib, "anti.text", NULL) &&
+        library_load(&lib, "anti.json", NULL)) {
+        layout_is(&lib, "anti.json", "Writer", &writer_c);
+        layout_is(&lib, "anti.json", "Reader", &reader_c);
+        layout_is(&lib, "anti.json", "Arg", &arg_c);
+    }
+    library_close(&lib);
+}
+
 void test_contract(void)
 {
     lang_frames();
+    json_contract();
     regex_contract();
 }
