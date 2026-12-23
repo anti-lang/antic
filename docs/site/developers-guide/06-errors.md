@@ -385,13 +385,15 @@ A call of a function that may fail takes one of these forms.
 | `f() catch { }` | runs the handler and binds no name |
 | `f() catch fatal` | prints the error and ends the program |
 
-A call that may fail stands in four places: as a statement, as the value of a `let`, on the right of `=` and after `return`. The arm of a `switch` is a statement, and `if let` binds its value as a `let` does. Anywhere else, inside an operand, a condition, an argument or after `+=`, it is refused. Bind the value first, and use the name.
+A call that may fail stands in four places: as a statement, as the value of a `let`, on the right of `=` and after `return`. The arm of a `switch` is a statement, and `if let` binds its value as a `let` does. Anywhere else, inside an operand, a condition, an argument or after `+=`, it is refused. Bind the value first, and use the name. `alloc T(args)` with a `construct` that may fail is such a call.
 
 `try` is refused outside a function that may fail. Where the call gives a result, the handler supplies one with `yield v;`, or leaves the block with `return`, `break`, `continue` or `fail`. A handler of a call without a result ends with `yield;` or at its brace. So does one of a call that stands as a statement, which drops the result.
 
 A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 
 The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused, also as the `cause` of another error. The same holds for `e as *Error` and for the `x` of `if let x = e as? *T`, which are the same object. `fail x;` is refused too. `fail e;` is the form to write, inside that `if let` as well. The name of the error ends with the handler.
+
+`e.message` ends with the error as well. Nothing refuses keeping it: after `m = e.message;` or `return e.message;` the text is memory that was given back. `text.format(f"{e.message}")` of `anti.text` makes a copy that the program owns and deletes.
 
 `yield v` gives the value as `let` gives a variable its value. No call gives a class value, so `v` is a plain value or a pointer.
 
@@ -700,7 +702,7 @@ For a Java programmer:
 For a C programmer:
 
 - `catch { }` with an empty block drops the error on purpose, and deletes it. Nothing leaks.
-- The error is freed at the end of the handler. The checker refuses a bare `e` stored by `let`, `=` or `yield`, or into a literal, which would dangle.
+- The error is freed at the end of the handler. The checker refuses a bare `e` stored by `let`, `=` or `yield`, or into a literal, which would dangle. It does not refuse `e.message` there, which dangles too. Copy the text.
 - `catch fatal` is `perror` and `exit` in one: it prints the error and ends the program with its code, or with 1 when the code is 0.
 
 For a C++ programmer:
@@ -908,7 +910,7 @@ fnames.Inner.check
 
 ### How antic builds it
 
-The code after each `fail` writes the origin, as the first section shows. It is a load of `at.line`, a compare with 0 and, for a new error, a copy of a constant `SourceLocation` of 64 bytes. That constant is the same kind of record as a `here` of [chapter 5]({{% relref "05-functions" %}}). An error that already has a line skips the copy and the rest.
+The code after each `fail` writes the origin, as the first section shows. It is a load of `at.line`, a compare with 0 and, for a new error, a copy of a constant `SourceLocation` of 64 bytes. The constant is data of the module, one per `fail`. An error that already has a line skips the copy and the rest.
 
 Whether a trace follows is decided at run time by `anti_rt_backtrace_on`. It reads two words, the flag that `--anti.backtrace` sets and the constant `anti_rt_backtrace_default`, and a trace follows when either is set. The whole-program pass writes the constant into every program that can fail: 1 in a dev build, 0 in a release build. A library is therefore compiled once and serves both.
 

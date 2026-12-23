@@ -1,7 +1,7 @@
 ---
 title: "Functions"
-description: "Declaration, parameters, defaults, source locations, never, the calling convention, inlining, closures, function values and calls without effects."
-summary: "Declaration and parameters, default values and source locations, `never`, the calling convention, inlining, anonymous functions and closures with their captures, function values with their layout and the warning on calls without effects, each with how antic builds it and what it costs."
+description: "Declaration, parameters, defaults, never, the calling convention, inlining, closures, function values and calls without effects."
+summary: "Declaration and parameters, default values, `never`, the calling convention, inlining, anonymous functions and closures with their captures, function values with their layout and the warning on calls without effects, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-12-23T12:00:00+01:00
 draft: true
@@ -342,19 +342,15 @@ For a C++ programmer:
 - No overloading and no templates by overload. A generic function of [chapter 10]({{% relref "10-generics" %}}) takes the place of an overload set.
 - No parameter takes ownership in its type, as a `std::unique_ptr<T>` does. A function that frees what it receives says so in its text.
 
-## Defaults and source locations
+## Defaults
 
 ### What you know
 
-C++ gives a parameter a default argument, which is an expression evaluated at each call. Java has no defaults and writes one overload per shorter list. C has neither. `__FILE__` and `__LINE__` of C name the place where they stand, so a function learns its caller only through a macro. C++20 has `std::source_location::current()` as a default argument.
+C++ gives a parameter a default argument, which is an expression evaluated at each call. Java has no defaults and writes one overload per shorter list. C has none.
 
 ### The feature
 
 `name: T = value` gives a parameter a default. A call may leave out the arguments of the last parameters that have one. The default is a constant expression: a literal, a `const`, or an operation on those. It cannot name another parameter and cannot call a function. Every parameter after one with a default has a default too.
-
-`here` is a value of type `anti.lang.SourceLocation`. It holds the `file`, the `line` and the `column` where it stands, the full name of the `function` around it and its `module`. As the default of a parameter, `here` is the place of the call, not the place of the declaration. That is how a function learns who called it.
-
-A received location is passed on as an ordinary argument. It then still names the first caller.
 
 A default travels with the function. A call from another module fills it as a call inside the module does.
 
@@ -371,19 +367,6 @@ fn scaled(n: int, by: int = 2, plus: int = BASE * 2) -> int
 	return n * by + plus;
 }
 
-fn trace(what: str, at: lang.SourceLocation = here)
-{
-	io.println(f"{at.file}:{at.line}:{at.column} in {at.function} of {at.module}: {what}");
-}
-
-fn checked(n: int, at: lang.SourceLocation = here) -> int
-{
-	if n < 0 {
-		trace("negative", at);
-	}
-	return n;
-}
-
 export fn caller(n: int) -> int
 {
 	return scaled(n) +% scaled(n, 3) +% scaled(n, 3, 4);
@@ -392,24 +375,13 @@ export fn caller(n: int) -> int
 fn main() -> int
 {
 	io.println(f"scaled {scaled(4)} {scaled(4, 3)} {scaled(4, 3, 1)}");
-	trace("direct");
-	let n = checked(-1);
-	let where = here;
-	trace("passed on", where);
-	io.println(f"size_of(SourceLocation) {size_of(lang.SourceLocation)}");
 	return 0;
 }
 ```
 
 ```text output
 scaled 28 32 13
-dflt.anti:27:2 in dflt.main of dflt: direct
-dflt.anti:28:10 in dflt.main of dflt: negative
-dflt.anti:29:14 in dflt.main of dflt: passed on
-size_of(SourceLocation) 64
 ```
-
-The second line of the trace names the call of `checked` in `main`, although `trace` was called from inside `checked`. The line numbers count the lines of the module that the test of this page builds from the example. That module has no blank lines between its items. The third names the place of the `here` that `main` wrote itself.
 
 The checker refuses each of the following.
 
@@ -470,14 +442,6 @@ import anti.c;
 extern fn put_n(s: ?*byte, n: c.int = 1) -> c.int;
 ```
 
-```anti refused
-//! error: expected `int`, found `SourceLocation`
-fn line_of(at: int = here) -> int
-{
-	return at;
-}
-```
-
 ### How antic builds it
 
 A default is not part of the function. The checker writes the missing arguments into each call, and lowering sees a call with every argument.
@@ -493,44 +457,26 @@ b0:
 
 The first call passes 2 for `by` and 20 for `plus`, which is `BASE * 2` already computed. The callee `scaled` has three parameters and no code for a missing one.
 
-A `here` is a constant record of the module, one per place where a location is needed. The call passes its address.
-
-```llvm excerpt=dflt target=linux-x86_64 mode=dev
-define hidden void @dflt.trace(i64 %p0.0, i64 %p0.1, ptr byval([64 x i8]) align 8 %p1) #0 {
-...
-define hidden noundef i64 @dflt.checked(i64 noundef %p0, ptr byval([64 x i8]) align 8 %p1) #0 {
-```
-
-A `SourceLocation` is 64 bytes. A `str` of 16 bytes holds the file, two `int` the line and the column, and two more `str` the function and the module. It is larger than 16 bytes, so System V passes it `byval`: the caller copies the 64 bytes of the record onto the stack. On the arm64 targets and on windows-x86_64 the caller makes the copy in its frame and passes a pointer to it.
-
-The texts of the record are literals of the module. Two locations in one function share the bytes of the file, the function and the module name.
-
-Where it lives: `check_defaults` of `src/antic/sema_declare.c` checks a default, with `sema_eval_const` of `src/antic/sema_const.c` for the constant. `default_argument` of `src/antic/sema_call.c` fills a call. The `EXPR_HERE` case of `lower_address` in `src/antic/lower_expr.c` takes the address of the record, which `lower_location_value` of `src/antic/lower_place.c` writes. `SourceLocation` is declared in `src/std/anti/lang.anti`.
+Where it lives: `check_defaults` of `src/antic/sema_declare.c` checks a default, with `sema_eval_const` of `src/antic/sema_const.c` for the constant. `default_argument` of `src/antic/sema_call.c` fills a call.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | A default that is a number | one constant argument at the call | the same, or nothing after inlining |
-| A `here` | one address of a constant record, and a copy of 64 bytes when the call passes it by value | the same, or nothing when `opt` inlines the callee and the location is unused |
-| Read-only data per `here` | 64 bytes, and the three texts once per function | the same for every location that is still used |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
 | Checks inserted | none | none |
-
-A parameter `at: SourceLocation = here` is paid at every call, whether the callee reads it or not, until the callee is inlined. A function on a hot path takes the location only when it reports with it.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A default takes the place of the overloads `f(a)` and `f(a, b)`. The function exists once.
-- `here` costs no stack walk. It is a constant that the compiler writes at the call.
 
 For a C programmer:
 
-- `here` in a default names the caller. A macro around `__FILE__` and `__LINE__` is not needed.
-- The file of a location is the path below the search root, not an absolute path.
+- A call may be shorter than the parameter list of the declaration. The compiler writes the rest.
 
 For a C++ programmer:
 
@@ -710,7 +656,8 @@ The three conventions differ in how a struct travels.
 
 | Struct | System V, x86-64 | AAPCS64, arm64 | Microsoft, x86-64 |
 |---|---|---|---|
-| Up to 16 bytes | up to two registers, integer or vector by its fields | up to two integer registers, or up to four vector registers when all fields are one float type | one register when its size is 1, 2, 4 or 8 bytes, otherwise a pointer to a copy |
+| Up to 16 bytes | up to two registers, integer or vector by its fields | up to two integer registers | one register when its size is 1, 2, 4 or 8 bytes, otherwise a pointer to a copy |
+| Up to four fields, all of one float type, 32 bytes at most | as its size says | one vector register per field | as its size says |
 | Larger | a copy on the stack | a pointer to a copy | a pointer to a copy |
 | As a result, larger than the registers | through a pointer the caller passes | the same | the same |
 
@@ -877,16 +824,16 @@ No call takes a lock, an atomic operation or heap memory, and no check is insert
 
 The convention is fixed, and the choice is the shape of the values a hot function takes:
 
-- Up to 16 bytes of integers and pointers, or of one float type, travel in registers on five targets. Two scalar parameters cost the same as one struct of both.
-- A struct above 16 bytes is copied at every call on all six. A `*T` parameter passes 8 bytes in its place.
-- A result above 16 bytes is written through the hidden pointer into a slot of the caller. `let b = grow(...)` then copies the slot into `b`, a `memcopy` of the IR, which `opt` may remove in a release build. A pointer parameter that the callee fills makes no such copy.
+- Up to 16 bytes travel in registers on five targets. Two scalar parameters cost the same as one struct of both.
+- A struct above 16 bytes is copied at every call. A `*T` parameter passes 8 bytes in its place. The arm64 targets pass one of three or four `f64` in vector registers, with no copy in memory.
+- A result above 16 bytes is written through the hidden pointer into a slot of the caller, except the one of three or four `f64` on arm64, which comes back in vector registers. `let b = grow(...)` then copies the slot into `b`, a `memcopy` of the IR, which `opt` may remove in a release build. A pointer parameter that the callee fills makes no such copy.
 - A function that may fail takes one pointer more and stores its value through it. [Chapter 6]({{% relref "06-errors" %}}) gives the rest of that cost.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- A struct argument has a cost by its size. Past 16 bytes it is copied at every call, and a pointer avoids the copy.
+- A struct argument has a cost by its size. Past 16 bytes it is copied at every call, apart from three or four `f64` on arm64, and a pointer avoids the copy.
 - `self` is an ordinary first argument, a pointer to the object. [Chapter 9]({{% relref "09-classes" %}}) describes when a call goes through the table of the class.
 
 For a C programmer:
@@ -899,7 +846,7 @@ For a C++ programmer:
 
 - No hidden `this` adjustment and no exception tables exist. A function is `nounwind`.
 - A struct with a destructor in C++ travels by pointer. An Anti struct travels by its layout alone, since a struct owns nothing.
-- A result above the register size is written in place through the hidden pointer. No copy follows the return.
+- A result above the register size is written through the hidden pointer into a slot of the caller. A copy into the variable follows, which `opt` may remove in a release build.
 
 ## Inlining
 
@@ -1481,7 +1428,7 @@ A C function pointer is one address, called through `(*f)(x)` or `f(x)`. `std::f
 
 ### The feature
 
-`fn(A, B) -> R` is a type. The name of a function is a value of it. A value of function type is called as a function is, `f(x)`. Two function values compare with `==`.
+`fn(A, B) -> R` is a type. The name of a function is a value of it. A value of function type is called as a function is, `f(x)`. Two function values compare with `==`. A function type is no type argument, so a list of functions holds a struct whose field is the function: `List<Step>` with `struct Step { run: fn(int) -> int }`.
 
 `fn(A) -> R may fail` is the type of a function that may fail. A call through it is handled as a direct call is. A function that may fail does not fit a type without the marking.
 
