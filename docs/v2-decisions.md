@@ -194,6 +194,28 @@ okay let's merge and push
 1. `slice` is a function of the module `anti.mem`, and `LIB-13` says so.
    `G-11` stays as it is.
 
+## Answers of 2026-12-24
+
+The questions were the six of `docs/reports/2026-12-23-v2-manual.md`. For the
+first four the recommendation was yes. Eddie said:
+
+```text
+follow your recommendations. 5 v == 5 must also work when it can be empty.
+When it is empty v == 5 will be false. 6. yes
+```
+
+1. antic refuses a literal in an `own` place of the type `str` where it sees
+   the literal, as `M-10` says that such a place holds heap text alone.
+2. antic refuses a write to the bytes of a `b"..."`, `br"..."` or `x"..."`
+   literal where it sees the literal.
+3. No part of a value behind a `thread.Locked` leaves the function that `with`
+   runs, also when a call such as `v.items()` gave it. `M-14` gets the rule.
+4. `anti.fs` makes and removes a directory, and `anti.graphics` gives the
+   width of a text.
+5. `==` and `!=` compare a `?T` with a `T` where `T` has `==`, on either side.
+   A `none` is equal to no `T`, so `v == 5` is false and `v != 5` is true.
+6. `anti build` takes C code of the user's own project into the program.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
