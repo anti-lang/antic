@@ -107,7 +107,7 @@ struct reader {
     struct antl_later {
         const char *module;
         const char *name;
-        bool fn;
+        enum ir_record_kind kind;
         bool generic;
         bool lacks;                 /* the later file has none */
     } later;
@@ -210,6 +210,8 @@ void antl_digest_type(struct antl_digest *d, const struct type *t);
 void antl_digest_start(struct antl_digest *d);
 uint64_t antl_digest_finish(struct antl_digest *d);
 void antl_digest_drop(struct antl_digest *d);
+/* Add the `keep` marks of the function sym. */
+void antl_digest_keeps(struct antl_digest *d, const struct symbol *sym);
 /* The digest of the definition of t, a struct, a class or an enum that a
    library file declares, with those of the types it names. */
 uint64_t antl_type_digest(struct type *t);

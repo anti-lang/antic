@@ -57,6 +57,8 @@ get_filename_component(program "${SOURCE}" NAME_WE)
 # and the mark `$3awritten` of a function the compiler wrote leaves.
 function(plain_name out symbol)
     string(REPLACE "\"" "" name "${symbol}")
+    # The digest of the tree in the symbol of a copy.
+    string(REGEX REPLACE "[$][$][0-9a-f]+$" "" name "${name}")
     string(REPLACE "$3awritten" "" name "${name}")
     string(REPLACE "$3c" "<" name "${name}")
     string(REPLACE "$3e" ">" name "${name}")

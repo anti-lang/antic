@@ -1481,11 +1481,6 @@ static void own_params(struct reader *r, struct item *it, struct type **types,
             antl_damaged(r);
             return;
         }
-        /* DESIGN: the uses of a parameter are part of the digest of its
-           generic, by `G-7` of docs/v2-spec.md. They follow from the
-           generics its body hands `T` to as well, whose modules may change
-           while its own tree stays the same. */
-        antl_digest_u64(r, p->uses);
         it->type_params[i] = *p->param;
         p->param = &it->type_params[i];
         p->declared_by = it;
@@ -1782,6 +1777,20 @@ static void digest_member(struct antl_digest *d, const struct item *m)
                            (uint64_t)m->has_self << 11 |
                            (uint64_t)m->contract << 12);
     antl_digest_type(d, m->symbol->type);
+    antl_digest_keeps(d, m->symbol);
+}
+
+/* DESIGN: the uses of a parameter are part of the digest of its generic, by
+   `G-7` of docs/v2-spec.md. They follow from the generics its body hands
+   `T` to as well, whose modules may change while its own tree stays the
+   same. */
+static void digest_uses(struct antl_digest *d, const struct item *it)
+{
+    size_t i;
+
+    for (i = 0; i < it->type_param_count; i++) {
+        antl_digest_u64(d, it->type_params[i].type->uses);
+    }
 }
 
 /* The digest of what the type table holds of the generic type t beside its
@@ -2060,6 +2069,7 @@ void antl_put_generics(struct writer *w)
             antl_digest_start(w->digest);
         }
         put_declaration(w, it, reached[i]);
+        digest_uses(w->digest, it);
         if (it->kind != ITEM_FN && w->digest != NULL) {
             digest_type_entry(w->digest, it->symbol->type);
         }
@@ -2272,6 +2282,7 @@ void antl_read_generics(struct reader *r)
         antl_digest_start(r->digest);
         it = read_declaration(r);
         if (it != NULL) {
+            digest_uses(r->digest, it);
             if (it->kind != ITEM_FN && it->symbol != NULL &&
                 it->symbol->type != NULL) {
                 digest_type_entry(r->digest, it->symbol->type);

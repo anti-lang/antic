@@ -1812,9 +1812,9 @@ static void check_record(struct reader *r, const char *module,
     if (now != digest && r->later.name == NULL) {
         r->later.module = module;
         r->later.name = name;
-        r->later.fn = kind == IR_RECORD_FN;
+        r->later.kind = kind;
         r->later.generic = generic != NULL;
-        r->later.lacks = kind <= IR_RECORD_FN && now == 0;
+        r->later.lacks = now == 0;
     }
 }
 
@@ -1827,8 +1827,20 @@ void antl_later_version(struct reader *r)
     }
     r->failed = false;
     if (g->lacks) {
-        antl_fail(r, g->fn ? "needs generic `%s.%s`" : "needs struct `%s.%s`",
-                  g->module, g->name);
+        switch (g->kind) {
+        case IR_RECORD_FN:
+            antl_fail(r, "needs generic `%s.%s`", g->module, g->name);
+            break;
+        case IR_RECORD_CONST:
+            antl_fail(r, "needs constant `%s.%s`", g->module, g->name);
+            break;
+        case IR_RECORD_DEFAULT:
+            antl_fail(r, "needs function `%s.%s`", g->module, g->name);
+            break;
+        default:
+            antl_fail(r, "needs struct `%s.%s`", g->module, g->name);
+            break;
+        }
         return;
     }
     if (!g->generic) {

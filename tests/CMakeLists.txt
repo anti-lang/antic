@@ -3537,7 +3537,11 @@ foreach(case two_trees private_function variable one_tree one_definition
         folded_method_argument folded_construct_argument
         folded_super_construct_argument folded_alloc_construct_argument
         folded_omitted_order folded_omitted_added folded_omitted_removed
-        folded_omitted_enum)
+        folded_omitted_enum folded_hook_argument
+        folded_gone_constant folded_gone_body_constant folded_gone_argument
+        folded_private_constant folded_private_body_constant
+        folded_private_argument
+        plain_custom plain_calls_base plain_keep plain_implied)
     add_test(NAME copy_digest_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTIC=$<TARGET_FILE:antic>"

@@ -638,8 +638,8 @@ void ir_generic_copy_add(struct ir_module *m, const char *module,
 
     for (i = 0; i < m->generic_copy_count; i++) {
         c = &m->generic_copies[i];
-        if (c->kind == kind && c->param == param && strcmp(c->module, module) == 0 &&
-            strcmp(c->name, name) == 0) {
+        if (c->kind == kind && c->param == param &&
+            strcmp(c->module, module) == 0 && strcmp(c->name, name) == 0) {
             return;
         }
     }

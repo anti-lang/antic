@@ -144,6 +144,12 @@ void antl_digest_type(struct antl_digest *d, const struct type *t)
     }
 }
 
+void antl_digest_keeps(struct antl_digest *d, const struct symbol *sym)
+{
+    antl_digest_u64(d, sym->keep_count);
+    antl_digest_bytes(d, sym->keeps, sym->keep_count * sizeof *sym->keeps);
+}
+
 /* The function that the default of f names, in the file that declares t
    and in the source alike, or NULL. */
 static const struct symbol *default_function(const struct type *t,
@@ -219,8 +225,11 @@ static bool called_unnamed(const struct item *m)
    names it, by `G-10` of docs/v2-spec.md. The digest takes the definition
    of each such type once, those that the definitions name in turn. A type
    is noted when its name goes in, so a cycle ends. Of the functions of a
-   type, those of called_unnamed go in by their name and signature, since
-   they decide what a copy calls. The tree names every other one that a
+   type, those of called_unnamed go in by their name, their signature and
+   their `keep` marks, since they decide what a copy calls. A `construct`
+   says whether it runs the one of its base, which the teardown of a
+   half-built object asks. The interfaces go in by their name, since
+   `json.Custom` alone decides the shape that a copy writes. The tree names every other one that a
    copy calls, and the tables of a library file are checked entry by
    entry. The `///` text and the levels stay out. */
 static void digest_definition(struct antl_digest *d, const struct type *t)
@@ -241,9 +250,15 @@ static void digest_definition(struct antl_digest *d, const struct type *t)
             if (called_unnamed(m)) {
                 antl_digest_bytes(d, m->name.text, m->name.length);
                 antl_digest_bytes(d, "", 1);
-                antl_digest_u64(d, (uint64_t)m->contract);
+                antl_digest_u64(d, (uint64_t)m->contract |
+                                       (uint64_t)m->calls_base << 8);
                 antl_digest_type(d, m->symbol->type);
+                antl_digest_keeps(d, m->symbol);
             }
+        }
+        antl_digest_u64(d, t->implement_count);
+        for (i = 0; i < t->implement_count; i++) {
+            antl_digest_type(d, t->implements[i]);
         }
         return;
     }
