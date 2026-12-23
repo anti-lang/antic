@@ -3,7 +3,7 @@ title: "Functions"
 description: "Declaration, parameters, defaults, source locations, never, the calling convention, inlining, closures, function values and calls without effects."
 summary: "Declaration and parameters, default values and source locations, `never`, the calling convention, inlining, anonymous functions and closures with their captures, function values with their layout and the warning on calls without effects, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 50
 tags: [compilers, programming-languages]
@@ -26,7 +26,7 @@ An argument is copied into its parameter. A parameter is a variable of the funct
 
 A name has one function. Anti has no overloading by signature. The functions of a file may stand in any order and may call themselves. A named function stands at module level or in a class body, never inside another function. The form inside a body is the anonymous function of a later section.
 
-A call gives every parameter without a default one argument, by position. The result of a call may be dropped, unless the function may fail, which [chapter 6]({{% relref "06-errors" %}}) describes.
+A call gives every parameter without a default one argument, by position. An argument carries no name, so `area(w: 3, h: 4)` is refused. The result of a call may be dropped, unless the function may fail, which [chapter 6]({{% relref "06-errors" %}}) describes.
 
 The word before `fn` sets who may call it.
 
@@ -36,7 +36,65 @@ The word before `fn` sets who may call it.
 | `pub` | every module |
 | `export` | every module, and C: the function stands in the header under its plain name |
 
-One word marks a parameter. `keep` marks a parameter that the function stores. It stands on a type that holds a pointer, on a type parameter and on `self`. [Chapter 11]({{% relref "11-ownership" %}}) holds its check, and a later section describes it for a parameter of function type.
+One word marks a parameter. `keep` says that the function may store its argument in something that outlives the call. A parameter without it is lent: the function reads it, writes through it and returns it, and stores it nowhere. The mark stands on a type that holds a pointer, on a type parameter and on `self`.
+
+```anti
+//! name: wave
+import anti.collection.{List};
+import anti.io;
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Wave
+{
+	own enemies: List<*Enemy>,
+
+	pub fn add(self, keep e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+
+	pub fn weaken(self, e: *Enemy)
+	{
+		e.hp -= 1;
+	}
+}
+
+fn main() -> int
+{
+	let w = Wave { };
+	let e = alloc Enemy { };
+	w.weaken(e);
+	w.add(e);
+	io.println(f"hp {e.hp}");
+	return 0;
+}
+```
+
+```text output
+hp 9
+```
+
+`add` puts the enemy into the list, so its parameter carries the mark. `weaken` stores nothing. `add` without the mark is refused:
+
+```anti refused
+//! error: `e` is not marked `keep`, so `push` cannot store it
+import anti.collection.{List};
+
+class Enemy { pub hp: int = 10, }
+
+class Wave
+{
+	own enemies: List<*Enemy>,
+
+	pub fn add(self, e: *Enemy) { self.enemies.push(e); }
+}
+```
+
+The signature therefore tells the caller whether a pointer stays behind. A reference to a local is refused at a `keep` parameter, by the check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}).
 
 `main` is `fn main() -> int`, `fn main(args: []str) -> int` or `fn main(args: []str, env: []str) -> int`. Its result is the exit status of the program.
 
@@ -187,8 +245,6 @@ fn main(n: int) -> int
 	return 0;
 }
 ```
-
-Named arguments, `f(by: 2)`, are not built.
 
 ### How antic builds it
 
@@ -644,10 +700,10 @@ Every Anti function uses the C convention of its target, exported or not, and no
 | An integer, a `bool`, a `char`, a float, a pointer | one register |
 | A struct, a tuple, a `?T` | as the C struct of the same layout |
 | A slice, a `str` | as a struct of a pointer and a length |
-| A class value | as the C struct of its layout, table pointer included |
 | `self` | a pointer, as the first argument |
+| An object of a class | never by value. A function takes and gives a pointer to it |
 | A parameter of function type | two pointers: the code and a context |
-| A `keep` parameter of function type, a function result | one pointer to the code |
+| A result of function type | one pointer to the code |
 | The result of a function that may fail | the error in the result register, and the value through a pointer that is the last argument |
 
 The three conventions differ in how a struct travels.
@@ -842,7 +898,7 @@ For a C programmer:
 For a C++ programmer:
 
 - No hidden `this` adjustment and no exception tables exist. A function is `nounwind`.
-- A struct with a destructor in C++ travels by pointer. An Anti struct travels by its layout alone, whatever it owns.
+- A struct with a destructor in C++ travels by pointer. An Anti struct travels by its layout alone, since a struct owns nothing.
 - A result above the register size is written in place through the hidden pointer. No copy follows the return.
 
 ## Inlining
@@ -1005,7 +1061,7 @@ The result of `??` is an argument where the whole is one, so `each(s, handler ??
 
 A parameter of function type may hold a closure. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
 
-To store a function, take a pointer to a variable that holds it, `f: *fn(int)`, and copy the function out of it. The pointer never leads to a closure. `lang.HandleKind.open` has that form.
+Storing goes through a pointer to a variable that holds the function, `f: *fn(int)`. The callee copies the function out of it. A variable holds a named function alone, so no closure comes in that way. The caller puts the function into a local first and passes `&g`. The name of a function is no place in memory, so `&shown` is refused.
 
 ```anti
 //! name: stored
@@ -1044,7 +1100,7 @@ fn main() -> int
 clicked 3
 ```
 
-`keep` before a parameter of function type is refused, and a function type carries no `keep` on a parameter. A named function that keeps such a parameter is therefore no function value, and a call through a function value keeps nothing.
+A function type carries no `keep`, so a call through a function value stores no argument. A named function with a `keep` parameter is therefore no function value. A parameter of function type takes no `keep` either, since the function never stores it.
 
 ```anti refused
 //! error: `add` keeps a parameter, so it is no function value
@@ -1060,6 +1116,51 @@ fn main() -> int
 A `worker fn` takes no function. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
 
 An anonymous function stands in the body of a function. A call in the value of a module variable takes none. Its body is a function of its own: `return` leaves the anonymous function, and a `break` or a `continue` in it reaches no loop around it.
+
+An anonymous function at a parameter whose type may fail may use `fail` and `try`. The error goes to the function that called it, and from there to the handler.
+
+```anti
+//! name: checks
+import anti.io;
+
+fn each(items: []int, f: fn(int) may fail) may fail
+{
+	for x in items {
+		try f(x);
+	}
+}
+
+fn sum(items: []int) -> int may fail
+{
+	let total = 0;
+	try each(items, fn(n) {
+		if n < 0 {
+			fail f"a negative entry, {n}";
+		}
+		total += n;
+	});
+	return total;
+}
+
+fn main() -> int
+{
+	let good = [1, 2, 3];
+	let bad = [1, -2, 3];
+	for items in [good[0..3], bad[0..3]] {
+		let n = sum(items) catch e {
+			io.println(e.message);
+			continue;
+		};
+		io.println(f"sum {n}");
+	}
+	return 0;
+}
+```
+
+```text output
+sum 6
+a negative entry, -2
+```
 
 A captured `?*T` or `?fn` keeps its declared type in the body, since the closure may run after the variable changed. A test of `none` in the function around it does not narrow it there, and the body tests it again. The name that an `if let` binds is the one exception. A closure in the block of the `if let` reads it as the value without `none` when nothing in the block assigns the name or takes `&` of it, closures included.
 
@@ -1415,9 +1516,10 @@ The form of a function value depends on where it stands.
 |---|---|---|
 | A field, a module variable, a local, a result | the address of a named function | 1 |
 | A parameter | the code and a context | 2 |
+| A parameter of type `worker fn` | the address of a named worker, by [chapter 13]({{% relref "13-threads" %}}) | 1 |
 | A parameter of an `extern fn` or an `export fn` | a C function pointer | 1 |
 
-A named function fits every place, and an anonymous function the second alone.
+A named function fits every place but that of a worker, which takes a `worker fn`. An anonymous function fits the second alone.
 
 ```anti
 //! name: fnval
@@ -1593,7 +1695,7 @@ A function value is the form for a table of operations and for a callback. A cho
 For a Java programmer:
 
 - A function type is no interface. `fn(int) -> int` has no methods and no implementing class.
-- A method of an object is no value, so `c.area` is refused. A closure that calls `c.area()` takes its place.
+- A method of an object is no value, so `c.area` without a call is refused. A closure that calls `c.area()` takes its place as an argument.
 
 For a C programmer:
 
