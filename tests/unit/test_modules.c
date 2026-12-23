@@ -6731,6 +6731,9 @@ static const char ops_source[] =
     "}\n"
     "pub fn tree<T>(x: T, n: int) -> int {\n"
     "    let added = n + 1;\n"
+    "    let text = \"t\";\n"
+    "    let regex: ?*Regex = none;\n"
+    "    let bytes: ?*ByteRegex = none;\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
     "    };\n"
@@ -7920,6 +7923,31 @@ static void format_open_without_text(struct damaged *s)
         tree_of(s)->type_params[0].type;
 }
 
+/* `let text = "t"` as a pattern literal of the type of `let name`, which
+   is `?*Regex` or `?*ByteRegex`, without its `none`. */
+static void pattern_of(struct damaged *s, const char *name)
+{
+    struct stmt *let = let_stmt(s, "tree", "text");
+    struct type *t = arena_alloc(s->arena, sizeof *t);
+
+    *t = *tree_let(s, name)->type;
+    t->nullable = false;
+    let->as.let.value->kind = EXPR_PATTERN;
+    let->as.let.value->type = t;
+    let->as.let.symbol->type = t;
+}
+
+static void pattern_of_a_regex(struct damaged *s)
+{
+    pattern_of(s, "regex");
+}
+
+/* A byte pattern has the type `ByteRegex` and never a pointer to one. */
+static void pattern_of_a_pointer_to_a_byte_regex(struct damaged *s)
+{
+    pattern_of(s, "bytes");
+}
+
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {
@@ -7933,6 +7961,8 @@ static void damaged_enums(void)
     tree_file(type_past_kinds, false);
     tree_file(state_past_states, false);
     ops_file(NULL, true);
+    ops_file(pattern_of_a_regex, true);
+    ops_file(pattern_of_a_pointer_to_a_byte_regex, false);
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
         ops_file(damages[i], false);
     }

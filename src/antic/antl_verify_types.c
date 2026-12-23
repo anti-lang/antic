@@ -857,7 +857,8 @@ static bool form_types(const struct expr *e)
     case EXPR_PATTERN:
         return types_is_byte_regex(t) ||
                (is_kind(t, TYPE_POINTER) && !t->nullable &&
-                types_is_regex(t->element));
+                types_is_regex(t->element) &&
+                !types_is_byte_regex(t->element));
     case EXPR_FN:
         return closure_types(e);
     case EXPR_SIZE_OF:
