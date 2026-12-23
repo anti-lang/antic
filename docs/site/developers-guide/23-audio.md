@@ -48,6 +48,8 @@ fn main() -> int
 
 `play` returns at once, so the program waits for the end of the sound. A program that ends stops every sound, and one that ends right after `playing()` turned to `false` may cut off the last moment. A volume of 1.0 is the sound as it is, which is loud for a tone.
 
+You do not have to delete a sound. The end of the program gives its memory back, and `unload()` does so earlier.
+
 Use a `Sound` for a step, a shot or a click. A piece that lasts minutes is [music](#music), which needs less memory.
 
 Cost: a sound takes 384,000 bytes per second of its length on a device of 48,000 samples a second. `play` allocates nothing.
@@ -189,7 +191,7 @@ The ball follows `frame_time` here, since nothing depends on where it turns. A g
 
 ### One effect that overlaps itself
 
-A sound that plays starts again at the next `play`, and what was left of it is lost. A game that fires three shots in a second wants to hear all three. It makes the same sound four times and takes the four in turn.
+A sound that plays starts again at the next `play`, and what was left of it is lost. A game that fires three shots in a second wants to hear all three. It makes the same sound four times and takes the four in turn. `[Sound { }; VOICES]` is an array of `VOICES` empty sounds, which the loop then replaces by real ones.
 
 ```anti tested
 //! name: voices
@@ -376,7 +378,7 @@ ok ending.the_music_sinks_to_silence
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-`faded` holds the rule for the volume, so the test needs neither a file nor a window. The loop over `frames()` keeps the music filled, and the program does nothing for it.
+`faded` holds the rule for the volume, so the test needs neither a file nor a window. The loop over `frames()` keeps the music filled, and the program does nothing for it. The end of the program closes the music and its file, and `unload()` does so earlier.
 
 Cost: the buffers of the stream, whatever the length of the file. An MP3 of ten minutes takes the memory of one of ten seconds.
 
@@ -561,7 +563,7 @@ struct Heard
 struct Game
 {
 	standing: [BRICKS]bool = [true; BRICKS],
-	left: int = BRICKS,
+	bricks: int = BRICKS,
 	paddle: f32 = 0.41,
 	ball: Vec2 = Vec2 { x: 0.5, y: 0.9 },
 	speed: Vec2 = Vec2 { x: 0.0, y: 0.0 },
@@ -570,7 +572,7 @@ struct Game
 
 	fn over(self) -> bool
 	{
-		return self.balls == 0 || self.left == 0;
+		return self.balls == 0 || self.bricks == 0;
 	}
 }
 
@@ -631,7 +633,7 @@ fn step(g: *Game, push: f32, launch: bool) -> Heard
 		let r = place(i);
 		if g.standing[i] && touches(g.ball, r) {
 			g.standing[i] = false;
-			g.left -= 1;
+			g.bricks -= 1;
 			// A ball that was beside the brick before the step met its side.
 			if before.y + RADIUS > r.y && before.y - RADIUS < r.y + r.height {
 				g.speed.x = -g.speed.x;
@@ -708,9 +710,9 @@ fn draw(c: Canvas, g: *Game)
 	c.rect(Rect { x: g.paddle, y: PADDLE_TOP, width: PADDLE.x, height: PADDLE.y },
 		graphics.RAYWHITE);
 	c.circle(g.ball, RADIUS, graphics.WHITE);
-	c.text(xy(0.02, 0.03), 0.05, f"{BRICKS - g.left}", graphics.WHITE);
+	c.text(xy(0.02, 0.03), 0.05, f"{BRICKS - g.bricks}", graphics.WHITE);
 	c.text(xy(0.75, 0.03), 0.05, f"balls {g.balls}", graphics.WHITE);
-	if g.left == 0 {
+	if g.bricks == 0 {
 		c.text(xy(0.25, 0.5), 0.1, "You win", graphics.GOLD);
 	} else if g.balls == 0 {
 		c.text(xy(0.25, 0.5), 0.1, "Game over", graphics.WHITE);
@@ -766,7 +768,7 @@ tests
 		let s = sounds();
 		let g = Game { ball: xy(0.08, 0.29), speed: xy(0.0, -0.7), flies: true };
 		let heard = step(&g, 0.0, false);
-		assert(g.left == BRICKS - 1 && g.speed.y > 0.0);
+		assert(g.bricks == BRICKS - 1 && g.speed.y > 0.0);
 		play(&s, heard, g.ball.x);
 		let plays = audio.recorded();
 		assert(plays.len == 1 && plays[0].sound == s.rows[3]);
@@ -821,7 +823,7 @@ tests
 			step(&g, push, true);
 			steps += 1;
 		}
-		assert(g.left == 0);
+		assert(g.bricks == 0);
 	}
 
 	fn every_brick_is_drawn()
@@ -852,6 +854,7 @@ Build it with `antic bricks.anti` and start `./bricks`.
 
 - `step` holds the rules. It draws nothing and plays nothing. What it did is its result, a `Heard`, and `play` turns that into sound. The rules can therefore be tested without a sound, and the sounds without a window.
 - `row` is an `?int` of [chapter 7]({{% relref "07-optionals" %}}), since most steps hit no brick. `if let` takes the number out where there is one.
+- `[true; BRICKS]` is an array of `BRICKS` times `true`, so every brick stands at the start.
 - `sounds` makes all seven sounds before the loop. The loop only plays them.
 - The place at which the ball meets the paddle decides its way, so the player aims. `bounce` turns that place into an angle.
 - `step` breaks one brick at most, so a step has one sound of a brick.

@@ -56,6 +56,8 @@ fn main() -> int
 
 Build it with `antic hello_window.anti` and start `./hello_window`. The escape key or the close button ends it.
 
+`f` is a `Canvas`, the thing you draw on, and each frame gives a new one. The window closes when the loop ends, so the program does not close it.
+
 `xy(0.5, 0.5)` is the middle of the window, whatever its size is. `catch fatal` ends the program with a message where no window opens. A program that prints and reads lines needs no window, and `anti.io` of [chapter 1]({{% relref "01-getting-started" %}}) is enough for it.
 
 Cost: raylib in the executable. The window makes its memory when it opens, and a frame allocates nothing.
@@ -1005,8 +1007,8 @@ const SIZE: f32 = 0.12;
 
 pub fn sprite(c: Canvas, image: Texture, at: Vec2, degrees: f32)
 {
-	let own = c.move(at.x, at.y).turn(degrees);
-	own.texture(image, xy(-SIZE / 2.0, -SIZE / 2.0), SIZE, graphics.WHITE);
+	let here = c.move(at.x, at.y).turn(degrees);
+	here.texture(image, xy(-SIZE / 2.0, -SIZE / 2.0), SIZE, graphics.WHITE);
 }
 
 tests
@@ -1395,7 +1397,7 @@ The runner of `anti test` tells the runtime which test runs. `open` asks the run
 
 A frame is one turn of the loop. In it the program computes, draws and hands the picture over. A screen of 60 pictures a second leaves it a 60th of a second for all of that. A frame that takes longer comes too late, and the screen shows the old picture once more. That is why a frame should do no work of unknown length, and an allocation is such work.
 
-What a frame needs is made before the loop. The next module keeps sparks that way. An array holds the most there can be, and `live` counts those that exist. The second burst finds 50 places free and fills those alone.
+What a frame needs is made before the loop. The next module keeps sparks that way. An array holds the most there can be, and `live` counts those that exist. `[Spark { }; MOST]` is such an array: `MOST` values of `Spark { }`. The second burst finds 50 places free and fills those alone.
 
 ```anti tested
 //! name: sparks
@@ -1583,9 +1585,9 @@ The choice: draw shapes of one kind and one image after each other where the lay
 
 ### In short
 
-The game is called Stars. Stars and rocks fall, and the arrow keys move a basket. A star that touches the basket is a point. A star that falls past it costs a life, and so does a rock that touches it. The game ends after three lost lives, and Enter starts it again. P holds a running game, and P again lets it go on.
+The game is called Stars. Stars and rocks fall, and the arrow keys move a basket. A star that touches the basket is a point. A star that falls past it costs a life, and so does a rock that touches it. The game ends after three lost lives, and Enter starts it again. P pauses a running game, and P again lets it go on.
 
-The program uses every step of the chapter but images and the mouse. Read it from the end: `main` holds the loop, `draw` the picture and `Game` the rules.
+The program uses every step of the chapter but images and the mouse. Read it from the end: `main` holds the loop, `draw` the picture and `Game` the rules. In `main` the name `f` is the frame, and a `fall` is one star or rock.
 
 ```anti tested
 //! name: stars
@@ -1623,13 +1625,8 @@ class Game
 	score: int = 0,
 	lives: int = LIVES,
 	wait: f32 = FIRST_WAIT,
-	held: bool = false,
-	own chance: *random.Random,
-
-	fn construct(self, seed: u64)
-	{
-		self.chance = alloc random.Random(seed);
-	}
+	paused: bool = false,
+	chance: random.Random,
 
 	/// Start again. The random numbers go on where they were.
 	fn restart(self)
@@ -1641,16 +1638,16 @@ class Game
 		self.wait = FIRST_WAIT;
 	}
 
-	/// Hold a running game, or let a held one go on.
-	fn hold(self)
+	/// Pause a running game, or let a paused one go on.
+	fn toggle_pause(self)
 	{
 		if self.lives > 0 {
-			self.held = !self.held;
+			self.paused = !self.paused;
 		}
 	}
 
 	/// Add a star or a rock above the window, when there is room for one.
-	fn drop(self)
+	fn add(self)
 	{
 		if self.live == MOST {
 			return;
@@ -1668,48 +1665,48 @@ class Game
 		return math.lerp(low, high, self.chance.fraction() as f32);
 	}
 
-	/// Take the last one into the place of `i`, which ends.
-	fn end(self, i: int)
+	/// Remove number `i`. The last one takes its place.
+	fn remove(self, i: int)
 	{
 		self.live -= 1;
 		self.falls[i] = self.falls[self.live];
 	}
 
-	/// Whether the square around `f` touches the basket.
-	fn caught(self, f: *Fall) -> bool
+	/// Whether the square around `fall` touches the basket.
+	fn caught(self, fall: *Fall) -> bool
 	{
-		return f.at.x + RADIUS > self.basket && f.at.x - RADIUS < self.basket + BASKET.x
-			&& f.at.y + RADIUS > BASKET_TOP && f.at.y - RADIUS < BASKET_TOP + BASKET.y;
+		return fall.at.x + RADIUS > self.basket && fall.at.x - RADIUS < self.basket + BASKET.x
+			&& fall.at.y + RADIUS > BASKET_TOP && fall.at.y - RADIUS < BASKET_TOP + BASKET.y;
 	}
 
 	/// Take one step of the game, with the basket pushed to one side.
 	fn step(self, push: f32)
 	{
-		if self.lives == 0 || self.held {
+		if self.lives == 0 || self.paused {
 			return;
 		}
 		self.basket = math.clamp(self.basket + push * BASKET_SPEED * STEP, 0.0, 1.0 - BASKET.x);
 		self.wait -= STEP;
 		if self.wait <= 0.0 {
-			self.drop();
+			self.add();
 			self.wait = math.max(LEAST_WAIT, FIRST_WAIT - 0.02 * self.score as f32);
 		}
 		let i = 0;
 		while i < self.live do {
-			let f = &self.falls[i];
-			f.at.y += f.speed * STEP;
-			if self.caught(f) {
-				if f.rock {
+			let fall = &self.falls[i];
+			fall.at.y += fall.speed * STEP;
+			if self.caught(fall) {
+				if fall.rock {
 					self.lives -= 1;
 				} else {
 					self.score += 1;
 				}
-				self.end(i);
-			} else if f.at.y > 1.0 + RADIUS {
-				if !f.rock {
+				self.remove(i);
+			} else if fall.at.y > 1.0 + RADIUS {
+				if !fall.rock {
 					self.lives -= 1;
 				}
-				self.end(i);
+				self.remove(i);
 			} else {
 				i += 1;
 			}
@@ -1722,20 +1719,20 @@ class Game
 
 fn star(c: Canvas, at: Vec2)
 {
-	let own = c.move(at.x, at.y).scale(RADIUS);
-	own.triangle(xy(0.0, -1.0), xy(0.87, 0.5), xy(-0.87, 0.5), graphics.GOLD);
-	own.triangle(xy(0.0, 1.0), xy(0.87, -0.5), xy(-0.87, -0.5), graphics.GOLD);
+	let here = c.move(at.x, at.y).scale(RADIUS);
+	here.triangle(xy(0.0, -1.0), xy(0.87, 0.5), xy(-0.87, 0.5), graphics.GOLD);
+	here.triangle(xy(0.0, 1.0), xy(0.87, -0.5), xy(-0.87, -0.5), graphics.GOLD);
 }
 
 fn draw(c: Canvas, g: *Game)
 {
 	c.rect_gradient_v(c.bounds, graphics.DARKBLUE, graphics.BLACK);
 	for i in 0..g.live {
-		let f = &g.falls[i];
-		if f.rock {
-			c.poly(f.at, 7, RADIUS, 15.0, graphics.GRAY);
+		let fall = &g.falls[i];
+		if fall.rock {
+			c.poly(fall.at, 7, RADIUS, 15.0, graphics.GRAY);
 		} else {
-			star(c, f.at);
+			star(c, fall.at);
 		}
 	}
 	c.rect(Rect { x: g.basket, y: BASKET_TOP, width: BASKET.x, height: BASKET.y },
@@ -1747,8 +1744,8 @@ fn draw(c: Canvas, g: *Game)
 	if g.lives == 0 {
 		c.text(xy(0.2, 0.4), 0.1, "Game over", graphics.WHITE);
 		c.text(xy(0.2, 0.52), 0.04, "Press Enter to play again", graphics.LIGHTGRAY);
-	} else if g.held {
-		c.text(xy(0.2, 0.4), 0.1, "Held", graphics.WHITE);
+	} else if g.paused {
+		c.text(xy(0.2, 0.4), 0.1, "Paused", graphics.WHITE);
 		c.text(xy(0.2, 0.52), 0.04, "Press P to go on", graphics.LIGHTGRAY);
 	}
 }
@@ -1768,11 +1765,11 @@ fn push_of(w: Window) -> f32
 fn main() -> int
 {
 	let w = graphics.open("Stars") catch fatal;
-	let g = Game(time.wall() as u64);
+	let g = Game { chance: random.Random(time.wall() as u64) };
 	let left: f32 = 0.0;
 	for f in w.frames() {
 		if w.key_pressed(Key.P) {
-			g.hold();
+			g.toggle_pause();
 		}
 		if w.key_pressed(Key.ENTER) && g.lives == 0 {
 			g.restart();
@@ -1792,7 +1789,7 @@ tests
 {
 	fn a_star_in_the_basket_is_a_point()
 	{
-		let g = Game(1);
+		let g = Game { chance: random.Random(1) };
 		g.falls[0] = Fall { at: xy(0.5, 0.9), speed: 0.3 };
 		g.live = 1;
 		g.step(0.0);
@@ -1801,7 +1798,7 @@ tests
 
 	fn a_star_counts_as_soon_as_it_touches_the_basket()
 	{
-		let g = Game(1);
+		let g = Game { chance: random.Random(1) };
 		g.falls[0] = Fall { at: xy(0.60, 0.93), speed: 0.3 };
 		g.falls[1] = Fall { at: xy(0.61, 0.93), speed: 0.3 };
 		g.live = 2;
@@ -1811,7 +1808,7 @@ tests
 
 	fn a_star_that_is_missed_costs_a_life()
 	{
-		let g = Game(1);
+		let g = Game { chance: random.Random(1) };
 		g.falls[0] = Fall { at: xy(0.1, 1.02), speed: 0.5 };
 		g.live = 1;
 		g.step(0.0);
@@ -1820,8 +1817,8 @@ tests
 
 	fn one_seed_gives_one_game()
 	{
-		let a = Game(7);
-		let b = Game(7);
+		let a = Game { chance: random.Random(7) };
+		let b = Game { chance: random.Random(7) };
 		for 0..600 {
 			a.step(0.0);
 			b.step(0.0);
@@ -1829,12 +1826,12 @@ tests
 		assert(a.live == b.live && a.falls[0].at == b.falls[0].at);
 	}
 
-	fn a_held_game_stands_still_and_says_so()
+	fn a_paused_game_stands_still_and_says_so()
 	{
-		let g = Game(1);
+		let g = Game { chance: random.Random(1) };
 		g.falls[0] = Fall { at: xy(0.1, 0.5), speed: 0.3 };
 		g.live = 1;
-		g.hold();
+		g.toggle_pause();
 		g.step(1.0);
 		assert(g.falls[0].at.y == 0.5 && g.basket == 0.42);
 		let w = graphics.open("Stars") catch fatal;
@@ -1845,19 +1842,19 @@ tests
 		assert(texts == 3);
 	}
 
-	fn a_game_that_is_over_cannot_be_held()
+	fn a_game_that_is_over_cannot_be_paused()
 	{
-		let g = Game(1);
+		let g = Game { chance: random.Random(1) };
 		g.lives = 0;
-		g.hold();
+		g.toggle_pause();
 		g.restart();
 		g.step(1.0);
-		assert(!g.held && g.basket > 0.42);
+		assert(!g.paused && g.basket > 0.42);
 	}
 
 	fn the_end_of_the_game_is_shown()
 	{
-		let g = Game(1);
+		let g = Game { chance: random.Random(1) };
 		g.lives = 0;
 		let w = graphics.open("Stars") catch fatal;
 		for f in w.frames() {
@@ -1874,8 +1871,8 @@ ok stars.a_star_in_the_basket_is_a_point
 ok stars.a_star_counts_as_soon_as_it_touches_the_basket
 ok stars.a_star_that_is_missed_costs_a_life
 ok stars.one_seed_gives_one_game
-ok stars.a_held_game_stands_still_and_says_so
-ok stars.a_game_that_is_over_cannot_be_held
+ok stars.a_paused_game_stands_still_and_says_so
+ok stars.a_game_that_is_over_cannot_be_paused
 ok stars.the_end_of_the_game_is_shown
 anti test: 7 tests in 1 modules, 0 modules failed
 ```
@@ -1883,15 +1880,15 @@ anti test: 7 tests in 1 modules, 0 modules failed
 Build it with `antic stars.anti` and start `./stars`.
 
 - `Game` holds all that changes. It draws nothing and knows no window, so five of its seven tests need none.
-- `falls` is an array with a count. `drop` puts a new one behind the last, and `end` moves the last one into the gap. `step` stays at the place `i` after an `end`, since another one stands there now.
-- `chance` is a generator of [chapter 14]({{% relref "14-files-time-system" %}}) that the game owns. `main` starts it from the clock, so each game differs. A test starts it from a number, so each run is the same.
+- `falls` is an array with a count. `add` puts a new one behind the last, and `remove` moves the last one into the gap. `step` stays at the place `i` after a `remove`, since another one stands there now.
+- `chance` is a generator of [chapter 14]({{% relref "14-files-time-system" %}}). Each game has one from start to end, so the field holds the generator itself and no pointer to it. A field that holds an object is why `Game` is a class and not a struct. `main` starts it from the clock, so each game differs. A test starts it from a number, so each run is the same.
 - `caught` compares the square around a star with the basket. A star counts as soon as it touches the basket, also at a side, and so does a rock.
-- `hold` holds a running game alone. `draw` then writes how to go on, so nobody waits before a game that stands still.
+- `toggle_pause` pauses a running game alone. `draw` then writes how to go on, so nobody waits before a game that stands still.
 - `star` draws into a canvas that is scaled to the size of a star, so its corners are written in units of the star.
 - `push` is read once per frame and used in each step. `key_pressed` is read outside the steps.
 - All numbers of the rules stand at the top. Change `FIRST_WAIT` or `FASTEST` to change how hard the game is.
 
-Cost: one block of the heap for the generator, made before the loop. The array takes 512 bytes inside the game, which is a local of `main`. A frame allocates nothing.
+Cost: the game itself takes no block of the heap. It is a local of `main`, with the generator and the 512 bytes of the array inside it. A frame allocates nothing.
 
 ### What you can change
 
