@@ -1837,6 +1837,12 @@ anti_message(link_framework_for_another_target STATUS 0
     ARGS build --target linux-x86_64 ${tools})
 # [B-3]: `anti build --release` and `anti run --release` hold no check, so
 # the sum wraps and the program ends with 0.
+set(overflow_text "fn main(args: []str) -> int\n{\n\tlet top: int = 9223372036854775806 + args.len;\n\tif top + 1 < top {\n\t\treturn 0;\n\t}\n\treturn 1;\n}\n")
 anti_message(run_release_holds_no_check STATUS 0
-    FILES anti.toml "${manifest_package}" ${app_source} "fn main(args: []str) -> int\n{\n\tlet top: int = 9223372036854775806 + args.len;\n\tif top + 1 < top {\n\t\treturn 0;\n\t}\n\treturn 1;\n}\n"
+    FILES anti.toml "${manifest_package}" ${app_source} "${overflow_text}"
     ARGS run --release ${tools})
+# [B-1]: `anti run` is dev mode, so the same sum stops the program.
+anti_message(run_stops_at_a_check STATUS 255
+    FILES anti.toml "${manifest_package}" ${app_source} "${overflow_text}"
+    ARGS run ${tools}
+    ERR_MATCH "com/example/app\\.anti:4: overflow in \\+: left 9223372036854775807, right 1\nanti: \\./dist/${HOST}/dev/app${EXE} ended by signal [0-9]+\n")

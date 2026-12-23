@@ -1048,6 +1048,8 @@ nan == nan is false, nan != nan is true
 scale(3, 4) = 12.5, below = true
 ```
 
+This is the output of a release build. A dev build stops at `1.0e30 as int`: `value out of range for int: value 1e+30`.
+
 The runtime computes the digits of a float from its exact value with integers and never asks the C library. Every target therefore prints the same text.
 
 The checker refuses each of the following.
@@ -1118,7 +1120,7 @@ Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions. 
 | float to integer | two compares and a branch, then the release code | arm64: 1 instruction. x86_64: 7 to a signed type, 15 to `u64` |
 | Heap allocations | 0 | 0 |
 
-A dev build and a release build compute the same float results, since neither adds a check or a fast-math flag.
+A dev build and a release build compute the same float results, since neither sets a fast-math flag. A dev build stops at a float that its integer type cannot hold.
 
 The width is a choice of precision and memory. `f64` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width. `f32` pays in an array and in data for a C library, where twice the values fit the same bytes.
 

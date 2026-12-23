@@ -9,9 +9,9 @@
 # The run covers what the block promises: every function of it is a test
 # that runs once and in order, two tests share a private function of the
 # module, the tests of a module reach another module, and a failed assertion
-# is reported with its file and its line. It then compiles the same module
-# without --tests and shows that no name of the block reaches the assembly or
-# the library file.
+# is reported with its file and its line, since `anti test` is dev mode [B-1].
+# It then compiles the same module without --tests and shows that no name of
+# the block reaches the assembly or the library file.
 
 cmake_minimum_required(VERSION 3.21)
 

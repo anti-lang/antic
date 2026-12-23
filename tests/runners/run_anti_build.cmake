@@ -331,6 +331,18 @@ if(NOT status EQUAL 0 OR NOT out MATCHES "hello")
     message(FATAL_ERROR "the project of anti new wrote ${out}${err}")
 endif()
 
+# `anti build` without --release is dev mode, so the program it wrote stops
+# at a check. [B-1]
+file(WRITE "${WORK}/new/demo/src/com/example/demo.anti"
+     "fn main(args: []str) -> int\n{\n\treturn 9223372036854775806 + args.len + 1;\n}\n")
+anti_run(status out err "${WORK}/new/demo" build --runtime "${RUNTIME}")
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "the build of the check failed: ${out}${err}")
+endif()
+program_expect("the program of anti build"
+               COMMAND "${WORK}/new/demo/dist/${HOST}/dev/demo${exe}" ABORTS
+               ERR "com/example/demo.anti:3: overflow in +: left 9223372036854775807, right 1\n")
+
 # A package name of one segment is no module path of a package.
 execute_process(
     COMMAND "${ANTI}" new demo

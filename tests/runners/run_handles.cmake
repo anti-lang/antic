@@ -2,7 +2,7 @@
 # of --memory-checks. tests/traps/handles.anti opens three types of the
 # module tests/matrix/types_handles_lib.anti and runs the case its argument
 # names. A stale handle ends the program at the operation, in a dev build with
-# the word of a trap and the frames. A dev build reports the reel and the task
+# the word of a trap and the frames [B-1]. A dev build reports the reel and the task
 # that are open at exit, and the lamp closes there without a report. Run with
 # cmake -P and these values:
 #   ANTIC     the antic executable
