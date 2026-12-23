@@ -1,371 +1,46 @@
 ---
 title: "Ownership"
-description: "own, values and class values, teardown, the rules at a call and the safety check escaping-local."
-summary: "`own`, values and class values, teardown, the rules at a call and the safety check `escaping-local`, each with how antic builds it and what it costs."
+description: "Who deletes what: class values, alloc and delete, teardown, own fields, keep, and references to locals."
+summary: "Who deletes what: class values, `alloc` and `delete`, the teardown, `own` fields, `keep` at a call, references to locals, and what the compiler and the memory checks find."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 110
 tags: [compilers, programming-languages]
 keywords: [ownership, borrowing, teardown]
 ---
 
-A value owns nothing and copies as its bytes. An object of a class owns what its `own` fields point at. It stays where it is made: no class value is copied, passed or returned. An object in a frame is torn down at the end of its block, and an object on the heap is ended by `delete`. Ownership costs no byte per value, and a copy runs no code beside the copy of its bytes.
+Anti has no garbage collector, and it counts no references. The program says where each thing ends, and three forms say it.
 
-## own
-
-### What you know
-
-Java frees an object when no reference reaches it, so no reference owns anything. In C the owner of a block is a convention, and a comment says who calls `free`. C++ writes the owner as `std::unique_ptr<T>`, whose destructor frees. A reference and a raw pointer of C++ borrow, and nothing checks that the borrower stops before the owner frees.
-
-### The feature
-
-`own` before a pointer field or a slice field of a class says that the object owns the memory behind the field. The teardown follows the word.
-
-- The teardown of the object frees the memory. An `own` pointer to a class is deleted through the table of the object it points at. An object of a derived class therefore runs its own teardown. The elements of an `own` slice are torn down last to first, and then the buffer is freed.
-- `=` to the field frees nothing. The program deletes the old value first, and the memory checks report a value it loses.
-
-A pointer field without `own` is an address. The teardown leaves it alone.
-
-A class value held inline in a field is part of the object and needs no word. It is torn down with the object.
-
-`own` stands on a pointer or a slice field of a class and nowhere else. A `str` is immutable and shared, an inline value is owned already, and a struct owns nothing. A parameter, a local and a result take no `own`.
-
-A pointer stored in an `own` field makes the object its owner. Nothing refuses a second `own` field that takes the same local, and the two teardowns then free one object twice. An `own` field takes a value as a parameter marked `keep` does, by `=` and in a literal. So the safety check `escaping-local` refuses the address of a local there, though the object may end in the same block, and a parameter without `keep`. The teardown would free memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the check and what finds the others.
-
-A pointer parameter or a slice parameter is an address, and the function reads and changes through it. `for p in &s` gives each element of a slice as a pointer.
-
-```anti
-//! name: owners
-import anti.io;
-
-pub let live: int = 0;
-
-class Texture
-{
-	pub id: int = 0,
-}
-
-class Sprite
-{
-	pub own pixels: []byte,
-	pub own shadow: ?*Sprite = none,
-	pub atlas: *Texture,
-	pub name: str = "",
-
-	fn destruct(self)
-	{
-		live -= 1;
-	}
-}
-
-fn sprite(atlas: *Texture, n: int) -> *Sprite
-{
-	live += 1;
-	return alloc Sprite { pixels: alloc [n]byte, atlas: atlas };
-}
-
-fn brighten(s: *Sprite, by: byte)
-{
-	for p in &s.pixels {
-		*p += by;
-	}
-}
-
-fn sum(pixels: []byte) -> int
-{
-	let total = 0;
-	for b in pixels {
-		total += b as int;
-	}
-	return total;
-}
-
-fn each(s: *Sprite, f: fn(*Sprite))
-{
-	f(s);
-	let shadow = s.shadow;
-	if shadow != none {
-		f(shadow);
-	}
-}
-
-fn drop(s: *Sprite)
-{
-	delete(s);
-}
-
-fn main() -> int
-{
-	let atlas = alloc Texture { id: 7 };
-	defer delete(atlas);
-	let s = sprite(atlas, 4);
-	s.shadow = sprite(atlas, 2);
-	brighten(s, 3);
-	each(s, fn(p) { brighten(p, 1); });
-	let shadow = s.shadow else { return 1; };
-	io.println(f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {live}");
-	io.println(f"sizes: Sprite {size_of(Sprite)}, *Sprite {size_of(*Sprite)}, []byte {size_of([]byte)}");
-	drop(s);
-	io.println(f"live {live}, atlas {atlas.id}");
-	return 0;
-}
-```
-
-```text output
-sum 16, shadow 2, live 2
-sizes: Sprite 56, *Sprite 8, []byte 16
-live 0, atlas 7
-```
-
-`drop(s)` deletes one sprite, and the count of live sprites falls from 2 to 0. The teardown of `s` deleted the shadow through the `own` field and freed both pixel buffers. The texture is a plain pointer field and stays.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `own` stands on a field of a class
-class Label
-{
-	own size: int,
-}
-```
-
-```anti refused
-//! error: `own` stands on a field of a class
-class Texture
-{
-	pub id: int = 0,
-}
-
-class Sprite
-{
-	own atlas: Texture,
-}
-```
-
-`own` stands on a pointer, a pointer to an interface, a slice, a `str`, and on a `List`, a `Map` and a `Set` of `anti.collection`. An `own` slice and an `own` collection delete each element that is a pointer, a slice or a `str`, last to first, and then the storage. Of a map the teardown deletes the value and the key of each entry. The same field without `own` leaves the elements alone, and a plain `delete` of a slice does too.
-
-```anti
-//! name: crew
-import anti.collection.{List};
-import anti.io;
-import anti.text;
-
-class Member
-{
-	pub id: int = 0,
-
-	fn destruct(self)
-	{
-		io.println("gone");
-	}
-}
-
-class Crew
-{
-	pub own title: str = "",
-	pub own members: List<*Member>,
-	pub names: List<str>,
-}
-
-fn main() -> int
-{
-	let crew = Crew { };
-	let n = 3;
-	crew.title = text.format(f"crew {n}");
-	crew.members.push(alloc Member { id: 1 });
-	crew.members.push(alloc Member { id: 2 });
-	crew.names.push("ada");
-	io.println(crew.title);
-	return 0;
-}
-```
-
-```text output
-crew 3
-gone
-gone
-```
-
-The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text field and an `own` list of `str` hold text of the heap alone, as `text.format` and the other functions of `anti.text` give it. A literal in one is a bad `free`, which `--memory-checks` reports. `""` is the one text that takes no `free`, so a field may start with it.
-
-`=` from one `own` field into another gives the object two owners, and both teardowns delete it. A program moves the object out of an `own ?*T` field by reading the field into a local and writing `none` into the field, which frees nothing. A list whose nodes own their successor pushes and pops at its front so.
-
-```anti
-//! name: chain
-import anti.io;
-
-class Node
-{
-	pub value: int = 0,
-	pub own next: ?*Node = none,
-}
-
-class Chain
-{
-	own head: ?*Node = none,
-
-	pub fn push_front(self, value: int)
-	{
-		let n = alloc Node { value: value };
-		n.next = self.head;
-		self.head = n;
-	}
-
-	pub fn pop_front(self) -> ?*Node
-	{
-		let first = self.head;
-		let n = first else {
-			return none;
-		};
-		self.head = n.next;
-		n.next = none;
-		return n;
-	}
-
-	pub fn count(self) -> int
-	{
-		let total = 0;
-		let p = self.head;
-		while p != none do {
-			total += 1;
-			p = p.next;
-		}
-		return total;
-	}
-}
-
-fn main() -> int
-{
-	let c = alloc Chain { };
-	defer delete(c);
-	for i in 1..4 {
-		c.push_front(i);
-	}
-	let first = c.pop_front() else { return 1; };
-	io.println(f"popped {first.value}, {c.count()} left, its next none: {first.next == none}");
-	delete(first);
-	return 0;
-}
-```
-
-```text output
-popped 3, 2 left, its next none: true
-```
-
-`pop_front` takes the first node out of `head`, then moves the second from the first node's `next` into `head` and writes `none` into that `next`. The node it returns owns nothing more, and `main` deletes it. The two nodes left go with `c` at the end of `main`.
-
-### How antic builds it
-
-`own` is a fact of the checker. It does not change the layout of a value.
-
-```llvm excerpt=owners target=linux-x86_64 mode=dev
-define hidden void @owners.brighten(ptr noundef nonnull dereferenceable(56) %p0, i8 zeroext noundef %p1) #0 {
-...
-define hidden noundef i64 @owners.sum(i64 %p0.0, i64 %p0.1) #0 {
-...
-define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 {
-```
-
-`brighten` and `drop` both take a `*Sprite`, the same `ptr` with the same facts. That `drop` ends the object stands in its text and not in its type. The `[]byte` of `sum` is the two words of every slice, the address in `%p0.0` and the length in `%p0.1`.
-
-`own` reaches the code through the teardown that antic writes for every class, a function named `<Class>.destroy`. The table of the class holds it. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
-
-```llvm excerpt=owners target=linux-x86_64 mode=release
-define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0) #0 {
-b0:
-  %v1.i = load i64, ptr @owners.live.0, align 8
-  %v3.i = add i64 %v1.i, -1
-  store i64 %v3.i, ptr @owners.live.0, align 8
-  %v2 = getelementptr i8, ptr %p0, i64 24
-  %v4 = load ptr, ptr %v2, align 8
-  tail call void @anti_rt_delete(ptr %v4, ptr nonnull @"owners.Sprite.descriptor$3awritten")
-  store ptr null, ptr %v2, align 8
-  %v9 = getelementptr i8, ptr %p0, i64 8
-  %v11 = load ptr, ptr %v9, align 8
-  tail call void @anti_rt_delete_text(ptr %v11)
-  store ptr null, ptr %v9, align 8
-  ret void
-}
-```
-
-- `%p0` is the object.
-- The first three lines are the body of `destruct`, which the release build inlined. The `destruct` of a class runs before its fields go, so the body still reads what the object owns.
-- The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
-- `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_delete_text` releases the buffer with `free` of the C library, and passes over the address of `b""`, which owns no memory. A byte has no teardown.
-- Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
-- `atlas` at offset 32 and `name` at offset 40 are not `own`, and no instruction touches them.
-
-A dev build writes the same calls in the same order and calls `destruct` where the release build inlined it. Dev mode adds no check here, and a release build removes no call.
-
-Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete` of `src/rt/object.c`.
-
-### What it costs
-
-| Cost | Dev | Release |
+| What | Who ends it | When |
 |---|---|---|
-| Bytes `own` adds to a field | 0 | 0 |
-| Bytes of an `own` pointer field | 8 | 8 |
-| Bytes of an `own` slice field | 16 | 16 |
-| Teardown of an `own` pointer to a class | one `anti_rt_delete`, one indirect call of the teardown, one `free`, one store of `none` | the same |
-| Teardown of an `own` slice of bytes | one `anti_rt_delete_text` with one `free`, one store of `none` | the same |
-| Checks | the test for a zero table in `anti_rt_delete` | the same |
-| Atomic operations | what a `destruct` of the program does | the same |
-| Locks | 0 | 0 |
+| a number, a `str`, a struct, a pointer, a slice | nobody, it owns nothing | |
+| an object of a class in a `let` | the compiler | at the end of its block |
+| an object inside another object, or an element of an array | the compiler | with what holds it |
+| what an `own` field points at | the compiler | at the teardown of the object with the field |
+| memory of `alloc`, and text such as `text.copy` gives | the program, with `delete` | where the `delete` stands |
+| a copy in a `mem.Arena` | the `Arena` | at the teardown of the `Arena` |
 
-`size_of(Sprite)` is 56: the table pointer, 16 bytes of `pixels`, 8 of `shadow`, 8 of `atlas` and 16 of `name`. The same class without the two words `own` has the same 56 bytes.
-
-The example allocates four blocks, two sprites and two pixel buffers. `drop(s)` frees all four with one `delete` in the source. No option turns the test for a zero table off.
-
-Three forms hold a part of an object, and the counts above choose between them.
-
-| Form | Bytes in the object | Heap allocations | Teardown |
-|---|---|---|---|
-| a class value held inline | the size of the value | 0 | a direct call of the part's teardown, or nothing for a part that owns nothing |
-| `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete`, an indirect call, one `free` |
-| `p: *T` without `own` | 8 | 0 | none |
-
-A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that changes its owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A pointer field without `own` keeps nothing alive. The object behind it may be deleted while the field still holds its address.
-- `delete` is written for every `alloc`, either by the program or by the `own` field of an owner. Nothing collects an object that no pointer reaches.
-
-For a C programmer:
-
-- `own` frees with the object. A `delete` of the same field in `destruct` frees it twice. Memory that a class gives back its own way, with `fclose` or a function of a library, stands in a field without `own`.
-- `=` to an `own` field frees nothing, as `=` to a plain pointer field does not. The program deletes the old value before the `=`, and `--memory-checks` reports a value it loses.
-- An `own` field takes memory of `alloc`. The address of a local stored into an object that a parameter or `self` reaches is refused. Stored into an object the function allocated itself, it compiles, and the teardown frees a stack address.
-
-For a C++ programmer:
-
-- An `own` field is a `unique_ptr` without the wrapper type and without `reset`: the field is 8 bytes, the class teardown frees it, and `=` frees nothing.
-- `std::move` of a `unique_ptr` field is a read of the field and an `=` of `none`. A plain `=` from one `own` field into another copies the pointer, and both teardowns free it, as in C++.
-- A `*T` parameter without `keep` is lent for the call. One marked `keep` may be stored by the function. An `own` field takes that one alone.
+The compiler refuses a reference to a local that would outlive it, where one function shows that. It does not follow a pointer to the heap past its `delete`. `--memory-checks` finds those mistakes while the program runs.
 
 ## Values and class values
 
 ### What you know
 
-`b = a` in Java copies a reference, and both names reach one object. In C it copies the bytes, and a struct that holds a pointer then has two holders of one block. C++ calls the copy constructor, which may allocate, and `std::move` leaves the source in a valid state that the program may still name.
+`b = a` copies a reference in Java and in Python, and both names reach one object. C copies the bytes, and a struct that holds a pointer then has two holders of one block. C++ calls the copy constructor, which may allocate, and `std::move` leaves behind a source that the program may still name.
 
 ### The feature
 
-A value copies as its bytes, by `let`, `=`, an argument, `return` and a literal. That holds for a number, a `str`, a pointer, a slice, a tuple, an array, a `?T` and a struct. A pointer in the copy points where the original points. No copy allocates, and none runs code of the program. A value owns nothing, so its end runs nothing either.
+A **value** copies as its bytes, by `let`, `=`, an argument, `return` and a literal. Numbers, `str`, pointers, slices, tuples, arrays, a `?T` and structs are values. A pointer in the copy points where the original points. A copy allocates nothing and runs no code of the program. A value owns nothing, so nothing happens at its end.
 
-A class value is the exception, since its teardown would run once per copy. It is made in one of four places and stays there.
+A **class value** is an object of a class. It has a teardown, which would run once per copy, so it is never copied. It is made in one of four places and stays there.
 
-- In a `let`.
-- In an inline field of a class, by the literal of its owner or the default of the field. A `construct` changes the parts of such a field and never assigns the field.
-- As an element of an array that a `let` or a class field holds.
+- In a `let`, as `let a = Box { };`.
+- In an inline field of a class, by the literal of the owner or by the default of the field.
+- As an element of an array, as `[Box { }; 8]`. The literal runs once per element, and each element is made in place.
 - On the heap, by `alloc`.
 
-`&x` hands it on. A `let`, an `=`, an argument, a `return` and `*p` that would copy it are refused. No struct, tuple, union or `?T` holds a class value, since each of those copies. Such a type holds a pointer to the object. A generic takes a class as its argument where it keeps the value in place, by [chapter 10]({{% relref "10-generics" %}}).
-
-`*alloc T { }` is refused. The dereference would drop the only pointer to a new object, and nothing could free it.
+Code reaches an object through its address. `&a` gives it, and `a.f()` passes it by itself.
 
 ```anti
 //! name: values
@@ -436,7 +111,7 @@ end of main
 
 `q` is a copy, so its `x` stays apart. `w` copies the slice and the pointer of `v`, so `w.at.y` writes into `p`. The boxes stand in a local, in two elements, in an inline field and on the heap, and `bump` reaches each through its address.
 
-The checker refuses each of the following.
+A `let`, an `=`, an argument, a `return` and `*p` that would copy an object are refused.
 
 ```anti refused
 //! error: a class value cannot be copied, pass `&x`
@@ -453,6 +128,8 @@ fn main() -> int
 }
 ```
 
+`let b = &a;` gives the object a second name. A function takes the address in the same way, `b: *Box` in place of `b: Box`.
+
 ```anti refused
 //! error: a class value cannot be copied, pass `&x`
 class Box
@@ -466,6 +143,8 @@ fn read(b: Box) -> int
 }
 ```
 
+To make an object for its caller, a function returns `*Box` from `alloc`, as `made` of the example does.
+
 ```anti refused
 //! error: a class value cannot be copied, pass `&x`
 class Box
@@ -473,12 +152,13 @@ class Box
 	pub n: int = 0,
 }
 
-fn from_pointer(p: *Box) -> int
+fn made(n: int) -> Box
 {
-	let b = *p;
-	return b.n;
+	return Box { n: n };
 }
 ```
+
+A struct, a tuple, a union and a `?T` copy as bytes, so none of them holds an object. Each holds a pointer to one, `box: *Box`.
 
 ```anti refused
 //! error: a struct holds no class value, and `Box` is one
@@ -492,6 +172,8 @@ struct Slot
 	box: Box,
 }
 ```
+
+`*alloc Box { }` would drop the only pointer to a new object. The program keeps the pointer in a `let`.
 
 ```anti refused
 //! error: `*` of a new object drops its only pointer, so nothing could free it. Keep the pointer in a `let`
@@ -507,6 +189,8 @@ fn main() -> int
 }
 ```
 
+A generic takes a class as its argument where its body copies no value of the type, by [chapter 10]({{% relref "10-generics" %}}).
+
 ### How antic builds it
 
 A copy is a load and a store for a value of one register and a `memcopy` for a larger one.
@@ -519,7 +203,7 @@ fn values.main() -> i64 {
     store i64 10, %1 !type values.Point.x
 ```
 
-`%0` is the slot of `p` and `%1` the slot of `q`. `memcopy` copies the 16 bytes, and nothing marks `p` afterwards. A class value has no such line anywhere: its literal writes the table pointer and the fields into the place where it stays.
+`%0` is the slot of `p` and `%1` the slot of `q`. `memcopy` copies the 16 bytes, and nothing marks `p` afterwards. A class value has no such line: its literal writes the table pointer and the fields into the place where it stays.
 
 Where it lives: `sema_refuse_class_copy` of `src/antic/sema_value.c` refuses the copy of a class value. `lower_build_into` of `src/antic/lower_expr.c` writes a value into its place.
 
@@ -535,7 +219,7 @@ The lowering is the same in dev and in release. A copy costs no atomic operation
 
 ### Pitfalls
 
-For a Java programmer:
+For a Java or a Python programmer:
 
 - `let b = a;` of an object is refused, and `let b = &a;` makes a second name of it. `let q = p;` of a struct makes a second value.
 
@@ -545,23 +229,155 @@ For a C programmer:
 
 For a C++ programmer:
 
-- No copy constructor and no move constructor exist. A thing that is copied is a struct, and an object that must reach another owner is on the heap behind a pointer.
+- No copy constructor and no move constructor exist. A thing that is copied is a struct, and an object that changes its owner is on the heap behind a pointer.
+
+## alloc and delete
+
+### What you know
+
+Java and Python take memory with each object, and a collector gives it back. C pairs `malloc` with `free`. C++ pairs `new` with `delete` and `new[]` with `delete[]`, and a mistake between the two is undefined.
+
+### The feature
+
+| Form | What it gives or does |
+|---|---|
+| `alloc T { }` | a struct or an object on the heap with the fields of the literal, a `*T` |
+| `alloc T(args)` | an object whose class has a `construct`, a `*T` |
+| `alloc [n]T` | `n` values, each with the default of `T`, a `[]T` |
+| `delete(p)` | runs the teardown of the object, or of each element of a slice last to first, and frees the memory |
+| `collection.delete_all(&c)` | deletes each element of a `List`, a `Map` or a `Set` and leaves it empty |
+
+Every `alloc` needs one `delete`, by the program or by an `own` field. `delete` takes a pointer, a slice, a `str` or a pointer to an interface, and does nothing for `none`. A `defer` puts the `delete` beside the `alloc`, as [chapter 4]({{% relref "04-flow" %}}) describes. When memory runs out, the program ends with a message, so `alloc` never gives `none`.
+
+```anti
+//! name: heap
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+
+class Enemy
+{
+	pub hp: int = 10,
+
+	fn destruct(self)
+	{
+		io.println(f"  destruct {self.hp}");
+	}
+}
+
+fn main() -> int
+{
+	let boss = alloc Enemy { hp: 100 };
+	defer delete(boss);
+	let wave = alloc [2]Enemy;
+	wave[1].hp = 20;
+	delete(wave);
+	let slots = alloc [3]?*Enemy;
+	defer delete(slots);
+	slots[0] = boss;
+	let name = text.copy("dragon");
+	defer delete(name);
+	let all = List<*Enemy> { };
+	all.push(alloc Enemy { hp: 1 });
+	all.push(alloc Enemy { hp: 2 });
+	collection.delete_all(&all);
+	io.println(f"{name}, left {all.len()}, second slot empty {slots[1] == none}");
+	return 0;
+}
+```
+
+```text output
+  destruct 20
+  destruct 10
+  destruct 2
+  destruct 1
+dragon, left 0, second slot empty true
+  destruct 100
+```
+
+`delete(slots)` frees the slice alone. Its elements are plain pointers, and `boss` has a `delete` of its own. A `List` without `own` also leaves its elements alone, so the program calls `delete_all`.
+
+`delete` takes memory of `alloc`. The address of a local, a string literal and a pattern literal are refused.
+
+```anti refused
+//! error: `delete` takes memory from `alloc`
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+fn main() -> int
+{
+	let e = Enemy { };
+	delete(&e);
+	return 0;
+}
+```
+
+The local needs no `delete`, since its block ends it. A value has nothing to delete either.
+
+```anti refused
+//! error: `delete` takes a pointer, a slice or a `str`, found `Pair`
+struct Pair
+{
+	first: int,
+	second: int,
+}
+
+fn end(p: Pair)
+{
+	delete(p);
+}
+```
+
+A `*T` has no default, so an array of pointers that starts empty holds `?*Enemy`, as `slots` does.
+
+```anti refused
+//! error: `*Enemy` has no default, write `alloc [n]?*Enemy`
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+fn main() -> int
+{
+	let slots = alloc [3]*Enemy;
+	delete(slots);
+	return 0;
+}
+```
+
+[Chapter 12]({{% relref "12-memory" %}}) holds the code and the cost of both, and the alignment of the memory.
+
+### Pitfalls
+
+For a Java or a Python programmer:
+
+- An object of `alloc` stays until its `delete`. Nothing collects an object that no pointer reaches.
+
+For a C or a C++ programmer:
+
+- One `delete` serves an object and a slice. It takes the slice that `alloc` gave, and a later part of it is a bad free.
+- `delete` of a pointer to a struct frees the memory and runs nothing, since a struct has no teardown.
 
 ## Teardown
 
 ### What you know
 
-C++ runs the destructors of the locals at the end of their scope, last to first. Java has no destructor. A `finally` block or try-with-resources closes the files and locks that the collector leaves open. C frees by hand on every path out of a function, which is where its leaks come from.
+C++ runs the destructors of the locals at the end of their scope, last to first. Java closes files and locks in `finally` or try-with-resources, and Python in `with`. C frees by hand on every path out of a function, which is where its leaks come from.
 
 ### The feature
 
-A class value in a `let` is torn down at the end of its block. That holds on every exit: the closing brace, `return`, `break`, `continue`, `fail` and a `try` that forwards an error. The effect is that of a `defer` written after the `let` that tears the local down. The locals and the `defer` statements of a block run in one order, the last one first.
+An object in a `let` is torn down at the end of its block. That holds on every exit: the closing brace, `return`, `break`, `continue`, `fail` and a `try` that forwards an error. The objects and the `defer` statements of a block stand on one stack, and the last one goes first.
 
-- The teardown takes the classes of the chain one after the other, the concrete class first. Each runs its `destruct`, deletes what its `own` fields hold and tears down its inline class values, both last to first.
-- A local array of class values tears its elements down last to first.
-- Every other value has no teardown.
+The teardown of one object has a fixed order.
 
-An object on the heap is never torn down by itself. `delete(p)` runs the teardown and frees the memory. `delete` takes a pointer to a class.
+1. The `destruct` of its class runs. It still sees everything that the object holds.
+2. Each `own` field is deleted, last to first.
+3. Each inline class value is torn down, last to first.
+4. The same three steps follow for the base.
+
+The result of a `return` is computed before any teardown runs.
 
 ```anti
 //! name: teardown
@@ -656,22 +472,6 @@ sizes: Res 16, Pair 40
 - The local of the loop body goes at the end of each turn, and on the `break`.
 - The `defer` stands after `row`, so it runs before the elements go.
 
-The checker refuses the following.
-
-```anti refused
-//! error: `delete` takes a pointer, a slice or a `str`, found `Pair`
-struct Pair
-{
-	first: int,
-	second: int,
-}
-
-fn end(p: Pair)
-{
-	delete(p);
-}
-```
-
 ### How antic builds it
 
 antic writes the teardown of a local once per exit of its block. No table of cleanups exists at run time, and no code runs to register a local.
@@ -716,7 +516,7 @@ b3:
 
 A zero table there is an error of the program, such as a value that C code cleared. `anti_rt_table_unset` ends the program with the name of the class.
 
-The teardown of the class is the function of the section on `own`. For `Res` it is one call.
+The teardown of a class is a function named `<Class>.destroy`, which antic writes. For `Res` it is one call.
 
 ```ir excerpt=teardown target=linux-x86_64 mode=release
 fn teardown.Res.destroy(%0: ptr) {
@@ -749,50 +549,435 @@ A class whose chain declares no `destruct` and that owns nothing has no teardown
 
 `early` has two exits and two locals, and its body holds three calls of `teardown.Res.destroy`. A function with many exits and many such locals grows by that product.
 
-Two forms end an object, and the counts above choose between them.
-
-- The end of the block costs one teardown sequence per exit and no allocation. It is the form for an object whose life is the block.
-- `delete(p)` costs one call into the runtime, one indirect call and one `free`, beside the `malloc` that made the object. It is the form for an object that outlives the function that made it.
+An object whose life is its block belongs in a `let`, which allocates nothing. An object that outlives the function that made it comes from `alloc`, and its `delete` costs a call into the runtime, an indirect call and a `free`.
 
 ### Pitfalls
 
-For a Java programmer:
+For a Java or a Python programmer:
 
 - The teardown runs at a known place, the end of the block. A `destruct` may close a file or release a lock, and no `finally` is needed for it.
-- An object of `alloc` has no such place. Without `delete` it stays until the program ends.
 
 For a C programmer:
 
-- A `delete` by hand of what an object owns frees it twice, since the teardown frees it again.
 - A `return` in the middle of a function tears down the objects made so far. No `goto cleanup` is written.
+- A `defer` that stands before the `let` of an object runs after its teardown. The deferred statement must not read the object.
 
 For a C++ programmer:
 
 - No temporary of a class exists. An object has a name, a field, an element or a pointer, so no question arises about the end of one that an expression made.
 - A constructor that fails runs the `destruct` of each base that was built and no `destruct` of its own class, as [chapter 9]({{% relref "09-classes" %}}) shows.
-- `delete` of a pointer to a struct gives the memory back and runs nothing, since a struct has no teardown.
+
+## own
+
+### What you know
+
+In C the owner of a block is a convention, and a comment says who calls `free`. C++ writes the owner as `std::unique_ptr<T>`, whose destructor frees. A reference and a raw pointer of C++ borrow, and nothing checks that the borrower stops before the owner frees. Java and Python have no owner.
+
+### The feature
+
+`own` before a field of a class says that the object owns what the field points at. The teardown of the object deletes it. A pointer field without `own` is an address, and the teardown leaves it alone.
+
+| Type of an `own` field | What the teardown deletes |
+|---|---|
+| `*T`, `?*T`, a pointer to an interface | the object, by the teardown of its own class |
+| `[]T` | each element that is a pointer, a slice or a `str`, last to first, then the memory |
+| `str` | the text |
+| `List`, `Map`, `Set` | each element, key and value that is a pointer, a slice or a `str`, then the storage |
+
+An object held inline in a field needs no word. It is part of its owner.
+
+```anti
+//! name: owners
+import anti.io;
+
+pub let live: int = 0;
+
+class Texture
+{
+	pub id: int = 0,
+}
+
+class Sprite
+{
+	pub own pixels: []byte,
+	pub own shadow: ?*Sprite = none,
+	pub atlas: *Texture,
+	pub name: str = "",
+
+	fn destruct(self)
+	{
+		live -= 1;
+	}
+}
+
+fn sprite(atlas: *Texture, n: int) -> *Sprite
+{
+	live += 1;
+	return alloc Sprite { pixels: alloc [n]byte, atlas: atlas };
+}
+
+fn brighten(s: *Sprite, by: byte)
+{
+	for p in &s.pixels {
+		*p += by;
+	}
+}
+
+fn sum(pixels: []byte) -> int
+{
+	let total = 0;
+	for b in pixels {
+		total += b as int;
+	}
+	return total;
+}
+
+fn each(s: *Sprite, f: fn(*Sprite))
+{
+	f(s);
+	let shadow = s.shadow;
+	if shadow != none {
+		f(shadow);
+	}
+}
+
+fn drop(s: *Sprite)
+{
+	delete(s);
+}
+
+fn main() -> int
+{
+	let atlas = alloc Texture { id: 7 };
+	defer delete(atlas);
+	let s = sprite(atlas, 4);
+	s.shadow = sprite(atlas, 2);
+	brighten(s, 3);
+	each(s, fn(p) { brighten(p, 1); });
+	let shadow = s.shadow else { return 1; };
+	io.println(f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {live}");
+	io.println(f"sizes: Sprite {size_of(Sprite)}, *Sprite {size_of(*Sprite)}, []byte {size_of([]byte)}");
+	drop(s);
+	io.println(f"live {live}, atlas {atlas.id}");
+	return 0;
+}
+```
+
+```text output
+sum 16, shadow 2, live 2
+sizes: Sprite 56, *Sprite 8, []byte 16
+live 0, atlas 7
+```
+
+`drop(s)` deletes one sprite, and the count of live sprites falls from 2 to 0. The teardown of `s` deleted the shadow through the `own` field and freed both pixel buffers. The texture is a plain pointer field and stays.
+
+An `own` collection deletes its elements. The same field without `own` leaves them.
+
+```anti
+//! name: crew
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+
+class Member
+{
+	pub id: int = 0,
+
+	fn destruct(self)
+	{
+		io.println("gone");
+	}
+}
+
+class Crew
+{
+	pub own title: str = "",
+	pub own members: List<*Member>,
+	pub names: List<str>,
+}
+
+fn main() -> int
+{
+	let crew = Crew { };
+	let n = 3;
+	crew.title = text.format(f"crew {n}");
+	crew.members.push(alloc Member { id: 1 });
+	crew.members.push(alloc Member { id: 2 });
+	crew.names.push("ada");
+	io.println(crew.title);
+	return 0;
+}
+```
+
+```text output
+crew 3
+gone
+gone
+```
+
+The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text and an `own` list of `str` hold heap text alone, such as `text.format` and `text.copy` give. The delete of a literal is a bad `free`, and `--memory-checks` stops the program there. `""` is the one text that takes no `free`, so a field may start with it.
+
+`own` stands on a field of a class and nowhere else. A number and an inline object take no `own`, and neither does a field of a struct, a parameter or a local.
+
+```anti refused
+//! error: `own` stands on a field of a class
+class Label
+{
+	own size: int,
+}
+```
+
+```anti refused
+//! error: `own` stands on a field of a class
+class Texture
+{
+	pub id: int = 0,
+}
+
+class Sprite
+{
+	own atlas: Texture,
+}
+```
+
+The second class drops the word, `atlas: Texture,` for a texture of its own, or writes `own atlas: *Texture,` for one on the heap.
+
+**`=` into an `own` field frees nothing.** The program deletes the old value first.
+
+```anti
+//! name: renewed
+import anti.io;
+
+class Node
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		io.println(f"  destruct {self.n}");
+	}
+}
+
+class Box
+{
+	pub own one: *Node,
+
+	pub fn renew(self, n: int)
+	{
+		delete(self.one);
+		self.one = alloc Node { n: n };
+	}
+}
+
+fn main() -> int
+{
+	let b = Box { one: alloc Node { n: 1 } };
+	io.println("renew");
+	b.renew(2);
+	io.println("end of main");
+	return 0;
+}
+```
+
+```text output
+renew
+  destruct 1
+end of main
+  destruct 2
+```
+
+A `renew` without its `delete` compiles, and node 1 is never freed. `--memory-checks` reports that as a leak at exit.
+
+**One object has one owner.** `=` from one `own` field into another gives it two, and both teardowns delete it. To take an object out of a field, read the field into a local and write `none` into the field, which frees nothing. A list whose nodes own their successor pushes and pops at its front so.
+
+```anti
+//! name: chain
+import anti.io;
+
+class Node
+{
+	pub value: int = 0,
+	pub own next: ?*Node = none,
+}
+
+class Chain
+{
+	own head: ?*Node = none,
+
+	pub fn push_front(self, value: int)
+	{
+		let n = alloc Node { value: value };
+		n.next = self.head;
+		self.head = n;
+	}
+
+	pub fn pop_front(self) -> ?*Node
+	{
+		let first = self.head;
+		let n = first else {
+			return none;
+		};
+		self.head = n.next;
+		n.next = none;
+		return n;
+	}
+
+	pub fn count(self) -> int
+	{
+		let total = 0;
+		let p = self.head;
+		while p != none do {
+			total += 1;
+			p = p.next;
+		}
+		return total;
+	}
+}
+
+fn main() -> int
+{
+	let c = alloc Chain { };
+	defer delete(c);
+	for i in 1..4 {
+		c.push_front(i);
+	}
+	let first = c.pop_front() else { return 1; };
+	io.println(f"popped {first.value}, {c.count()} left, its next none: {first.next == none}");
+	delete(first);
+	return 0;
+}
+```
+
+```text output
+popped 3, 2 left, its next none: true
+```
+
+`pop_front` takes the first node out of `head`. It moves the second from the first node's `next` into `head` and writes `none` into that `next`. The node it returns owns nothing more, and `main` deletes it. The two nodes left go with `c` at the end of `main`.
+
+**An `own` field takes memory of the heap.** The block of a local ends it, and the teardown would delete it once more. So the address of a local is refused, even where the object ends in the same block.
+
+```anti refused
+//! error: `&n` refers to the local `n`, which ends at line
+class Node
+{
+	pub n: int = 0,
+}
+
+class Box
+{
+	pub own one: ?*Node = none,
+}
+
+fn main() -> int
+{
+	let b = Box { };
+	let n = Node { n: 1 };
+	b.one = &n;
+	return 0;
+}
+```
+
+`b.one = alloc Node { n: 1 };` compiles. So does a field without `own`, `pub one: ?*Node = none,`, whose `n` then ends with its block.
+
+### How antic builds it
+
+`own` is a fact of the checker. It does not change the layout of a value or the type of a pointer.
+
+```llvm excerpt=owners target=linux-x86_64 mode=dev
+define hidden void @owners.brighten(ptr noundef nonnull dereferenceable(56) %p0, i8 zeroext noundef %p1) #0 {
+...
+define hidden noundef i64 @owners.sum(i64 %p0.0, i64 %p0.1) #0 {
+...
+define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 {
+```
+
+`brighten` and `drop` both take a `*Sprite`, the same `ptr` with the same facts. That `drop` ends the object stands in its text and not in its type. The `[]byte` of `sum` is the two words of every slice, the address in `%p0.0` and the length in `%p0.1`.
+
+`own` reaches the code through the teardown of the class.
+
+```llvm excerpt=owners target=linux-x86_64 mode=release
+define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0) #0 {
+b0:
+  %v1.i = load i64, ptr @owners.live.0, align 8
+  %v3.i = add i64 %v1.i, -1
+  store i64 %v3.i, ptr @owners.live.0, align 8
+  %v2 = getelementptr i8, ptr %p0, i64 24
+  %v4 = load ptr, ptr %v2, align 8
+  tail call void @anti_rt_delete(ptr %v4, ptr nonnull @"owners.Sprite.descriptor$3awritten")
+  store ptr null, ptr %v2, align 8
+  %v9 = getelementptr i8, ptr %p0, i64 8
+  %v11 = load ptr, ptr %v9, align 8
+  tail call void @anti_rt_delete_text(ptr %v11)
+  store ptr null, ptr %v9, align 8
+  ret void
+}
+```
+
+- `%p0` is the object.
+- The first three lines are the body of `destruct`, which the release build inlined.
+- The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
+- `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_delete_text` releases the buffer with `free` of the C library, and passes over the address of `b""`, which owns no memory. A byte has no teardown.
+- Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
+- `atlas` at offset 32 and `name` at offset 40 are not `own`, and no instruction touches them.
+
+A dev build writes the same calls in the same order and calls `destruct` where the release build inlined it.
+
+Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete` of `src/rt/object.c`.
+
+### What it costs
+
+| Cost | Dev | Release |
+|---|---|---|
+| Bytes `own` adds to a field | 0 | 0 |
+| Teardown of an `own` pointer to a class | one `anti_rt_delete`, one indirect call of the teardown, one `free`, one store of `none` | the same |
+| Teardown of an `own` slice of bytes | one `anti_rt_delete_text` with one `free`, one store of `none` | the same |
+| Checks | the test for a zero table in `anti_rt_delete` | the same |
+| Atomic operations | what a `destruct` of the program does | the same |
+| Locks | 0 | 0 |
+
+`size_of(Sprite)` is 56: the table pointer, 16 bytes of `pixels`, 8 of `shadow`, 8 of `atlas` and 16 of `name`. The same class without the two words `own` has the same 56 bytes.
+
+Three forms hold a part of an object, and the counts choose between them.
+
+| Form | Bytes in the object | Heap allocations | Teardown |
+|---|---|---|---|
+| a class value held inline | the size of the value | 0 | a direct call of the part's teardown, or nothing for a part that owns nothing |
+| `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete`, an indirect call, one `free` |
+| `p: *T` without `own` | 8 | 0 | none |
+
+A part with the life of its object and one type is held inline. An `own` pointer is the form for a part that may be absent, that changes its owner or that is of a derived class. It is also the form for the next node of a list, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than its holder, such as the texture of the example.
+
+### Pitfalls
+
+For a Java or a Python programmer:
+
+- A pointer field without `own` keeps nothing alive. The object behind it may be deleted while the field still holds its address.
+
+For a C programmer:
+
+- A `delete` of an `own` field in `destruct` frees it twice, unless the `destruct` writes `none` into it. Memory that a function of a C library gives back stands in a field without `own`.
+- A `delete` on one path alone, followed by `=`, leaks on the other path.
+
+For a C++ programmer:
+
+- An `own` field is a `unique_ptr` without the wrapper type. `std::move` is a read of the field and an `=` of `none`, and `reset` is a `delete` and an `=`.
 
 ## The rules at a call
 
 ### What you know
 
-Java passes every object as a reference by value, so the callee and the caller reach one object and neither owns it. C passes bytes, and a comment says whether the callee frees a pointer it receives. C++ chooses per parameter: by value with a copy, by reference, or by value of a `unique_ptr` with a move at the call.
+Java and Python pass every object as a reference, and nothing says whether the callee stores it. C passes bytes, and a comment says whether the callee frees a pointer it receives. C++ chooses per parameter: by value with a copy, by reference, or by value of a `unique_ptr` with a move at the call.
 
 ### The feature
 
-A parameter receives a copy of its argument, and the caller keeps the argument unchanged.
+A parameter receives a copy of its argument, and the caller keeps the argument.
 
 | Parameter | What the call passes | What the function may do with it |
 |---|---|---|
 | `p: Point`, a value | the bytes of the value | read it, change its own copy, store it, return it |
-| `b: *Box` | the address | read and change the object, store the pointer, return it, `delete` it |
-| `b: Box`, a class value | refused | none |
-
-No parameter takes ownership in its type. A function that ends the object behind a pointer, or stores the pointer in an `own` field, says so in its text. The caller uses the object no more. The compiler refuses no use after it. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) says what finds such a mistake.
-
-The object of a call, `self`, is a pointer to the object. A function of a class reads and changes the object in place.
-
-`keep` before a parameter says that the function may store it. It stands on a parameter whose type holds a pointer or is a type parameter, and `keep self` marks the object of the call. The mark is a part of the signature, so a `concrete fn` has the marks of the function it replaces. A function that stores a parameter without the mark is refused. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds both checks.
+| `b: *Box` | the address, **lent** for the call | read and change the object, pass it to another function that is lent it, return it |
+| `keep b: *Box` | the address | the same, and store it |
+| `b: Box`, an object | refused | |
 
 ```anti
 //! name: calls
@@ -850,26 +1035,144 @@ end of main
   destruct 2
 ```
 
-`shifted` adds 100 to its own copy and returns 101, and `p.x` is still 1 after it. `bump` writes through a pointer. `end` deletes the object it is given, and `main` names `h` no more after the call.
+`shifted` adds 100 to its own copy and returns 101, and `p.x` is still 1 after it. `bump` writes through a pointer. `end` deletes the object it is given, and `main` names `h` no more after the call. The type of `end` does not say so, and the compiler refuses no use of `h` after it. Such a function says it in its documentation.
 
-The checker refuses the following.
+**`keep` marks a parameter that the function may store.** Without the mark the function stores the parameter in no field, element or module variable. It passes it to no parameter marked `keep` either. The caller reads in the signature what outlives the call.
+
+```anti
+//! name: kept
+import anti.collection.{List};
+import anti.io;
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Wave
+{
+	own enemies: List<*Enemy>,
+
+	pub fn add(self, keep e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+
+	pub fn total(self) -> int
+	{
+		let sum = 0;
+		for e in self.enemies {
+			sum += e.hp;
+		}
+		return sum;
+	}
+}
+
+fn main() -> int
+{
+	let w = Wave { };
+	w.add(alloc Enemy { hp: 3 });
+	w.add(alloc Enemy { });
+	io.println(f"total {w.total()}");
+	return 0;
+}
+```
+
+```text output
+total 13
+```
+
+The same `add` without the mark is refused, since `push` of a `List` keeps its argument.
 
 ```anti refused
-//! error: `own` stands on a field of a class
-class Box
+//! error: `e` is not marked `keep`, so `push` cannot store it [escaping-local]
+import anti.collection.{List};
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Wave
+{
+	pub enemies: List<*Enemy>,
+
+	pub fn add(self, e: *Enemy)
+	{
+		self.enemies.push(e);
+	}
+}
+```
+
+An `own` field takes a value as a `keep` parameter does, by `=` and in a literal.
+
+```anti refused
+//! error: `n` is not marked `keep` and cannot be stored [escaping-local]
+class Node
 {
 	pub n: int = 0,
 }
 
-fn end(own b: *Box)
+class Box
 {
-	delete(b);
+	pub own one: *Node,
+}
+
+fn boxed(n: *Node) -> *Box
+{
+	return alloc Box { one: n };
+}
+```
+
+`fn boxed(keep n: *Node) -> *Box` compiles, and tells the caller that the box takes the node over.
+
+A few rules hold the mark in place.
+
+- It stands on a parameter whose type holds a pointer or is a type parameter. `keep self` marks the object of the call.
+- An interface function declares it, and an implementation and a `concrete fn` repeat it.
+- A function type carries no mark, so a function that keeps a parameter is no function value.
+- An object whose `construct` has `keep self` is made by `alloc`.
+- C reads a pointer parameter of an `extern fn` during the call alone. `keep` on one says that C stores it.
+
+```anti refused
+//! error: `A.take` does not keep `n`, and `Taker.take` does
+class Node
+{
+	pub n: int = 0,
+}
+
+interface Taker
+{
+	fn take(self, keep n: *Node);
+}
+
+class A implements Taker
+{
+	pub fn take(self, n: *Node) { }
+}
+```
+
+```anti refused
+//! error: `store` keeps a parameter, so it is no function value
+class Node
+{
+	pub n: int = 0,
+}
+
+fn store(keep n: *Node) { }
+
+fn each(f: fn(*Node)) { }
+
+fn main() -> int
+{
+	each(store);
+	return 0;
 }
 ```
 
 ### How antic builds it
 
-The kind of a parameter shows in the signature of the function.
+The kind of a parameter shows in the signature of the function. `keep` is a fact of the checker and of the library file, and leaves nothing in the code.
 
 ```llvm excerpt=calls target=linux-x86_64 mode=dev
 define hidden noundef i64 @calls.shifted(ptr byval([24 x i8]) align 8 %p0) #0 {
@@ -891,56 +1194,42 @@ Where it lives: `param_facts` of `src/antic/llvm_emit_call.c` writes the facts o
 | Parameter | At the call | In the function |
 |---|---|---|
 | `p: Point`, 24 bytes | one copy of 24 bytes | nothing |
-| `b: *Box` | one register | nothing |
+| `b: *Box`, with `keep` or without | one register | nothing |
 
-No kind of parameter allocates, calls the runtime at the call, or takes a lock. A pointer is one register for a value of any size, and is the form for a function that reads or changes the caller's value. A value parameter copies the bytes and suits a small value that the function changes as a scratch copy.
+No kind of parameter allocates, calls the runtime at the call, or takes a lock. A pointer is one register for a value of any size, and is the form for a function that reads or changes the caller's value. A value parameter suits a small value that the function changes as a scratch copy.
 
 ### Pitfalls
 
-For a Java programmer:
+For a Java or a Python programmer:
 
 - A parameter of a struct type is the value. A write to its field stays in the function. A parameter of type `*Box` is the reference.
 
 For a C programmer:
 
-- A `b: *Box` may be stored or deleted by the function. The signature does not say so.
+- `b: *Box` says that the function does not store the pointer. It does not say whether the function deletes the object.
 
 For a C++ programmer:
 
-- No `unique_ptr` parameter marks a function that takes the object over. The text of the function says it, and `--memory-checks` finds a use after the end.
+- No `unique_ptr` parameter marks a function that takes an object over. `keep` says that it may be stored, and an `own` field inside the function takes a `keep` parameter alone.
 
 ## References to locals and uses after the end
 
 ### What you know
 
-A C or C++ function may return the address of a local, and the caller reads a frame that is gone. clang and gcc warn for `return &x`, and neither language refuses it. A read after `free` or `delete` compiles in both languages, and AddressSanitizer or Valgrind finds it in a run that reaches it. Java has neither mistake: no reference reaches a local, and the collector frees no object that a reference reaches.
+A C or C++ function may return the address of a local, and the caller reads a frame that is gone. clang and gcc warn for `return &x`, and neither language refuses it. A read after `free` or `delete` compiles in both, and AddressSanitizer finds it in a run that reaches it. Java and Python have neither mistake.
 
 ### The feature
 
-The safety check `escaping-local` follows one function at a time and refuses what it shows. It stops every build, in dev and in release. No check of the compiler follows a value past its end.
+A **reference to a local** is a pointer, a slice or a text that leads into a local. The safety check `escaping-local` follows references through one function at a time. It refuses one that would outlive its local, in every build.
 
-**`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. The result of a call is one too, that of an `extern fn` included, when its type holds a pointer and a parameter without `keep` takes a reference. So is a pointer read out of that result, where its type allows it to be the reference. Two results are none. The first is heap text of the library, from `text.copy`, `text.format`, `text.join`, `text.lower`, `text.upper`, `text.to_c` and `fs.list`. The second is a struct whose pointers cannot point into the argument, by their types. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
+These are references to a local `x`.
 
-- Returned, given to `fail`, or yielded out of a handler that declares its local. A function literal returns no reference to a local of the function around it either, since the function that calls the literal may hand it on. So `read(fn() { return &x; })` is refused where `read` takes a `fn() -> *int`, though it reads `x` alone. `fail` with a text is allowed, since the error it makes owns a copy.
-- Stored into a local of an outer block or a part of one, or into a module variable.
-- Stored into memory that a pointer reaches, that of `alloc` and of a parameter among them.
-- Passed to a parameter marked `keep`, as the value of `push` of a `List` is.
-- Given to an `own` field, by `=` or in a literal, whatever outlives what.
-- Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
+- `&x`, and the address of a field or an element of it.
+- A slice `a[0..2]` of a local array, and the `p` of `for p in &a`.
+- A struct, a tuple, an array or a `?T` that holds one of them, and a local that is set to one.
+- The result of a call that was given one without `keep`, when the type of the result may lead into the local.
 
-What an `own` field of a local object holds ends with that object, so a read of the field gives a reference to the object. The same holds for the error of a `catch`, as in `return e.message;`. The value leaves the object where the function gives the field another value after the read, on every path: `let t = h.s; h.s = ""; return t;`. A copy by `text.copy` is the other way out. The check follows a local and the fields after its name alone. A field without `own`, an object of `alloc` and that of a parameter give no such reference.
-
-What a call gives for a local reference counts as one. It may be passed on alone, as in `show(parse(b.text()))`, and it is refused in each of the places above. What is read out of an object that the call gives may hold the reference too. It may be a receiver but no other argument.
-
-A loop over an iterator of a local gives what the local holds. So `for x in m.values() { all.push(x); }` passes for a local map of pointers. A text that an iterator gives out of a builder is a reference to the builder.
-
-A value that may refer to more than 16 locals goes to no function, and the message says so.
-
-A pointer that may lead to one of several places counts as leading to all of them. A pointer read from a local whose address the function gives away, by `&`, a slice or a call on it, may lead anywhere, so no reference is stored through it. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
-
-A walk by `&` gives the address of the array away as well. Over an array `t` of pointers to locals, `for e in &t { (*e).q = &x; }` is refused, even where every one of those locals outlives the store. `for e in t { e.q = &x; }` takes the pointers by value and passes, and so does `t[i].q = &x;`.
-
-The message names the reference, its local and the line where the local ends.
+**What a reference may do.** It may stand in a local of its own block or of a block inside it. It may be passed alone to a parameter without `keep`. The function it goes to is lent it for the call.
 
 ```anti
 //! name: refs
@@ -1006,7 +1295,22 @@ x 42, squares 30, counter 5
 
 `h` stands in the block of `x`, so `h.p = &x` passes. `grow`, `square` and `bump` get the address lent.
 
-The checker refuses each of the following.
+**What it may not do.** It may not leave its block. The message names the reference, its local and the line where the local ends, and ends with the name of the check:
+
+```text
+app.anti:4:9: error: `&x` refers to the local `x`, which ends at line 5 [escaping-local]
+```
+
+The examples below leave out what follows "at line".
+
+| Refused | What compiles instead |
+|---|---|
+| `return &x;` | return the value, or an object from `alloc` |
+| a store into a local of an outer block or into a module variable | declare the local in the outer block |
+| a store into memory behind a pointer, also of `alloc` | store memory of `alloc`, or a copy of the value |
+| an argument at a `keep` parameter, or an `own` field | the same |
+| a `yield` out of the handler that declares the local | `yield` a value |
+| an argument that holds the reference inside a struct | pass the reference alone |
 
 ```anti refused
 //! error: `&x` refers to the local `x`, which ends at line
@@ -1017,6 +1321,8 @@ fn address() -> *int
 }
 ```
 
+`fn address() -> int` with `return x;` gives the value.
+
 ```anti refused
 //! error: `a[0..2]` refers to the local `a`, which ends at line
 fn head() -> []int
@@ -1025,6 +1331,8 @@ fn head() -> []int
 	return a[0..2];
 }
 ```
+
+A slice for the caller is a slice of the heap, `alloc [2]int`, which the caller deletes. A function may also fill a slice that the caller passes.
 
 ```anti refused
 //! error: `&x` refers to the local `x`, which ends at line
@@ -1039,24 +1347,7 @@ fn main() -> int
 }
 ```
 
-```anti refused
-//! error: `&x` refers to the local `x`, which ends at line
-class Node
-{
-	pub n: int = 0,
-}
-
-class Holder
-{
-	pub own node: ?*Node = none,
-}
-
-fn put(h: *Holder)
-{
-	let x = Node { n: 1 };
-	h.node = &x;
-}
-```
+Here `let x = 5;` belongs above the `if`.
 
 ```anti refused
 //! error: `&x` refers to the local `x`, which ends at line
@@ -1068,6 +1359,8 @@ fn fill(xs: *List<*int>)
 	xs.push(&x);
 }
 ```
+
+`push` keeps its argument, so it takes a pointer into memory of `alloc`, or one that the caller got by `keep`. That holds in `main` too. An object may be shared by pointer for the whole life of the program. It comes from `alloc`, as `let player = alloc Player { };` with `defer delete(player);`.
 
 ```anti refused
 //! error: `&spare` refers to the local `spare`, which ends at line
@@ -1087,7 +1380,7 @@ fn pick() -> int
 ```
 
 ```anti refused
-//! error: `h` holds the local reference `&x`, pass it alone
+//! error: `h` holds the local reference `&x`, pass it alone [escaping-local]
 struct Holder
 {
 	p: *int,
@@ -1106,12 +1399,128 @@ fn main() -> int
 }
 ```
 
-A struct literal and a struct that a call gives have an address until the end of their statement. So `made(1).me().x` reads through a pointer into the value, and a name that would keep the pointer is refused. `let v = made(1);` before it gives the value a name.
+`read(h)` would hide the reference from the check of `read`. The function takes the `*int` itself, `read(h.p)`, and `h` is used where it stands. A function of `Holder` is refused in the same way, since `h.f()` passes `&h`.
 
-A struct that holds a pointer to a type of its own parts needs a `let` for each step of a chain. Its operators and its functions give the next value by value, and each result may point into the one before. So `let c = a * b + d;` and `let q = query(cols).where("x").take(3);` are refused for such a struct, and `let t = a * b; let c = t + d;` passes.
+**What a call gives.** A function that is given a reference may hand it back, so its result counts as one. It may be passed on alone, as in `show(b.text())`, and it may not leave the block.
 
 ```anti refused
-//! error: `made(...)` ends with this statement, bind it with `let` first
+//! error: `b.text(...)` may hold `&b`, which a call was given, and the local `b` ends at line
+import anti.text;
+
+fn label(n: int) -> str
+{
+	let b = text.Builder { };
+	b.add(f"item {n}");
+	return b.text();
+}
+```
+
+The text lies in the builder, which ends with the function. The message goes on with the way out, "`text.copy` gives a text of its own". `return text.copy(b.text());` gives a text of its own, which the caller deletes. The check knows the functions of the library that give heap text. They are `text.copy`, `text.format`, `text.join`, `text.lower`, `text.upper`, `text.to_c` and `fs.list`.
+
+A pointer that a function gives is judged by the call and not by the body. A pointer read from a field is not.
+
+```anti refused
+//! error: `t` may hold `&room`, which a call was given, and the local `room` ends at line
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+class Room
+{
+	pub boss: ?*Enemy = none,
+
+	pub fn boss_of(self) -> ?*Enemy
+	{
+		return self.boss;
+	}
+}
+
+fn boss(e: *Enemy) -> ?*Enemy
+{
+	let room = Room { boss: e };
+	let t = room.boss_of();
+	return t;
+}
+```
+
+`return room.boss;` compiles. The room does not own the enemy, so the pointer outlives the room.
+
+**Loops over a collection.** `m.get(k)` of a map and `l[i]` of a list are calls. A pointer, a slice or a text that one gives does not leave the block of a local collection. A loop gives the elements themselves, so it is the way to hand on what a local collection holds.
+
+```anti
+//! name: loops
+import anti.collection.{List, Map};
+import anti.io;
+
+class Enemy
+{
+	pub hp: int = 10,
+}
+
+fn gather(found: *List<*Enemy>)
+{
+	let by_name = Map<str, *Enemy> { };
+	by_name.set("orc", alloc Enemy { hp: 4 });
+	by_name.set("elf", alloc Enemy { hp: 5 });
+	for e in by_name.values() {
+		found.push(e);
+	}
+}
+
+fn blocks(found: *List<[]byte>)
+{
+	let by_name = Map<str, []byte> { };
+	by_name.set("a", alloc [2]byte);
+	by_name.set("b", alloc [3]byte);
+	for (name, bytes) in by_name {
+		found.push(bytes);
+	}
+}
+
+class Found
+{
+	pub own enemies: List<*Enemy>,
+	pub own bytes: List<[]byte>,
+}
+
+fn main() -> int
+{
+	let f = Found { };
+	gather(&f.enemies);
+	blocks(&f.bytes);
+	let hp = 0;
+	for e in f.enemies {
+		hp += e.hp;
+	}
+	io.println(f"hp {hp}, blocks {f.bytes.len()}");
+	return 0;
+}
+```
+
+```text output
+hp 9, blocks 2
+```
+
+`m.values()` is a call too. Where an element might point into the map itself, by its type, the element of that loop is refused. A `[]byte` and an `*int` are such types, since the table of a map holds bytes and numbers. The loop over the map, `for (name, bytes) in by_name`, passes there.
+
+```anti refused
+//! error: `bytes` may hold `&by_name`, which a call was given, and the local `by_name` ends at line
+import anti.collection.{List, Map};
+
+fn blocks(found: *List<[]byte>)
+{
+	let by_name = Map<str, []byte> { };
+	for bytes in by_name.values() {
+		found.push(bytes);
+	}
+}
+```
+
+**Values of a statement.** A struct that a call gives without a name lives until the end of its statement. So `made(1).me().x` reads through a pointer into that value, and a name that would keep the pointer is refused. A `let` for the value is the way out.
+
+```anti refused
+//! error: `made(...)` ends with this statement, bind it with `let` first [escaping-local]
 struct Vec
 {
 	x: int = 0,
@@ -1134,63 +1543,109 @@ fn main() -> int
 }
 ```
 
-`read(Holder { p: at })` passes where `at` comes from `alloc`, and so does a function that takes the `*int` itself.
+`let v = made(1); let p = v.me();` compiles. A chain on a struct that may point into its own parts needs a `let` for each step for the same reason. `let c = a * b + d;` is then written `let t = a * b;` and `let c = t + d;`.
 
-**A parameter that a function stores.** Each function is checked against its own signature. It may read a parameter without `keep`, write through it, return it and pass it to a parameter without `keep`. It stores the parameter in no field, element or module variable, and passes it to no parameter marked `keep`. It gives it to no `own` field of a literal. The same holds for the error that a `catch` binds, since the handler deletes it.
-
-```anti
-import anti.collection.{List};
-
-class Enemy
-{
-	pub hp: int = 10,
-}
-
-class Wave
-{
-	pub enemies: List<*Enemy>,
-
-	pub fn add(self, keep e: *Enemy)
-	{
-		self.enemies.push(e);
-	}
-}
-
-fn spawn(w: *Wave)
-{
-	w.add(alloc Enemy { hp: 3 });
-}
-```
+**Copies in an `Arena`.** A copy in a `mem.Arena` of [chapter 12]({{% relref "12-memory" %}}) ends with the `Arena`, so it is a reference to it. A function that builds texts for its caller takes the `Arena` of the caller.
 
 ```anti refused
-//! error: `e` is not marked `keep`, so `push` cannot store it
-import anti.collection.{List};
+//! error: `texts.copy(...)` may hold `&texts`, which a call was given, and the local `texts` ends at line
+import anti.mem;
 
-class Enemy
+fn title(name: str) -> str
 {
-	pub hp: int = 10,
-}
-
-class Wave
-{
-	pub enemies: List<*Enemy>,
-
-	pub fn add(self, e: *Enemy)
-	{
-		self.enemies.push(e);
-	}
+	let texts = mem.Arena { };
+	return texts.copy(name);
 }
 ```
 
-Three forms follow from the check.
+```anti
+//! name: arena
+import anti.io;
+import anti.mem;
+import anti.text;
 
-- A value that a function shares by pointer for the life of the program comes from `alloc`, as `let player = alloc Player { };` with `defer delete(player);`. A `keep` parameter takes no address of a local, even in `main`.
-- A function that returns a pointer gives a reference to its object when that object is a local, whatever the pointer is. The field itself does not. `list.push(lv.target)` passes where `list.push(lv.target_of())` is refused.
-- A struct that holds a reference is used where it stands, since a reference is never passed inside another value.
+fn title(texts: *mem.Arena, name: str) -> str
+{
+	let b = text.Builder { };
+	b.add(f"Sir {name}");
+	return texts.copy(b.text());
+}
 
-**A use after the end.** `delete` ends an object, and so does the end of the block of its `let`. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a use after free in `anti_rt_delete` of the runtime for an object. Dev mode and release mode run on with whatever the memory holds.
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let a = title(&texts, "Robin");
+	let b = title(&texts, "Galahad");
+	io.println(f"{a}, {b}");
+	return 0;
+}
+```
 
-`=` into an `own` field frees nothing. The program deletes the old value first, as `renew` does.
+```text output
+Sir Robin, Sir Galahad
+```
+
+No text has a `delete` of its own. All of them go with `texts` at the end of `main`.
+
+**Where the check is stricter than the program.** It proves no order between statements, so it refuses some programs that would run right.
+
+- A pointer that may lead to several places counts as leading to all of them.
+- A pointer read from a local whose address went to a function may lead anywhere, so no reference is stored through it. `for e in &t { (*e).q = &x; }` is refused for that reason, and `for e in t { e.q = &x; }` passes.
+- A local that a `defer` or a function literal names holds what any `=` of the function gives it.
+- A function literal returns no reference to a local of the function around it.
+- A value that may refer to more than 16 locals goes to no function.
+
+### What the compiler does not find
+
+The check sees one function, and what a type does not show it does not see. Each of these compiles and leaves a pointer to an ended place.
+
+- An iterator of the program that points into its collection. Its element leaves the block of a local collection, as `leaves` below shows. The collections of the library have no such iterator.
+- A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
+- A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
+- A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })`, whose part `use` stores.
+- The result of a call that holds a reference, `stash(hold(&x))`, where `stash` stores a part of it.
+- An `eq` or another operator function that stores a field of its operand.
+- A `defer` or a `destruct` that stands before a local and reads it after its teardown.
+
+```anti
+struct Once
+{
+	at: *int,
+	done: bool = false,
+
+	operator fn next(self) -> ?*int
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.at;
+	}
+}
+
+struct Counter
+{
+	n: int = 0,
+
+	operator fn iter(self) -> Once
+	{
+		return Once { at: &self.n };
+	}
+}
+
+fn leaves() -> ?*int
+{
+	let c = Counter { n: 7 };
+	for p in c {
+		return p;
+	}
+	return none;
+}
+```
+
+`leaves` compiles, and its caller reads a frame that has ended. An iterator that gives values, `?int`, has no such mistake.
+
+**A use after the end** of an object on the heap compiles as well. `delete` ends an object for every pointer to it, and no check of the compiler follows them. That covers a second `delete`, two `own` fields with one object, and a function literal that reads an object after its `delete`.
 
 ```anti
 class Node
@@ -1221,87 +1676,20 @@ fn main() -> int
 }
 ```
 
-An `own` field that one path deletes and another keeps loses its old object on the second path, since the `=` that follows frees nothing on either. The program stays defined and the same in every mode, and `--memory-checks` reports the leak.
-
-```anti
-//! name: halfdead
-import anti.io;
-
-class Node
-{
-	pub n: int = 0,
-
-	fn destruct(self)
-	{
-		io.println(f"  destruct {self.n}");
-	}
-}
-
-class Box
-{
-	pub own one: *Node,
-
-	pub fn renew(self, n: int, first: bool)
-	{
-		if first {
-			delete(self.one);
-		}
-		self.one = alloc Node { n: n };
-	}
-}
-
-fn main() -> int
-{
-	let b = Box { one: alloc Node { n: 1 } };
-	io.println("renew(2, true)");
-	b.renew(2, true);
-	io.println("renew(3, false)");
-	b.renew(3, false);
-	io.println("end of main");
-	return 0;
-}
-```
-
-```text output
-renew(2, true)
-  destruct 1
-renew(3, false)
-end of main
-  destruct 3
-```
-
-The 2 is never torn down. A `renew` that deletes on both paths frees every node.
-
-`escaping-local` refuses what it proves and lets pass what one function cannot see. These compile.
-
-- A parameter that comes back from a call, `let g = same(p);`, and is stored after it.
-- A parameter without `keep` inside a struct or behind `&`, as in `use(Pair { a: p, b: p })`, whose parts `use` stores.
-- The result of a call, in `stash(hold(&x))`, where `hold` puts the reference in an object and `stash` stores it from there.
-- An operand that holds a reference, in `v == w`, whose `eq` stores a field of it.
-- An element that a `next` gives by value in a `for` loop, stored after it, when it lies in the iterator.
-- A closure that reads an object which the function it is passed to deletes first.
-- Two places that hold one object, of which one deletes it while the other keeps the pointer.
-
-```anti
-class Node
-{
-	pub n: int = 0,
-}
-
-fn end_and_read(p: *Node, read: fn() -> int) -> int
-{
-	delete(p);
-	return read();
-}
-
-fn late() -> int
-{
-	let p = alloc Node { n: 1 };
-	return end_and_read(p, fn() { return p.n; });
-}
-```
-
 `late` compiles, and the call of `read` reads freed memory.
+
+`--memory-checks` finds such mistakes in a run that reaches them. `anti run` and `anti test` have it on. A plain dev build and a release build run on with whatever the memory holds.
+
+| Mistake the compiler lets pass | `--memory-checks` |
+|---|---|
+| A read or a write of an object after `delete` | reported as a use after free |
+| A second `delete` of an object | reported as a use after free in `anti_rt_delete` |
+| A second `delete` of a slice or of a struct | reported as a double free |
+| A value that `=` into an `own` field loses, and a `delete` that is missing | reported as a leak at exit. The runtime of AddressSanitizer of Windows has no leak check |
+| A literal or a local that an `own` field deletes | stopped at the bad free |
+| A reference to a local read after its block ends | nothing. The memory checks cover the heap alone |
+
+The last row is why `escaping-local` stops a build: no later check finds what it refuses.
 
 ### How antic builds it
 
@@ -1334,8 +1722,6 @@ fn stale() -> int
 - `anti_rt_delete` runs the teardown of the node and gives its memory to `free`.
 - The `load` reads `n` from the freed memory. `free` may have handed the block to the allocator's lists, so the load reads whatever stands there.
 
-The function holds no check. Dev mode adds none for the mistake, and a release build has none to remove.
-
 Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file.
 
 ### What it costs
@@ -1346,31 +1732,20 @@ Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-l
 | Instructions, calls into the runtime, checks | 0 | 0 |
 | Atomic operations and locks | 0 | 0 |
 
-The check costs compile time alone. What the compiler lets pass, the run-time tools find in part.
-
-| Mistake the compiler lets pass | Dev mode | `--memory-checks` |
-|---|---|---|
-| A reference to a local read after its block ends | nothing | nothing, since the memory checks cover the heap alone |
-| A read or a write of an object after `delete` | nothing | reported as a use after free |
-| A second `delete` of an object | nothing | reported as a use after free in `anti_rt_delete` |
-| A second `delete` of memory without a teardown | nothing | reported as a double free |
-| A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
-
-A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address. Each costs what its section counts.
+The check costs compile time alone. A refusal asks for a change of the code, and the change has its price. An object on the heap costs an `alloc` and a `delete`. `text.copy` costs an allocation and the copy of the bytes.
 
 ### Pitfalls
 
-For a Java programmer:
+For a Java or a Python programmer:
 
-- A reference into a local is valid inside its block alone. A pointer that must live on points into memory of `alloc`.
-- A closure made before a `delete` may still read the object after it. Nothing keeps the object alive for the closure.
+- A reference to a local is valid inside its block alone. An object that must live on comes from `alloc`.
+- A function literal keeps nothing alive. It may still read an object after its `delete`.
 
 For a C programmer:
 
-- `return &x` is an error, not a warning, and so is the same address passed through a local or a field of an outer block.
-- A `delete` of an `own` field of `self` on one path alone, followed by `=`, leaks on the other path. Delete on every path or on none.
+- `return &x` is an error and not a warning. So is the same address passed through a local or a field of an outer block.
 
 For a C++ programmer:
 
-- The check sees one function. A reference that a callee stores into memory it allocated passes, as the dangling reference of a lambda capture passes in C++.
+- The check reads signatures and one body. It has no lifetimes to write, and `keep` is the one mark.
 - Nothing overrules the check. Code that is right and that the check refuses takes another form.
