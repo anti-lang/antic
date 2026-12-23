@@ -1,0 +1,33 @@
+//! The teardown of a class passes over a field that holds a function, or a
+//! function or `none`, and deletes the `own` fields before and after it. [M-7]
+
+import anti.io;
+import anti.text;
+
+fn next(n: int) -> int
+{
+	return n + 1;
+}
+
+class Dial
+{
+	own name: str,
+	turn: fn(int) -> int,
+	own marks: []int,
+	back: ?fn(int) -> int = none,
+	own label: str,
+
+	fn destruct(self)
+	{
+		let turn = self.turn;
+		io.println(f"{self.name} {turn(1)} {self.marks.len} {self.back != none} {self.label}");
+	}
+}
+
+fn main() -> int
+{
+	let far = alloc Dial { name: text.copy("far"), turn: next, marks: alloc [3]int, back: next, label: text.copy("heap") };
+	let near = Dial { name: text.copy("near"), turn: next, marks: alloc [2]int, label: text.copy("frame") };
+	delete(far);
+	return 0;
+}
