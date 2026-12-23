@@ -2,26 +2,43 @@
 # its rule makes and files that stand where it says. A relative path is looked
 # up in the build directory, where no source stands, and the rule then runs in
 # every build. A rule whose file names another object misses each change of a
-# header. COMPILES holds the command of every compile, one per line, whose
-# `-MF` names the file.
+# header. A line of COMPILES is <library>|<target>/<level>|<command>|<output>:
+# the command of a compile, whose `-MF` names the file, and the output of its
+# rule.
+#
+# A compile without `-MF` follows no header. The libm of musl alone has none,
+# since src/native/libm.cmake names the files its sources read.
 #
 #   cmake -DCOMPILES=<file> -P tests/runners/run_runtime_depfiles.cmake
 
 cmake_minimum_required(VERSION 3.21)
 
-file(STRINGS "${COMPILES}" lines REGEX " -MF ")
-if(lines STREQUAL "")
-    message(FATAL_ERROR "${COMPILES} holds no compile with a dependency file")
-endif()
+set(without anti_rt_libm anti_rt_libm_bitcode_full anti_rt_libm_faults)
+
+file(STRINGS "${COMPILES}" lines)
 set(wrong "")
+set(read 0)
 foreach(line IN LISTS lines)
-    string(REGEX MATCH " -MF (.+) -c (.+) -o (.+)$" found "${line}")
-    set(depfile "${CMAKE_MATCH_1}")
-    # The object of the step that rewrites the bitcode for the msvc triple.
-    string(REGEX REPLACE "\\.gnu\\.o$" ".o" output "${CMAKE_MATCH_3}")
-    if(NOT found OR NOT EXISTS "${depfile}")
-        message(FATAL_ERROR "no dependency file `${depfile}` of:\n${line}")
+    if(NOT line MATCHES "^([^|]+)\\|([^|]+)\\|(.+)\\|([^|]+)$")
+        message(FATAL_ERROR "a line of no form: ${line}")
     endif()
+    set(name "${CMAKE_MATCH_1}")
+    set(place "${CMAKE_MATCH_2}")
+    set(command "${CMAKE_MATCH_3}")
+    set(output "${CMAKE_MATCH_4}")
+    if(NOT command MATCHES " -MF (.+) -c ")
+        if(NOT name IN_LIST without)
+            string(APPEND wrong "${name} of ${place} makes ${output} with no "
+                                "dependency file\n")
+        endif()
+        continue()
+    endif()
+    set(depfile "${CMAKE_MATCH_1}")
+    if(NOT EXISTS "${depfile}")
+        string(APPEND wrong "${depfile} of ${output} is missing\n")
+        continue()
+    endif()
+    math(EXPR read "${read} + 1")
     file(READ "${depfile}" text)
     string(REPLACE "\\ " "<space>" text "${text}")
     string(REGEX REPLACE "\\\\\r?\n" " " text "${text}")
@@ -38,6 +55,9 @@ foreach(line IN LISTS lines)
         endif()
     endforeach()
 endforeach()
+if(read EQUAL 0)
+    message(FATAL_ERROR "${COMPILES} names no dependency file:\n${wrong}")
+endif()
 if(wrong)
     message(FATAL_ERROR "a dependency file leads its rule astray:\n${wrong}")
 endif()

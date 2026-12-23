@@ -109,7 +109,8 @@ function(antic_libm_objects out name target triple level work)
             ${ANTIC_LIBM_FLAGS} ${sections} ${options} "${march}"
             ${code_options} ${ANTIC_FP_OPTIONS}
             -c "src/math/${source}.c" -o "${compiled}")
-        antic_runtime_compiled(${name} "${target}" "${level}" ${command})
+        antic_runtime_compiled(${name} "${target}" "${level}" "${object}"
+            ${command})
         set(retriple "")
         if(arg_RETRIPLE)
             set(retriple COMMAND "${CMAKE_C_COMPILER}" -x ir

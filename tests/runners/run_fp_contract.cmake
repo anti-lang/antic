@@ -10,7 +10,8 @@
 #         -DTARGETS=<target>[,<target>] [-DLEVELS=<target>/<level>[,...]]
 #         -P tests/runners/run_fp_contract.cmake
 #
-# A line of the file is <library>|<target>[/<level>]|<command>. The last
+# A line of the file is <library>|<target>[/<level>]|<command>, and a compile
+# of the runtime adds |<output of its rule>. The last
 # -ffp-contract= of a command is the one clang takes, so it must be off.
 # Every library of NAMES, every target of TARGETS and every level of
 # LEVELS has a compile.

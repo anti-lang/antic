@@ -377,12 +377,12 @@ function(antic_runtime_sections out target)
 endfunction()
 
 # Note that the runtime library <name> compiles one object for <target> at
-# <level> with the command <argument>..., which the test
-# runtime_fp_contract reads.
-function(antic_runtime_compiled name target level)
+# <level> with the command <argument>..., in the rule whose OUTPUT is
+# <output>. The tests runtime_fp_contract and runtime_depfiles read it.
+function(antic_runtime_compiled name target level output)
     list(JOIN ARGN " " command)
     set_property(GLOBAL APPEND PROPERTY ANTIC_RUNTIME_COMPILES
-        "${name}|${target}/${level}|${command}")
+        "${name}|${target}/${level}|${command}|${output}")
 endfunction()
 
 # The stamps of clang and of the sysroot of <target>, for DEPENDS of a rule
@@ -443,7 +443,8 @@ function(antic_cross_runtime_at target triple level root)
             "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." ${ARGN}
             ${coverage_flags} -MMD -MF "${object}.d"
             -c "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" -o "${object}")
-        antic_runtime_compiled(anti_rt "${target}" "${level}" ${command})
+        antic_runtime_compiled(anti_rt "${target}" "${level}" "${object}"
+            ${command})
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
@@ -467,7 +468,7 @@ function(antic_cross_runtime_at target triple level root)
         -MMD -MF "${work}/license_stub.d"
         -c "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c" -o "${stub}")
     antic_runtime_compiled(anti_rt_license_stub "${target}" "${level}"
-        ${command})
+        "${stub}" ${command})
     add_custom_command(OUTPUT "${stub}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
         COMMAND ${command}
@@ -524,7 +525,8 @@ function(antic_cross_runtime_at target triple level root)
                 -mllvm -asan-instrumentation-with-call-threshold=0
                 ${coverage_flags} -MMD -MF "${work}/${source}_checks.d"
                 -c "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" -o "${object}")
-            antic_runtime_compiled(anti_rt "${target}" "${level}" ${command})
+            antic_runtime_compiled(anti_rt "${target}" "${level}"
+                "${object}" ${command})
             add_custom_command(OUTPUT "${object}"
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
                     "${work}"
@@ -634,7 +636,7 @@ function(antic_cross_runtime_at target triple level root)
                 ${coverage_flags} -MMD -MF "${object}.d"
                 -c "src/rt/${source}.c" -o "${compiled}")
             antic_runtime_compiled(anti_rt_bitcode_${mode} "${target}"
-                "${level}" ${command})
+                "${level}" "${object}" ${command})
             add_custom_command(OUTPUT "${object}"
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${mode_work}"
                 COMMAND ${command}

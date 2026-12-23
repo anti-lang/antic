@@ -121,7 +121,7 @@ function(antic_faults_runtime target triple)
             ${coverage_flags} -MMD -MF "${object}.d"
             -c "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" -o "${object}")
         antic_runtime_compiled(anti_rt_faults "${target}" "${level}"
-            ${command})
+            "${object}" ${command})
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
@@ -181,7 +181,7 @@ function(antic_faults_glue target triple)
             -isystem "${ANTIC_PCRE2_INCLUDE}" -MMD -MF "${object}.d"
             -c "${PROJECT_SOURCE_DIR}/src/rt/${source}.c" -o "${object}")
         antic_runtime_compiled(anti_rt_regex_faults "${target}"
-            "${ANTIC_CPU_LEVEL_${target}}" ${command})
+            "${ANTIC_CPU_LEVEL_${target}}" "${object}" ${command})
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
             COMMAND ${command}
