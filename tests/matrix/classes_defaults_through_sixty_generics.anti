@@ -1,0 +1,378 @@
+//! The defaults of a class that holds two copies of another, 60 levels deep,
+//! are found in one walk. Each level writes an argument out, and its two fields
+//! are one copy, so the walk goes through it once. The class at the bottom has
+//! a field without a default, so the literal misses a field at the top
+//! [T-15].
+
+class G0<T: Default, U: Default>
+{
+	pub x: T,
+	pub y: U,
+	pub at: *T,
+}
+
+class G1<T: Default, U: Default>
+{
+	pub x: G0<T, int>,
+	pub y: G0<T, int>,
+}
+
+class G2<T: Default, U: Default>
+{
+	pub x: G1<T, int>,
+	pub y: G1<T, int>,
+}
+
+class G3<T: Default, U: Default>
+{
+	pub x: G2<T, int>,
+	pub y: G2<T, int>,
+}
+
+class G4<T: Default, U: Default>
+{
+	pub x: G3<T, int>,
+	pub y: G3<T, int>,
+}
+
+class G5<T: Default, U: Default>
+{
+	pub x: G4<T, int>,
+	pub y: G4<T, int>,
+}
+
+class G6<T: Default, U: Default>
+{
+	pub x: G5<T, int>,
+	pub y: G5<T, int>,
+}
+
+class G7<T: Default, U: Default>
+{
+	pub x: G6<T, int>,
+	pub y: G6<T, int>,
+}
+
+class G8<T: Default, U: Default>
+{
+	pub x: G7<T, int>,
+	pub y: G7<T, int>,
+}
+
+class G9<T: Default, U: Default>
+{
+	pub x: G8<T, int>,
+	pub y: G8<T, int>,
+}
+
+class G10<T: Default, U: Default>
+{
+	pub x: G9<T, int>,
+	pub y: G9<T, int>,
+}
+
+class G11<T: Default, U: Default>
+{
+	pub x: G10<T, int>,
+	pub y: G10<T, int>,
+}
+
+class G12<T: Default, U: Default>
+{
+	pub x: G11<T, int>,
+	pub y: G11<T, int>,
+}
+
+class G13<T: Default, U: Default>
+{
+	pub x: G12<T, int>,
+	pub y: G12<T, int>,
+}
+
+class G14<T: Default, U: Default>
+{
+	pub x: G13<T, int>,
+	pub y: G13<T, int>,
+}
+
+class G15<T: Default, U: Default>
+{
+	pub x: G14<T, int>,
+	pub y: G14<T, int>,
+}
+
+class G16<T: Default, U: Default>
+{
+	pub x: G15<T, int>,
+	pub y: G15<T, int>,
+}
+
+class G17<T: Default, U: Default>
+{
+	pub x: G16<T, int>,
+	pub y: G16<T, int>,
+}
+
+class G18<T: Default, U: Default>
+{
+	pub x: G17<T, int>,
+	pub y: G17<T, int>,
+}
+
+class G19<T: Default, U: Default>
+{
+	pub x: G18<T, int>,
+	pub y: G18<T, int>,
+}
+
+class G20<T: Default, U: Default>
+{
+	pub x: G19<T, int>,
+	pub y: G19<T, int>,
+}
+
+class G21<T: Default, U: Default>
+{
+	pub x: G20<T, int>,
+	pub y: G20<T, int>,
+}
+
+class G22<T: Default, U: Default>
+{
+	pub x: G21<T, int>,
+	pub y: G21<T, int>,
+}
+
+class G23<T: Default, U: Default>
+{
+	pub x: G22<T, int>,
+	pub y: G22<T, int>,
+}
+
+class G24<T: Default, U: Default>
+{
+	pub x: G23<T, int>,
+	pub y: G23<T, int>,
+}
+
+class G25<T: Default, U: Default>
+{
+	pub x: G24<T, int>,
+	pub y: G24<T, int>,
+}
+
+class G26<T: Default, U: Default>
+{
+	pub x: G25<T, int>,
+	pub y: G25<T, int>,
+}
+
+class G27<T: Default, U: Default>
+{
+	pub x: G26<T, int>,
+	pub y: G26<T, int>,
+}
+
+class G28<T: Default, U: Default>
+{
+	pub x: G27<T, int>,
+	pub y: G27<T, int>,
+}
+
+class G29<T: Default, U: Default>
+{
+	pub x: G28<T, int>,
+	pub y: G28<T, int>,
+}
+
+class G30<T: Default, U: Default>
+{
+	pub x: G29<T, int>,
+	pub y: G29<T, int>,
+}
+
+class G31<T: Default, U: Default>
+{
+	pub x: G30<T, int>,
+	pub y: G30<T, int>,
+}
+
+class G32<T: Default, U: Default>
+{
+	pub x: G31<T, int>,
+	pub y: G31<T, int>,
+}
+
+class G33<T: Default, U: Default>
+{
+	pub x: G32<T, int>,
+	pub y: G32<T, int>,
+}
+
+class G34<T: Default, U: Default>
+{
+	pub x: G33<T, int>,
+	pub y: G33<T, int>,
+}
+
+class G35<T: Default, U: Default>
+{
+	pub x: G34<T, int>,
+	pub y: G34<T, int>,
+}
+
+class G36<T: Default, U: Default>
+{
+	pub x: G35<T, int>,
+	pub y: G35<T, int>,
+}
+
+class G37<T: Default, U: Default>
+{
+	pub x: G36<T, int>,
+	pub y: G36<T, int>,
+}
+
+class G38<T: Default, U: Default>
+{
+	pub x: G37<T, int>,
+	pub y: G37<T, int>,
+}
+
+class G39<T: Default, U: Default>
+{
+	pub x: G38<T, int>,
+	pub y: G38<T, int>,
+}
+
+class G40<T: Default, U: Default>
+{
+	pub x: G39<T, int>,
+	pub y: G39<T, int>,
+}
+
+class G41<T: Default, U: Default>
+{
+	pub x: G40<T, int>,
+	pub y: G40<T, int>,
+}
+
+class G42<T: Default, U: Default>
+{
+	pub x: G41<T, int>,
+	pub y: G41<T, int>,
+}
+
+class G43<T: Default, U: Default>
+{
+	pub x: G42<T, int>,
+	pub y: G42<T, int>,
+}
+
+class G44<T: Default, U: Default>
+{
+	pub x: G43<T, int>,
+	pub y: G43<T, int>,
+}
+
+class G45<T: Default, U: Default>
+{
+	pub x: G44<T, int>,
+	pub y: G44<T, int>,
+}
+
+class G46<T: Default, U: Default>
+{
+	pub x: G45<T, int>,
+	pub y: G45<T, int>,
+}
+
+class G47<T: Default, U: Default>
+{
+	pub x: G46<T, int>,
+	pub y: G46<T, int>,
+}
+
+class G48<T: Default, U: Default>
+{
+	pub x: G47<T, int>,
+	pub y: G47<T, int>,
+}
+
+class G49<T: Default, U: Default>
+{
+	pub x: G48<T, int>,
+	pub y: G48<T, int>,
+}
+
+class G50<T: Default, U: Default>
+{
+	pub x: G49<T, int>,
+	pub y: G49<T, int>,
+}
+
+class G51<T: Default, U: Default>
+{
+	pub x: G50<T, int>,
+	pub y: G50<T, int>,
+}
+
+class G52<T: Default, U: Default>
+{
+	pub x: G51<T, int>,
+	pub y: G51<T, int>,
+}
+
+class G53<T: Default, U: Default>
+{
+	pub x: G52<T, int>,
+	pub y: G52<T, int>,
+}
+
+class G54<T: Default, U: Default>
+{
+	pub x: G53<T, int>,
+	pub y: G53<T, int>,
+}
+
+class G55<T: Default, U: Default>
+{
+	pub x: G54<T, int>,
+	pub y: G54<T, int>,
+}
+
+class G56<T: Default, U: Default>
+{
+	pub x: G55<T, int>,
+	pub y: G55<T, int>,
+}
+
+class G57<T: Default, U: Default>
+{
+	pub x: G56<T, int>,
+	pub y: G56<T, int>,
+}
+
+class G58<T: Default, U: Default>
+{
+	pub x: G57<T, int>,
+	pub y: G57<T, int>,
+}
+
+class G59<T: Default, U: Default>
+{
+	pub x: G58<T, int>,
+	pub y: G58<T, int>,
+}
+
+class G60<T: Default, U: Default>
+{
+	pub x: G59<T, int>,
+	pub y: G59<T, int>,
+}
+
+fn main() -> int
+{
+	let v = G60<int, int> { };
+	return 0;
+}

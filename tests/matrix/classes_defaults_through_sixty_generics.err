@@ -1,0 +1,1 @@
+classes_defaults_through_sixty_generics.anti:376:10: error: the literal of `G60<int, int>` misses the field `x`

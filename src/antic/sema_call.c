@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "alloc.h"
 #include "sema_checker.h"
 
 static struct symbol *function_symbol(const struct expr *callee)
@@ -223,109 +224,138 @@ static const struct struct_field *open_field(const struct struct_field *f)
    generic writes it, and judges the parts that stand for a parameter
    which the asking module filled. */
 
-/* The arguments of a copy as the forms its writer gave them, whose own
-   parameters stand in outer. A form is chosen by the asking module when
-   it is a parameter without a scope. */
-struct form_scope {
-    struct type **params;
-    struct type **forms;
+/* DESIGN: a type with the parts of it that the asking module chose. An
+   array has the part of its element, and a copy of a generic a part per
+   argument, NULL where nothing in it was chosen. Two equal parts are one
+   node, so a visit is remembered by its node: the copy together with
+   what was chosen in each argument. The copy alone would not do, since
+   the same copy may stand under two choices. Without the memory a
+   generic that holds two copies of another, level after level, would
+   double the walk at each. */
+struct chosen_part {
+    const struct type *type;
+    bool whole;                     /* the asking module wrote it all */
+    const struct chosen_part **parts;
     size_t count;
-    const struct form_scope *outer;
+    struct chosen_part *next;       /* the other parts of the same type */
+    struct chosen_part *made;       /* the part made before this one */
 };
 
 struct hidden_walk {
     const struct name *module;      /* the module that asks */
-    struct ptr_set seen;            /* the classes walked with every
-                                       argument chosen */
+    struct ptr_map parts;           /* the parts of each type */
+    struct chosen_part *made;
+    struct ptr_set seen;            /* the parts whose fields were walked */
     const struct field_init *inits; /* the fields the literal names */
     size_t init_count;
 };
 
-static const struct type chosen_form = {.kind = TYPE_PARAM};
-
-/* Follow the parameter *form to what the writer of the copy put there. */
-static void resolve_form(const struct type **form,
-                         const struct form_scope **at)
+/* The one part of t with these parts, which the walk owns from here. */
+static const struct chosen_part *share_part(struct hidden_walk *w,
+                                            const struct type *t, bool whole,
+                                            const struct chosen_part **parts,
+                                            size_t count)
 {
-    size_t i;
+    struct chosen_part *first = ptr_map_get(&w->parts, t);
+    struct chosen_part *p;
 
-    while ((*form)->kind == TYPE_PARAM && *at != NULL) {
-        for (i = 0; i < (*at)->count && (*at)->params[i] != *form; i++) {
+    for (p = first; p != NULL; p = p->next) {
+        if (p->whole == whole && p->count == count &&
+            (count == 0 ||
+             memcmp(p->parts, parts, count * sizeof *parts) == 0)) {
+            free(parts);
+            return p;
         }
-        if (i == (*at)->count) {
-            return;
-        }
-        *form = (*at)->forms[i];
-        *at = (*at)->outer;
     }
+    p = alloc_zeroed(1, sizeof *p);
+    p->type = t;
+    p->whole = whole;
+    p->parts = parts;
+    p->count = count;
+    p->next = first;
+    p->made = w->made;
+    w->made = p;
+    ptr_map_put(&w->parts, t, p);
+    return p;
 }
 
-static bool form_is_chosen(const struct type *form,
-                           const struct form_scope *at)
+/* The part of a type that the asking module wrote. A type that holds no
+   class in place has none. */
+static const struct chosen_part *whole_part(struct hidden_walk *w,
+                                            const struct type *t)
 {
-    resolve_form(&form, &at);
-    return form->kind == TYPE_PARAM && at == NULL;
+    return t->kind == TYPE_CLASS || t->kind == TYPE_ARRAY
+               ? share_part(w, t, true, NULL, 0)
+               : NULL;
 }
 
-static const struct type *hidden_in_levels(struct hidden_walk *w,
-                                           const struct type *t,
-                                           const struct form_scope *at);
-
-/* The fields of the copy t, whose generic is written as form. A copy
-   whose arguments are all chosen is walked once, so classes that hold
-   another twice stay cheap. */
-static const struct type *hidden_in_copy(struct hidden_walk *w,
+/* The part of t, which a generic writes as form, where scope holds the
+   parts of the arguments of the copy the form stands in. */
+static const struct chosen_part *part_of(struct hidden_walk *w,
                                          const struct type *t,
                                          const struct type *form,
-                                         const struct form_scope *at)
+                                         const struct chosen_part *scope)
 {
-    struct form_scope inner;
+    const struct type *generic = scope->type->generic;
+    const struct chosen_part **parts;
+    bool chosen = false;
+    size_t count;
     size_t i;
 
-    if (form->generic == NULL) {
+    if (form->kind == TYPE_PARAM) {
+        for (i = 0; i < scope->count; i++) {
+            if (generic->type_params[i] == form) {
+                return scope->parts[i];
+            }
+        }
         return NULL;
     }
-    inner.params = form->generic->type_params;
-    inner.forms = form->args;
-    inner.count = form->generic->type_param_count;
-    inner.outer = at;
-    for (i = 0; i < inner.count && form_is_chosen(form->args[i], at); i++) {
+    if (form->kind == TYPE_ARRAY && t->kind == TYPE_ARRAY) {
+        count = 1;
+    } else if (form->kind == TYPE_CLASS && form->generic != NULL &&
+               t->generic == form->generic) {
+        count = t->generic->type_param_count;
+    } else {
+        return NULL;
     }
-    if (i == inner.count) {
-        return ptr_set_add(&w->seen, t) ? hidden_in_levels(w, t, NULL) : NULL;
+    parts = alloc_zeroed(count, sizeof *parts);
+    for (i = 0; i < count; i++) {
+        parts[i] = form->kind == TYPE_ARRAY
+                       ? part_of(w, t->element, form->element, scope)
+                       : part_of(w, t->args[i], form->args[i], scope);
+        chosen = chosen || parts[i] != NULL;
     }
-    return hidden_in_levels(w, t, &inner);
+    if (!chosen) {
+        free(parts);
+        return NULL;
+    }
+    return share_part(w, t, false, parts, count);
 }
 
-/* The class below t, whose form is form, with a `construct` that the
-   asking module chose and does not reach, or NULL. */
-static const struct type *hidden_in(struct hidden_walk *w,
-                                    const struct type *t,
-                                    const struct type *form,
-                                    const struct form_scope *at)
+/* The copy t with every argument chosen, or NULL where t is no copy or
+   no argument holds a class. */
+static const struct chosen_part *arguments_part(struct hidden_walk *w,
+                                                const struct type *t)
 {
-    const struct item *m;
+    const struct chosen_part **parts;
+    bool chosen = false;
+    size_t count;
+    size_t i;
 
-    resolve_form(&form, &at);
-    while (t->kind == TYPE_ARRAY) {
-        t = t->element;
-        if (form->kind == TYPE_ARRAY) {
-            form = form->element;
-            resolve_form(&form, &at);
-        }
-    }
-    if (t->kind != TYPE_CLASS) {
+    if (t->generic == NULL) {
         return NULL;
     }
-    if (!form_is_chosen(form, at)) {
-        return hidden_in_copy(w, t, form, at);
+    count = t->generic->type_param_count;
+    parts = alloc_zeroed(count, sizeof *parts);
+    for (i = 0; i < count; i++) {
+        parts[i] = whole_part(w, t->args[i]);
+        chosen = chosen || parts[i] != NULL;
     }
-    m = sema_construct_of(t);
-    if (m != NULL && m->vis != VIS_PUB &&
-        !types_same_name(&t->module, w->module)) {
-        return t;
+    if (!chosen) {
+        free(parts);
+        return NULL;
     }
-    return ptr_set_add(&w->seen, t) ? hidden_in_levels(w, t, NULL) : NULL;
+    return share_part(w, t, false, parts, count);
 }
 
 static bool names_field(const struct hidden_walk *w,
@@ -341,39 +371,77 @@ static bool names_field(const struct hidden_walk *w,
     return false;
 }
 
-/* The fields of t and of its bases that take the default of their type
-   and whose type names a parameter. at holds the arguments of t. */
+static const struct type *hidden_in(struct hidden_walk *w,
+                                    const struct chosen_part *p);
+
+/* The fields of the copy p and of its bases that take the default of
+   their type and whose type names a parameter. */
 static const struct type *hidden_in_levels(struct hidden_walk *w,
-                                           const struct type *t,
-                                           const struct form_scope *at)
+                                           const struct chosen_part *p)
 {
-    const struct type *found = NULL;
+    const struct type *found;
+    const struct type *t;
     size_t i;
 
-    if (t->generic == NULL) {
-        return NULL;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        const struct struct_field *open = open_field(f);
-
-        if (open != NULL && f->form == FIELD_PLAIN && f->value == NULL &&
-            f->constant == NULL && f->type != NULL && !names_field(w, f)) {
+    for (; p != NULL && ptr_set_add(&w->seen, p);
+         p = t->base != NULL && t->generic->base != NULL
+                 ? part_of(w, t->base, t->generic->base, p)
+                 : NULL) {
+        t = p->type;
+        for (i = 0; i < t->field_count; i++) {
+            const struct struct_field *f = &t->fields[i];
+            const struct struct_field *open = open_field(f);
             size_t named = w->init_count;
 
+            if (open == NULL || f->form != FIELD_PLAIN || f->value != NULL ||
+                f->constant != NULL || f->type == NULL || names_field(w, f)) {
+                continue;
+            }
             w->init_count = 0;
-            found = hidden_in(w, f->type, open->type, at);
+            found = hidden_in(w, part_of(w, f->type, open->type, p));
             w->init_count = named;
             if (found != NULL) {
                 return found;
             }
         }
     }
-    if (t->base != NULL && t->base->kind == TYPE_CLASS &&
-        t->generic->base != NULL) {
-        found = hidden_in_copy(w, t->base, t->generic->base, at);
+    return NULL;
+}
+
+/* The class in p with a `construct` that the asking module chose and
+   does not reach, or NULL. */
+static const struct type *hidden_in(struct hidden_walk *w,
+                                    const struct chosen_part *p)
+{
+    const struct type *t;
+    const struct item *m;
+
+    while (p != NULL && p->type->kind == TYPE_ARRAY) {
+        p = p->whole ? whole_part(w, p->type->element) : p->parts[0];
     }
-    return found;
+    if (p == NULL || !p->whole) {
+        return hidden_in_levels(w, p);
+    }
+    t = p->type;
+    m = sema_construct_of(t);
+    if (m != NULL && m->vis != VIS_PUB &&
+        !types_same_name(&t->module, w->module)) {
+        return t;
+    }
+    return hidden_in_levels(w, arguments_part(w, t));
+}
+
+static void end_walk(struct hidden_walk *w)
+{
+    while (w->made != NULL) {
+        struct chosen_part *p = w->made;
+
+        w->made = p->made;
+        free(p->parts);
+        free(p);
+    }
+    ptr_map_free(&w->parts);
+    ptr_set_free(&w->seen);
 }
 
 /* The class whose `construct` a value of type t would run, which module
@@ -386,8 +454,8 @@ static const struct type *hidden_class(const struct type *t,
 
     memset(&w, 0, sizeof w);
     w.module = module;
-    found = hidden_in(&w, t, &chosen_form, NULL);
-    ptr_set_free(&w.seen);
+    found = hidden_in(&w, whole_part(&w, t));
+    end_walk(&w);
     return found;
 }
 
@@ -423,8 +491,8 @@ bool sema_refuse_hidden_fields(struct checker *c, struct pos pos,
     w.module = &c->module_name;
     w.inits = inits;
     w.init_count = count;
-    found = hidden_in_levels(&w, t, NULL);
-    ptr_set_free(&w.seen);
+    found = hidden_in_levels(&w, arguments_part(&w, t));
+    end_walk(&w);
     return refuse_hidden_class(c, pos, found);
 }
 
