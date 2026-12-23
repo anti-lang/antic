@@ -1,0 +1,56 @@
+//! Generic functions whose constants hold a constant of an optional.
+
+pub const NOTHING: ?int = none;
+pub const FIVE: ?int = 5;
+
+pub fn local<T: eq>(x: T) -> bool
+{
+	const LN: ?int = none;
+	const LH: ??int = LN;
+	const LE: ??int = none;
+	return LH == none || LE != none || LH != LN;
+}
+
+pub fn of_the_module<T: eq>(x: T) -> bool
+{
+	const LH: ??int = NOTHING;
+	const LV: ??int = FIVE;
+	return LH == none || LH != NOTHING || LV != FIVE;
+}
+
+pub fn with_a_value<T: eq>(x: T) -> bool
+{
+	const A: ?int = 5;
+	const B: ??int = A;
+	const C: ???int = B;
+	return B == none || B != A || C != B;
+}
+
+pub fn of_the_parameter<T>(x: T) -> bool
+{
+	const LN: ?T = none;
+	const LH: ??T = LN;
+	const DEEP: ???T = LH;
+	let held = LH else { return true; };
+	let once = DEEP else { return true; };
+	let twice = once else { return true; };
+	return held != none || twice != none;
+}
+
+pub fn of_a_size<T>(x: T) -> bool
+{
+	const A: ?int = size_of(T);
+	const B: ??int = A;
+	const N: ?*T = none;
+	const H: ??*T = N;
+	return B != A || H == none;
+}
+
+pub fn in_an_array<T>(x: T) -> bool
+{
+	const N: ?int = none;
+	const LIST: [2]??int = [N, none];
+	const PAIR: (??int, ??T) = (N, none);
+	let (a, b) = PAIR;
+	return LIST[0] == none || LIST[1] != none || a == none || b != none;
+}

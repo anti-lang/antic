@@ -1,0 +1,22 @@
+//! T1441: a constant in the body of a generic of a library that holds a
+//! constant of an optional. Each function gives `true` where a constant has
+//! another value than its declaration.
+
+import anti.io;
+import matrix.values_constant_of_an_optional_in_a_generic_of_a_library_lib as lib;
+
+fn all<T: eq>(name: str, x: T)
+{
+	io.println(f"{name} {lib.local(x)} {lib.of_the_module(x)} {lib.with_a_value(x)}");
+	io.println(f"{name} {lib.of_the_parameter(x)} {lib.of_a_size(x)} {lib.in_an_array(x)}");
+}
+
+fn main() -> int
+{
+	let n = 3;
+	let maybe: ?int = none;
+	all("int", n);
+	all("pointer", &n);
+	all("optional", maybe);
+	return 0;
+}

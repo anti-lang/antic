@@ -1423,7 +1423,10 @@ static bool const_expr(struct checker *c, struct expr *e,
 /* Evaluate a checked expression into *out. Returns false where the
    expression holds a form no constant may, such as a call, and
    reports most of them as `... is not a constant expression`. A `none` that
-   becomes the value of a `?T` counts each optional that then holds one. */
+   becomes the value of a `?T` counts each optional that then holds one.
+   The count is of the type that holds them, so the value takes that type,
+   under which a tree of a library file writes it. A value that is no `none`
+   keeps its own type, which gives an integer its width. */
 bool sema_eval_const(struct checker *c, struct expr *e,
                      struct const_value *out)
 {
@@ -1433,6 +1436,7 @@ bool sema_eval_const(struct checker *c, struct expr *e,
     if (out->kind == CONST_NULL && e->to_optional != NULL) {
         out->as.holders += types_optional_depth(e->to_optional) -
                            types_optional_depth(e->type);
+        out->type = e->to_optional;
     }
     return true;
 }
