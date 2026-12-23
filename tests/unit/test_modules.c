@@ -325,8 +325,8 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 169, 0, 0, 0,               /* magic, version */
-    175, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
+    'A', 'N', 'T', 'L', 170, 0, 0, 0,               /* magic, version */
+    171, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
@@ -1717,7 +1717,7 @@ static void checksum_guards_every_byte(void)
     refuses_unsealed(copy, sizeof copy, broken);
     /* A file of another version is named as one, whatever follows, by [P-6]. */
     memcpy(copy, good, sizeof good);
-    copy[4] = (ANTL_VERSION - 1) & 0xff;
+    copy[4] ^= 1;
     refuses_unsealed(copy, sizeof good, ANOTHER_VERSION);
     refuses_unsealed(copy, ANTL_LENGTH_AT, ANOTHER_VERSION);
     /* A copy of a package header in an object ends where it says. */
