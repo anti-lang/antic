@@ -292,14 +292,14 @@ src/com/example/use_secret.anti:5:9: error: `secret` is private to `com.example.
 Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. A function with `self` of a class has an entry in the table of the class at either level, and a call through a pointer to a class dispatches through it.
 
 ```llvm excerpt=visible target=linux-x86_64 mode=dev
-  %v13 = getelementptr i8, ptr %v12, i64 48
+  %v13 = getelementptr i8, ptr %v12, i64 40
 ...
 define hidden void @visible.Counter.bump(ptr noundef nonnull dereferenceable(24) %p0, i64 noundef %p1)
 ...
 ptr @visible.Counter.destroy, ptr @visible.Counter.add, ptr @visible.Counter.bump, ptr @visible.Counter.probed }>
 ```
 
-- `add` calls `bump` through the entry at byte 48 of the table, which is 6 times 8.
+- `add` calls `bump` through the entry at byte 40 of the table, which is 5 times 8.
 - `bump` is `hidden`, as every function of the module is.
 - The table of `Counter` ends with `add`, `bump` and `probed` after the three functions of `Object`. With the descriptor it has 7 entries.
 

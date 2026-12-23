@@ -1019,7 +1019,7 @@ b2:
 }
 fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
 ...
-    %4 = mul i64 7, size_of ptr
+    %4 = mul i64 6, size_of ptr
 ```
 
 `any_area` calls `s.area()` on a `*Shape`. A function with `self` stands in the table, so the call goes through it.
@@ -1029,7 +1029,7 @@ fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
 - `4 * size_of ptr` is the offset of the entry. `area` is the first function with `self` that the chain declares. The descriptor and the three functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
-`twice` calls the private function `doubled`, which stands in the table as well. The call takes the same form, at entry 7.
+`twice` calls the private function `doubled`, which stands in the table as well. The call takes the same form, at entry 6.
 
 A release build runs the whole-program pass over the IR of every module. A call through a table becomes direct when every table that can stand behind the static class holds one function at that slot.
 
