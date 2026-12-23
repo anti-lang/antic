@@ -50,10 +50,10 @@
 #   other_file every line names another file and the digest of zeros, as
 #              other_device does
 #   damaged    the library file of the tests of shapes.geometry holds
-#              a byte past its end, which its checksum shows. The check of its imports fails
-#              without a message, so the second run of `anti test`
-#              writes that file and its key again and keeps every other,
-#              find_libraries of src/antic/driver_search.c
+#              a byte past its end, which its checksum shows. The check
+#              of its imports fails without a message, so the second run
+#              of `anti test` writes that file and its key again and keeps
+#              every other, find_libraries of src/antic/driver_search.c
 #
 # The key of [TOOL-2] and the link that a build of unchanged inputs leaves
 # out are the cases unchanged, source, import, option, compiler, target and

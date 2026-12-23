@@ -417,7 +417,7 @@ On windows-x86_64 the same IR gives 4 and 8:
 
 A dev build compiles the object of a module from its library file, for one target. A release build reads the IR of every library file the program reaches and compiles the whole program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. Both lay out every type once per target, in the back end.
 
-The file starts with the magic `ANTL` and the version as a 32-bit number. The package header, the module path, the imports, the frameworks, the Linux libraries and the doc text of the module follow. Then come the table of types, the items, the trees of the generics and the IR. Its bytes depend on the source and the options alone, so every host writes the same file.
+The file starts with the magic `ANTL` and the version as a 32-bit number. The length of the file and a checksum of its bytes follow, 64 bits each, so antic refuses a damaged file before it reads on. The package header, the module path, the imports, the frameworks, the Linux libraries and the doc text of the module come next. Then come the table of types, the items, the trees of the generics and the IR. Its bytes depend on the source and the options alone, so every host writes the same file.
 
 Where it lives: `antl_write` of `src/antic/antl_write.c` writes the file, `src/antic/antl_read.c` and `src/antic/antl_read_ir.c` read it, and `src/antic/antl_tree.c` holds the trees of the generics. `src/antic/layout.c` lays out the types for a target.
 

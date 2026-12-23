@@ -43,15 +43,20 @@ should alter may move.
   changes: a byte of a type form, or a field that `antl_tree.c` writes. The
   same commit changes:
   - the version byte of `scale_antl` in `tests/unit/test_modules.c`, and the
-    refused version after it, `copy[4]` and its message;
+    refused version after it, `copy[4]` and its message. A change of the size
+    changes the length of `scale_antl` as well, the 8 bytes after the version.
+    Its checksum stays 0, since the test seals its copy before it compares;
   - `tests/modules/scale.antl.hex` and `tests/modules/generics/pick.antl.hex`.
     Run `antl_scale` and `antl_generic`, then write the hex of
     `build/host/tests/modules/com/example/scale.antl` and
     `build/host/tests/modules/pick.antl` in the layout of
     `tests/runners/run_antl.cmake`, 16 bytes per line;
   - the format version that `CLAUDE.md` names.
-- A version bump alone changes one byte of each hex file. A new field of every
-  symbol of a tree adds bytes to `pick.antl.hex`.
+- A version bump alone changes the version byte of each hex file and the 8
+  bytes of the checksum, 16 to 23. A new field changes the length in the bytes
+  8 to 15 too, and one of every symbol of a tree adds bytes to `pick.antl.hex`.
+- A test that damages a file seals it again with `antl_seal`. Else the reader
+  refuses the checksum, and the test never reaches the damage it means.
 - A `.err` file of `tests/errors/` is the output of `antic -S` with the path
   `tests/errors/` removed. Read every line against the intent before writing
   it.
