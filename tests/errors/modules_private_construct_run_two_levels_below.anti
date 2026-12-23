@@ -1,0 +1,14 @@
+//! A class without a `construct` runs the nearest one above it. The class
+//! between the two stands in the module of the private `construct`, and this
+//! one does not [C-4].
+
+import com.example.makers;
+
+class Leaf inherits makers.Below
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

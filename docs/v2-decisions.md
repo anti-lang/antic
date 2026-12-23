@@ -909,6 +909,10 @@ each, until Eddie reviews them.
 - `[provisional]` `J-4`: `Object.deserialize` gives `none` for a text that names a class
   whose `construct` takes parameters or may fail. Reason: the rule refuses the first in
   the reader, and the second has an error that the reader cannot hand on.
+- `[provisional]` `C-4`, `T-15`: `T()` is no default where the `construct` of `T` is private
+  to another module. A literal then names the field, and `alloc [n]T` and `Locked<T>` are
+  refused. A class below with a `construct` of its own may still leave the call out, by
+  `C-10`, since the private one does not run.
 - `[provisional]` `C-5`: a private function of a class of another module keeps its entry
   of the table. A function of its name in a class here takes one of its own. Reason:
   `C-4` hides the private one. A new private function of a library would otherwise refuse

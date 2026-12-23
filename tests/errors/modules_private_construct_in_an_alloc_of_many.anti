@@ -1,0 +1,11 @@
+//! `alloc [n]T` runs `T()` for each element, which another module does not
+//! reach where the `construct` is private [C-4].
+
+import com.example.makers;
+
+fn main() -> int
+{
+	let roots = alloc [3]makers.Root;
+	delete(roots);
+	return 0;
+}

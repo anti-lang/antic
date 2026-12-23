@@ -1,0 +1,38 @@
+//! Classes whose `construct` is private, so the functions of this module alone
+//! make them: `Shape`, whose `construct` takes a number, and `Root`, whose
+//! `construct` takes nothing. `Below` runs the one of `Root`, and `Holder` has
+//! a field of it.
+
+pub class Shape
+{
+	pub n: int,
+
+	fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+
+	pub fn made(n: int) -> *Shape
+	{
+		return alloc Shape(n);
+	}
+}
+
+pub class Root
+{
+	pub n: int = 0,
+
+	fn construct(self)
+	{
+		self.n = 7;
+	}
+}
+
+pub class Below inherits Root
+{
+}
+
+pub class Holder
+{
+	pub root: Root,
+}

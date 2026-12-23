@@ -1,0 +1,13 @@
+//! A class without a `construct` runs the one of its base, which another module
+//! keeps private [C-4].
+
+import com.example.makers;
+
+class Leaf inherits makers.Root
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

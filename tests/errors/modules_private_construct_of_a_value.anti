@@ -1,0 +1,10 @@
+//! `T(args)` runs the `construct` of the class, so another module does not
+//! write it for a class whose `construct` is private [C-4].
+
+import com.example.makers;
+
+fn main() -> int
+{
+	let shape = makers.Shape(3);
+	return 0;
+}

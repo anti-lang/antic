@@ -1,0 +1,11 @@
+//! `alloc T(args)` runs the `construct` of the class, so another module does
+//! not write it for a class whose `construct` is private [C-4].
+
+import com.example.makers;
+
+fn main() -> int
+{
+	let shape = alloc makers.Shape(4);
+	delete(shape);
+	return 0;
+}

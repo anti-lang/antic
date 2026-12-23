@@ -127,8 +127,6 @@ const struct type *sema_checking_class(const struct checker *c)
     return owner != NULL && owner->symbol != NULL ? owner->symbol->type : NULL;
 }
 
-static bool descends_or_copies(const struct type *a, const struct type *b);
-
 /* DESIGN: C-4 of docs/v2-spec.md gives two levels. A public member is
    visible everywhere. A private one is visible in the whole module that
    declares it, its `tests` block and its operators included, and in no
@@ -152,15 +150,14 @@ void sema_refuse_hidden(struct checker *c, struct pos pos,
                   name->text, (int)owner->module.length, owner->module.text);
 }
 
-/* DESIGN: the class below calls a `construct` with arguments as
-   `self.super.construct(x)`, whatever level it was declared at. The
-   object model document declares `construct` without a level, which
-   alone would keep it to its own class. A call of `construct` needs
-   `self.super`, so nothing else reaches it. */
+/* DESIGN: a `construct` is a member as every other, by `C-4` of
+   docs/v2-spec.md. One without `pub` makes a value in its module alone,
+   and a class of another module calls it from no `construct` of its own.
+   So a module that keeps its `construct` private gives its values out
+   through functions of its own. */
 static bool member_visible(const struct checker *c, const struct type *t,
                            const struct item *m)
 {
-    const struct type *from = sema_checking_class(c);
     const struct type *declared_in = sema_declaring_class(m);
 
     /* DESIGN: a function or a constant of a struct or an enum body is
@@ -181,11 +178,6 @@ static bool member_visible(const struct checker *c, const struct type *t,
     if (declared_in == NULL) {
         declared_in = t;
     }
-    if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
-        from != NULL && (sema_descends_from(from, declared_in) ||
-                         descends_or_copies(from, declared_in))) {
-        return true;
-    }
     return level_allows(c, sema_member_visibility(m), declared_in);
 }
 
@@ -204,13 +196,40 @@ struct item *sema_construct_of(const struct type *t)
     return m;
 }
 
+bool sema_refuse_hidden_construct(struct checker *c, struct pos pos,
+                                  const struct type *t)
+{
+    const struct item *m;
+
+    while (t->kind == TYPE_ARRAY) {
+        t = t->element;
+    }
+    m = t->kind == TYPE_CLASS ? sema_construct_of(t) : NULL;
+    if (m == NULL || member_visible(c, t, m)) {
+        return false;
+    }
+    sema_refuse_hidden(c, pos, &m->name, t);
+    return true;
+}
+
+/* Whether the class t has a `construct` that the module of the class home,
+   which holds a field of type t, does not see. */
+static bool hides_construct(const struct type *t, const struct type *home)
+{
+    const struct item *m = t->kind == TYPE_CLASS ? sema_construct_of(t) : NULL;
+
+    return m != NULL && home != NULL && m->vis != VIS_PUB &&
+           !types_same_name(&t->module, &home->module);
+}
+
 /* DESIGN: an inline class field without a default takes `T { }` when a
    literal of T may leave every field out. Each field of its chain then
    has a default, written or taken this way, or T has none. A class with
    a `construct` gives `T()` where that takes no arguments and cannot
    fail, by `T-15` of docs/v2-spec.md, since the `construct` sets every
    field without a default. Any other such field is required in a
-   literal, like any field without a default. answered holds the classes
+   literal, like any field without a default, and so is one whose type
+   keeps its `construct` private to another module. answered holds the classes
    met in this walk. Each of them may leave every field out, since the
    walk ends at the first that may not, and classes that hold another
    twice are walked once. */
@@ -360,7 +379,8 @@ static bool takes_literal(const struct struct_field *f,
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            f->form == FIELD_PLAIN &&
            (holds_argument(f) ? has_default(f->type, answered)
-                              : literal_complete(f->type, answered));
+                              : !hides_construct(f->type, f->home) &&
+                                    literal_complete(f->type, answered));
 }
 
 /* Whether f is the field of a type parameter in a class, whose default
@@ -636,6 +656,11 @@ static bool no_method_call(struct checker *c, struct expr *call,
         const struct type *owner = sema_declaring_class(hidden);
         sema_refuse_hidden(c, field->pos, &field->as.field.name,
                            owner != NULL ? owner : s);
+        /* A `construct` refused here is called, so no message says that
+           the body leaves the call out. */
+        if (sema_name_is(&hidden->name, "construct")) {
+            c->saw_construct = true;
+        }
         return false;
     }
     if (private_of_library(c, field->pos, s, &field->as.field.name)) {
@@ -1368,6 +1393,9 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sema_refuse_abstract_value(c, e->pos, "a value", t)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (sema_refuse_hidden_construct(c, e->pos, t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     fn = m->symbol->type;
@@ -2485,6 +2513,12 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
                           "the literal of `%s` misses the field `%.*s`",
                           type_name, (int)fields[j].name.length,
                           fields[j].name.text);
+            return false;
+        }
+        /* A field of a type parameter takes the default of its argument,
+           which the module that writes the literal must reach. */
+        if (i == count && holds_argument(&fields[j]) &&
+            sema_refuse_hidden_construct(c, e->pos, fields[j].type)) {
             return false;
         }
     }

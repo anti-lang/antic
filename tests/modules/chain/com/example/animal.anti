@@ -14,7 +14,7 @@ pub class Animal
 	pub legs: int = 4,
 	calls: int = 0,
 
-	fn construct(self)
+	pub fn construct(self)
 	{
 		printf("animal %d\n".ptr, self.legs as c.int);
 	}
@@ -43,7 +43,7 @@ pub class Pet
 {
 	pub owner: int = 0,
 
-	fn construct(self, owner: int) may fail
+	pub fn construct(self, owner: int) may fail
 	{
 		if owner < 0 {
 			fail lang.Error.new(6, "a pet has an owner");

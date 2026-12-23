@@ -36,7 +36,7 @@ pub class Counted
 {
 	pub made: int = 0,
 
-	fn construct(self)
+	pub fn construct(self)
 	{
 		self.made += 1;
 	}

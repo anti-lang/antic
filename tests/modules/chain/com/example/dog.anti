@@ -11,7 +11,7 @@ pub class Dog inherits animal.Animal
 {
 	pub tail: int = 1,
 
-	fn construct(self, tail: int)
+	pub fn construct(self, tail: int)
 	{
 		self.super.construct();
 		self.tail = tail;

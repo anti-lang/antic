@@ -54,7 +54,7 @@ class Part
 {
 	pub n: int = 0,
 
-	fn construct(self, n: int)
+	pub fn construct(self, n: int)
 	{
 		self.n = n;
 		parts_made += 1;
@@ -70,7 +70,7 @@ class Whole inherits Part
 {
 	pub m: int,
 
-	fn construct(self, m: int) may fail
+	pub fn construct(self, m: int) may fail
 	{
 		self.super.construct(0);
 		if m < 0 {
@@ -202,7 +202,7 @@ class Stack<T>
 	items: [4]T,
 	pub count: int = 0,
 
-	fn construct(self, keep fill: T)
+	pub fn construct(self, keep fill: T)
 	{
 		self.items = [fill; 4];
 	}
@@ -278,7 +278,7 @@ class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 
-	fn construct(self, n: int)
+	pub fn construct(self, n: int)
 	{
 		self.n = n;
 		made += 1;

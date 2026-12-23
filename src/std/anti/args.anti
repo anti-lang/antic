@@ -64,7 +64,7 @@ pub class Parser
 	said: text.Builder = text.Builder { },
 
 	/// A parser for `program`, which `about` describes in one line.
-	fn construct(self, keep program: str, keep about: str)
+	pub fn construct(self, keep program: str, keep about: str)
 	{
 		self.options = []Option { ptr: none, len: 0 };
 		self.rest = []str { ptr: none, len: 0 };

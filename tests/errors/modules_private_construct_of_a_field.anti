@@ -1,0 +1,15 @@
+//! A field without a default takes `T()` where the module of its class reaches
+//! the `construct` of `T`, and the literal names it otherwise [C-4].
+
+import com.example.makers;
+
+class Tree
+{
+	pub root: makers.Root,
+}
+
+fn main() -> int
+{
+	let tree = Tree { };
+	return 0;
+}

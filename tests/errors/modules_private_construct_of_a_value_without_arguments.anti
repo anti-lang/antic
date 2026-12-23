@@ -1,0 +1,10 @@
+//! `T()` runs a private `construct` without parameters in no other module
+//! [C-4].
+
+import com.example.makers;
+
+fn main() -> int
+{
+	let root = makers.Root();
+	return 0;
+}

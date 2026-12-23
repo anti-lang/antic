@@ -1940,6 +1940,9 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
         }
         return sema_builtin(c, TYPE_ERROR);
     }
+    if (sema_refuse_hidden_construct(c, e->pos, t)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
     return types_slice(c->types, t);
 }
 

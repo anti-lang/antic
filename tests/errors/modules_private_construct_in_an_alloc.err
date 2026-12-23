@@ -1,0 +1,1 @@
+modules_private_construct_in_an_alloc.anti:8:20: error: `construct` is private to `com.example.makers`

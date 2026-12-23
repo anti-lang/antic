@@ -1,0 +1,18 @@
+//! `self.super.construct(args)` is no way to a private `construct` of another
+//! module [C-4]. The refusal is the one message, though the class below must
+//! call that `construct`.
+
+import com.example.makers;
+
+class Square inherits makers.Shape
+{
+	pub fn construct(self)
+	{
+		self.super.construct(4);
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

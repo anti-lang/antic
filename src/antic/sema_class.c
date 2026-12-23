@@ -819,9 +819,15 @@ bool sema_construct_needs_call(const struct type *t)
     return m != NULL && (m->param_count > 0 || m->may_fail);
 }
 
+/* The class t runs or calls the `construct` of base. One that base keeps
+   private to another module is refused as such, since no call of t could
+   reach it. */
 static void report_uncalled(struct checker *c, struct pos pos,
                             const struct type *t, const struct type *base)
 {
+    if (sema_refuse_hidden_construct(c, pos, base)) {
+        return;
+    }
     sema_error_at(c, pos, "`%s` must call the `construct` of `%s`",
                   sema_tn(t), sema_tn(base));
 }
@@ -859,6 +865,8 @@ static void require_base_construct(struct checker *c, const struct item *it,
     if (own == NULL) {
         if (sema_construct_needs_call(base)) {
             report_uncalled(c, it->name_pos, t, base);
+        } else {
+            (void)sema_refuse_hidden_construct(c, it->name_pos, base);
         }
     } else if (own->body != NULL && own->body->count > 0 &&
                passes_base(t, own->body->stmts[0], base)) {

@@ -1,0 +1,17 @@
+//! A class below a `construct` with parameters must call it, and one that is
+//! private to another module is refused as such, since the call would be [C-4].
+
+import com.example.makers;
+
+class Square inherits makers.Shape
+{
+	pub fn construct(self)
+	{
+		self.n = 4;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

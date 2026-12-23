@@ -383,6 +383,7 @@ A class with a `construct` is made by `Circle(...)` alone, and one without a `co
 
 - A `construct` without parameters runs for `Circle()`, and for the literal of a class below that has no `construct` of its own.
 - `fn construct(self, args)` takes arguments, and the class is then made with `Circle(args)` as a value or `alloc Circle(args)` on the heap.
+- A `construct` without `pub` is private to its module, so functions of that module alone make the class, and a class of another module that runs or calls it is refused: "`construct` is private to `game.units`". A module keeps it private to hand its objects out through functions of its own.
 - A `construct` that can fail is written `may fail`. It leaves with `fail` and succeeds at its end. The call takes a handler like any failing call. A failure tears down what was built before it, and a failed `alloc` frees the object.
 - A class has one `construct`. Another way to make an object is a static function with a name.
 - A `construct` runs the one of its base where its first statement is `self.super.construct(args)`. `try` forwards a failure of the base, and no handler goes on after it.

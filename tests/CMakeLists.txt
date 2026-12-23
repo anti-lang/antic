@@ -3611,6 +3611,15 @@ antic_modules_test(diamond
     STD lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/diamond-modules")
 
+# Classes of a library whose `construct` is private, which the functions
+# and the literals of the library alone run, by C-4 of docs/v2-spec.md.
+antic_modules_test(makers
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/makers"
+    LIBRARIES makers
+    PROGRAM use
+    STD io lang
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/makers-modules")
+
 # Generics of a library whose bodies reach the private items of their
 # module. The client compiles the copies.
 antic_modules_test(generic_private
@@ -3696,6 +3705,7 @@ endfunction()
 antic_library_files(levels LIBRARIES levels)
 antic_library_files(diamond LIBRARIES base left right)
 antic_library_files(items LIBRARIES items)
+antic_library_files(makers LIBRARIES makers)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
@@ -3739,6 +3749,16 @@ foreach(case
         "modules_private_class_as_a_base|levels"
         "modules_private_constant|levels"
         "modules_private_constraint|levels"
+        "modules_private_construct_called_from_a_class_below|makers"
+        "modules_private_construct_in_an_alloc|makers"
+        "modules_private_construct_in_an_alloc_of_many|makers"
+        "modules_private_construct_left_out_by_a_class_below|makers"
+        "modules_private_construct_of_a_field|makers"
+        "modules_private_construct_of_a_locked_value|makers"
+        "modules_private_construct_of_a_value|makers"
+        "modules_private_construct_of_a_value_without_arguments|makers"
+        "modules_private_construct_run_by_a_class_below|makers"
+        "modules_private_construct_run_two_levels_below|makers"
         "modules_private_direct_import|levels"
         "modules_private_enum|levels"
         "modules_private_extern_function|levels"

@@ -1,0 +1,30 @@
+//! A module beside the makers library, which keeps the `construct` of its
+//! classes private. A function of the library makes a `Shape`, and the literals
+//! of `Below` and of `Holder` run the private `construct` that their own module
+//! reaches [C-4]. A class below `Root` with a `construct` of its own leaves the
+//! call out.
+
+import anti.io;
+import com.example.makers;
+
+class Leaf inherits makers.Root
+{
+	pub fn construct(self)
+	{
+		self.n += 1;
+	}
+}
+
+fn main() -> int
+{
+	let shape = makers.Shape.made(3);
+	let below = makers.Below { };
+	let holder = makers.Holder { };
+	let leaf = Leaf();
+	io.println(f"shape {shape.n}");
+	io.println(f"below {below.n}");
+	io.println(f"holder {holder.root.n}");
+	io.println(f"leaf {leaf.n}");
+	delete(shape);
+	return 0;
+}

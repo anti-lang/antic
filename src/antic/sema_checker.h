@@ -532,6 +532,10 @@ void sema_refuse_try_on_optional(struct checker *c, struct pos at);
 bool sema_in_failing_function(const struct checker *c);
 /* The `construct` that the class t itself declares, or NULL. */
 struct item *sema_construct_of(const struct type *t);
+/* Refuse a use of the `construct` of the class t that is private to
+   another module, by C-4. */
+bool sema_refuse_hidden_construct(struct checker *c, struct pos pos,
+                                  const struct type *t);
 /* Refuse a literal of a class t with a `construct`, by C-9. */
 bool sema_refuse_made_by_literal(struct checker *c, struct pos pos,
                                  const struct type *t);
