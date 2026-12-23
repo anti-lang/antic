@@ -122,10 +122,19 @@ class Square inherits Shape
 	}
 }
 
+/* The address of an object as the address of words. */
+union Words
+{
+	square: ?*Square,
+	first: ?*u64,
+}
+
 fn unmade() -> *Shape
 {
 	let s = alloc Square { };
-	(s as *byte as *u64)[0] = 0;
+	let at = Words { square: s };
+	let words = []u64 { ptr: at.first, len: 1 };
+	words[0] = 0;
 	return s;
 }
 

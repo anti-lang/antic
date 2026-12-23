@@ -49,8 +49,8 @@ stops(walk 97:2
       "`l` was changed while `for` walked it: changed at trap_form.anti:98")
 stops(assert 104:9 "assertion failed: n > 0")
 stops(message 109:9 "assertion failed: n is above zero")
-stops(dispatch 157:17 "table not set: the object is no trap_form.Shape")
-stops(as? 158:18 "table not set: the object is no trap_form.Shape")
+stops(dispatch 166:17 "table not set: the object is no trap_form.Shape")
+stops(as? 167:18 "table not set: the object is no trap_form.Shape")
 
 # No buffer cuts the text of a check. This one is 3000 bytes long.
 string(REPEAT "long" 750 long)
