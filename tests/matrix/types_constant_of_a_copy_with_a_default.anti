@@ -1,0 +1,27 @@
+//! A constant of a copy of a generic struct holds the default of a field its
+//! literal leaves out, where a length reads the constant. [T-6]
+
+import anti.io;
+
+struct Box<T>
+{
+	value: T,
+	tag: int = 4,
+	size: int = size_of(T),
+}
+
+const BOXES: [1]Box<i16> = [Box { value: 5 }];
+
+struct Row
+{
+	cells: [BOXES[0].value as int]int,
+	tags: [BOXES[0].tag]int,
+}
+
+fn main() -> int
+{
+	let row = Row { cells: [1; 5], tags: [2; 4] };
+
+	io.println(f"{row.cells.len} {row.tags.len} {BOXES[0].size}");
+	return 0;
+}

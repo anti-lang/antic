@@ -1064,10 +1064,12 @@ static bool const_repeat(struct checker *c, struct expr *e,
 }
 
 /* Fold the default of field j of the struct s of this module, which a
-   literal leaves out, and whether it has a constant now. */
+   literal leaves out, and whether it has a constant now. A copy of a
+   generic takes the value from the default of its generic. */
 static bool default_of_module(struct checker *c, const struct type *s,
                               size_t j)
 {
+    struct type *own = s->generic != NULL ? s->generic : (struct type *)s;
     size_t i;
 
     if (!types_same_name(&s->module, &c->module_name)) {
@@ -1075,8 +1077,12 @@ static bool default_of_module(struct checker *c, const struct type *s,
     }
     for (i = 0; i < c->module->item_count; i++) {
         struct item *it = c->module->items[i];
-        if (it->symbol != NULL && it->symbol->type == s) {
-            return sema_field_default(c, it, j);
+        if (it->symbol != NULL && it->symbol->type == own) {
+            bool folded = sema_field_default(c, it, j);
+            if (folded && own != s) {
+                sema_generic_defaults(c, own);
+            }
+            return folded && s->fields[j].constant != NULL;
         }
     }
     return false;
