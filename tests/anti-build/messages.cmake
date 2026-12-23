@@ -1161,8 +1161,9 @@ anti_message(fault_source_changed
     ERR "anti: `./${app_source}` changed while the build read it, build again")
 # DESIGN: the link writes the objects of a dev build under the whole path of
 # the project, and the build opens each directory of that path once when it
-# removes them, after two calls of stat. So a case that fails a call after the link counts from the
-# depth of the project, and holds in a checkout at any path.
+# removes them, after two calls of stat. So a case that fails a call after
+# the link counts from the depth of the project, and holds in a checkout at
+# any path.
 file(REAL_PATH "${PROJECT}" project_path)
 string(REGEX MATCHALL "/[^/]+" project_depth "${project_path}")
 list(LENGTH project_depth project_depth)
