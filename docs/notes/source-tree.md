@@ -76,6 +76,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and each parameter without `keep`, and refuses one that is stored where it would outlive the call. |
 | `src/antic/sema_export.c` | The checks of what crosses to C, export items and the pointers of an `extern fn`, and the interface of a checked module. |
 | `src/antic/sema_expr.c` | Checks expressions and the conversions a value makes where it stands, and dispatches over the kinds of expression. |
+| `src/antic/sema_json.c` | The types that `json.write` and `json.read` refuse. |
 | `src/antic/sema_place.c` | How each generic uses its type parameters, in place or by copy, by `G-7`. |
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
 | `src/antic/sema_hash.c` | The checker's part of hashing and of the default `==`. |
@@ -118,6 +119,7 @@ and the pass over the whole program.
 | `src/antic/lower_hash.c` | The default hash of a value and the `hash` of a class. |
 | `src/antic/lower_interface.c` | A pointer to an interface: its conversion, its tables and the parts of a call through it. |
 | `src/antic/lower_lowerer.h` | The state of lowering and the functions its files share, each under the file that defines it. |
+| `src/antic/lower_shape.c` | The shapes of the types for `anti.json`. |
 | `src/antic/lower_owning.c` | The one teardown and clear of a value, the teardown of a class, and the preparation of a new object. |
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
 | `src/antic/lower_place.c` | Places and addresses, the type an access reads memory as, constant data and `here`. |
@@ -134,6 +136,7 @@ and the pass over the whole program.
 | `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the table facts and `whole_program`, which runs the passes. |
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
+| `src/antic/whole_shapes.c` | The types that a text of `anti.json` may name. |
 | `src/antic/whole_tables.c` | The tables the runtime reads: the registry and the default of the backtraces. |
 
 ### The back end and the driver

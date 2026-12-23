@@ -89,6 +89,7 @@ src/antic/llvm_target.* programs emit
 src/antic/lower.* programs ir clib core
 src/antic/lower_check.c programs checks values core
 src/antic/lower_class.c programs classes fields core
+src/antic/lower_shape.c programs std-json library core
 src/antic/lower_desc.c programs rt-object library std-collection core
 src/antic/lower_eq.c programs operators core
 src/antic/lower_error.c programs errors core
@@ -139,6 +140,7 @@ src/antic/sema_generic.c generics fields core
 src/antic/sema_hash.c operators generics core
 src/antic/sema_operator.c operators values core
 src/antic/sema_pattern.c patterns flow core
+src/antic/sema_json.c std-json core
 src/antic/sema_place.c generics ownership core
 src/antic/sema_stmt.c flow core
 src/antic/sema_thread.c threads core
@@ -152,6 +154,7 @@ src/antic/userdirs.* driver std-os
 src/antic/warnings.* checks core
 src/antic/whole.* programs ir classes core
 src/antic/whole_parts.h programs ir core
+src/antic/whole_shapes.c programs std-json ir
 src/antic/whole_tables.c programs ir rt-object rt-trace rt-handle
 
 # The tool, src/anti/.

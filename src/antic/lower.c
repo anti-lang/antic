@@ -1234,10 +1234,12 @@ void lower_module(struct module *module, const char *module_name,
         if (it->kind == ITEM_CLASS && it->symbol != NULL &&
             it->symbol->type != NULL) {
             lower_class_record(&l, it);
+            lower_shape(&l, it->symbol->type);
         }
         if (it->kind == ITEM_STRUCT && it->symbol != NULL &&
             it->symbol->type != NULL) {
             lower_struct_descriptor(&l, it->symbol->type);
+            lower_shape(&l, it->symbol->type);
             lower_implemented_tables(&l, it->symbol->type);
         }
         if (it->kind == ITEM_INTERFACE && it->symbol != NULL &&

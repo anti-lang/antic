@@ -348,6 +348,14 @@ static void teardown_level(struct lowerer *l, const struct type *up,
     }
 }
 
+void lower_teardown_fields(struct lowerer *l, const struct type *t,
+                           struct ir_operand self)
+{
+    for (; t != NULL && t->base != NULL; t = t->base) {
+        teardown_level(l, t, self, true);
+    }
+}
+
 /* DESIGN: `M-7` of docs/v2-spec.md runs the `destruct` of a base after the
    fields of the class below it are gone. A call in that `destruct` therefore
    reaches the functions of the base, as in C++: the object gets the tables of

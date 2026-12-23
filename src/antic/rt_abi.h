@@ -234,6 +234,51 @@ const char *rt_name(enum rt_function f);
     F(RT_REGISTRY_COUNT, count, I64)                                       \
     F(RT_REGISTRY_CLASSES, classes, PTR)
 
+/* struct anti_shape_field of src/rt/shape.h, one field of a shape. */
+#define RT_SHAPE_FIELD_RECORD(F)                                           \
+    F(RT_SHAPE_FIELD_NAME, name, PTR)                                      \
+    F(RT_SHAPE_FIELD_NAME_LENGTH, name_length, I64)                        \
+    F(RT_SHAPE_FIELD_OFFSET, offset, I64)                                  \
+    F(RT_SHAPE_FIELD_SHAPE, shape, PTR)                                    \
+    F(RT_SHAPE_FIELD_FLAGS, flags, I64)                                    \
+    F(RT_SHAPE_FIELD_NUMBER, number, I64)
+
+/* struct anti_shape of src/rt/shape.h, the record of one type. */
+#define RT_SHAPE_RECORD(F)                                                 \
+    F(RT_SHAPE_KIND, kind, I64)                                            \
+    F(RT_SHAPE_SIZE, size, I64)                                            \
+    F(RT_SHAPE_ALIGN, align, I64)                                          \
+    F(RT_SHAPE_COUNT, count, I64)                                          \
+    F(RT_SHAPE_FLAGS, flags, I64)                                          \
+    F(RT_SHAPE_ELEMENT, element, PTR)                                      \
+    F(RT_SHAPE_FIELD_COUNT, field_count, I64)                              \
+    F(RT_SHAPE_FIELDS, fields, PTR)                                        \
+    F(RT_SHAPE_ARG_COUNT, arg_count, I64)                                  \
+    F(RT_SHAPE_ARGS, args, PTR)                                            \
+    F(RT_SHAPE_NAME, name, PTR)                                            \
+    F(RT_SHAPE_NAME_LENGTH, name_length, I64)                              \
+    F(RT_SHAPE_DESCRIPTOR, descriptor, PTR)                                \
+    F(RT_SHAPE_PARENT, parent, PTR)                                        \
+    F(RT_SHAPE_INIT, init, PTR)                                            \
+    F(RT_SHAPE_DROP, drop, PTR)                                            \
+    F(RT_SHAPE_BITS, bits, PTR)                                            \
+    F(RT_SHAPE_CUSTOM, custom, PTR)                                        \
+    F(RT_SHAPE_INTERFACE, interface, PTR)                                  \
+    F(RT_SHAPE_REFUSAL, refusal, PTR)                                      \
+    F(RT_SHAPE_REFUSAL_LENGTH, refusal_length, I64)
+
+/* struct anti_shape_table of src/rt/shape.h, a type behind an interface. */
+#define RT_SHAPE_TABLE_RECORD(F)                                           \
+    F(RT_SHAPE_TABLE_INTERFACE, interface, PTR)                            \
+    F(RT_SHAPE_TABLE_TABLE, table, PTR)
+
+/* struct anti_shapes of src/rt/shape.h, the types that a text may name. */
+#define RT_SHAPES_RECORD(F)                                                \
+    F(RT_SHAPES_COUNT, count, I64)                                         \
+    F(RT_SHAPES_SHAPES, shapes, PTR)                                       \
+    F(RT_SHAPES_TABLE_COUNT, table_count, I64)                             \
+    F(RT_SHAPES_TABLES, tables, PTR)
+
 /* struct anti_backtrace_default of src/rt/trace.h. */
 #define RT_BACKTRACE_DEFAULT_RECORD(F)                                     \
     F(RT_BACKTRACE_DEFAULT_ON, on, I64)
@@ -251,6 +296,14 @@ const char *rt_name(enum rt_function f);
       RT_CLASS_ITEM_COUNT)                                                 \
     R(RT_RECORD_REGISTRY, "anti.rt.Registry", anti_registry,               \
       RT_REGISTRY_RECORD, RT_REGISTRY_ITEM_COUNT)                          \
+    R(RT_RECORD_SHAPE_FIELD, "anti.rt.ShapeField", anti_shape_field,       \
+      RT_SHAPE_FIELD_RECORD, RT_SHAPE_FIELD_ITEM_COUNT)                    \
+    R(RT_RECORD_SHAPE, "anti.rt.Shape", anti_shape, RT_SHAPE_RECORD,       \
+      RT_SHAPE_ITEM_COUNT)                                                 \
+    R(RT_RECORD_SHAPE_TABLE, "anti.rt.ShapeTable", anti_shape_table,       \
+      RT_SHAPE_TABLE_RECORD, RT_SHAPE_TABLE_ITEM_COUNT)                    \
+    R(RT_RECORD_SHAPES, "anti.rt.Shapes", anti_shapes, RT_SHAPES_RECORD,   \
+      RT_SHAPES_ITEM_COUNT)                                                \
     R(RT_RECORD_BACKTRACE_DEFAULT, "anti.rt.BacktraceDefault",             \
       anti_backtrace_default, RT_BACKTRACE_DEFAULT_RECORD,                 \
       RT_BACKTRACE_DEFAULT_ITEM_COUNT)

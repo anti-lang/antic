@@ -14,6 +14,17 @@
 
 #include "ir.h"
 #include "reach.h"
+#include "text.h"
+
+/* whole_shapes.c */
+
+/* Whether the reach r of m holds a runtime function that reads the shapes. */
+bool whole_reads_shapes(const struct ir_module *m, const struct ir_reach *r);
+/* Write `anti_rt_shapes`: the types that the copies of `Place` in r reach, or
+   that every copy reaches for r NULL, and none when full is not set. A type
+   that `J-4` refuses gives its message into refusal, which may be NULL. */
+void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
+                        bool full, struct text *refusal);
 
 /* whole_tables.c */
 

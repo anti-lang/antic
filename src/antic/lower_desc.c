@@ -890,7 +890,12 @@ static struct ir_global *class_type_args(struct lowerer *l,
     for (i = 0; i < count; i++) {
         const struct type *param = t->generic->type_params[i];
         const struct type *arg = t->args[i];
-        const struct ir_global *descriptor = arg_descriptor(l, arg);
+        /* DESIGN: the record of the argument of a `Place` of `anti.json`
+           carries the shape of the type, which the calls of the module hand
+           to the runtime. No walk of a value reads that record. */
+        const struct ir_global *descriptor =
+            sema_is_copy_of(t, JSON_MODULE, JSON_PLACE)
+                ? lower_shape(l, arg) : arg_descriptor(l, arg);
         struct ir_const *item = ir_const_agg(
             l->m, ir_aggregate(rt_record_agg(l->m, RT_RECORD_FIELD)),
             RT_FIELD_ITEM_COUNT);

@@ -159,6 +159,11 @@ static struct type *ty(struct clone *cl, struct type *t, struct pos pos)
                                 r)) {
         cl->k->failed = true;
     }
+    if (r != t && !cl->k->failed &&
+        sema_refuse_json_copy(cl->k->c, cl->foreign ? cl->k->asked : pos,
+                              r)) {
+        cl->k->failed = true;
+    }
     return r;
 }
 

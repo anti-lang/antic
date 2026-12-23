@@ -417,6 +417,10 @@ void lower_store_field_default(struct lowerer *l, const struct type *owner,
 struct ir_operand lower_construct(struct lowerer *l,
                                   const struct expr *e,
                                   struct ir_operand dest);
+/* The function `<Class>.init:written`, which makes a new object of the class t
+   in the memory it gets. */
+struct ir_function *lower_init_function(struct lowerer *l,
+                                        const struct type *t);
 void lower_class_init(struct lowerer *l, const struct item *it);
 const struct item *lower_find_member_fn(const struct type *t,
                                         const struct name *name);
@@ -494,6 +498,12 @@ bool lower_defines(const struct lowerer *l, const struct type *t,
 struct ir_operand lower_static_descriptor(struct lowerer *l,
                                           const struct type *t);
 void lower_class_record(struct lowerer *l, const struct item *it);
+
+/* lower_shape.c */
+
+/* The shape of the type t for `anti.json`. The module that declares a struct
+   or a class writes it, and the module being lowered every other. */
+const struct ir_global *lower_shape(struct lowerer *l, const struct type *t);
 
 /* lower_interface.c */
 
@@ -654,6 +664,10 @@ struct ir_operand lower_array_count(struct lowerer *l, const struct type *t);
 void lower_store_tables(struct lowerer *l, const struct type *t,
                         struct ir_operand dest);
 /* The function `Class.destroy` of the class t. */
+/* Tear down the fields of every level of the class t in the object at self, and
+   run no `destruct`. A class value that nothing made is passed over. */
+void lower_teardown_fields(struct lowerer *l, const struct type *t,
+                           struct ir_operand self);
 void lower_class_teardown(struct lowerer *l, const struct type *t);
 bool lower_chain_unbuilds(const struct type *t);
 void lower_unbuild(struct lowerer *l);

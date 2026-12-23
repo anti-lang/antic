@@ -24,6 +24,7 @@
 #include "lock.h"
 #include "regex.h"
 #include "registry.h"
+#include "shape.h"
 #include "rt.h"
 #include "rt_abi.h"
 #include "target.h"

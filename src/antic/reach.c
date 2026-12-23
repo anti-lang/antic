@@ -103,9 +103,8 @@ static void walk_global(struct walk *w, uint32_t index)
    for a datum of another beside the definition that module wrote. The
    library files are read one after the other. A live declaration
    keeps the definition of the same module and name alive, which the
-   object then holds under that name. The definition of each declaration
-   by index, or IR_NO_INDEX, found through a table hashed by the name. */
-static uint32_t *definitions_of(const struct ir_module *m)
+   object then holds under that name. The table is hashed by the name. */
+uint32_t *ir_definitions(const struct ir_module *m)
 {
     uint32_t *out = alloc_zeroed(m->global_count, sizeof *out);
     uint32_t *table;
@@ -157,7 +156,7 @@ void ir_reach(const struct ir_module *m, const char *entry, bool all,
               struct ir_reach *out)
 {
     struct walk w;
-    uint32_t *defined = definitions_of(m);
+    uint32_t *defined = ir_definitions(m);
     bool has_main = false;
     size_t i;
 

@@ -209,6 +209,14 @@ void sema_strip_generics(struct module *module, struct arena *arena);
    and a `while true` without a `break` of its own. */
 bool sema_ends_path(const struct stmt *s);
 
+/* Whether t is a `thread.Atomic` or a `thread.Locked`, whose bytes the
+   threads of a program reach at once. */
+bool sema_is_shared(const struct type *t);
+/* Whether t is a copy of the type name of the module, or the generic
+   itself. */
+bool sema_is_copy_of(const struct type *t, const char *module,
+                     const char *name);
+
 /* Write the default of `T-15` of docs/v2-spec.md for the type t into out,
    and give whether t has one of a single value: a number, a `bool`, a
    `char`, an enum with values, a `str` and `none`. */
@@ -277,6 +285,20 @@ bool sema_is_collection(const struct type *t);
 /* Whether t declares a `construct` that no run of its own reaches: one
    with parameters or one that may fail. */
 bool sema_construct_needs_call(const struct type *t);
+
+/* sema_json.c */
+/* The interface `json.Custom` when the struct or the class t implements it, or
+   NULL. */
+const struct type *sema_json_custom(const struct type *t);
+/* Whether t is a copy of a collection, of `Atomic` or of `Locked`, which JSON
+   writes as its type arguments. */
+bool sema_json_holds_args(const struct type *t);
+/* Whether the field f of the level t is a member of the JSON of t. */
+bool sema_json_field(const struct type *t, const struct struct_field *f);
+/* Whether `J-4` of docs/v2-spec.md refuses the struct or the class t for
+   itself or for a field it declares, and the reason into out. Its base and the
+   types of its fields have reasons of their own. */
+bool sema_json_refusal(const struct type *t, struct text *out);
 
 /* The class of a class value or of the elements of an array of them, or
    NULL for every other type. */

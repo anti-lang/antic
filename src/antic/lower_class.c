@@ -30,8 +30,8 @@ bool lower_has_default(const struct struct_field *field)
 
 /* The init function of class t, declared in the module that declares t
    and referred to from any other. */
-static struct ir_function *lower_init_function(struct lowerer *l,
-                                               const struct type *t)
+struct ir_function *lower_init_function(struct lowerer *l,
+                                        const struct type *t)
 {
     char *module = lower_cstr(&t->module);
     struct ir_function *f;

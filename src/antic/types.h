@@ -512,6 +512,14 @@ struct type *types_object(struct types *types);
 #define THREAD_CHANNEL "Channel"
 #define THREAD_PARALLEL "parallel"
 #define THREAD_START "start"
+
+/* DESIGN: each call of `json.write` and `json.read` makes a copy of the class
+   `Place` of its type. The checker holds the copy to `J-4` of docs/v2-spec.md,
+   lowering writes the shape of the type into its record, and the pass over the
+   whole program finds the types of a text from the copies. */
+#define JSON_MODULE "anti.json"
+#define JSON_PLACE "Place"
+#define JSON_CUSTOM "Custom"
 #define COLLECTION_LIST "List"
 #define COLLECTION_MAP "Map"
 #define COLLECTION_SET "Set"

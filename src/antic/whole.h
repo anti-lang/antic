@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include "ir.h"
+#include "text.h"
 
 /* DESIGN: the program holds the IR of every module. A library file
    carries the IR of its module, and antic loads every library file the
@@ -43,6 +44,9 @@ struct whole_options {
     bool release;                   /* optimise the code as well */
     bool dev;                       /* one object per module. */
     bool library;                   /* a library for C */
+    /* Takes the message for a type that `J-4` of docs/v2-spec.md refuses below
+       the type of a field, or NULL. */
+    struct text *refusal;
 };
 
 /* Run the passes over program. */

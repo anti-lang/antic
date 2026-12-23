@@ -30,6 +30,10 @@ struct ir_reach {
 void ir_reach(const struct ir_module *m, const char *entry, bool all,
               struct ir_reach *out);
 
+/* The definition of each global of m that is a declaration, by index, or
+   IR_NO_INDEX. The caller frees the list. */
+uint32_t *ir_definitions(const struct ir_module *m);
+
 /* Release the two lists of r. */
 void ir_reach_free(struct ir_reach *r);
 

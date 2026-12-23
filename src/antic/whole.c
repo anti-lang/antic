@@ -579,6 +579,10 @@ void whole_program(struct ir_module *program,
     if (whole_reads_registry(program, &reach) || partial) {
         whole_write_registry(program);
     }
+    if (whole_reads_shapes(program, &reach) || partial) {
+        whole_write_shapes(program, partial ? NULL : &reach, true,
+                           options->refusal);
+    }
     backtrace = whole_asks_backtrace(program, &reach) || partial;
     if (backtrace) {
         whole_write_backtrace_default(program, options->release);

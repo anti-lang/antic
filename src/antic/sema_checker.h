@@ -620,6 +620,13 @@ void sema_refuse_thread_argument(struct checker *c, struct pos pos,
 bool sema_refuse_thread_copy(struct checker *c, struct pos pos,
                              const struct type *t);
 
+/* sema_json.c */
+/* Refuse the copy t of the `Place` of `anti.json`, which each call of
+   `json.write` and `json.read` makes, when `J-4` refuses its argument, and give
+   whether it did. */
+bool sema_refuse_json_copy(struct checker *c, struct pos pos,
+                           const struct type *t);
+
 /* sema_class.c */
 /* The level of the member m. A `concrete fn` takes that of the function
    it replaces, by C-7. */

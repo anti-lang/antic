@@ -533,18 +533,28 @@ static bool lower_checked(const char *input, const char *file,
     return ok;
 }
 
-/* Run the passes over the whole program. */
-static void whole_passes(struct ir_module *program, const char *module,
+/* Run the passes over the whole program, and give false after the message when
+   it holds a type that JSON has no text for. */
+static bool whole_passes(struct ir_module *program, const char *module,
                          bool release, bool library, bool dev)
 {
     struct whole_options options;
+    struct text refusal = {0};
+    bool ok;
 
     memset(&options, 0, sizeof options);
     options.entry = module;
     options.release = release;
     options.library = library;
     options.dev = dev;
+    options.refusal = &refusal;
     whole_program(program, &options);
+    ok = refusal.length == 0;
+    if (!ok) {
+        say_antic("%s\n", text_cstr(&refusal));
+    }
+    text_free(&refusal);
+    return ok;
 }
 
 static bool has_main(const struct ir_module *program, const char *module);
@@ -564,8 +574,9 @@ static int dump_ir(const char *input, const char *file, struct module *tree,
         return 1;
     }
     if (optimize) {
-        if (!dev || has_main(program, module)) {
-            whole_passes(program, module, !dev, false, dev);
+        if ((!dev || has_main(program, module)) &&
+            !whole_passes(program, module, !dev, false, dev)) {
+            return 1;
         }
         optimize_program(program, module);
         if (!ir_verify(program, &errors)) {
@@ -1040,8 +1051,10 @@ static int back_end(const struct options *o, struct module *tree,
        at the object as a module without main does. */
     extras->program = has_main(program, module) && tree != NULL &&
                       !(o->tests && o->dev && o->object_count == 0);
-    if (!o->dev || o->lib != LIB_NONE || extras->program) {
-        whole_passes(program, module, !o->dev, o->lib != LIB_NONE, o->dev);
+    if ((!o->dev || o->lib != LIB_NONE || extras->program) &&
+        !whole_passes(program, module, !o->dev, o->lib != LIB_NONE,
+                      o->dev)) {
+        return 1;
     }
     /* The notice names PCRE2 where the link takes it, and musl where
        the program holds anti.math, by Q2 of "Answers of 2026-11-06". */

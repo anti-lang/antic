@@ -5,15 +5,20 @@
 
 #include "sema_checker.h"
 
-/* Whether t is a copy of the type name of the module, or the generic
-   itself. */
-static bool is_copy_of(const struct type *t, const char *module,
-                       const char *name)
+bool sema_is_copy_of(const struct type *t, const char *module,
+                     const char *name)
 {
-    return (t->kind == TYPE_CLASS || t->kind == TYPE_STRUCT) &&
+    return (t->kind == TYPE_CLASS || t->kind == TYPE_STRUCT ||
+            t->kind == TYPE_INTERFACE) &&
            sema_name_is(&t->module, module) &&
            sema_name_is(t->generic != NULL ? &t->generic->name : &t->name,
                         name);
+}
+
+bool sema_is_shared(const struct type *t)
+{
+    return sema_is_copy_of(t, THREAD_MODULE, THREAD_ATOMIC) ||
+           sema_is_copy_of(t, THREAD_MODULE, THREAD_LOCKED);
 }
 
 static bool sendable(const struct type *t, struct ptr_set *answered);
@@ -42,19 +47,19 @@ static bool sendable_pointer(const struct type *t, struct ptr_set *answered)
         COLLECTION_LIST, COLLECTION_MAP, COLLECTION_SET};
     size_t i;
 
-    if (is_copy_of(t, THREAD_MODULE, THREAD_ATOMIC)) {
+    if (sema_is_copy_of(t, THREAD_MODULE, THREAD_ATOMIC)) {
         return true;
     }
-    if (is_copy_of(t, THREAD_MODULE, THREAD_LOCKED) && t->generic != NULL &&
+    if (sema_is_copy_of(t, THREAD_MODULE, THREAD_LOCKED) && t->generic != NULL &&
         t->args[0] != NULL) {
         for (i = 0; i < sizeof collections / sizeof *collections; i++) {
-            if (is_copy_of(t->args[0], COLLECTION_MODULE, collections[i])) {
+            if (sema_is_copy_of(t->args[0], COLLECTION_MODULE, collections[i])) {
                 return sendable_args(t->args[0], answered);
             }
         }
     }
-    return (is_copy_of(t, THREAD_MODULE, THREAD_LOCKED) ||
-            is_copy_of(t, THREAD_MODULE, THREAD_CHANNEL)) &&
+    return (sema_is_copy_of(t, THREAD_MODULE, THREAD_LOCKED) ||
+            sema_is_copy_of(t, THREAD_MODULE, THREAD_CHANNEL)) &&
            sendable_args(t, answered);
 }
 
@@ -85,7 +90,7 @@ static bool sendable(const struct type *t, struct ptr_set *answered)
         }
         return true;
     case TYPE_STRUCT:
-        if (t->is_union || is_copy_of(t, LANG_MODULE, LANG_HANDLE)) {
+        if (t->is_union || sema_is_copy_of(t, LANG_MODULE, LANG_HANDLE)) {
             return false;
         }
         if (!ptr_set_add(answered, t)) {
@@ -222,10 +227,10 @@ bool sema_thread_call(struct checker *c, struct expr *e,
 
 bool sema_thread_takes(const struct type *generic, const struct type *t)
 {
-    if (is_copy_of(generic, THREAD_MODULE, THREAD_ATOMIC)) {
+    if (sema_is_copy_of(generic, THREAD_MODULE, THREAD_ATOMIC)) {
         return t->kind == TYPE_PARAM || types_is_integer(t);
     }
-    return !is_copy_of(generic, THREAD_MODULE, THREAD_CHANNEL) ||
+    return !sema_is_copy_of(generic, THREAD_MODULE, THREAD_CHANNEL) ||
            can_be_sent(t);
 }
 
@@ -233,7 +238,7 @@ void sema_refuse_thread_argument(struct checker *c, struct pos pos,
                                  const struct type *generic,
                                  const struct type *t)
 {
-    if (is_copy_of(generic, THREAD_MODULE, THREAD_ATOMIC)) {
+    if (sema_is_copy_of(generic, THREAD_MODULE, THREAD_ATOMIC)) {
         sema_error_at(c, pos, "`%s` is no integer type, which `%s` holds",
                       sema_tn(t), THREAD_ATOMIC);
     } else {

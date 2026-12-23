@@ -61,6 +61,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/lower_owning.c
     src/antic/lower_pattern.c
     src/antic/lower_place.c
+    src/antic/lower_shape.c
     src/antic/lower_stmt.c
     src/antic/memcheck.c
     src/antic/modpath.c
@@ -90,6 +91,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_closure.c
     src/antic/sema_generic.c
     src/antic/sema_hash.c
+    src/antic/sema_json.c
     src/antic/sema_place.c
     src/antic/sema_copies.c
     src/antic/sema_const.c
@@ -107,6 +109,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/types.c
     src/antic/warnings.c
     src/antic/whole.c
+    src/antic/whole_shapes.c
     src/antic/whole_tables.c
     src/rt/digest.c
     src/rt/regex.c
