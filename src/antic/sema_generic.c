@@ -355,7 +355,8 @@ bool sema_meets_hook(struct checker *c, struct type *t, const char *hook)
 }
 
 /* Whether t meets the interface iface as a constraint. A pointer to a
-   class meets what the class does, by `G-4` of docs/v2-spec.md. */
+   struct or a class meets what its type does, by `G-4` of docs/v2-spec.md,
+   and a pointer to such a pointer meets nothing. */
 static bool meets_iface(const struct type *t,
                         const struct type *iface)
 {
@@ -371,11 +372,6 @@ static bool meets_iface(const struct type *t,
             }
         }
         return false;
-    }
-    /* DESIGN: a pointer to a struct or a class meets the interfaces of
-       its type, by `G-4` of docs/v2-spec.md. */
-    if (t->kind == TYPE_POINTER && !t->nullable) {
-        t = t->element;
     }
     return types_implements(t, iface) != NULL;
 }

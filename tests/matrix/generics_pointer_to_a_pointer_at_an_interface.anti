@@ -1,0 +1,31 @@
+//! A pointer to a struct meets the interfaces of its type, and a pointer to
+//! such a pointer meets none.
+
+// [G-4]
+
+interface Area
+{
+	fn area(self) -> int;
+}
+
+struct Square implements Area
+{
+	side: int,
+
+	pub fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+}
+
+fn total<T: Area>(x: T) -> int
+{
+	return x.area();
+}
+
+fn main() -> int
+{
+	let p = alloc Square { side: 3 };
+	let n = total(p);
+	return total(&p);
+}

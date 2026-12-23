@@ -1,0 +1,1 @@
+generics_pointer_to_a_pointer_at_an_interface.anti:30:9: error: `**Square` has no `Area`, which `total` needs for `T`
