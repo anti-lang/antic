@@ -650,31 +650,6 @@ void anti_rt_destroy(void *object)
     }
 }
 
-void anti_rt_delete_interface(void *object, const void *const *table)
-{
-    union entry_cast cast;
-
-    if (object == NULL) {
-        return;
-    }
-    cast.entry = table[ANTI_INTERFACE_TEARDOWN];
-    if (cast.body != NULL) {
-        ((void (*)(struct anti_object *))cast.body)(object);
-    }
-    free(object);
-}
-
-void anti_rt_delete(void *object, const struct anti_descriptor *type)
-{
-    void *start = checked_object(object, type);
-
-    if (start == NULL) {
-        return;
-    }
-    anti_rt_destroy(start);
-    free(start);
-}
-
 /* The object that a program of --memory-checks links holds what follows, and
    the runtime library does not. */
 #if defined(__has_feature)
@@ -688,6 +663,7 @@ void anti_rt_delete(void *object, const struct anti_descriptor *type)
 int __sanitizer_get_ownership(const volatile void *p);
 void __sanitizer_print_stack_trace(void);
 void __sanitizer_report_error_summary(const char *summary);
+void __asan_describe_address(void *address);
 const char *__asan_locate_address(void *address, char *name, size_t name_size,
                                   void **region, size_t *region_size);
 
@@ -707,46 +683,88 @@ static _Noreturn void report_bad_free(void *p)
             "not malloc()-ed: %p\n",
             p);
     __sanitizer_print_stack_trace();
+    __asan_describe_address(p);
     __sanitizer_report_error_summary("SUMMARY: AddressSanitizer: bad-free");
     _Exit(1);
 }
 
-/* Whether p lies outside every block of the heap, the freed ones included. It
-   is no part of its caller, whose last call clang makes a jump only where no
+/* Whether p is the start of a block of the heap, a freed one included. It is
+   no part of its caller, whose last call clang makes a jump only where no
    address of its frame is given away. */
-ANTI_RT_NOINLINE static int outside_the_heap(void *p)
+ANTI_RT_NOINLINE static int starts_a_block(void *p)
 {
     char name[1];
     void *region = NULL;
     size_t size = 0;
 
     return strcmp(__asan_locate_address(p, name, sizeof name, &region, &size),
-                  "heap") != 0;
+                  "heap") == 0 &&
+           region == p;
+}
+
+/* Whether the byte that holds the state of a block that starts at p reads as
+   one. */
+ANTI_RT_UNCHECKED static int reads_as_a_block(const void *p)
+{
+    unsigned char state = ((const unsigned char *)p)[-ASAN_STATE_BEFORE];
+
+    return state == ASAN_IN_USE || state == ASAN_FREED;
 }
 
 /* DESIGN: the call stands before each `free` of a program of
-   --memory-checks, the DESIGN of MEMCHECK_FREE in src/antic/memcheck.h. The
-   allocator says whether p is the start of a live block, which is the answer
-   for every right program. A block that is freed already and an address inside
-   one get the report of `free` itself. An address outside the heap is
-   reported here. `free` writes the state before it looks at it, and a literal
-   takes no write. `realloc` reads the state first and gives the same report,
-   so the check hands p to it. The check gives what `realloc` would, which no
-   caller reads, so clang makes the call a jump and the frame of the
-   `delete` stands right under it. */
+   --memory-checks, the DESIGN of MEMCHECK_FREE in src/antic/memcheck.h, and
+   before the teardown of an object that the runtime deletes. The allocator
+   says whether p is the start of a live block, which is the answer for every
+   right program. A block that is freed already gets the report of its reader
+   or of `free` itself. Any other address, outside the heap or inside a block,
+   is reported here. `free` writes the state before it looks at it, so a
+   literal ends in a report of that write. In a class value inside an object
+   it takes a field for the state and frees a part of the object. `realloc`
+   reads the state first and gives the same report, so the check hands p to
+   it, unless the byte there reads as a state.
+   The check gives what `realloc` would, which no caller reads, so clang makes
+   the call a jump and the frame of the caller stands right under it. */
 void *anti_rt_check_free(void *p)
 {
-    unsigned char state;
-
     if (p == NULL || p == (const void *)anti_rt_empty ||
-        __sanitizer_get_ownership(p) != 0 || !outside_the_heap(p)) {
+        __sanitizer_get_ownership(p) != 0 || starts_a_block(p)) {
         return NULL;
     }
-    state = ((const unsigned char *)p)[-ASAN_STATE_BEFORE];
-    if (state == ASAN_IN_USE || state == ASAN_FREED) {
+    if (reads_as_a_block(p)) {
         report_bad_free(p);
     }
     return realloc(p, 1);
 }
+#define CHECK_FREE(p) anti_rt_check_free(p)
 #endif
 #endif
+#ifndef CHECK_FREE
+#define CHECK_FREE(p) do { } while (0)
+#endif
+
+void anti_rt_delete_interface(void *object, const void *const *table)
+{
+    union entry_cast cast;
+
+    if (object == NULL) {
+        return;
+    }
+    CHECK_FREE(object);
+    cast.entry = table[ANTI_INTERFACE_TEARDOWN];
+    if (cast.body != NULL) {
+        ((void (*)(struct anti_object *))cast.body)(object);
+    }
+    free(object);
+}
+
+void anti_rt_delete(void *object, const struct anti_descriptor *type)
+{
+    void *start = checked_object(object, type);
+
+    if (start == NULL) {
+        return;
+    }
+    CHECK_FREE(start);
+    anti_rt_destroy(start);
+    free(start);
+}

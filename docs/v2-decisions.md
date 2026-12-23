@@ -848,7 +848,8 @@ each, until Eddie reviews them.
   `delete`, and the program ends with status 1. An empty part of a literal is such an
   address too. `""` itself owns no memory, and its `delete` stays silent. Reason: `free`
   of AddressSanitizer writes before the address, and the report of a literal named that
-  write.
+  write. The runtime asks before the teardown of an object too, so a `delete` of a class
+  value inside an object is a bad free.
 - `[provisional]` `M-6`, `M-10`: `b""` and the bytes of `""` are the empty text, which owns
   no memory. A `delete` of a `[]byte` or a `*byte` that holds it frees nothing, by hand
   and under `own`, as for a `str`. Reason: a right program holds one, as the default of an

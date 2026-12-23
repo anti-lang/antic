@@ -98,6 +98,11 @@ int anti_rt_leaks_found(void);
    that stands in the program with its free. */
 #define ANTI_RT_NOINLINE __attribute__((noinline))
 
+/* DESIGN: a function of the runtime whose own reads the memory checks leave
+   alone. The check before a `free` in src/rt/object.c reads the byte that
+   AddressSanitizer keeps before a block, which no other code may read. */
+#define ANTI_RT_UNCHECKED __attribute__((no_sanitize("address")))
+
 /* DESIGN: a function of the runtime that formats like printf, whose
    format is parameter f and whose arguments start at parameter a, or 0
    for a va_list. clang then checks the arguments of every call, and the

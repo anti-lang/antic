@@ -123,7 +123,7 @@ fn free_text(s: str) -> int
 fn free_bytes(b: []byte) -> int
 {
 	delete(b);
-	return 0;
+	return b.len;
 }
 
 /// Delete a cell that someone else gave.
@@ -145,6 +145,48 @@ fn free_marked() -> int
 	return 0;
 }
 
+interface Counted
+{
+	fn count(self) -> int;
+}
+
+class Part implements Counted
+{
+	n: int = 5,
+
+	pub fn count(self) -> int
+	{
+		return self.n;
+	}
+}
+
+/// The field before `part` reads as the state of a block that AddressSanitizer
+/// knows, 16 bytes before `part`.
+class Whole
+{
+	state: int = 2,
+	other: int = 0,
+	part: Part = Part { },
+}
+
+/// Delete a class value inside an object.
+fn free_field() -> int
+{
+	let whole = alloc Whole { };
+	let part = &whole.part;
+	delete(part);
+	return 0;
+}
+
+/// Delete the same value through a pointer to an interface.
+fn free_interface() -> int
+{
+	let whole = alloc Whole { };
+	let part: *Counted = &whole.part;
+	delete(part);
+	return 0;
+}
+
 fn main(args: []str, env: []str) -> int
 {
 	let status = 0;
@@ -160,6 +202,8 @@ fn main(args: []str, env: []str) -> int
 		"literal_part" => status = free_bytes(text.to_bytes("a literal")[0..4]),
 		"variable" => status = free_cell(&kept_cell),
 		"marked" => status = free_marked(),
+		"field" => status = free_field(),
+		"interface" => status = free_interface(),
 		"leak" => status = kept().n - 7,
 		"lost_by_assign" => status = lost_by_assign(),
 		else => status = clean(),
