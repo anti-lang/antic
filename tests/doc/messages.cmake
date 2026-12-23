@@ -107,12 +107,12 @@ set(fault_manifest "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n")
 set(fault_library "//! The smallest library.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
 anti_message(fault_page_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:15:EACCES
+    FAULT open:16:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/com.example.one.html")
 anti_message(fault_index_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:16:EACCES
+    FAULT open:17:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/index.html")
 # T153: the work directory beside the pages, which anti doc leaves without
@@ -123,8 +123,8 @@ anti_message(fault_work_not_made
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot make build/doc-work")
 # T152: a library file that stops part of the way, library_interface of
-# driver.c. The manifest takes the first two reads, and the fourth is the
-# one that meets the end of the file. A build of the project writes the
+# driver.c. The command and the search for the dependencies read the
+# manifest, two reads each, and the sixth is the one that meets the end of the file. A build of the project writes the
 # library file.
 function(build_the_library)
     execute_process(COMMAND "${ANTI}" build --runtime "${RUNTIME}"
@@ -137,23 +137,23 @@ endfunction()
 anti_message(fault_library_read_partway
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
     SETUP build_the_library
-    FAULT read:4:EACCES
+    FAULT read:6:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}" dist/${HOST}/dev/com/example/one.antl
     ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
 # The search for the imports of the library file reads it again,
-# driver_find_libraries of driver_search.c, and the fifth read fails.
+# driver_find_libraries of driver_search.c, and the seventh read fails.
 anti_message(fault_library_imports_unread
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
     SETUP build_the_library
-    FAULT read:5:EACCES
+    FAULT read:7:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}" dist/${HOST}/dev/com/example/one.antl
     ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
 # The load of the library file the search found, driver_load_libraries
-# of driver_search.c, whose first read is the seventh.
+# of driver_search.c, whose first read is the ninth.
 anti_message(fault_library_unloaded
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
     SETUP build_the_library
-    FAULT read:7:EACCES
+    FAULT read:9:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}" dist/${HOST}/dev/com/example/one.antl
     ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
 # T464: the library file of a module beside its source, of which the run
@@ -183,24 +183,24 @@ anti_message(fault_library_directory_not_made
 # driver.c.
 anti_message(fault_source_unopened
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:6:EACCES
+    FAULT open:7:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot open src/com/example/one.anti")
 # The page of a module that imports another reads the library file of the
 # import that the compile wrote before, library_interface of driver.c. The
-# search for it reads it with the forty-second read, and the load with the
-# forty-sixth.
+# search for it reads it with the forty-fourth read, and the load with the
+# forty-eighth.
 set(fault_importer "//! Two.\n\nimport com.example.one;\n\n/// Two.\npub fn two() -> int\n{\n\treturn one.one() + 1;\n}\n")
 anti_message(fault_page_import_unfound
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
           src/com/example/two.anti "${fault_importer}"
-    FAULT read:42:EIO
+    FAULT read:44:EIO
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot read build/doc-work/com/example/one.antl")
 anti_message(fault_page_import_unloaded
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
           src/com/example/two.anti "${fault_importer}"
-    FAULT read:46:EIO
+    FAULT read:48:EIO
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot read build/doc-work/com/example/one.antl")
 

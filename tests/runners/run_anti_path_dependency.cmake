@@ -26,6 +26,7 @@
 #                         which the command line does not name (T1342)
 #   doc_library           the page of the library file of the dependency,
 #                         which the graph of the project holds as well
+#   doc_damaged_library   a file that is no library file has one message
 #   test                  the tests of a module that imports the dependency
 #   fmt                   the form of the files, which imports nothing
 #   no_dependency         `anti check` of a project without a dependency
@@ -150,6 +151,9 @@ elseif(CASE STREQUAL "doc_library")
     set(library "${WORK}/units/dist/${HOST}/dev/com/example/units.antl")
     expect_run(0 "doc: 1 module into build/doc\n" doc "${library}" ${tools})
     expect_file("${here}/build/doc/com.example.units.html" "n kilometres.")
+elseif(CASE STREQUAL "doc_damaged_library")
+    file(WRITE "${here}/one.antl" "text")
+    expect_run(1 "anti: one.antl: is not a library file\n" doc one.antl ${tools})
 elseif(CASE STREQUAL "test")
     expect_run(0 "ok com.example.app.labels.two_kilometres
 anti test: 1 tests in 1 modules, 0 modules failed

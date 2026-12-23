@@ -129,7 +129,7 @@ anti_message(doc_comments_say_nothing
 set(fault_library "//! The smallest library.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
 anti_message(fault_source_unread
     FILES anti.toml "${check_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:5:EACCES
+    FAULT open:6:EACCES
     OUT "anti check: front end: 1 file, 1 target, 0 warnings, 1 failed"
     ARGS check --work ../check --runtime "${RUNTIME}"
     ERR "anti: cannot read src/com/example/one.anti")
@@ -161,7 +161,7 @@ anti_message(fault_work_not_made
 # The source read again for the formatting, format_class of check.c.
 anti_message(fault_format_source_unread
     FILES anti.toml "${check_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:13:EACCES
+    FAULT open:14:EACCES
     OUT "anti check: front end: 1 file, 1 target, 0 warnings"
         "anti check: formatting: 1 file, 1 finding"
     ARGS check --work ../check --runtime "${RUNTIME}"
