@@ -97,8 +97,8 @@ struct pointers {
 
 /* What one deserialize made and no `own` field holds yet: the blocks it took
    from the C library and the objects it prepared. An entry that a field took
-   over is NULL. texts holds each `str` without `own` that the text set. One may stand at any
-   offset, so it is written through memcpy. */
+   over is NULL. texts holds each `str` without `own` that the text set. One
+   may stand at any offset, so it is written through memcpy. */
 struct made {
     struct pointers blocks;
     struct pointers objects;
@@ -156,10 +156,10 @@ static void *lend(struct reader *r, size_t size)
    keep what the text gave them, for `destruct` to read, and the teardown
    deletes them, by `M-7`. The other blocks are freed last.
 
-   A `str` without `own` is no field's to delete, and the runtime cannot see whether a
-   `destruct` deletes one. Each `str` that the text set is therefore empty
-   while the teardowns run, with a pointer that `delete` passes over, and
-   the reader frees its bytes. */
+   A `str` without `own` is no field's to delete, and the runtime cannot see
+   whether a `destruct` deletes one. Each `str` that the text set is therefore
+   empty while the teardowns run, with a pointer that `delete` passes over,
+   and the reader frees its bytes. */
 static void give_back(struct made *m)
 {
     const struct anti_text none = {NULL, 0};

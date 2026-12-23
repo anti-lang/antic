@@ -1887,7 +1887,7 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 Every class has a descriptor: its name with the module path, its module, its base, its size and its fields. The runtime reads it for `as?`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
 
-`obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text)` builds the object back on the heap. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back. A `str` that `deserialize` reads is a copy on the heap. `delete` of the object leaves those texts, and the program deletes them.
+`obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text)` builds the object back on the heap. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back. A `str` that `deserialize` reads is a copy on the heap. `delete` of the object ends the texts of its `own` fields. The program deletes the others.
 
 ```anti
 //! name: mirror
