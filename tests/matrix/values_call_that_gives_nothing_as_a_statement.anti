@@ -1,0 +1,84 @@
+//! A call of a function that returns nothing is a statement in every place a
+//! statement stands: a block, each arm of an `if` and of a `switch`, a loop, a
+//! `defer` and the body of a handler. T1360 of docs/audit/tests-findings.md
+//! refuses the same calls as values.
+
+import anti.io;
+
+struct Holder
+{
+	k: int,
+
+	pub fn rest(self)
+	{
+		io.println(f"rest {self.k}");
+	}
+}
+
+fn say(text: str)
+{
+	io.println(text);
+}
+
+fn show<T>(x: T)
+{
+	io.println("show");
+}
+
+fn risky(n: int) may fail
+{
+	if n > 1 {
+		fail "too large";
+	}
+	say("risky");
+}
+
+fn through(f: fn(str))
+{
+	f("through");
+}
+
+fn deferred()
+{
+	defer say("defer");
+	say("before");
+}
+
+fn main() -> int
+{
+	let h = Holder { k: 1 };
+	say("block");
+	h.rest();
+	show(2);
+	show<str>("x");
+	through(say);
+	if h.k == 1 {
+		say("if");
+	} else {
+		say("not here");
+	}
+	if h.k == 2 {
+		say("not here");
+	} else {
+		say("else");
+	}
+	for i in 0..2 {
+		show(i);
+	}
+	switch h.k {
+		1 => say("arm"),
+		else => say("not here"),
+	}
+	switch h.k {
+		2 => say("not here"),
+		else => say("else arm"),
+	}
+	risky(1) catch {
+		say("not here");
+	};
+	risky(2) catch {
+		say("handler");
+	};
+	deferred();
+	return 0;
+}
