@@ -255,8 +255,8 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [tests blocks]({{% relref "19-tests#tests-blocks" %}}) | 0 in a build without `--tests`. 16 in the runtime for the name of the running test | 0 by the runner | per test one `anti_rt_test_running` | one lock of the runtime taken and given back per test | the assertions of a dev run. A run with `--release` has none | one function per test, in a test build alone |
 | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) | a level changes no size and no layout | 0 | one check of the processor at start | an atomic operation is one instruction at `armv8.2` and above | at start, in every build: the level of the machine | one runtime per target and level in the archive |
 | [-g and debugging]({{% relref "20-targets#-g-and-debugging" %}}) | the debug sections of the file. No instruction changes | 0 | 0 | 0 | none | none |
-| [Graphics]({{% relref "22-graphics" %}}) | raylib in the executable | 0 in a frame | the calls of raylib that the canvas makes | 0 | in both modes: a call on a closed window | none |
-| [Audio]({{% relref "23-audio" %}}) | raylib in the executable. A sound: its samples | one set per sound, and 0 per `play` | the calls of raylib | those of its mixer | in both modes: a call on an unloaded sound | none |
+| [Graphics]({{% relref "22-graphics" %}}) | raylib in the executable | 0 in a frame | the calls of raylib that the canvas makes | that of the table of the handles, once per `texture` and twice per `text_ex` of a short text. The other shapes take none | in both modes: a call on a closed window | none |
+| [Audio]({{% relref "23-audio" %}}) | raylib in the executable. A sound: its samples | one set per sound, and 0 per `play` | the calls of raylib | that of its mixer and that of the table of the handles, once each per `play` | in both modes: a call on an unloaded sound | none |
 
 ## Anti beside C
 
