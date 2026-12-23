@@ -2,7 +2,7 @@
 //! `(a, b)`, its elements are `t.0` and `t.1`, and the two forms that
 //! destructure one are `let (a, b) = e;` and `for i, x in items`. A `may fail`
 //! function gives its tuple through the out pointer, which `catch`, `try` and
-//! `yield` reach as they reach any other result. [T-11]
+//! `yield` reach as they reach any other result. [T-11] [S-11]
 
 import anti.c;
 import anti.lang;

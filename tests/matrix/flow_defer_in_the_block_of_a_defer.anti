@@ -1,0 +1,37 @@
+//! A `defer` inside a `defer` is refused in its block, in a block of that and
+//! in an `if`, as a `return` is.
+
+fn in_the_block(out: *int)
+{
+	defer {
+		defer *out += 1;
+		*out *= 2;
+	}
+}
+
+fn in_a_block_of_the_block(out: *int)
+{
+	defer {
+		{
+			defer *out += 1;
+		}
+	}
+}
+
+fn in_an_if(out: *int)
+{
+	defer {
+		if *out > 0 {
+			defer *out += 1;
+		}
+	}
+}
+
+fn main() -> int
+{
+	let n = 1;
+	in_the_block(&n);
+	in_a_block_of_the_block(&n);
+	in_an_if(&n);
+	return n;
+}

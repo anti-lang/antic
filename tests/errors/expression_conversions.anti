@@ -5,7 +5,7 @@
 //! `int` is, a pointer that may be `none` where a `*H` is, a pointer parameter
 //! where an `int` is, a function a local holds where a field keeps one,
 //! conversions that `as` does not take, `!` of a name that is not there, and
-//! `&` of an element of a call. A pointer read through `*` is stored.
+//! `&` of an element of a call. A pointer read through `*` is stored. [T-14]
 
 import anti.lang;
 import anti.regex;

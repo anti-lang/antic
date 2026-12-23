@@ -1,5 +1,5 @@
 //! A `return` without a value inside a `defer` is refused, by decision 19 of
-//! the decisions of 2026-10-11. [S-21]
+//! the decisions of 2026-10-11.
 
 fn run(out: *int)
 {

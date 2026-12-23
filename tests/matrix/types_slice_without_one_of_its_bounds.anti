@@ -1,4 +1,4 @@
-//! A part of an array, of a slice and of a `str` names both of its bounds.
+//! A part of an array, of a slice and of a `str` takes both of its bounds.
 
 fn without_the_high_bound(xs: []int) -> int
 {

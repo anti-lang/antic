@@ -1,7 +1,7 @@
 //! C3 lets through every `else` of a `let` that leaves: `continue` and `break`
 //! in a loop, `return` in a function, `yield` in a handler and a `break` of a
 //! loop of its own in a `defer`, which takes no `return`. Each context is a
-//! function of its own and prints one line. [S-12]
+//! function of its own and prints one line. [S-12] [S-16]
 
 import anti.c;
 import anti.lang;

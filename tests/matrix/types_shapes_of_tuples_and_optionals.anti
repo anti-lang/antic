@@ -62,7 +62,9 @@ fn main() -> int
 	let same = &t as *Triple;
 	io.println(f"tuple {size_of((u8, int, u16)) == size_of(Triple)} {same.a} {same.b} {same.c}");
 	io.println(f"one type {sum(t)}");
-	io.println(f"pointer {size_of(?*int) == size_of(*int)}");
+	let kept: ?*int = &t.1;
+	let empty: ?*int = none;
+	io.println(f"pointer {size_of(?*int) == size_of(*int)} {kept != none} {empty == none}");
 	io.println(f"value {size_of(?u8)} {size_of(?i32)} {size_of(?int)}");
 	let label = Label { };
 	io.println(f"interface {size_of(?*Named) == 2 * size_of(*int)} {name_of(&label)} {name_of(none)}");

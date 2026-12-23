@@ -29,6 +29,13 @@ antic_program("${WORK}/dev" "${SOURCE}" --dev)
 program_expect("dev" COMMAND "${WORK}/dev" ABORTS
                ERR_MATCH "^asserts\\.anti:[0-9]+: assertion failed: n > 0\n$")
 
+# A text of its own takes the place of the condition.
+file(WRITE "${WORK}/text.anti"
+     "fn main() -> int\n{\n\tlet n = 0;\n\tassert(n > 0, \"n is positive\");\n\treturn 0;\n}\n")
+antic_program("${WORK}/text" "${WORK}/text.anti" --dev)
+program_expect("text" COMMAND "${WORK}/text" ABORTS
+               ERR_MATCH "^text\\.anti:4: assertion failed: n is positive\n$")
+
 # The back end decides on an assertion, as the entry on assert in
 # docs/decisions.md says, so the build that compiles the program decides.
 # A library file carries the assertion, and the same library gives a

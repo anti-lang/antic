@@ -3,6 +3,7 @@
 struct Row
 {
 	xs: [-1]int,
+	ys: [0]int,
 }
 
 fn main() -> int

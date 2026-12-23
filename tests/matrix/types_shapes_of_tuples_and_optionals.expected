@@ -1,7 +1,7 @@
 exit 0
 tuple true 1 2 3
 one type 6
-pointer true
+pointer true true true
 value 2 8 16
 interface true label none
 function 1 -1

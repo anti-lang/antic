@@ -1,6 +1,6 @@
 //! A `defer` in an arm of a `switch` runs where its arm is left: at the end of
 //! the arm, before the statement after the `switch`, and at a `return`, a
-//! `break` and a `continue` in the arm. [S-21]
+//! `break` and a `continue` in the arm.
 
 import anti.c;
 

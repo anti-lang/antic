@@ -1,7 +1,7 @@
 //! A block keeps one stack of its `defer` statements and its class values. At
 //! an exit it runs what the block reached, the last first, and nothing of what
 //! stands below the exit. A failing call in a `defer` is a statement with
-//! `catch`. [S-21] [S-22]
+//! `catch`. [S-22]
 
 import anti.io;
 

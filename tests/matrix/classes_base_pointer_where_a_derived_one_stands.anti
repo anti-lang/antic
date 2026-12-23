@@ -1,0 +1,32 @@
+//! A class pointer converts without `as` to a base alone. A pointer to the base
+//! where one to a derived class stands is refused, and so is one to a class
+//! beside it. [T-14]
+
+class Shape
+{
+	pub n: int = 0,
+}
+
+class Circle inherits Shape
+{
+	pub r: int = 0,
+}
+
+class Square inherits Shape
+{
+	pub side: int = 0,
+}
+
+fn radius(c: *Circle) -> int
+{
+	return c.r;
+}
+
+fn main() -> int
+{
+	let circle = Circle { };
+	let square = Square { };
+	let base: *Shape = &circle;
+	let down: *Circle = base;
+	return radius(base) + radius(&square) + down.r;
+}

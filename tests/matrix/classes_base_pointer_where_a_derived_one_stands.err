@@ -1,0 +1,3 @@
+classes_base_pointer_where_a_derived_one_stands.anti:30:22: error: expected `*Circle`, found `*Shape`
+classes_base_pointer_where_a_derived_one_stands.anti:31:16: error: expected `*Circle`, found `*Shape`
+classes_base_pointer_where_a_derived_one_stands.anti:31:31: error: expected `*Circle`, found `*Square`

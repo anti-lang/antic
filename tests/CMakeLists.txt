@@ -4429,6 +4429,12 @@ antic_warnings_test(warning_unused_clauses
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused.s,allow_unused.anti"
     "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:12:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:32:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
     "allow(nothing-exported)")
+# A call in the condition of an `assert` is a warning in a dev build. The
+# listing `assert_call` holds the release build. [S-23]
+antic_warnings_test(warning_assert_call
+    "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/assert_call.s,assert_call.anti"
+    "assert_call.anti:24:9: warning: this `assert` condition calls a function, which a release build does not run [assert-call]"
+    "assert_call.anti:26:")
 # A clause may name `unused-allow`, and the second round lets it silence
 # the warning of a clause inside it. One that silences nothing is a warning
 # of its own.
