@@ -1,6 +1,6 @@
 //! A program with the collections, an `Atomic` and a `Locked` and without JSON.
-//! The tests `json_unused_...` read the symbols of its builds: neither the reader
-//! nor the writer of `anti.json` stands in one, nor the shape of a type.
+//! The tests `json_unused_...` read the symbols of its builds: neither the
+//! reader nor the writer of `anti.json` stands in one, nor the shape of a type.
 
 import anti.collection.{List, Map, Set};
 import anti.io;

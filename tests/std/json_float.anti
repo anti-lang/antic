@@ -1,10 +1,10 @@
-//! `json.write` writes a float with the fewest digits that read back as the same
-//! value, from the digits of the runtime, and `json.read` reads them
-//! back to the same bits, so a round trip gives the same text and the same
-//! value on every target. The values are the hard cases of float_text.anti, as
-//! an `f64` and an `f32`. The texts at the end come from outside, and each
-//! rounds to the nearest value of its field, a tie to the even one, where a
-//! read through an `f64` would round twice.
+//! `json.write` writes a float with the fewest digits that read back as the
+//! same value, from the digits of the runtime, and `json.read` reads them back
+//! to the same bits, so a round trip gives the same text and the same value on
+//! every target. The values are the hard cases of float_text.anti, as an `f64`
+//! and an `f32`. The texts at the end come from outside, and each rounds to the
+//! nearest value of its field, a tie to the even one, where a read through an
+//! `f64` would round twice.
 import anti.io;
 import anti.json;
 import anti.mem;

@@ -1,6 +1,7 @@
-//! `anti.lang.Text` in an `f"..."` [W-5] [C-19]: the built-in types and an enum meet
-//! it, a struct implements it, and a class meets it through `Object`, whose
-//! `to_text` writes the name of the class. Each line names what it writes.
+//! `anti.lang.Text` in an `f"..."` [W-5] [C-19]: the built-in types and an enum
+//! meet it, a struct implements it, and a class meets it through `Object`,
+//! whose `to_text` writes the name of the class. Each line names what it
+//! writes.
 
 import anti.io;
 import anti.lang;

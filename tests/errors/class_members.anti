@@ -2,8 +2,8 @@
 //! its one message: `index`, `set_index` and `hash` that may fail, an `index`
 //! that gives nothing and a `set_index` that gives a value, two bodies of
 //! `draw` beside a constant and another function, functions named as a field
-//! and a constant of the base, and a replacement of `to_text` whose sink
-//! is no `*text.Builder`.
+//! and a constant of the base, and a replacement of `to_text` whose sink is no
+//! `*text.Builder`.
 
 import anti.lang;
 import anti.text;

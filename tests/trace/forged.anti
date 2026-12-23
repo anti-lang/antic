@@ -1,7 +1,7 @@
 //! `symbolize` takes the image of a frame from its address and never from the
-//! base or the module the frame records. A trace whose
-//! frames name a base where no image lies and a module that does not exist
-//! names the same functions as before.
+//! base or the module the frame records. A trace whose frames name a base where
+//! no image lies and a module that does not exist names the same functions as
+//! before.
 
 import anti.c;
 import anti.lang;
