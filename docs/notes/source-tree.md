@@ -631,6 +631,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_direct_calls.cmake` | Refuses an indirect call in one function of a release build. |
 | `tests/runners/run_distinct_addresses.cmake` | Checks that distinct functions keep distinct addresses under a link mode. |
 | `tests/runners/run_document_examples.cmake` | Compiles every `anti` block of a document through the front end of antic, and the examples of `docs/v2-spec.md` against their open list. |
+| `tests/runners/run_document_marks.cmake` | Runs a document of each case of the marks `built` and `tested` and of the block `text input` of `run_document_examples.cmake`. |
 | `tests/runners/run_done_covered.cmake` | Refuses a cell of the definition of done of `docs/v2-spec.md` that no test names and `tests/done-open.txt` does not list. |
 | `tests/runners/run_done_covered_self.cmake` | Tests `run_done_covered.cmake` on made-up trees. |
 | `tests/runners/run_downloads_once.cmake` | Refuses a download of the build that does not go through `antic_download` of `tools/download.cmake`. |

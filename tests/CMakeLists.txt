@@ -8044,12 +8044,21 @@ antic_test_area(packaging)
 add_test(NAME guide_examples
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
+        "-DANTI=$<TARGET_FILE:anti>"
         "-DDOCUMENTS=${PROJECT_SOURCE_DIR}/docs/site/developers-guide"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/guide"
         "-DLLVM_OPT=${ANTIC_OPT}"
         "-DLLVM_MC=${ANTIC_LLVM_MC}"
         "-DLLVM_OBJDUMP=${ANTIC_RUNTIME_OBJDUMP}"
         -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
+# The two marks of a block that the guide does not run as a program.
+add_test(NAME document_marks
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DANTI=$<TARGET_FILE:anti>"
+        "-DEXAMPLES=${ANTIC_RUNNERS}/run_document_examples.cmake"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/document-marks"
+        -P "${ANTIC_RUNNERS}/run_document_marks.cmake")
 antic_test_area(repo)
 
 # The site page of the build tool names the commands of anti and the

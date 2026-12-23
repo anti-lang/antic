@@ -9,6 +9,7 @@
 #   DOCUMENTS     the documents: .md files, and directories whose .md
 #                 files are read in the order of their names
 #   WORK          a directory the run may write into
+#   ANTI          the anti executable, for a block marked `tested`
 #   LLVM_OPT      opt of the pinned tools, for an `llvm` excerpt of a
 #                 release build
 #   LLVM_MC       llvm-mc of the pinned tools, for an `asm` excerpt
@@ -29,6 +30,13 @@
 # `import anti.lang;` stands first unless the block writes it.
 #
 # The marks of a block:
+#   ```anti built
+#       opens a program the run builds in release mode and does not start,
+#       since it opens a window or the audio device. No other program has
+#       this mark, and no output block follows it
+#   ```anti tested
+#       opens a module with a `tests` block, which the run hands to `anti
+#       test`. The `text output` block after it holds what that prints
 #   ```anti not-built
 #       opens a block that shows a feature not built yet. The run skips it
 #   <!-- overview: context, docs-style:ignore
@@ -61,6 +69,9 @@
 #       mode, runs it and compares what it printed with the `text output`
 #       block, or with a bare `text` block, which the overview writes, or
 #       with nothing when neither follows. The program exits with 0.
+#   ```text input
+#       between a program and its `text output` block holds what the program
+#       reads from its standard input, which is empty without the block
 #   ```text output windows
 #       right after the `text output` block holds what the program prints
 #       on Windows, where it differs. A Windows host compares that block
@@ -313,6 +324,7 @@ set(item_start "^(import|pub|const|fn|extern|export|struct|packed|union|enum|cla
 set(checked 0)
 set(skipped 0)
 set(programs 0)
+set(built 0)
 set(refusals 0)
 set(excerpts 0)
 set(spec_blocks 0)
@@ -378,11 +390,28 @@ endfunction()
 function(run_program module exe wanted)
     antic_build(--runtime "${RUNTIME}" -o "${exe}" "${module}")
     get_filename_component(label "${exe}" NAME)
-    if(wanted STREQUAL "")
-        program_expect("${label}" COMMAND "${exe}")
-    else()
-        program_expect("${label}" COMMAND "${exe}" OUT "${wanted}")
+    if(NOT EXISTS "${exe}.input")
+        file(WRITE "${exe}.input" "")
     endif()
+    if(wanted STREQUAL "")
+        program_expect("${label}" COMMAND "${exe}" INPUT "${exe}.input")
+    else()
+        program_expect("${label}" COMMAND "${exe}" INPUT "${exe}.input"
+                       OUT "${wanted}")
+    endif()
+endfunction()
+
+# Run the `tests` block of `module` with `anti test`, which prints `wanted`
+# and exits with 0. Its files go beside the module. The standard error holds
+# the warning on a module path of one segment, which a named block has.
+function(run_tests module exe wanted)
+    if(NOT DEFINED ANTI)
+        message(FATAL_ERROR "a block marked `tested` needs ANTI")
+    endif()
+    get_filename_component(label "${exe}" NAME)
+    program_expect("${label}" COMMAND "${ANTI}" test --runtime "${RUNTIME}"
+                   --work "${exe}.tests" "${module}"
+                   OUT "${wanted}" ANY_ERR)
 endfunction()
 
 # Set `out` to the LLVM triple of `target`, from the table antic prints.
@@ -626,6 +655,8 @@ foreach(document IN LISTS documents)
     set(state outside)
     set(skip FALSE)
     set(refuse FALSE)
+    set(build_only FALSE)
+    set(tested FALSE)
     set(context_line 0)
     set(context "")
     set(block "")
@@ -638,6 +669,8 @@ foreach(document IN LISTS documents)
     set(pending_exe "")
     set(pending_output FALSE)
     set(pending_wanted "")
+    # Whether the waiting block runs its tests and no `main`.
+    set(pending_tests FALSE)
     set(output_host "")
     set(wanted "")
     # The header of the excerpt being read.
@@ -670,6 +703,15 @@ foreach(document IN LISTS documents)
                 set(wanted "")
             else()
                 string(APPEND wanted "${line}\n")
+            endif()
+            continue()
+        endif()
+        if(state STREQUAL "input")
+            if(line STREQUAL "```")
+                set(state outside)
+            else()
+                restore(typed "${line}")
+                file(APPEND "${pending_exe}.input" "${typed}\n")
             endif()
             continue()
         endif()
@@ -720,6 +762,11 @@ foreach(document IN LISTS documents)
             elseif(NOT pending_output AND line MATCHES "^```text( output)?$")
                 set(state output)
                 continue()
+            elseif(NOT pending_output AND NOT SPECIFICATION AND
+                   line STREQUAL "```text input")
+                set(state input)
+                file(WRITE "${pending_exe}.input" "")
+                continue()
             elseif(pending_output AND output_host STREQUAL "" AND
                    line STREQUAL "```text output windows")
                 set(state output)
@@ -730,6 +777,8 @@ foreach(document IN LISTS documents)
                 spec_program(result "${pending_module}" "${pending_exe}"
                              "${pending_wanted}" ${pending_output})
                 settle_example("${pending_key}" "${pending_where}" "${result}")
+            elseif(pending_tests)
+                run_tests("${pending_module}" "${pending_exe}" "${pending_wanted}")
             else()
                 run_program("${pending_module}" "${pending_exe}" "${pending_wanted}")
             endif()
@@ -899,7 +948,23 @@ foreach(document IN LISTS documents)
                     set(module_${document_index}_${name} "${module}")
                     set(line_${document_index}_${name} ${block_line})
                 endif()
+                set(is_program FALSE)
                 if("${source}" MATCHES "(^|;)fn main\\(")
+                    set(is_program TRUE)
+                endif()
+                if(tested)
+                    math(EXPR programs "${programs} + 1")
+                    set(pending_module "${module}")
+                    set(pending_exe "${exe}")
+                    set(pending_tests TRUE)
+                elseif(build_only AND NOT is_program)
+                    message(FATAL_ERROR
+                        "the block at line ${block_line} of ${document} is marked `built` and declares no `main`")
+                elseif(build_only)
+                    antic_build(--runtime "${RUNTIME}" -o "${exe}" "${module}")
+                    math(EXPR built "${built} + 1")
+                elseif(is_program)
+                    set(pending_tests FALSE)
                     math(EXPR programs "${programs} + 1")
                     set(pending_module "${module}")
                     set(pending_exe "${exe}")
@@ -915,10 +980,16 @@ foreach(document IN LISTS documents)
                NOT line MATCHES "^```anti( refused)?$")
             message(FATAL_ERROR
                 "the fence `${line}` at line ${number} of ${document}: a block of the specification opens with ```anti or ```anti refused")
-        elseif(line MATCHES "^```anti( not-built| refused)?$")
+        elseif(line MATCHES "^```anti( not-built| refused| built| tested)?$")
             set(skip FALSE)
             set(refuse FALSE)
-            if(CMAKE_MATCH_1 STREQUAL " not-built")
+            set(build_only FALSE)
+            set(tested FALSE)
+            if(CMAKE_MATCH_1 STREQUAL " built")
+                set(build_only TRUE)
+            elseif(CMAKE_MATCH_1 STREQUAL " tested")
+                set(tested TRUE)
+            elseif(CMAKE_MATCH_1 STREQUAL " not-built")
                 set(skip TRUE)
             elseif(CMAKE_MATCH_1 STREQUAL " refused")
                 set(refuse TRUE)
@@ -972,6 +1043,8 @@ foreach(document IN LISTS documents)
         spec_program(result "${pending_module}" "${pending_exe}"
                      "${pending_wanted}" ${pending_output})
         settle_example("${pending_key}" "${pending_where}" "${result}")
+    elseif(NOT pending_module STREQUAL "" AND pending_tests)
+        run_tests("${pending_module}" "${pending_exe}" "${pending_wanted}")
     elseif(NOT pending_module STREQUAL "")
         run_program("${pending_module}" "${pending_exe}" "${pending_wanted}")
     endif()
@@ -1001,10 +1074,10 @@ if(SPECIFICATION)
     message(STATUS "${n_pass} examples pass and ${n_open} stand in ${OPEN}")
     return()
 endif()
-if(checked EQUAL 0 AND refusals EQUAL 0)
-    message(FATAL_ERROR "no `anti` block in ${DOCUMENTS}")
-endif()
 if(failures)
     message(FATAL_ERROR "an example does not compile:${failures}")
 endif()
-message(STATUS "${checked} blocks compiled, ${programs} programs run, ${refusals} refused as marked, ${excerpts} excerpts found, ${skipped} skipped as not built")
+if(checked EQUAL 0 AND refusals EQUAL 0)
+    message(FATAL_ERROR "no `anti` block in ${DOCUMENTS}")
+endif()
+message(STATUS "${checked} blocks compiled, ${programs} programs run, ${built} built alone, ${refusals} refused as marked, ${excerpts} excerpts found, ${skipped} skipped as not built")
