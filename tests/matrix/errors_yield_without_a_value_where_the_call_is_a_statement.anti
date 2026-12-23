@@ -1,6 +1,8 @@
 //! A call that gives a value stands as a statement, which drops the value. Its
 //! handler reaches its end, or ends with `yield;`.
 
+// [E-5]
+
 import anti.io;
 
 fn risky(n: int) -> int may fail

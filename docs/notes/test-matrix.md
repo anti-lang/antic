@@ -1037,6 +1037,8 @@ The step `errors` filled the two tables above on 2026-10-12.
   `modules_errors`. It holds each construct in a plain function and in a
   generic one. `client` handles the errors of the library and tests the
   class of one with `as?`.
+- `matrix/errors_yield_without_a_value_where_the_call_is_a_statement` holds
+  `yield;` and the end of the handler of a call whose value nothing takes.
 - `matrix/errors_yield_kinds` takes each kind through a function that may
   fail and through the `yield` of its handler. `matrix/errors_optional_kinds`
   takes each kind as the `T` of a `?T` that a failing function gives, with

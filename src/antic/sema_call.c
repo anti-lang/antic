@@ -1463,11 +1463,11 @@ static void refuse_handler_end(struct checker *c, const struct handler *h,
 
 /* Check the block of the handler h, whose `yield` gives a value of type
    yields. The state of the handler around it comes back afterwards, so
-   each `yield` belongs to the innermost handler that holds it. With value
-   set the handler gives the value that something takes, and must not
-   reach its end. */
+   each `yield` belongs to the innermost handler that holds it. With
+   dropped set the call stands as a statement. Otherwise a handler of a
+   call that gives a value must not reach its end. */
 static void check_handler(struct checker *c, struct handler *h,
-                          struct type *yields, bool value)
+                          struct type *yields, bool dropped)
 {
     struct handler_state outer = c->handler;
     size_t first = c->diags->count;
@@ -1475,9 +1475,10 @@ static void check_handler(struct checker *c, struct handler *h,
     c->handler.yields = yields;
     c->handler.depth = outer.depth + 1;
     c->handler.deferring = c->deferring;
+    c->handler.dropped = dropped;
     sema_check_block(c, h->body);
     c->handler = outer;
-    if (value) {
+    if (!dropped && yields->kind != TYPE_VOID && !sema_is_error(yields)) {
         refuse_handler_end(c, h, first);
     }
 }
@@ -1590,9 +1591,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
         declare_caught(c, h, sema_caught_error(c, fn->result));
         /* The value of an expression statement is taken by nothing,
            and its handler may reach its end. */
-        check_handler(c, h, yields,
-                      result->kind != TYPE_VOID && !sema_is_error(result) &&
-                          c->discarded != e);
+        check_handler(c, h, yields, c->discarded == e);
         sema_leave_scope(c, &scope);
         return result;
     }

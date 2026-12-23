@@ -1500,7 +1500,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
             return;
         }
         if (s->as.yielded == NULL) {
-            if (c->handler.yields->kind != TYPE_VOID) {
+            if (c->handler.yields->kind != TYPE_VOID && !c->handler.dropped) {
                 sema_error_at(c, s->pos, "`yield` gives a value of type `%s`",
                               sema_tn(c->handler.yields));
             }

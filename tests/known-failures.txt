@@ -26,9 +26,6 @@ std_deserialize_without_a_required_field T822 The reader takes a text without th
 matrix_ownership_object_read_after_its_teardown_dev T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_release T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report names the read of a class local after its teardown.
-matrix_errors_yield_without_a_value_where_the_call_is_a_statement_dev T1083 antic asks the `yield` of a dropped call for a value.
-matrix_errors_yield_without_a_value_where_the_call_is_a_statement_release T1083 antic asks the `yield` of a dropped call for a value.
-matrix_errors_yield_without_a_value_where_the_call_is_a_statement_memory_checks T1083 antic asks the `yield` of a dropped call for a value.
 matrix_generics_literal_before_the_argument_that_fixes_its_type_dev T1084 antic binds a type parameter to `int` or `f64` by a literal before the argument that fixes it.
 matrix_generics_literal_before_the_argument_that_fixes_its_type_release T1084 antic binds a type parameter to `int` or `f64` by a literal before the argument that fixes it.
 matrix_generics_literal_before_the_argument_that_fixes_its_type_memory_checks T1084 antic binds a type parameter to `int` or `f64` by a literal before the argument that fixes it.

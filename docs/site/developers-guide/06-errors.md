@@ -380,7 +380,7 @@ A call of a function that may fail takes one of these forms.
 
 A call that may fail stands in four places: as a statement, as the value of a `let`, on the right of `=` and after `return`. The arm of a `switch` is a statement, and `if let` binds its value as a `let` does. Anywhere else, inside an operand, a condition, an argument or after `+=`, it is refused. Bind the value first, and use the name.
 
-`try` is refused outside a function that may fail. Where the call gives a result, the handler supplies one with `yield v;`, or leaves the block with `return`, `break`, `continue` or `fail`. A handler of a call without a result ends with `yield;` or at its brace.
+`try` is refused outside a function that may fail. Where the call gives a result, the handler supplies one with `yield v;`, or leaves the block with `return`, `break`, `continue` or `fail`. A handler of a call without a result ends with `yield;` or at its brace. So does one of a call that stands as a statement, which drops the result.
 
 A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 

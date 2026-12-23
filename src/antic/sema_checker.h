@@ -102,6 +102,9 @@ struct handler_state {
     struct type *yields;    /* the type `yield` gives */
     int depth;              /* above 0, a `yield` has a place to go */
     int deferring;          /* the checker's deferring where it began */
+    /* The call stands as a statement, which drops the value, so `yield;`
+       ends the handler as its end does, by `E-5` of docs/v2-spec.md. */
+    bool dropped;
 };
 
 struct checker {
