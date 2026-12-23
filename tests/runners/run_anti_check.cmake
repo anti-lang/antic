@@ -114,7 +114,13 @@ expect("${text}" "formatting: 1 file, 1 finding" "the class")
 refuse("${text}" "patterns:" "the class below")
 
 # The standard library of this checkout, read as one package. Every class
-# passes.
+# passes and counts each file of the tree, so a new module needs no change
+# here.
+file(GLOB_RECURSE sources "${STD}/*.anti")
+list(LENGTH sources count)
+if(count EQUAL 0)
+    message(FATAL_ERROR "no source of the standard library in ${STD}")
+endif()
 file(MAKE_DIRECTORY "${WORK}/std")
 file(WRITE "${WORK}/std/anti.toml"
      "[package]\nname = \"anti\"\nversion = \"0.1.0\"\n\n[layout]\nsrc = \"${STD}\"\ntest = \"no-test-directory\"\n")
@@ -130,5 +136,5 @@ set(text "${out}${err}")
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "the standard library failed with ${status}\n${text}")
 endif()
-expect("${text}" "front end: 16 files, 6 targets" "the front end of std")
-expect("${text}" "formatting: 16 files\n" "the formatting of std")
+expect("${text}" "front end: ${count} files, 6 targets" "the front end of std")
+expect("${text}" "formatting: ${count} files\n" "the formatting of std")
