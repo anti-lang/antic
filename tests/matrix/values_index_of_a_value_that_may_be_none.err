@@ -5,7 +5,7 @@ values_index_of_a_value_that_may_be_none.anti:28:10: error: `a` may be `none`, t
 values_index_of_a_value_that_may_be_none.anti:29:2: error: `a` may be `none`, test it before reading it
 values_index_of_a_value_that_may_be_none.anti:30:10: error: `t` may be `none`, test it before reading it
 values_index_of_a_value_that_may_be_none.anti:31:10: error: `t` may be `none`, test it before reading it
-values_index_of_a_value_that_may_be_none.anti:32:10: error: cannot index `?*[3]int`
+values_index_of_a_value_that_may_be_none.anti:32:10: error: cannot index `?*[3]int`, write `(*p)[i]`
 values_index_of_a_value_that_may_be_none.anti:37:10: error: `r` may be `none`, test it before reading it
 values_index_of_a_value_that_may_be_none.anti:38:2: error: `r` may be `none`, test it before reading it
 values_index_of_a_value_that_may_be_none.anti:39:2: error: `r` may be `none`, test it before reading it

@@ -5,5 +5,5 @@ values_index_on_a_pointer.anti:21:12: error: cannot index `*int`, make a slice `
 values_index_on_a_pointer.anti:22:14: error: cannot index `*Pair`, make a slice `[]Pair { ptr: p, len: n }`
 values_index_on_a_pointer.anti:23:13: error: cannot index `*Dog`, make a slice `[]Dog { ptr: p, len: n }`
 values_index_on_a_pointer.anti:24:14: error: cannot index `*[3]int`, write `(*p)[i]`
-values_index_on_a_pointer.anti:25:13: error: cannot slice `*int`
+values_index_on_a_pointer.anti:25:13: error: cannot slice `*int`, make a slice `[]int { ptr: p, len: n }`
 values_index_on_a_pointer.anti:26:17: error: expected `*int`, found an integer literal

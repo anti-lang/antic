@@ -535,8 +535,17 @@ static bool constant_integer(struct checker *c, struct expr *e, int64_t *v)
     return constant;
 }
 
+/* What a message calls the base of an index or of a part. */
+static const char *base_noun(const struct type *t)
+{
+    return t->kind == TYPE_ARRAY   ? "array"
+           : t->kind == TYPE_SLICE ? "slice"
+                                   : "`str`";
+}
+
 /* Whether the length of the checked base, a fixed array, a slice or a
-   `str`, is a number that every target shares, with it in *length. */
+   `str`, is a number that every target shares, with it in *length. The one
+   slice with such a length is a `b"..."`. */
 static bool constant_length(struct checker *c, struct expr *base,
                             uint64_t *length)
 {
@@ -549,7 +558,7 @@ static bool constant_length(struct checker *c, struct expr *base,
         *length = t->length;
         return t->length_of == NULL;
     }
-    if (t->kind != TYPE_STR) {
+    if (t->kind != TYPE_STR && t->kind != TYPE_SLICE) {
         return false;
     }
     sema_enter_quiet(c, &saved);
@@ -564,7 +573,7 @@ static bool constant_length(struct checker *c, struct expr *base,
 /* DESIGN: antic refuses in every mode what dev mode would stop, by `B-4` of
    docs/v2-spec.md. So a constant index or bound below zero is refused, and
    one past the end where the length is a constant as well: that of a fixed
-   array and of a constant `str`. The length of an array computed from
+   array, of a constant `str` and of a constant `b"..."`. The length of an array computed from
    `size_of` differs between targets, so an index is held to it in dev mode
    alone. */
 bool sema_index_outside(struct checker *c, struct expr *base,
@@ -581,7 +590,7 @@ bool sema_index_outside(struct checker *c, struct expr *base,
     if (known) {
         sema_error_at(c, index->pos, "the index %lld is outside the %s of "
                       "length %llu", (long long)v,
-                      base->type->kind == TYPE_ARRAY ? "array" : "`str`",
+                      base_noun(base->type),
                       (unsigned long long)length);
     } else {
         sema_error_at(c, index->pos, "the index %lld is below zero",
@@ -609,12 +618,12 @@ bool sema_part_outside(struct checker *c, struct expr *base, struct expr *low,
     } else if (has_to && known && (uint64_t)to > length) {
         sema_error_at(c, high->pos, "the bound %lld is outside the %s of "
                       "length %llu", (long long)to,
-                      base->type->kind == TYPE_ARRAY ? "array" : "`str`",
+                      base_noun(base->type),
                       (unsigned long long)length);
     } else if (has_from && known && (uint64_t)from > length) {
         sema_error_at(c, low->pos, "the bound %lld is outside the %s of "
                       "length %llu", (long long)from,
-                      base->type->kind == TYPE_ARRAY ? "array" : "`str`",
+                      base_noun(base->type),
                       (unsigned long long)length);
     } else if (has_from && has_to && from > to) {
         sema_error_at(c, low->pos, "the part starts at %lld, after its end "

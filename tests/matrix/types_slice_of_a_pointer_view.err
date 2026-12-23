@@ -1,1 +1,1 @@
-types_slice_of_a_pointer_view.anti:8:14: error: cannot slice `*u8`
+types_slice_of_a_pointer_view.anti:8:14: error: cannot slice `*u8`, make a slice `[]u8 { ptr: p, len: n }`

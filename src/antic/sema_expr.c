@@ -1713,6 +1713,24 @@ bool sema_refuse_worker_variable(struct checker *c, struct pos pos,
     return true;
 }
 
+/* Refuse to index or to slice a value of type t, which verb says, and name
+   the form to write for a pointer. part is the bracket as a message shows
+   it. */
+static void refuse_part(struct checker *c, struct pos pos, const char *verb,
+                        const char *part, const struct type *t)
+{
+    if (t->kind == TYPE_POINTER && t->element->kind == TYPE_ARRAY) {
+        sema_error_at(c, pos, "cannot %s `%s`, write `(*p)%s`", verb,
+                      sema_tn(t), part);
+    } else if (t->kind == TYPE_POINTER && !types_is_interface_pointer(t)) {
+        sema_error_at(c, pos, "cannot %s `%s`, make a slice "
+                      "`[]%s { ptr: p, len: n }`", verb, sema_tn(t),
+                      sema_tn(t->element));
+    } else {
+        sema_error_at(c, pos, "cannot %s `%s`", verb, sema_tn(t));
+    }
+}
+
 /* Whether `e[i]` reads an e of type t. */
 static bool is_indexed(const struct type *t)
 {
@@ -1728,12 +1746,12 @@ static bool is_indexed(const struct type *t)
 static struct type *refuse_maybe_base(struct checker *c, const struct expr *e,
                                       const struct expr *base,
                                       const struct type *t, bool inside,
-                                      const char *verb)
+                                      const char *verb, const char *part)
 {
     if (inside) {
         sema_error_may_be_none(c, base, t);
     } else {
-        sema_error_at(c, e->pos, "cannot %s `%s`", verb, sema_tn(t->element));
+        refuse_part(c, e->pos, verb, part, t->element);
     }
     return sema_builtin(c, TYPE_ERROR);
 }
@@ -1749,7 +1767,7 @@ static struct type *check_index(struct checker *c, struct expr *e,
     t = sema_check_expr(c, e->as.index.base, NULL);
     if (t->kind == TYPE_OPTIONAL) {
         return refuse_maybe_base(c, e, e->as.index.base, t,
-                                 is_indexed(t->element), "index");
+                                 is_indexed(t->element), "index", "[i]");
     }
     /* DESIGN: `e[i]` on a type with the `index` hook is the call
        `e.index(i)`, and the index takes the type the hook names. The checker writes the call, so
@@ -1778,17 +1796,7 @@ static struct type *check_index(struct checker *c, struct expr *e,
         }
         return t->kind == TYPE_STR ? sema_builtin(c, TYPE_U8) : t->element;
     default:
-        if (t->kind == TYPE_POINTER && t->element->kind == TYPE_ARRAY) {
-            sema_error_at(c, e->pos, "cannot index `%s`, write `(*p)[i]`",
-                          sema_tn(t));
-        } else if (t->kind == TYPE_POINTER &&
-                   !types_is_interface_pointer(t)) {
-            sema_error_at(c, e->pos, "cannot index `%s`, make a slice "
-                          "`[]%s { ptr: p, len: n }`", sema_tn(t),
-                          sema_tn(t->element));
-        } else {
-            sema_error_at(c, e->pos, "cannot index `%s`", sema_tn(t));
-        }
+        refuse_part(c, e->pos, "index", "[i]", t);
         return sema_builtin(c, TYPE_ERROR);
     }
 }
@@ -2140,7 +2148,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                                      t->element->kind == TYPE_ARRAY ||
                                          t->element->kind == TYPE_SLICE ||
                                          t->element->kind == TYPE_STR,
-                                     "slice");
+                                     "slice", "[a..b]");
         }
         if (t->kind == TYPE_ARRAY) {
             if (!sema_is_place(e->as.slice.base)) {
@@ -2159,7 +2167,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         if (t->kind == TYPE_STR) {
             return types_slice(c->types, sema_builtin(c, TYPE_U8));
         }
-        sema_error_at(c, e->pos, "cannot slice `%s`", sema_tn(t));
+        refuse_part(c, e->pos, "slice", "[a..b]", t);
         return sema_builtin(c, TYPE_ERROR);
     }
     case EXPR_FIELD:

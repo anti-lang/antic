@@ -16,6 +16,7 @@ struct Bits
 
 const MOST: int = 9223372036854775807;
 const FIVE: int = 5;
+const MARK: []byte = b"abc";
 const WRONG: Level = 9 as Level;
 
 fn all(items: []int, s: str)
@@ -35,6 +36,10 @@ fn all(items: []int, s: str)
 	let below = row[-1];
 	let slice_below = items[-1];
 	let text_past = "abc"[3];
+	let byte_past = b"abc"[3];
+	let named_past = MARK[3];
+	let bytes_part = b"abc"[0..9];
+	let bytes_fine = b"abc"[0..3];
 	let part_past = row[1..FIVE];
 	let part_starts_past = row[4..FIVE];
 	let part_below = row[-1..2];
