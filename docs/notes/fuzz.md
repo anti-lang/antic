@@ -96,6 +96,14 @@ The statements of `statements.cmake` add these, by their kinds:
   over a `str` and a `char`
 - `owner`: a class whose `own` fields hold a text, two of `List`, a `Map` and a
   slice, torn down at the end of its block, on a way out of it or by `delete`
+- `part`: `s[lo..hi]` of a `str` and a part of that, whose cut may fall inside a
+  character, read by index and by length
+- `length`: `.len` of a constant array in a type, in a repeated literal and as a value
+  of an arm
+- `view`: the bytes of a `u32` through `*[4]u8` or a slice made of its address, the bits
+  of an `f32`, and a struct through a pointer to its first field
+- `element`: `&` of an element of an array or a slice, a pointer to a whole array, and a
+  slice made of a pointer
 - `list`, `map`, `set`: `List`, `Map` and `Set` with `sort` and `sort_by`
 - `steps`, `many`, `cast`, `bits`, `float`, `shared`, `check`: an iterator of
   the program, `alloc [n]T` and an array of class values, `as?`, bitfields,
@@ -114,6 +122,8 @@ needs a filter after it is written:
 - A narrowing `as` takes a value masked into the range of its type first. A
   literal of a type other than `int` names its type, `(7 as u8)`, since an
   expression of literals alone is an `int`.
+- A view reads the bytes of a number in the order of the target, which is little-endian
+  on every one. It reads no byte of padding.
 - An index is masked below the length of its array, a power of two. The low
   bound of a slice is at most 3 and the high one at least 4, and an index into
   it is taken modulo its length.
