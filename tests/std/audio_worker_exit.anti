@@ -70,7 +70,7 @@ fn main(args: []str) -> int
 	io.println(f"refused {count_refused > 0}");
 	let path = text.format(f"{args[1]}/spring.wav");
 	let song = audio.music(path) catch fatal;
-	free(path.ptr);
+	delete(path);
 	ping.play();
 	song.play();
 	audio.update();

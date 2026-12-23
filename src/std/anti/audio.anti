@@ -27,8 +27,6 @@ import anti.raylib as rl;
 
 extern fn anti_rt_main_thread() -> c.int;
 extern fn anti_rt_test_is_running() -> c.int;
-extern fn anti_rt_out_of_memory(size: int) -> never;
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// One play of a sound under `anti test`, with what the sound was set to then.
@@ -131,9 +129,7 @@ fn make_record()
 	if record != none {
 		return;
 	}
-	let room = alloc(Play, RECORD_PLAYS) else {
-		anti_rt_out_of_memory_for(RECORD_PLAYS, size_of(Play));
-	};
+	let room = lang.room_for<Play>(RECORD_PLAYS);
 	record = alloc Record { test: anti_rt_test_is_running(), room: room, used: 0 };
 }
 
@@ -168,15 +164,12 @@ fn end_device(value: ?*byte)
 }
 
 /// The bytes of `s` with a NUL after them, which a `str` need not have. The
-/// caller frees them.
+/// caller deletes them.
 fn c_text(s: str) -> *byte
 {
-	let copy = alloc(byte, s.len + 1) else {
-		anti_rt_out_of_memory(s.len + 1);
-	};
-	memcpy(copy, s.ptr, s.len as c.size_t);
-	copy[s.len] = 0;
-	return copy;
+	let copy = alloc [s.len + 1]byte;
+	memcpy(copy.ptr, s.ptr, s.len as c.size_t);
+	return &copy[0];
 }
 
 /// End the sound at `value` when a program unloads it or ends.
@@ -189,7 +182,7 @@ fn end_sound(value: ?*byte)
 		if let sound = state.sound {
 			rl.UnloadSound(sound);
 		}
-		free(state);
+		delete(state);
 	}
 }
 
@@ -216,7 +209,7 @@ fn end_music(value: ?*byte)
 		if let stream = state.stream {
 			drop_stream(stream, state.keeps_decoder);
 		}
-		free(state);
+		delete(state);
 	}
 }
 
@@ -250,8 +243,8 @@ fn streamed(state: *MusicState) -> ?rl.Music
 	return none;
 }
 
-/// The handle of a new sound over `sound`.
-fn made(sound: ?rl.Sound) -> Sound
+/// The handle of a new sound over `sound`, which its state keeps.
+fn made(keep sound: ?rl.Sound) -> Sound
 {
 	let state = alloc SoundState { sound: sound };
 	return Sound { handle: sounds.open(state as *byte, end_sound) };
@@ -305,9 +298,7 @@ pub fn tone(hz: f32, seconds: f32) -> Sound
 	if count == 0 {
 		return made(none);
 	}
-	let samples = alloc(f32, count) else {
-		anti_rt_out_of_memory_for(count, size_of(f32));
-	};
+	let samples = alloc [count]f32;
 	let step = math.TAU_F64 * hz as f64 / TONE_RATE as f64;
 	for i in 0..count {
 		samples[i] = math.sin(step * i as f64) as f32;
@@ -317,9 +308,9 @@ pub fn tone(hz: f32, seconds: f32) -> Sound
 			sampleRate: TONE_RATE as c.uint,
 			sampleSize: 32,
 			channels: 1,
-			data: samples as ?*byte,
+			data: samples.ptr as ?*byte,
 	});
-	free(samples);
+	delete(samples);
 	return made(sound);
 }
 
@@ -329,7 +320,7 @@ pub fn load(path: str) -> Sound may fail
 {
 	let plays = device_plays();
 	let name = c_text(path);
-	defer free(name);
+	defer delete(name);
 	// raylib compares the extension of a file and reads through NULL for a file
 	// that has none.
 	if rl.GetFileExtension(name) == none {
@@ -357,7 +348,7 @@ pub fn music(path: str) -> Music may fail
 {
 	let plays = device_plays();
 	let name = c_text(path);
-	defer free(name);
+	defer delete(name);
 	let stream = rl.LoadMusicStream(name);
 	let keeps_decoder = rl.IsFileExtension(name, ".wav".ptr);
 	if stream.ctxData == none {

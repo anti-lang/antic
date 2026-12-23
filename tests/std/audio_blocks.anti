@@ -87,7 +87,7 @@ fn main(args: []str) -> int
 	for i in 0..5 {
 		let path = text.format(f"{args[1]}/{names[i]}");
 		songs[i] = audio.music(path) catch fatal;
-		free(path.ptr);
+		delete(path);
 	}
 	let before = count_made;
 	for i in 0..5 {
@@ -107,10 +107,10 @@ fn main(args: []str) -> int
 		if name != "mini1111.xm" {
 			line(f"{name}: blocks left {left(path, false)}");
 		}
-		free(path.ptr);
+		delete(path);
 	}
 	let path = text.format(f"{args[1]}/spring.wav");
 	line(f"device closed: blocks left {left(path, true)}");
-	free(path.ptr);
+	delete(path);
 	return 0;
 }
