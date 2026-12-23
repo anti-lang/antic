@@ -1,0 +1,14 @@
+//! `Below` leaves the `construct` of its base to its own module, and a class
+//! below it in another module may not run that one [C-4] [C-10].
+
+import com.example.makers;
+
+class Leaf inherits makers.Below
+{
+}
+
+fn main() -> int
+{
+	let leaf = Leaf { };
+	return 0;
+}

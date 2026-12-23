@@ -621,6 +621,22 @@ static struct pending_check *queue_check(struct pending_check **list,
     return pc;
 }
 
+bool sema_argument_refused(const struct checker *c, const struct type *t)
+{
+    const struct refused_arg *r;
+    size_t i;
+
+    for (r = c->refused_args; t->generic != NULL && r != NULL; r = r->next) {
+        for (i = 0; i < t->generic->type_param_count; i++) {
+            if (r->type == t->args[i] &&
+                types_same_name(&r->generic, &t->generic->name)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* Check the argument t of the parameter p of the generic named by
    generic at pos, and report the first hook or interface it lacks. of is
    the generic when it is a type, and NULL for a function. map holds the

@@ -1,0 +1,1 @@
+modules_private_construct_run_by_a_class_below_an_offered_one.anti:6:7: error: `construct` is private to `com.example.makers`

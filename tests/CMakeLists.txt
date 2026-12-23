@@ -3617,7 +3617,7 @@ antic_modules_test(makers
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/makers"
     LIBRARIES makers
     PROGRAM use
-    STD io lang
+    STD io lang thread
     WORK "${CMAKE_CURRENT_BINARY_DIR}/makers-modules")
 
 # Generics of a library whose bodies reach the private items of their
@@ -3750,13 +3750,20 @@ foreach(case
         "modules_private_constant|levels"
         "modules_private_constraint|levels"
         "modules_private_construct_called_from_a_class_below|makers"
-        "modules_private_construct_in_an_alloc|makers"
         "modules_private_construct_in_an_alloc_of_many|makers"
+        "modules_private_construct_in_an_alloc|makers"
+        "modules_private_construct_in_an_array_of_locked_values|makers"
         "modules_private_construct_left_out_by_a_class_below|makers"
         "modules_private_construct_of_a_field|makers"
+        "modules_private_construct_of_a_locked_base|makers"
+        "modules_private_construct_of_a_locked_field_that_a_construct_leaves|makers"
+        "modules_private_construct_of_a_locked_field_two_classes_deep|makers"
+        "modules_private_construct_of_a_locked_field|makers"
+        "modules_private_construct_of_a_locked_value_in_another|makers"
         "modules_private_construct_of_a_locked_value|makers"
-        "modules_private_construct_of_a_value|makers"
         "modules_private_construct_of_a_value_without_arguments|makers"
+        "modules_private_construct_of_a_value|makers"
+        "modules_private_construct_run_by_a_class_below_an_offered_one|makers"
         "modules_private_construct_run_by_a_class_below|makers"
         "modules_private_construct_run_two_levels_below|makers"
         "modules_private_direct_import|levels"

@@ -1,7 +1,9 @@
 //! Classes whose `construct` is private, so the functions of this module alone
 //! make them: `Shape`, whose `construct` takes a number, and `Root`, whose
 //! `construct` takes nothing. `Below` runs the one of `Root`, and `Holder` has
-//! a field of it.
+//! a field of it. `Vault` and `Drawer` hold it as the argument of a `Locked`.
+
+import anti.thread;
 
 pub class Shape
 {
@@ -35,4 +37,15 @@ pub class Below inherits Root
 pub class Holder
 {
 	pub root: Root,
+}
+
+pub class Vault
+{
+	pub root: thread.Locked<Root>,
+}
+
+pub class Drawer<T>
+{
+	pub root: thread.Locked<Root>,
+	pub other: thread.Locked<T>,
 }

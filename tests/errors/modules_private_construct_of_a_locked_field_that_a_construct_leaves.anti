@@ -1,0 +1,20 @@
+//! A `construct` sets a field `Locked<T>` whose `T()` is private to another
+//! module, since the field has no default [C-4] [C-9].
+
+import anti.thread;
+import com.example.makers;
+
+class Pool
+{
+	pub root: thread.Locked<makers.Root>,
+
+	fn construct(self)
+	{
+	}
+}
+
+fn main() -> int
+{
+	let pool = Pool();
+	return 0;
+}

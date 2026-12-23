@@ -1,0 +1,12 @@
+//! `alloc [n]Locked<T>` starts each value at `T()`, which the module that
+//! writes the `alloc` must reach [C-4] [T-15].
+
+import anti.thread;
+import com.example.makers;
+
+fn main() -> int
+{
+	let roots = alloc [3]thread.Locked<makers.Root>;
+	delete(roots);
+	return 0;
+}

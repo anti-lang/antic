@@ -1892,7 +1892,10 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
         size_t count = sema_chain_fields(t, NULL);
         flat = types_alloc_array(c->arena, count + 1, sizeof *flat);
         sema_chain_fields(t, flat);
-        return sema_check_field_inits(c, e, flat, count, sema_tn(t), false)
+        return sema_check_field_inits(c, e, flat, count, sema_tn(t), false) &&
+                       !sema_refuse_hidden_fields(
+                           c, e->pos, t, e->as.struct_lit.fields,
+                           e->as.struct_lit.field_count)
                    ? t
                    : sema_builtin(c, TYPE_ERROR);
     }

@@ -196,30 +196,247 @@ struct item *sema_construct_of(const struct type *t)
     return m;
 }
 
-bool sema_refuse_hidden_construct(struct checker *c, struct pos pos,
-                                  const struct type *t)
+/* The field f of a copy of a generic class as the generic declares it,
+   whose type names the type parameters, or NULL for any other field. */
+static const struct struct_field *open_field(const struct struct_field *f)
+{
+    const struct type *generic = f->home != NULL ? f->home->generic : NULL;
+    size_t i;
+
+    for (i = 0; generic != NULL && i < generic->field_count; i++) {
+        if (types_same_name(&generic->fields[i].name, &f->name)) {
+            return generic->fields[i].type != NULL ? &generic->fields[i]
+                                                   : NULL;
+        }
+    }
+    return NULL;
+}
+
+/* DESIGN: a value made without arguments runs the `construct` of each
+   class it holds, and the module that chose a class must reach its
+   `construct`, by `C-4` of docs/v2-spec.md. A module chooses the type it
+   writes and the arguments of a generic in it. What a class declares in
+   its own fields and in its base was chosen by its module, which its
+   declaration answers for, so `a.Pool { }` is taken where `a` gives
+   `Pool` a field `Locked<Node>` with a private `Node`. The walk
+   therefore goes beside each type through its form, the type as its
+   generic writes it, and judges the parts that stand for a parameter
+   which the asking module filled. */
+
+/* The arguments of a copy as the forms its writer gave them, whose own
+   parameters stand in outer. A form is chosen by the asking module when
+   it is a parameter without a scope. */
+struct form_scope {
+    struct type **params;
+    struct type **forms;
+    size_t count;
+    const struct form_scope *outer;
+};
+
+struct hidden_walk {
+    const struct name *module;      /* the module that asks */
+    struct ptr_set seen;            /* the classes walked with every
+                                       argument chosen */
+    const struct field_init *inits; /* the fields the literal names */
+    size_t init_count;
+};
+
+static const struct type chosen_form = {.kind = TYPE_PARAM};
+
+/* Follow the parameter *form to what the writer of the copy put there. */
+static void resolve_form(const struct type **form,
+                         const struct form_scope **at)
+{
+    size_t i;
+
+    while ((*form)->kind == TYPE_PARAM && *at != NULL) {
+        for (i = 0; i < (*at)->count && (*at)->params[i] != *form; i++) {
+        }
+        if (i == (*at)->count) {
+            return;
+        }
+        *form = (*at)->forms[i];
+        *at = (*at)->outer;
+    }
+}
+
+static bool form_is_chosen(const struct type *form,
+                           const struct form_scope *at)
+{
+    resolve_form(&form, &at);
+    return form->kind == TYPE_PARAM && at == NULL;
+}
+
+static const struct type *hidden_in_levels(struct hidden_walk *w,
+                                           const struct type *t,
+                                           const struct form_scope *at);
+
+/* The fields of the copy t, whose generic is written as form. A copy
+   whose arguments are all chosen is walked once, so classes that hold
+   another twice stay cheap. */
+static const struct type *hidden_in_copy(struct hidden_walk *w,
+                                         const struct type *t,
+                                         const struct type *form,
+                                         const struct form_scope *at)
+{
+    struct form_scope inner;
+    size_t i;
+
+    if (form->generic == NULL) {
+        return NULL;
+    }
+    inner.params = form->generic->type_params;
+    inner.forms = form->args;
+    inner.count = form->generic->type_param_count;
+    inner.outer = at;
+    for (i = 0; i < inner.count && form_is_chosen(form->args[i], at); i++) {
+    }
+    if (i == inner.count) {
+        return ptr_set_add(&w->seen, t) ? hidden_in_levels(w, t, NULL) : NULL;
+    }
+    return hidden_in_levels(w, t, &inner);
+}
+
+/* The class below t, whose form is form, with a `construct` that the
+   asking module chose and does not reach, or NULL. */
+static const struct type *hidden_in(struct hidden_walk *w,
+                                    const struct type *t,
+                                    const struct type *form,
+                                    const struct form_scope *at)
 {
     const struct item *m;
 
+    resolve_form(&form, &at);
     while (t->kind == TYPE_ARRAY) {
         t = t->element;
+        if (form->kind == TYPE_ARRAY) {
+            form = form->element;
+            resolve_form(&form, &at);
+        }
     }
-    m = t->kind == TYPE_CLASS ? sema_construct_of(t) : NULL;
-    if (m == NULL || member_visible(c, t, m)) {
+    if (t->kind != TYPE_CLASS) {
+        return NULL;
+    }
+    if (!form_is_chosen(form, at)) {
+        return hidden_in_copy(w, t, form, at);
+    }
+    m = sema_construct_of(t);
+    if (m != NULL && m->vis != VIS_PUB &&
+        !types_same_name(&t->module, w->module)) {
+        return t;
+    }
+    return ptr_set_add(&w->seen, t) ? hidden_in_levels(w, t, NULL) : NULL;
+}
+
+static bool names_field(const struct hidden_walk *w,
+                        const struct struct_field *f)
+{
+    size_t i;
+
+    for (i = 0; i < w->init_count; i++) {
+        if (types_same_name(&w->inits[i].name, &f->name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The fields of t and of its bases that take the default of their type
+   and whose type names a parameter. at holds the arguments of t. */
+static const struct type *hidden_in_levels(struct hidden_walk *w,
+                                           const struct type *t,
+                                           const struct form_scope *at)
+{
+    const struct type *found = NULL;
+    size_t i;
+
+    if (t->generic == NULL) {
+        return NULL;
+    }
+    for (i = 0; i < t->field_count; i++) {
+        const struct struct_field *f = &t->fields[i];
+        const struct struct_field *open = open_field(f);
+
+        if (open != NULL && f->form == FIELD_PLAIN && f->value == NULL &&
+            f->constant == NULL && f->type != NULL && !names_field(w, f)) {
+            size_t named = w->init_count;
+
+            w->init_count = 0;
+            found = hidden_in(w, f->type, open->type, at);
+            w->init_count = named;
+            if (found != NULL) {
+                return found;
+            }
+        }
+    }
+    if (t->base != NULL && t->base->kind == TYPE_CLASS &&
+        t->generic->base != NULL) {
+        found = hidden_in_copy(w, t->base, t->generic->base, at);
+    }
+    return found;
+}
+
+/* The class whose `construct` a value of type t would run, which module
+   writes and does not reach, or NULL. */
+static const struct type *hidden_class(const struct type *t,
+                                       const struct name *module)
+{
+    struct hidden_walk w;
+    const struct type *found;
+
+    memset(&w, 0, sizeof w);
+    w.module = module;
+    found = hidden_in(&w, t, &chosen_form, NULL);
+    ptr_set_free(&w.seen);
+    return found;
+}
+
+static bool refuse_hidden_class(struct checker *c, struct pos pos,
+                                const struct type *found)
+{
+    if (found == NULL) {
         return false;
     }
-    sema_refuse_hidden(c, pos, &m->name, t);
+    sema_refuse_hidden(c, pos, &sema_construct_of(found)->name, found);
     return true;
 }
 
-/* Whether the class t has a `construct` that the module of the class home,
-   which holds a field of type t, does not see. */
-static bool hides_construct(const struct type *t, const struct type *home)
+bool sema_refuse_hidden_construct(struct checker *c, struct pos pos,
+                                  const struct type *t)
 {
-    const struct item *m = t->kind == TYPE_CLASS ? sema_construct_of(t) : NULL;
+    return !sema_argument_refused(c, t) &&
+           refuse_hidden_class(c, pos, hidden_class(t, &c->module_name));
+}
 
-    return m != NULL && home != NULL && m->vis != VIS_PUB &&
-           !types_same_name(&t->module, &home->module);
+bool sema_refuse_hidden_fields(struct checker *c, struct pos pos,
+                               const struct type *t,
+                               const struct field_init *inits, size_t count)
+{
+    struct hidden_walk w;
+    const struct type *found;
+
+    /* A refused argument is one mistake and has its message. */
+    if (sema_argument_refused(c, t)) {
+        return false;
+    }
+    memset(&w, 0, sizeof w);
+    w.module = &c->module_name;
+    w.inits = inits;
+    w.init_count = count;
+    found = hidden_in_levels(&w, t, NULL);
+    ptr_set_free(&w.seen);
+    return refuse_hidden_class(c, pos, found);
+}
+
+/* Whether the type of the field f, as its class writes it, runs a
+   `construct` that the module of the class does not reach. */
+static bool hides_construct(const struct struct_field *f)
+{
+    const struct struct_field *open = open_field(f);
+
+    return f->home != NULL &&
+           hidden_class(open != NULL ? open->type : f->type,
+                        &f->home->module) != NULL;
 }
 
 /* DESIGN: an inline class field without a default takes `T { }` when a
@@ -229,7 +446,7 @@ static bool hides_construct(const struct type *t, const struct type *home)
    fail, by `T-15` of docs/v2-spec.md, since the `construct` sets every
    field without a default. Any other such field is required in a
    literal, like any field without a default, and so is one whose type
-   keeps its `construct` private to another module. answered holds the classes
+   runs a `construct` that is private to another module. answered holds the classes
    met in this walk. Each of them may leave every field out, since the
    walk ends at the first that may not, and classes that hold another
    twice are walked once. */
@@ -357,16 +574,9 @@ bool sema_type_has_default(const struct type *t)
    argument of a type parameter, as `value` of `Locked<[3]int>` is. */
 static bool holds_argument(const struct struct_field *f)
 {
-    const struct type *generic = f->home != NULL ? f->home->generic : NULL;
-    size_t i;
+    const struct struct_field *open = open_field(f);
 
-    for (i = 0; generic != NULL && i < generic->field_count; i++) {
-        if (types_same_name(&generic->fields[i].name, &f->name)) {
-            return generic->fields[i].type != NULL &&
-                   generic->fields[i].type->kind == TYPE_PARAM;
-        }
-    }
-    return false;
+    return open != NULL && open->type->kind == TYPE_PARAM;
 }
 
 /* The type of f is asked once: a class that has no default stands in
@@ -378,9 +588,9 @@ static bool takes_literal(const struct struct_field *f,
     return f->value == NULL && f->constant == NULL && f->type != NULL &&
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            f->form == FIELD_PLAIN &&
+           !hides_construct(f) &&
            (holds_argument(f) ? has_default(f->type, answered)
-                              : !hides_construct(f->type, f->home) &&
-                                    literal_complete(f->type, answered));
+                              : literal_complete(f->type, answered));
 }
 
 /* Whether f is the field of a type parameter in a class, whose default
@@ -2513,12 +2723,6 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
                           "the literal of `%s` misses the field `%.*s`",
                           type_name, (int)fields[j].name.length,
                           fields[j].name.text);
-            return false;
-        }
-        /* A field of a type parameter takes the default of its argument,
-           which the module that writes the literal must reach. */
-        if (i == count && holds_argument(&fields[j]) &&
-            sema_refuse_hidden_construct(c, e->pos, fields[j].type)) {
             return false;
         }
     }

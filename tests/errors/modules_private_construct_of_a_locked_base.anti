@@ -1,0 +1,17 @@
+//! A class below `Locked<T>` runs `T()`, so the module that writes the class
+//! must reach it, whatever the `construct` of the class does [C-4].
+
+import anti.thread;
+import com.example.makers;
+
+class Pool inherits thread.Locked<makers.Root>
+{
+	fn construct(self)
+	{
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

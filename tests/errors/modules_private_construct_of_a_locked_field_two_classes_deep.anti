@@ -1,0 +1,21 @@
+//! A class with a field `Locked<T>` whose `T()` is private to another module
+//! has no default as the field of a third class either [C-4] [T-15].
+
+import anti.thread;
+import com.example.makers;
+
+class Pool
+{
+	pub root: thread.Locked<makers.Root>,
+}
+
+class House
+{
+	pub pool: Pool,
+}
+
+fn main() -> int
+{
+	let house = House { };
+	return 0;
+}

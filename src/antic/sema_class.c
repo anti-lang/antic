@@ -859,7 +859,11 @@ static void require_base_construct(struct checker *c, const struct item *it,
     const struct type *base = constructed_base(t);
     const struct item *own = sema_construct_of(t);
 
-    if (base == NULL) {
+    /* This module chose the arguments of the base, so it answers for the
+       defaults that the fields of the base take from them. */
+    if ((t->base != NULL && t->base->kind == TYPE_CLASS &&
+         sema_refuse_hidden_fields(c, it->name_pos, t->base, NULL, 0)) ||
+        base == NULL) {
         return;
     }
     if (own == NULL) {

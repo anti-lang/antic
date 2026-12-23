@@ -1,0 +1,16 @@
+//! A field `Locked<T>` whose `T()` is private to another module has no default,
+//! so a literal of its class misses it [C-4] [T-15].
+
+import anti.thread;
+import com.example.makers;
+
+class Pool
+{
+	pub root: thread.Locked<makers.Root>,
+}
+
+fn main() -> int
+{
+	let pool = Pool { };
+	return 0;
+}

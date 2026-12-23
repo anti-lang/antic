@@ -911,8 +911,12 @@ each, until Eddie reviews them.
   the reader, and the second has an error that the reader cannot hand on.
 - `[provisional]` `C-4`, `T-15`: `T()` is no default where the `construct` of `T` is private
   to another module. A literal then names the field, and `alloc [n]T` and `Locked<T>` are
-  refused. A class below with a `construct` of its own may still leave the call out, by
-  `C-10`, since the private one does not run.
+  refused. The module that wrote the type or the argument of a generic must reach the
+  `construct`, through fields, arrays and a base. A class that its own module gives a field
+  or a base with a private `construct` is offered to every module, as `a.M { }` for `pub
+  class M inherits H { }`, and a class of another module below `M` is refused. A class below
+  with a `construct` of its own may still leave the call out, by `C-10`, since the private
+  one does not run.
 - `[provisional]` `C-5`: a private function of a class of another module keeps its entry
   of the table. A function of its name in a class here takes one of its own. Reason:
   `C-4` hides the private one. A new private function of a library would otherwise refuse

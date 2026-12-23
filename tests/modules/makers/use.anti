@@ -1,10 +1,12 @@
 //! A module beside the makers library, which keeps the `construct` of its
 //! classes private. A function of the library makes a `Shape`, and the literals
 //! of `Below` and of `Holder` run the private `construct` that their own module
-//! reaches [C-4]. A class below `Root` with a `construct` of its own leaves the
-//! call out.
+//! reaches [C-4]. So do the fields of `Vault` and `Drawer`, whose arguments
+//! that module wrote, wherever this module holds one. A class below `Root` with
+//! a `construct` of its own leaves the call out.
 
 import anti.io;
+import anti.thread;
 import com.example.makers;
 
 class Leaf inherits makers.Root
@@ -13,6 +15,19 @@ class Leaf inherits makers.Root
 	{
 		self.n += 1;
 	}
+}
+
+class Cellar
+{
+	pub vault: makers.Vault,
+	pub below: makers.Below,
+}
+
+fn value(root: *thread.Locked<makers.Root>) -> int
+{
+	let n = 0;
+	root.with(fn(r: *makers.Root) { n = r.n; });
+	return n;
 }
 
 fn main() -> int
@@ -25,6 +40,15 @@ fn main() -> int
 	io.println(f"below {below.n}");
 	io.println(f"holder {holder.root.n}");
 	io.println(f"leaf {leaf.n}");
+	let vault = makers.Vault { };
+	let drawer = makers.Drawer<int> { };
+	let cellar = Cellar { };
+	let many = alloc [2]makers.Below;
+	io.println(f"vault {value(&vault.root)}");
+	io.println(f"drawer {value(&drawer.root)}");
+	io.println(f"cellar {value(&cellar.vault.root)} {cellar.below.n}");
+	io.println(f"many {many[1].n}");
+	delete(many);
 	delete(shape);
 	return 0;
 }

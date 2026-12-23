@@ -1,0 +1,1 @@
+modules_private_construct_of_a_locked_field_that_a_construct_leaves.anti:13:2: error: `construct` of `Pool` returns `none` before it sets `root`

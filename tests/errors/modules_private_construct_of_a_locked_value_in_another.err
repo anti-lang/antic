@@ -1,0 +1,1 @@
+modules_private_construct_of_a_locked_value_in_another.anti:9:13: error: `construct` is private to `com.example.makers`

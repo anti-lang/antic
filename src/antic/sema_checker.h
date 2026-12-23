@@ -532,10 +532,16 @@ void sema_refuse_try_on_optional(struct checker *c, struct pos at);
 bool sema_in_failing_function(const struct checker *c);
 /* The `construct` that the class t itself declares, or NULL. */
 struct item *sema_construct_of(const struct type *t);
-/* Refuse a use of the `construct` of the class t that is private to
+/* Refuse a value of type t made without a literal when its `construct`,
+   or one that a field runs for an argument t was given, is private to
    another module, by C-4. */
 bool sema_refuse_hidden_construct(struct checker *c, struct pos pos,
                                   const struct type *t);
+/* The same for the fields of the class t and of its bases that inits does
+   not name, without the `construct` of t itself. */
+bool sema_refuse_hidden_fields(struct checker *c, struct pos pos,
+                               const struct type *t,
+                               const struct field_init *inits, size_t count);
 /* Refuse a literal of a class t with a `construct`, by C-9. */
 bool sema_refuse_made_by_literal(struct checker *c, struct pos pos,
                                  const struct type *t);
@@ -783,6 +789,8 @@ void sema_check_escapes(struct checker *c, const struct item *it,
                         size_t first);
 
 /* sema_generic.c */
+/* Whether an argument of the copy t was refused with a message. */
+bool sema_argument_refused(const struct checker *c, const struct type *t);
 bool sema_generic_open(struct checker *c, const struct expr *e,
                        const struct type *t, struct type *expected);
 struct type *sema_infer_literal(struct checker *c, struct expr *e,

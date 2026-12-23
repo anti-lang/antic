@@ -1,0 +1,11 @@
+//! The value of a `Locked<T>` inside another one starts at `T()` as well, which
+//! the module that writes the literal must reach [C-4].
+
+import anti.thread;
+import com.example.makers;
+
+fn main() -> int
+{
+	let root = thread.Locked<thread.Locked<makers.Root>> { };
+	return 0;
+}
