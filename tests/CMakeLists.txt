@@ -7767,6 +7767,10 @@ else()
     antic_package_test(glibc)
     antic_package_test(build)
     antic_package_test(offline)
+    # compiler-rt builds no runtime of AddressSanitizer for windows-arm64.
+    if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
+        antic_package_test(memory_checks)
+    endif()
     # The record of the upstream sources travels beside the licence texts,
     # with a line for glibc and one for the kernel headers whose URL names
     # the version of tools/sysroot-pins.

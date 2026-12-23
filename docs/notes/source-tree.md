@@ -748,6 +748,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_package_glibc.cmake` | Links a Linux program against glibc from the package alone. |
 | `tests/runners/run_package_keys.cmake` | Refuses a key or a file of `tools/keys/` in the package of the host. |
 | `tests/runners/run_package_license.cmake` | Runs `anti license` of the package from the package alone. |
+| `tests/runners/run_package_memory_checks.cmake` | Builds and runs two programs with `--memory-checks` from the package alone. |
 | `tests/runners/run_package_offline.cmake` | Runs `tools/check-offline.cmake` on the package of the host and on a directory that holds no antic. |
 | `tests/runners/run_package_paths.cmake` | Refuses the path of the checkout in a file of the package. |
 | `tests/runners/run_package_sdk_pin.cmake` | Checks that the packer links macOS against the Apple SDK that `tools/macos-sdk-pin` names. |
