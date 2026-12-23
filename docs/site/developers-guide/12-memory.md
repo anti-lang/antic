@@ -371,7 +371,7 @@ A Java array is an object with its length, checked at every index. A C array dec
 
 A part of a slice **aliases** the slice it came from. Both refer to the same elements, and a write through one is read through the other. No form copies the elements of a slice. An array converts to a slice by `a[0..a.len]` alone, and a slice never converts to an array.
 
-`lo` and `hi` are both written. A slice has no `==` and takes no `operator fn eq`, and its length is not assigned.
+`lo` and `hi` are both written. A slice has no `==`, and its length is not assigned.
 
 A **view** is `p as *U`: the address of `p` read as another type. It reinterprets the bytes and converts nothing.
 
@@ -640,7 +640,7 @@ retq
 
 A dev build writes the same facts into its module and runs no optimizer. Every load of the source is a load of the code there.
 
-Where it lives: `ir_type_access` of `src/antic/ir.c` gives each access its type. `src/antic/llvm_emit_facts.c` writes the `!tbaa` facts. "Aliasing of views" in `docs/anti-language-additions.md` holds the full rules.
+Where it lives: `ir_type_access` of `src/antic/ir.c` gives each access its type. `src/antic/llvm_emit_facts.c` writes the `!tbaa` facts.
 
 ### What it costs
 
@@ -699,36 +699,7 @@ The build that compiles the program decides, and no option of antic changes it.
 
 `p[i]` of a pointer is not checked in any mode, since a pointer has no length.
 
-The checker refuses a constant index below zero or past the end of a fixed array, in every mode. It follows no other index. `first_above` runs one past the length of its slice, compiles, and is checked while it runs.
-
-```anti
-//! name: proved
-import anti.io;
-
-export fn first_above(p: *int, n: int, limit: int) -> int
-{
-	let xs = []int { ptr: p, len: n };
-	for i in 0..xs.len + 1 {
-		if xs[i] > limit {
-			return i;
-		}
-	}
-	return -1;
-}
-
-fn main() -> int
-{
-	let nums: [4]int = [1, 5, 9, 2];
-	io.println(f"first above 4: {first_above(&nums[0], 4, 4)}");
-	return 0;
-}
-```
-
-```text output
-first above 4: 1
-```
-
-With a limit of 10 no element is above it, and the loop reaches `xs[4]`. A dev build stops there with `proved.anti:8: index out of bounds: index 4, length 4`. A release build reads the 8 bytes after the array.
+The checker refuses a constant index below zero or past the end of a fixed array, in every mode. Every other index is checked while the program runs.
 
 `for x in s` walks from the first element to the last by the length of the slice and makes no check per element.
 
@@ -837,27 +808,6 @@ retq
 ```
 
 The dev code compares the index in `%rdx` with the length in `%rsi` and jumps to the failure at `jae`, above or equal. The release code is the load alone and never reads `%rsi`. On arm64 the release code is `ldr x0, [x0, x2, lsl #3]`.
-
-In a dev build the index of `first_above` of `proved` keeps its check.
-
-```ir excerpt=proved target=linux-x86_64 mode=dev
-b1:
-    %13 = copy i64 %11
-    %14 = ptradd %3, offset_of []int.len
-    %15 = load i64 %14
-    %16 = load ptr %3
-    %17 = ult i8 %13, %15
-    branch %17, b9, b8
-...
-b8:
-    %18 = addr @proved.1
-    call void @anti_rt_check_failed(%18, 34, 0, %13, %15)
-    unreachable
-```
-
-- `b1` is the head of each turn. `%13` is `i`, and `%15` the length of `xs`, read from its slot on every turn.
-- `b8` is the failure that the run with a limit of 10 reaches at `i` equal to 4.
-- The range `0..xs.len + 1` itself carries a check as well, the overflow of the `+ 1`, which [Integers]({{% relref "03-values#integers" %}}) holds.
 
 Where it lives: `lower_bounds_check` of `src/antic/lower_check.c` writes the check of an index, and `lower_slice_bounds_check` of the same file that of a part. `optimize_drop_failures` of `src/antic/optimize.c` removes it, and `back_end` of `src/antic/driver.c` decides by the mode. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
 
@@ -1146,24 +1096,7 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 
 The check is a call and never an inline test. A loop over a slice therefore makes one call per element.
 
-The table below holds four programs of `tests/bench`, each run by `tests/runners/run_bench.cmake` beside its C twin. Every time is the median of 5 runs of a release build.
-
-| Program | C twin | Anti | Anti with `--memory-checks` | With the option, against without |
-|---|---:|---:|---:|---:|
-| `scalar_loop` | 282.7 ms | 281.0 ms | 15025.6 ms | 53.5 times |
-| `objects` | 100.5 ms | 103.5 ms | 4458.6 ms | 43.1 times |
-| `builder` | 44.3 ms | 55.9 ms | 1202.0 ms | 21.5 times |
-| `map_work` | 124.3 ms | 134.9 ms | 1098.6 ms | 8.1 times |
-
-| Condition | Value |
-|---|---|
-| Machine | Apple M4 Pro, 14 cores, 64 GB, macOS 26.6 |
-| Target | macos-arm64 |
-| Commit | `82157882`, where `map_work` filled the `HashMap` that v2 does not have |
-| Mode | release. The plain build links with full LTO, and the checked build without LTO |
-| Command, columns two and three | `cmake --build build/host --target bench` |
-| Command, column four | `cmake -DOPTIONS=--memory-checks -P tests/runners/run_bench.cmake`, with the other values of the `bench` target |
-| Load | another job ran on the machine during both runs. The C twins took 287.6, 104.0, 42.8, 114.8 and 129.1 ms in the second run |
+Four programs of `tests/bench` ran 8 to 54 times slower with the option.
 
 The checks are a tool for a run of a program under development and not for a program that ships. They are on in `anti run` and `anti test` in dev mode alone, and every other build has them when the option is given.
 
@@ -1177,11 +1110,11 @@ For a Java programmer:
 For a C programmer:
 
 - An access outside a local array or a global is not found, and neither is a read through a stale pointer into a frame. The checks cover the heap.
-- A checked program is far slower than a plain one, by the table above. A long test under the option needs a smaller input.
+- A checked program is far slower than a plain one. A long test under the option needs a smaller input.
 - The option replaces `malloc`. A program for Linux then runs on the allocator of AddressSanitizer and not on mimalloc, and links against glibc and not against musl.
 
 For a C++ programmer:
 
-- A `push` inside `for x in &list` may free the room that `x` points into. A release build then reads freed memory, and the option reports it as a use after free.
+- A `push` inside `for p in list.refs()` may free the room that `p` points into. A dev build stops the loop with the change check, and a release build with the option reports a use after free.
 - No report comes from a Windows build about leaks, and windows-arm64 cannot build with the option at all.
 - A release build with the option is not the release build that ships: it has no LTO, and it carries the lines of `-g`.
