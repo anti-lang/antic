@@ -714,7 +714,9 @@ Every error carries its origin. The first `fail` that gives an error writes the 
 
 The text of an error is `error N: message`, or the message alone when the code is 0. `f"{e}"` writes it, through the function `to_text` that every class has, and `e.print()` writes it to the standard error. An error with a `cause` writes the text of the cause on a line of its own below its own. The text names no position, which a program reads from `e.at`. A class below `Error` may replace `to_text`, and `print` and `catch fatal` then write its text.
 
-A handler that wants to say more fails with a new error. It takes the code of the caught error and puts its text into the message, as `load` does below. The new error has an origin of its own. In a dev build `{e}` holds the frames of `e` as well, and `{e.message}` gives its message alone.
+A handler that wants to say more fails with a new error. It takes the code of the caught error and puts `{e.message}` into its own message, as `load` does below. The new error has an origin of its own.
+
+Use `{e.message}` to wrap an error and `{e}` to show or log one. `{e}` is the whole text. In a message it repeats the code, and in a dev build it puts the frames of the caught error there as well.
 
 An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
@@ -738,7 +740,7 @@ fn half(n: int) -> int may fail
 fn load(n: int) -> int may fail
 {
 	let h = half(n) catch e {
-		let why = text.format(f"cannot load: {e}");
+		let why = text.format(f"cannot load: {e.message}");
 		defer delete(why);
 		fail alloc lang.Error(e.code, why);
 	};
@@ -758,24 +760,17 @@ fn main() -> int
 ```
 
 ```text output
-error 7: cannot load: error 7: odd
+error 7: cannot load: odd
 at 17:3 in origin.load
 sizes: SourceLocation 64, StackTrace 40, RawFrame 48
 ```
 
 The page builds this program in release mode, so the text holds no trace. The line numbers count the lines of the module that the test of this page builds, which has no blank lines between its items.
 
-A dev build of the same program, made with `anti run` on macos-arm64, prints two traces. The first came with `{e}` into the message, and the second is the one of the new error. The addresses differ per run, and the path of the first module is shortened here.
+A dev build of the same program, made with `anti run` on macos-arm64, prints the trace of the new error. The addresses differ per run, and the path of the first module is shortened here.
 
 ```text
-error 7: cannot load: error 7: odd
-module 0 71247d0433dc831454d352da645b08830b2868359d643a30965025e256b199d0 0x0000000104da0000 dist/macos-arm64/dev/origin
-module 1 - 0x00000001864a5000 /usr/lib/dyld
-0x0000000104da0acc 0+0xacc
-0x0000000104da0b74 0+0xb74
-0x0000000104da0e74 0+0xe74
-0x0000000104da6d64 0+0x6d64
-0x00000001864c54e4 1+0x204e4
+error 7: cannot load: odd
 module 0 71247d0433dc831454d352da645b08830b2868359d643a30965025e256b199d0 0x0000000104da0000 dist/macos-arm64/dev/origin
 module 1 - 0x00000001864a5000 /usr/lib/dyld
 0x0000000104da0db4 0+0xdb4
@@ -784,7 +779,7 @@ module 1 - 0x00000001864a5000 /usr/lib/dyld
 0x00000001864c54e4 1+0x204e4
 ```
 
-A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The frames of the first trace are `half`, `load`, `main`, the entry of the runtime and the loader of the system. The second starts in `load`.
+A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The frames are `load`, `main`, the entry of the runtime and the loader of the system. `half` is not among them, since the trace starts where the new error failed.
 
 The `function` of an origin is the full name of the function that holds the `fail`. An anonymous function is named after the function around it and its number. A copy of a generic carries its type arguments, and a function of a class names its class.
 
@@ -898,7 +893,7 @@ An error with a trace of 10 frames takes four heap blocks. The error has 112 byt
 
 The walk reads two words per frame, and `anti_rt_trace_frame` asks the loader for the module of each address. A program that fails in a loop pays the capture at every new error in a dev build. A release build without `--anti.backtrace` drops the capture and leaves the origin.
 
-The text of an error is formed at the first `text()` or `print()`, in one heap block that the error keeps and frees. An error that is handled without being printed never forms it.
+The text of an error is formed each time `f"{e}"`, `to_text` or `print` writes it, and the error keeps none. It goes to its sink piece by piece and takes no heap block, frames included. `print` gathers it in 1024 bytes of the stack, so an error prints when the heap is full. An error that is handled without being printed never forms a text.
 
 The choice is a setting of the run, not a form of the source:
 
@@ -924,7 +919,7 @@ For a C programmer:
 For a C++ programmer:
 
 - `fail e;` in a handler keeps the first origin and the first trace. The path of the rethrow is not recorded.
-- A wrapped error has an origin and a trace of its own, and `text()` prints the trace of the outermost error alone.
+- A wrapped error has an origin and a trace of its own, and its text holds the trace of the outermost error alone.
 - Inlining removes frames from the trace of a release build. A build with `-g` records the inlined calls for a debugger, and [chapter 20]({{% relref "20-targets" %}}) describes it.
 
 ## assert and the dev checks
