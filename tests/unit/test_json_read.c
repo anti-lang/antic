@@ -680,6 +680,7 @@ static bool read_bytes(const char *text, size_t len,
 #define DEEP "the text nests too deep"
 #define TWICE "the text names it twice"
 #define LACKS "the text lacks it, and it has no default"
+#define HALF "`read_json` read a part of an object or an array alone"
 #define NO_PAIR "the entry of a map is no pair"
 #define UTF8 "the text is no valid UTF-8 without a NUL"
 
@@ -980,14 +981,28 @@ static void delete_part(void *at, const struct anti_shape *s)
     }
 }
 
+/* A `read_json` that opens an array and says that it is done. */
+static void *custom_open(void *self, struct anti_json_reader *r)
+{
+    (void)self;
+    return anti_rt_reader_open(r, false) ? NULL : custom_error();
+}
+
 /* The reader makes no object of an abstract class with a form of its own,
    which antic refuses. */
 static void test_custom_shapes(void)
 {
+    const void *half[4];
     struct anti_shape abstract = custom_s;
+    struct anti_shape open = custom_s;
 
     abstract.flags = ANTI_SHAPE_ABSTRACT;
     FAILS(abstract, "[1]", ": an abstract class has no object");
+    memcpy(half, custom_table, sizeof half);
+    half[ANTI_CUSTOM_READ] = body_entry((anti_rt_body)custom_open);
+    open.custom = half;
+    FAILS(open, "[", ": " HALF);
+    FAILS(open, "[]", ": " HALF);
 }
 
 /* Read text as one entry of a map with keys and values of these shapes, which

@@ -1036,6 +1036,7 @@ static bool fill(struct anti_json_reader *r, unsigned char *at,
     if (s->custom != NULL) {
         void *object = r->object;
         const struct anti_shape *shape = r->shape;
+        int64_t depth = r->depth;
         void *error;
         r->object = at;
         r->shape = s;
@@ -1046,7 +1047,10 @@ static bool fill(struct anti_json_reader *r, unsigned char *at,
         if (error == NULL) {
             /* DESIGN: a `read_json` that catches a failure of the reader leaves
                the text at the place of the failure, so the read still fails. */
-            return r->reason == NULL;
+            return r->reason == NULL &&
+                   (r->depth == depth ||
+                    refuse(r, "`read_json` read a part of an object or an "
+                              "array alone"));
         }
         if (r->reason == NULL && r->error == NULL) {
             r->error = error;
