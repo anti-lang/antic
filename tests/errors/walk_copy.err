@@ -1,8 +1,8 @@
-walk_copy.anti:47:3: error: `p` is a copy of each element of `points`. Walk with `&points` to change the elements
-walk_copy.anti:54:3: error: `p` is a copy of each element of `points`. Walk with `&points` to change the elements
-walk_copy.anti:62:3: error: `v` is a copy of each element of `values`. Walk with `&values` to change the elements
-walk_copy.anti:69:3: error: `s` is a copy of each element of `segments`. Walk with `&segments` to change the elements
-walk_copy.anti:70:3: error: `s` is a copy of each element of `segments`. Walk with `&segments` to change the elements
+walk_copy.anti:47:3: error: `p` is a copy, write `for p in &points`
+walk_copy.anti:54:3: error: `p` is a copy, write `for p in &points`
+walk_copy.anti:62:3: error: `v` is a copy, write `for v in &values`
+walk_copy.anti:69:3: error: `s` is a copy, write `for s in &segments`
+walk_copy.anti:70:3: error: `s` is a copy, write `for s in &segments`
 walk_copy.anti:78:3: error: `age` is a copy that the iterator of `ages` gives, so a change reaches no element
 walk_copy.anti:85:3: error: `i` is the variable of a `for` and is read-only
 walk_copy.anti:93:3: error: `p` is the variable of a `for` and is read-only

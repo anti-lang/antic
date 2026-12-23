@@ -1,0 +1,57 @@
+//! The variable of a `for` is read-only, so `&` does not take its address, nor
+//! that of a field or an element in it, and no part of an array in it is taken.
+//! [S-19]
+
+import anti.collection.{List, Map};
+
+struct Row
+{
+	n: int,
+	cells: [3]int,
+}
+
+fn take(p: *int)
+{
+	*p = 1;
+}
+
+fn all(xs: []int, rows: []Row, list: *List<int>, map: *Map<int, int>, pairs: [](int, int))
+{
+	for i in 0..3 {
+		take(&i);
+	}
+	for x in xs {
+		take(&x);
+	}
+	for i, x in xs {
+		take(&i);
+	}
+	for row in rows {
+		take(&row.n);
+		take(&row.cells[1]);
+		let part = row.cells[0..2];
+	}
+	for row in &rows {
+		let at = &row;
+	}
+	for x in *list {
+		take(&x);
+	}
+	for (k, v) in *map {
+		take(&v);
+	}
+	for (a, b) in pairs {
+		take(&a);
+	}
+	for x in xs {
+		let later = fn() {
+			take(&x);
+		};
+		later();
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

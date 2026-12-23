@@ -1,0 +1,9 @@
+exit 0
+array 0: 1 2 10
+array 1: 2 3 20
+array 2: 3 4 30
+slice 20
+slice 30
+changed 10 22 33
+row 1 0 4
+row 4 0 10

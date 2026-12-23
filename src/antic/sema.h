@@ -94,6 +94,7 @@ struct symbol {
     /* Set for `for x in e`. The variable is a copy of each element of
        e, and this holds the source of e. Empty for every other one. */
     struct name copy_of;
+    bool in_pattern;                /* a part of a `for (a, b) in e` */
     /* A part of `for (k, v) in &e` that the value of the iterator gives
        as a copy, with the source of e in copy_of. */
     bool walked_part;

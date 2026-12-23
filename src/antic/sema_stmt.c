@@ -452,6 +452,7 @@ static void bind_pattern(struct checker *c, struct stmt *s,
         if (!in_place) {
             sym->copy_of.text = s->as.for_loop.over_text.bytes;
             sym->copy_of.length = s->as.for_loop.over_text.length;
+            sym->in_pattern = true;
             sym->walked_part = s->as.for_loop.hooks.cursor != NULL;
         }
     }
@@ -462,7 +463,9 @@ static void bind_pattern(struct checker *c, struct stmt *s,
    gives the variable whose copy alone the place target would change. The
    place is the variable itself, or a field, an element of an array or an
    element of a tuple held inline in it. NULL where the path passes a
-   pointer or a slice, whose change reaches what they point at. A call of
+   pointer or a slice, whose change reaches what they point at. `&` of such a
+   place and a part of an array in it would lead a write past `S-19` of
+   docs/v2-spec.md, so they are refused as an assignment is. A call of
    a function on the copy is not refused, since no signature says whether
    it changes `self`. */
 static struct symbol *walked_copy(const struct expr *target)
@@ -503,16 +506,42 @@ static void refuse_read_only(struct checker *c, struct pos pos,
                       (int)sym->copy_of.length, sym->copy_of.text);
         return;
     }
+    if (sym->in_pattern) {
+        sema_error_at(c, pos, "`%.*s` is a copy, write the pattern over "
+                      "`&%.*s`", (int)sym->name.length, sym->name.text,
+                      (int)sym->copy_of.length, sym->copy_of.text);
+        return;
+    }
+    if (sym->caught) {
+        sema_error_at(c, pos, "`%.*s` is the error of a `catch` and is "
+                      "read-only", (int)sym->name.length, sym->name.text);
+        return;
+    }
     if (sym->copy_of.length > 0) {
-        sema_error_at(c, pos, "`%.*s` is a copy of each element of `%.*s`. "
-                      "Walk with `&%.*s` to change the elements",
+        sema_error_at(c, pos, "`%.*s` is a copy, write `for %.*s in &%.*s`",
                       (int)sym->name.length, sym->name.text,
-                      (int)sym->copy_of.length, sym->copy_of.text,
+                      (int)sym->name.length, sym->name.text,
                       (int)sym->copy_of.length, sym->copy_of.text);
         return;
     }
     sema_error_at(c, pos, "`%.*s` is the variable of a `for` and is read-only",
                   (int)sym->name.length, sym->name.text);
+}
+
+bool sema_refuse_read_only(struct checker *c, struct pos pos,
+                           const struct expr *place)
+{
+    const struct symbol *sym = walked_copy(place);
+
+    if (sym == NULL && place->kind == EXPR_NAME && place->symbol != NULL &&
+        place->symbol->read_only) {
+        sym = place->symbol;
+    }
+    if (sym == NULL) {
+        return false;
+    }
+    refuse_read_only(c, pos, sym);
+    return true;
 }
 
 /* Whether the compound assignment op, by `S-5` of docs/v2-spec.md, does
@@ -538,7 +567,6 @@ static bool refuse_compound(struct checker *c, struct pos pos,
 static void check_assign(struct checker *c, struct stmt *s)
 {
     struct expr *target = s->as.assign.target;
-    struct symbol *copy;
     struct type *t;
     struct type *v;
     enum token_kind op = s->as.assign.op;
@@ -565,12 +593,7 @@ static void check_assign(struct checker *c, struct stmt *s)
     /* The variable of a `for` is read-only, so the loop keeps its step
        and the sequence it walks. A change that reaches the copy of an
        element alone is refused with it. */
-    copy = walked_copy(target);
-    if (copy != NULL || (target->kind == EXPR_NAME &&
-                         target->symbol != NULL &&
-                         target->symbol->read_only)) {
-        refuse_read_only(c, target->pos,
-                         copy != NULL ? copy : target->symbol);
+    if (sema_refuse_read_only(c, target->pos, target)) {
         sema_check_expr(c, s->as.assign.value, NULL);
         return;
     }

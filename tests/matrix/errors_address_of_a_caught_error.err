@@ -1,0 +1,1 @@
+errors_address_of_a_caught_error.anti:11:13: error: `e` is the error of a `catch` and is read-only

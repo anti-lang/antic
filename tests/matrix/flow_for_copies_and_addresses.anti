@@ -1,0 +1,47 @@
+//! `for x in e` gives a copy of each element of an array and of a slice, `for
+//! i, x in e` the index as well, and `for p in &e` the address of each element.
+//! A change of the elements reaches no copy, and a local takes one that the
+//! body may change. [S-19]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Row
+{
+	n: int,
+	cells: [2]int,
+}
+
+fn main() -> int
+{
+	let row = [1, 2, 3];
+	for i, x in row {
+		row[i] = 10 * x;
+		let own = x;
+		let at = &own;
+		*at += 1;
+		printf("array %lld: %lld %lld %lld\n".ptr, i, x, own, row[i]);
+	}
+	let part = row[1..3];
+	for x in part {
+		printf("slice %lld\n".ptr, x);
+	}
+	for p in &part {
+		*p += 1;
+	}
+	for i, p in &row {
+		*p += i;
+	}
+	printf("changed %lld %lld %lld\n".ptr, row[0], row[1], row[2]);
+	let rows = [Row { n: 1, cells: [2, 3] }, Row { n: 4, cells: [5, 6] }];
+	for r in &rows {
+		r.cells[1] += r.n;
+		let cells = r.cells[0..2];
+		cells[0] = 0;
+	}
+	for r in rows {
+		printf("row %lld %lld %lld\n".ptr, r.n, r.cells[0], r.cells[1]);
+	}
+	return 0;
+}

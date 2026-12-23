@@ -694,6 +694,9 @@ static struct type *check_unary(struct checker *c, struct expr *e,
             sema_error_at(c, operand->pos, "a bitfield has no address");
             return sema_builtin(c, TYPE_ERROR);
         }
+        if (sema_refuse_read_only(c, operand->pos, operand)) {
+            return sema_builtin(c, TYPE_ERROR);
+        }
         sema_mark_address_taken(operand);
         return types_pointer(c->types, t);
     default:
@@ -2136,6 +2139,9 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         if (t->kind == TYPE_ARRAY) {
             if (!sema_is_place(e->as.slice.base)) {
                 sema_error_at(c, e->pos, "slicing an array needs a place");
+                return sema_builtin(c, TYPE_ERROR);
+            }
+            if (sema_refuse_read_only(c, e->pos, e->as.slice.base)) {
                 return sema_builtin(c, TYPE_ERROR);
             }
             sema_mark_address_taken(e->as.slice.base);

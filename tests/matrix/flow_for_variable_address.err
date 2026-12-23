@@ -1,0 +1,11 @@
+flow_for_variable_address.anti:21:9: error: `i` is the variable of a `for` and is read-only
+flow_for_variable_address.anti:24:9: error: `x` is a copy, write `for x in &xs`
+flow_for_variable_address.anti:27:9: error: `i` is the variable of a `for` and is read-only
+flow_for_variable_address.anti:30:9: error: `row` is a copy, write `for row in &rows`
+flow_for_variable_address.anti:31:9: error: `row` is a copy, write `for row in &rows`
+flow_for_variable_address.anti:32:14: error: `row` is a copy, write `for row in &rows`
+flow_for_variable_address.anti:35:13: error: `row` is the variable of a `for` and is read-only
+flow_for_variable_address.anti:38:9: error: `x` is a copy that the iterator of `*list` gives, so a change reaches no element
+flow_for_variable_address.anti:41:9: error: `v` is a copy that the iterator of `*map` gives, so a change reaches no element
+flow_for_variable_address.anti:44:9: error: `a` is a copy, write the pattern over `&pairs`
+flow_for_variable_address.anti:48:10: error: `x` is a copy, write `for x in &xs`

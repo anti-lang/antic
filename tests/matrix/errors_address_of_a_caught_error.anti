@@ -1,0 +1,15 @@
+//! The error of a `catch` is read-only, so `&` does not take its address.
+
+fn run() may fail
+{
+	fail "no";
+}
+
+fn main() -> int
+{
+	run() catch e {
+		let at = &e;
+		return 1;
+	};
+	return 0;
+}

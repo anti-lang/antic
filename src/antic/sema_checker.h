@@ -672,6 +672,11 @@ void sema_proved_names(const struct expr *cond, bool want_true,
 void sema_proved_free(struct proved *p);
 struct type *sema_proved_type(struct checker *c, const struct symbol *sym);
 void sema_check_block(struct checker *c, struct block *b);
+/* Report that place lies in a read-only variable, that of a `for` or the
+   error of a handler, whose copy alone a write through it would change. True
+   when it reported. place is checked. */
+bool sema_refuse_read_only(struct checker *c, struct pos pos,
+                           const struct expr *place);
 /* e[i] = v in the statement s, which a copy reads again with the type of
    its argument. Returns false when the base has no hook, and s is then a
    plain assignment. */
