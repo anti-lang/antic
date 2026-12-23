@@ -24,6 +24,7 @@
 #include <direct.h>
 #include <fcntl.h>
 #include <io.h>
+#include <share.h>
 #include <stdint.h>
 #include <windows.h>
 
