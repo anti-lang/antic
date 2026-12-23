@@ -1,0 +1,466 @@
+---
+title: "JSON"
+description: "Saving a value as JSON and loading it back, with what each kind of field becomes and a form of your own."
+summary: "`anti.json`: writing a class or a struct with everything it owns as one line of JSON, and reading it back. What each kind of field becomes, what a changed class does with an old text, which types have no text, and a form of your own, each with how it works and what it costs."
+date: 2026-12-23T12:00:00+01:00
+lastmod: 2026-12-23T12:00:00+01:00
+draft: true
+weight: 240
+tags: [compilers, programming-languages]
+keywords: [JSON, anti.json, save, load, Custom, Writer, Reader]
+---
+
+`anti.json` writes a value with everything it owns as one line of JSON, and builds a new value from such a line. The class says nothing about it. The names of the fields are the names of the members. A type that wants another form gives it with two functions.
+
+## Saving and loading
+
+### What you know
+
+Java serializes with a library such as Jackson, which finds the fields at run time by reflection and takes annotations for the rest. C++ has no reflection, so a library asks for a function per class or for a macro that lists the fields. C writes and parses by hand.
+
+### The feature
+
+`json.write(out, value)` writes the value behind `value` into the sink `out`, as one line without a newline. `out` is a `text.Builder`, `io.out()`, an open `fs.File` or any other `lang.Sink`. A write does not fail.
+
+`json.read<T>(s, texts)` builds a new `T` on the heap from the text `s` and gives a `*T`, which the program deletes. It may fail. `texts` is a `*mem.Arena` that holds the texts of the new value.
+
+```anti
+//! name: level
+import anti.collection.{List, Map};
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+enum Mode { Easy, Hard, }
+
+class Enemy
+{
+	pub hp: int = 10,
+	pub x: f64 = 0.0,
+
+	pub fn name(self) -> str { return "enemy"; }
+}
+
+class Boss inherits Enemy
+{
+	pub armour: int = 5,
+
+	concrete fn name(self) -> str { return "boss"; }
+}
+
+class Level
+{
+	pub title: str = "",
+	pub mode: Mode = Mode.Easy,
+	pub own enemies: List<*Enemy>,
+	pub scores: Map<str, int>,
+	pub best: ?int = none,
+	size: (int, int) = (0, 0),
+}
+
+fn main() -> int
+{
+	let level = Level { title: "cave", mode: Mode.Hard, size: (40, 30) };
+	level.enemies.push(alloc Enemy { hp: 3 });
+	level.enemies.push(alloc Boss { hp: 90 });
+	level.scores.set("ann", 120);
+	let out = text.Builder { };
+	json.write(&out, &level);
+	io.println(out.text());
+
+	let texts = mem.Arena { };
+	let back = json.read<Level>(out.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"{back.title}, {back.mode}, {back.scores}");
+	for e in back.enemies {
+		io.println(f"{e.name()} {e.hp}");
+	}
+	return 0;
+}
+```
+
+```text output
+{"$type": "level.Level", "title": "cave", "mode": "Hard", "enemies": [{"$type": "level.Enemy", "hp": 3, "x": 0}, {"$type": "level.Boss", "hp": 90, "x": 0, "armour": 5}], "scores": {"ann": 120}, "best": null, "size": [40, 30]}
+cave, Hard, {"ann": 120}
+enemy 3
+boss 90
+```
+
+- The fields stand in the order of their declaration, those of the base first. Private fields are written and read as the others are.
+- `$type` names the class of an object with its module path. The list holds pointers to `Enemy`, and the second object comes back as a `Boss`.
+- The value may be of any type with a text and need be no class: `json.read<List<int>>("[4, 5]", &texts)` gives a list.
+
+### What each field becomes
+
+| Field | In the text |
+|---|---|
+| an integer, a float | a number. A NaN and the infinities are `"nan"`, `"inf"` and `"-inf"` |
+| `bool` | `true` or `false` |
+| `char`, `str` | a text |
+| an enum | the name of the value |
+| `[N]T`, `[]T` | an array |
+| a tuple | an array of its parts |
+| a struct | an object by the names of its fields |
+| a class field, `own *T`, an `own` pointer to an interface | an object with `$type`. For a class field the reader does not ask for `$type` |
+| `?T`, `own ?*T` | `null` or the value |
+| `?*T` without `own`, `?fn` | `null`, and `none` after a read |
+| `List`, `Set` | an array |
+| `Map` | an object for keys of `str`, and an array of `[key, value]` pairs otherwise |
+| `Atomic`, `Locked` | the value inside. `write` holds the lock for it |
+| a union of integers and floats | its bytes as a text in hex |
+| the handle inside an `fs.File` or a `Sound` | `null`, and the empty handle after a read |
+
+An object is written where it is owned. A pointer without `own` refers to an object that something else holds, and a text cannot say which. Such a field comes back as `none`.
+
+### Where the texts live
+
+A `str` or a slice of a field with `own` is memory of the object, and `delete` frees it. Every other text and slice of the new value stands in `texts`, the `mem.Arena`, and so do the keys of `scores` above. `texts` must live as long as the value.
+
+### A text of another version
+
+A text carries no version number. A class that has changed since reads an old text by these rules:
+
+- A field that the text lacks keeps its default, or what the `construct` gave it. One that has neither fails the read.
+- A member of the text that the class lacks is passed over.
+- A class with a `construct` without parameters gets that call before the fields are set. An object that the `construct` put into an `own` field is deleted when the text names the field.
+
+So a new field with a default, and a field that is gone, leave the old texts readable. A renamed field is one that is gone and one that is new.
+
+### A read that fails
+
+A text from outside may be damaged or hostile. A read that fails gives a `json.ReadError`, deletes all it built and leaves only what it put into `texts`. The field `path` names the place, and the message holds the path and the reason.
+
+```anti
+//! name: checked
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Item
+{
+	pub name: str,
+	pub count: u8 = 1,
+}
+
+class Shop
+{
+	pub open: bool = false,
+	pub own items: List<*Item>,
+}
+
+fn check(s: str)
+{
+	let texts = mem.Arena { };
+	let shop = json.read<Shop>(s, &texts) catch e {
+		if let failed = e as? *json.ReadError { io.print(f"[{failed.path}] "); }
+		io.println(e.message);
+		return;
+	};
+	defer delete(shop);
+	io.println(f"{shop.items.len()} item, open {shop.open}");
+}
+
+fn main() -> int
+{
+	check(r#"{"$type": "checked.Shop", "city": "Delft", "items": [{"$type": "checked.Item", "name": "rope"}]}"#);
+	check(r#"{"$type": "checked.Shop", "items": [{"$type": "checked.Item"}]}"#);
+	check(r#"{"$type": "checked.Shop", "items": [{"$type": "checked.Item", "name": "rope", "count": 256}]}"#);
+	check(r#"{"$type": "checked.Shop", "open": "yes"}"#);
+	check(r#"{"$type": "checked.Shop", "items": ["#);
+	return 0;
+}
+```
+
+```text output
+1 item, open false
+[items[0].name] items[0].name: the text lacks it, and it has no default
+[items[0].count] items[0].count: the number is out of range
+[open] open: the text holds a value of another kind
+[items[0]] items[0]: this is no JSON
+```
+
+The first text lacks `open` and has a `city` that no field takes, and both are fine. A read also fails for a member that stands twice, for more elements than an array holds, for more than 200 levels, and for a `$type` that names no class that fits the place. `$type` may name a class that the program reads and no other, so a text cannot make an object the program did not expect.
+
+`write` has no limit of 200 levels. The text of a chain of more objects than that is written and cannot be read.
+
+### Types without a text
+
+Some fields have no text. The checker refuses the call that reaches one, and names the field.
+
+```anti refused
+//! error: `Unit.game` is a `*Game` without `own`, write `?*Game` or implement `json.Custom`
+import anti.io;
+import anti.json;
+
+class Game { pub score: int = 0, }
+
+class Unit { pub game: *Game, }
+
+fn save(u: *Unit)
+{
+	json.write(io.out(), u);
+}
+```
+
+A `*Game` always holds an object, and the reader would have none to put there. A `?*Game` comes back as `none`.
+
+```anti refused
+//! error: `Level.enemies` is a `List<*Enemy>` without `own`, write `own` before it or implement `json.Custom`
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+
+class Enemy { pub hp: int = 10, }
+
+class Level { pub enemies: List<*Enemy>, }
+
+fn save(l: *Level)
+{
+	json.write(io.out(), l);
+}
+```
+
+The reader makes new objects, and nothing would delete them without `own`.
+
+```anti refused
+//! error: `Circle` has a `construct` with parameters, which the reader cannot call
+import anti.json;
+import anti.mem;
+
+class Circle
+{
+	pub r: f64 = 1.0,
+
+	fn construct(self, r: f64) { self.r = r; }
+}
+
+fn load(s: str, texts: *mem.Arena) -> *Circle may fail
+{
+	return try json.read<Circle>(s, texts);
+}
+```
+
+These have no text either: a function that is no `?fn`, a `construct` that may fail, a `thread.Channel`, a `Regex` and a `Match`. So has a `*Object`, since every class of the library stands below it. A base class of the program takes its place. A class below the type of a field may be the one that has no text. The pass over the whole program finds that one, and the build stops with a message that names both classes.
+
+### How it works
+
+The compiler writes a record for each type that `json.write` or `json.read` reaches, the shape. It holds the kind of the type, its size, its name and its fields with their names and offsets. A program that uses no JSON holds none.
+
+```ir excerpt=level target=linux-x86_64 mode=release
+type anti.rt.ShapeField = struct { name: ptr, name_length: i64, offset: i64, shape: ptr, flags: i64, number: i64 }
+```
+
+- A shape has 21 words, 168 bytes. Beside the above it names the functions that make and drop an object. A field has 6 words, 48 bytes, and names the shape of its type.
+- Each call of `json.write` or `json.read` with a type `T` makes a copy of the private `Place<T>` of `anti.json`, whose type argument leads to the shape of `T`.
+- The pass over the whole program finds those copies. It writes the list of the types that a text may name: `T`, what its fields hold, and every class below one of them.
+
+The writer walks the shape and the value together and hands the text to the sink. The reader makes the object with its defaults, runs its `construct`, and then goes through the text once. It looks each name up among the fields and writes the value at the offset of the field.
+
+Where it lives: `src/std/anti/json.anti` holds the two functions, `Writer` and `Reader`. `src/rt/json_write.c` and `src/rt/json_read.c` are the walks. `src/antic/lower_shape.c` writes the shapes, `src/antic/whole_shapes.c` the list, and `src/antic/sema_json.c` refuses a type without a text.
+
+### What it costs
+
+| Cost | Count |
+|---|---|
+| A program without `anti.json` | nothing |
+| Read-only bytes per type that JSON reaches | 168, 48 per field, and the names |
+| Bytes per object | 0 |
+| `json.write` | one walk of the value. No allocation but what the sink makes |
+| `json.read` | one pass over the text, and a search of the names of the fields for each member |
+| Heap allocations of `json.read` | one per object, per `own` text and per `own` slice, and the blocks of the `mem.Arena` |
+| Checks | those of `read` on the text, in dev and in release |
+
+The other ways to keep a value:
+
+- A struct of plain numbers written as its bytes costs one write and no parse. The file then holds the layout of the struct, so a changed struct cannot read it.
+- A text of your own, a line per value, suits a file that a person edits. `text.split` and `text.parse_int` read it.
+- JSON suits what must survive a change of the program, and what another program reads.
+
+### Pitfalls
+
+For a Java programmer:
+
+- No annotation renames or leaves out a field. A type that needs that writes a form of its own, as the next section shows.
+- Two pointers to one object do not come back as one. A field without `own` comes back as `none`, and an object has one owner.
+
+For a C programmer:
+
+- The `str` of a new value points into the `mem.Arena` of the read. One that ends first leaves the texts dangling.
+
+For a C++ programmer:
+
+- The private fields are read and written too, so an invariant that spans fields is not checked by the reader. `read_json` of the next section is the place to check one.
+
+## A form of its own
+
+### What you know
+
+Jackson takes a `JsonSerializer` and a `JsonDeserializer` for a class. The JSON libraries of C++ take a pair of free functions, such as `to_json` and `from_json`.
+
+### The feature
+
+A class or a struct that implements `json.Custom` gives its form with two functions. `write_json` writes one value into the `Writer`, and `read_json` takes exactly that value from the `Reader`.
+
+```anti
+//! name: custom
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+struct Colour implements json.Custom
+{
+	red: u8 = 0,
+	green: u8 = 0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.begin_array();
+		w.natural(self.red as u64);
+		w.natural(self.green as u64);
+		w.end_array();
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		try r.begin_array();
+		for p in [&self.red, &self.green] {
+			let more = try r.more();
+			if !more { fail "a colour has two parts"; }
+			let n = try r.natural();
+			if n > 255 { fail "a part is at most 255"; }
+			*p = n as u8;
+		}
+		let more = try r.more();
+		if more { fail "a colour has two parts"; }
+	}
+}
+
+class Pen { pub ink: Colour = Colour { }, }
+
+fn main() -> int
+{
+	let pen = Pen { ink: Colour { red: 250, green: 128 } };
+	let b = text.Builder { };
+	json.write(&b, &pen);
+	io.println(b.text());
+	let texts = mem.Arena { };
+	let back = json.read<Pen>(b.text(), &texts) catch fatal;
+	defer delete(back);
+	io.println(f"red {back.ink.red}, green {back.ink.green}");
+	let bad = json.read<Pen>(r#"{"$type": "custom.Pen", "ink": [1, 300]}"#, &texts) catch e {
+		io.println(e.message);
+		if let cause = e.cause { io.println(cause.message); }
+		return 0;
+	};
+	delete(bad);
+	return 1;
+}
+```
+
+```text output
+{"$type": "custom.Pen", "ink": [250, 128]}
+red 250, green 128
+ink: `read_json` failed
+a part is at most 255
+```
+
+| `Writer` | `Reader`, each `may fail` but `nothing` | For |
+|---|---|---|
+| `begin_object()`, `name(s)`, `end_object()` | `begin_object()`, `more()`, `name()` | an object. `more` says whether a member follows, and closes the object when none does |
+| `begin_array()`, `end_array()` | `begin_array()`, `more()` | an array, whose elements `more` announces in the same way |
+| `text(s)` | `text()` | a text |
+| `whole(n)`, `natural(n)` | `whole()`, `natural()` | an `int`, and a `u64` |
+| `real(x)`, `truth(b)` | `real()`, `truth()` | an `f64` and a `bool` |
+| `nothing()` | `nothing()`, which says whether it stood there | `null` |
+| | `skip()` | passes over one value |
+
+The next form writes an object with one name of its own and passes over any member it does not know.
+
+```anti
+import anti.json;
+
+struct Celsius implements json.Custom
+{
+	degrees: f64 = 0.0,
+
+	pub fn write_json(self, w: *json.Writer)
+	{
+		w.begin_object();
+		w.name("c");
+		w.real(self.degrees);
+		w.end_object();
+	}
+
+	pub fn read_json(self, r: *json.Reader) may fail
+	{
+		try r.begin_object();
+		while true do {
+			let another = try r.more();
+			if !another { break; }
+			let name = try r.name();
+			if name == "c" {
+				self.degrees = try r.real();
+			} else {
+				try r.skip();
+			}
+		}
+	}
+}
+```
+
+- A text that `Reader.text` and `Reader.name` give stands in the `mem.Arena` of the read. A field with `own` takes a copy, `text.copy(s)`.
+- Every field of such a type has a default. `read_json` runs on an object that holds them, and it may fail or leave a field alone.
+- The form stands in the place of the object, without `$type`. The type may therefore be a field, an element or behind a pointer to itself. One that stands behind an interface or a base is refused, since the text would not say which class it was.
+
+```anti refused
+//! error: `Circle.r` has no default, which `json.read` needs before `read_json` runs
+import anti.json;
+import anti.mem;
+
+class Circle implements json.Custom
+{
+	r: f64,
+
+	pub fn write_json(self, w: *json.Writer) { w.real(self.r); }
+
+	pub fn read_json(self, r: *json.Reader) may fail { self.r = try r.real(); }
+}
+
+fn load(s: str, texts: *mem.Arena) -> *Circle may fail
+{
+	return try json.read<Circle>(s, texts);
+}
+```
+
+`List`, `Map`, `Set`, `Atomic` and `Locked` have their forms by the same interface. A class that holds bytes by an `own ?*byte` and a count needs one too, since nothing ties the count to the pointer. An `own []byte` needs none.
+
+### How it works
+
+The shape of the type names the table of `json.Custom` of that type. The writer and the reader call the function in it where they would walk the fields. `Writer` and `Reader` are the state of the runtime, and each function of theirs is one call into it. `Writer` puts the commas and the quotes.
+
+A failure of `read_json` becomes the `cause` of the `json.ReadError`, which adds the place.
+
+### What it costs
+
+| Cost | Count |
+|---|---|
+| A value with a form of its own | one indirect call |
+| Each function of `Writer` and `Reader` | one call into the runtime |
+| Heap allocations | none for a number. A text goes into the `mem.Arena` |
+
+### Pitfalls
+
+For a Java programmer:
+
+- `read_json` fills an object that exists. It makes none.
+
+For a C programmer:
+
+- `read_json` must take the whole value. An array or an object that it leaves half read fails the read.
+
+For a C++ programmer:
+
+- `write_json` cannot fail. A value that has no text is written as `null`, and `read_json` asks for it with `nothing()`.

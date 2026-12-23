@@ -36,7 +36,7 @@ A chapter about modules of the standard library has the part "How it works" in p
 6. [Errors]({{% relref "06-errors" %}}): `may fail`, `fail`, `try`, `catch`, `yield` and `catch fatal`, and how an error travels back. Error origins and stack traces and their cost, `assert` and the dev checks. Warnings with their names, `allow`, `--warnings-as-errors`.
 7. [Optionals]({{% relref "07-optionals" %}}): Nullable pointers, `?T` of any type and its layout, narrowing, `if let`, `let ... else`, `??` and the refusals of the checker.
 8. [Structs and enums]({{% relref "08-structs-enums" %}}): Structs and their layout, `packed` and `align`, unions and bitfields. Enums and the constant expressions of their values, the default `==` and hash.
-9. [Classes]({{% relref "09-classes" %}}): Classes and the object in memory, `construct` and `destruct`, fields, methods and dispatch through interfaces. Constants and their bare names, operators and the language hooks, descriptors and JSON.
+9. [Classes]({{% relref "09-classes" %}}): Classes and the object in memory, `construct` and `destruct`, fields, methods and dispatch through interfaces. Constants and their bare names, operators and the language hooks, and the descriptor of a class.
 10. [Generics]({{% relref "10-generics" %}}): Generic functions and classes, constraints, inference through the base classes, and one copy per use. Generics of library files, what can be generic, and the size of the code.
 11. [Ownership]({{% relref "11-ownership" %}}): `own`, values and class values, teardown, the rules at a call, the safety check `escaping-local`, and what the checker refuses.
 12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `alloc` and `delete`, and `--memory-checks`.
@@ -51,6 +51,7 @@ A chapter about modules of the standard library has the part "How it works" in p
 21. [Performance]({{% relref "21-performance" %}}): One table of the cost of every feature of the guide, with a link to its section. Four programs beside their twins in C, and how to measure your own. Which checks of dev mode a release build drops.
 22. [Graphics]({{% relref "22-graphics" %}}): `anti.graphics`. A window, the unit square, shapes and colours. Input and a game loop of fixed steps. A canvas that is moved, turned and scaled, images and fonts. Tests of a drawing without a window.
 23. [Audio]({{% relref "23-audio" %}}): `anti.audio`. Tones, sounds from files, volume, pitch and pan, music, and tests of what a program plays.
+24. [JSON]({{% relref "24-json" %}}): `anti.json`. Saving a value with all it owns and loading it back. What each kind of field becomes, texts of an older version, and a form of your own.
 
 ## Where to start
 
