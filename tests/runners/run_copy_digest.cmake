@@ -32,6 +32,8 @@
 #                               as one built from the sources
 #              argument_object  so does a change of a type that a module
 #                               passes as an argument, over its object
+#              argument_hook    so does an operator that such a type gains,
+#                               over the library files alone
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -399,6 +401,27 @@ if(CASE STREQUAL "argument_object")
          "import lib.shelf;\nimport lib.size;\nimport lib.user;\n\nfn main() -> int { return user.old() * 10 + size.words<shelf.Size>(); }\n")
     one_definition(--dev "${WORK}/main.anti" "${WORK}/user${suffix}"
                    "${WORK}/size${suffix}" "${WORK}/shelf${suffix}")
+    return()
+endif()
+
+if(CASE STREQUAL "argument_hook")
+    file(WRITE "${WORK}/lib/size.anti"
+         "//! A generic.\n\n/// Whether two are equal.\npub fn same<T: eq>(x: *T, y: *T) -> bool { return *x == *y; }\n")
+    library(size)
+    set(fields "n: int = 1, m: int = 1,")
+    file(WRITE "${WORK}/lib/shelf.anti"
+         "//! A type.\n\npub struct Size { ${fields} }\n")
+    library(shelf)
+    set(equal "let a = shelf.Size { }; let b = shelf.Size { m: 2 }; if size.same<shelf.Size>(&a, &b) { return 1; } return 0;")
+    file(WRITE "${WORK}/lib/user.anti"
+         "//! A copy.\n\nimport lib.shelf;\nimport lib.size;\n\n/// Whether two are equal.\npub fn old() -> int { ${equal} }\n")
+    library(user)
+    file(WRITE "${WORK}/lib/shelf.anti"
+         "//! A type.\n\npub struct Size { ${fields} operator fn eq(self, o: Size) -> bool { return self.n == o.n; } }\n")
+    library(shelf)
+    file(WRITE "${WORK}/main.anti"
+         "import lib.shelf;\nimport lib.size;\nimport lib.user;\n\nfn now() -> int { ${equal} }\n\nfn main() -> int { return user.old() * 10 + now(); }\n")
+    one_definition("${WORK}/main.anti")
     return()
 endif()
 

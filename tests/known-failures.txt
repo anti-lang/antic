@@ -28,6 +28,7 @@ copy_digest_plain_default T1222 A plain function of a library file built against
 copy_digest_plain_enum T1222 A plain function of a library file built against an older type gives the old value of an enum.
 copy_digest_plain_order T1222 A plain function of a library file built against an older type gives another field, by the old order.
 copy_digest_argument_object T1223 An object built against an older type gives its copy with that type as the argument to the program.
+copy_digest_argument_hook T1223 A copy in a library file built against an older type argument compares without the operator that the type gained.
 modules_private_class_view_release T1224 A copy whose generic views a private class as an interface is refused through a second module.
 modules_private_class_view_dev T1224 A copy whose generic views a private class as an interface is refused through a second module.
 matrix_generics_base_construct_with_the_parameter_dev T1226 A `construct` of a generic class that calls that of its generic base is refused.
