@@ -695,6 +695,13 @@ bool sema_pattern_call(struct checker *c, struct expr *e, struct type **fn)
         ok = method_call(c, e, t->kind != TYPE_STR);
     } else if (is_byte_slice(t) && sema_name_is(name, METHOD_PATCH)) {
         ok = patch_call(c, e);
+    } else if (t->kind == TYPE_OPTIONAL &&
+               ((t->element->kind == TYPE_STR && str_method(name) != NULL) ||
+                (is_byte_slice(t->element) &&
+                 (str_method(name) != NULL ||
+                  sema_name_is(name, METHOD_PATCH))))) {
+        sema_error_may_be_none(c, callee->as.field.base, t);
+        ok = false;
     } else if ((types_is_match(t) || types_is_maybe_match(t)) &&
                is_match_method(name)) {
         ok = match_call(c, e, t);
@@ -729,9 +736,6 @@ struct type *sema_match_field(struct checker *c, struct expr *e,
     struct expr *arg;
     struct pos pos = e->pos;
 
-    if (types_is_nullable(base->type)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (t->pattern == NULL) {
         sema_error_at(c, pos, "`Match` has no field `%.*s`, and a match of a "
                       "pattern that is no literal gives its groups by "

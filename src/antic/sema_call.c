@@ -1533,6 +1533,45 @@ static bool interface_gives(const struct type *t, const struct name *name)
            sema_find_member(t->element, name) != NULL;
 }
 
+static bool value_callee(struct checker *c, struct expr *e,
+                         struct generic_call *g, struct callee_form *form,
+                         struct type *base);
+
+/* DESIGN: a member of a value that may be `none` is looked up in the value
+   inside first. A member that the inner type lacks, hides or reaches
+   another way gets the message of the inner type, and one that it has gets
+   the message that the value may be `none`. The program then reads the one
+   mistake it made, and one message stands for it. */
+
+/* `v.f(args)` on v of type t, a `?T` or a `?*T` of a type parameter. */
+static void maybe_callee(struct checker *c, struct expr *e,
+                         struct generic_call *g, struct callee_form *form,
+                         struct type *t)
+{
+    struct expr *callee = form->callee;
+    struct expr *written = callee->as.field.base;
+    struct type *inner = types_without_none(c->types, t);
+    size_t first = c->diags->count;
+    bool ended;
+
+    form->result = sema_builtin(c, TYPE_ERROR);
+    if (t->kind == TYPE_OPTIONAL && inner->kind != TYPE_PARAM &&
+        body_of(inner) == NULL) {
+        sema_error_at(c, callee->pos, "`%s` has no function `%.*s`",
+                      sema_tn(inner), (int)callee->as.field.name.length,
+                      callee->as.field.name.text);
+        return;
+    }
+    written->type = inner;
+    callee->as.field.checked = true;
+    ended = value_callee(c, e, g, form, inner);
+    if (c->diags->count == first &&
+        !(ended && sema_is_error(form->result)) && !sema_is_error(form->fn)) {
+        sema_error_may_be_none(c, written, t);
+    }
+    form->result = sema_builtin(c, TYPE_ERROR);
+}
+
 /* `v.f(args)` on a value: a function of its type, a hook, or a function
    pointer in field f. */
 static bool method_callee(struct checker *c, struct expr *e,
@@ -1543,7 +1582,6 @@ static bool method_callee(struct checker *c, struct expr *e,
         callee->as.field.checked
             ? callee->as.field.base->type
             : sema_check_expr(c, callee->as.field.base, NULL);
-    struct type *s;
 
     if (sema_is_error(base)) {
         form->result = base;
@@ -1563,6 +1601,23 @@ static bool method_callee(struct checker *c, struct expr *e,
             return true;
         }
     }
+    if (base->kind == TYPE_OPTIONAL ||
+        (types_is_nullable(base) && base->kind == TYPE_POINTER &&
+         base->element->kind == TYPE_PARAM)) {
+        maybe_callee(c, e, g, form, base);
+        return true;
+    }
+    return value_callee(c, e, g, form, base);
+}
+
+/* `v.f(args)` on v of type base, which is no `?T`. */
+static bool value_callee(struct checker *c, struct expr *e,
+                         struct generic_call *g, struct callee_form *form,
+                         struct type *base)
+{
+    struct expr *callee = form->callee;
+    struct type *s;
+
     /* A value of a type parameter reaches the functions of the
        interfaces its constraints name, as a pointer to the one that
        declares the function. */
@@ -2167,11 +2222,20 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
+/* The name of e read on its base of type base. */
+static struct type *check_field_of(struct checker *c, struct expr *e,
+                                   struct type *base)
+{
+    struct type *s = sema_struct_of(base);
+
+    return s != NULL ? check_struct_field(c, e, s)
+                     : check_builtin_field(c, e, base);
+}
+
 struct type *sema_check_field(struct checker *c, struct expr *e)
 {
     const struct symbol *module = module_qualifier(c, e);
     struct type *base;
-    struct type *s;
 
     /* A base the caller checked is not read again, which would repeat
        its effects, the move of an `own` argument among them. */
@@ -2187,11 +2251,20 @@ struct type *sema_check_field(struct checker *c, struct expr *e)
     if (sema_is_error(base)) {
         return base;
     }
-    base = sema_usable_pointer(c, e->as.field.base, base);
-    if ((s = sema_struct_of(base)) != NULL) {
-        return check_struct_field(c, e, s);
+    /* The DESIGN comment before maybe_callee gives the order. The reading
+       goes on with the type of the member, as sema_usable_pointer does. */
+    if (types_is_nullable(base)) {
+        const struct expr *written = e->as.field.base;
+        size_t first = c->diags->count;
+        struct type *got;
+        e->as.field.base->type = types_without_none(c->types, base);
+        got = check_field_of(c, e, e->as.field.base->type);
+        if (c->diags->count == first && !sema_is_error(got)) {
+            sema_error_may_be_none(c, written, base);
+        }
+        return got;
     }
-    return check_builtin_field(c, e, base);
+    return check_field_of(c, e, base);
 }
 
 /* DESIGN: a class literal names the fields of the whole chain directly,

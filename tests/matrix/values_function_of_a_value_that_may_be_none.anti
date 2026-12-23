@@ -1,0 +1,102 @@
+//! A function of a `?T` or a `?*T` that no test has read yet gets one message,
+//! which says that the value may be `none`. The functions named `tested` read
+//! the value after a test and pass, and `generic` calls through a type
+//! parameter.
+
+import anti.regex;
+
+interface Sized
+{
+	fn size(self) -> int;
+}
+
+struct Spot implements Sized
+{
+	x: int,
+	next: fn(int) -> int,
+
+	pub fn size(self) -> int
+	{
+		return self.x;
+	}
+}
+
+enum Way
+{
+	Up,
+	Down,
+
+	pub fn turn(self) -> int
+	{
+		return 1;
+	}
+}
+
+class Base
+{
+	pub n: int = 0,
+
+	pub fn twice(self) -> int
+	{
+		return self.n * 2;
+	}
+}
+
+class Leaf inherits Base
+{
+}
+
+struct Hold
+{
+	spot: ?Spot,
+}
+
+fn found(s: Spot) -> ?Spot
+{
+	return s;
+}
+
+fn generic<T: Sized>(p: ?*T, v: ?T) -> int
+{
+	let a = p.size();
+	let b = v.size();
+	return a + b;
+}
+
+fn values(s: ?Spot, w: ?Way, t: ?str, h: Hold)
+{
+	let a = s.size();
+	let b = s.next(1);
+	let c = w.turn();
+	let d = t.matches(re"a");
+	let e = h.spot.size();
+	let f = "a1".matches(re"a(.)").group(1);
+}
+
+fn call(s: Spot) -> int
+{
+	return found(s).size();
+}
+
+fn pointers(p: ?*Spot, l: ?*Leaf, i: ?*Sized)
+{
+	let a = p.size();
+	let b = l.twice();
+	let c = i.size();
+}
+
+fn tested<T: Sized>(s: ?Spot, p: ?*T) -> int
+{
+	if s != none && p != none {
+		return s.size() + p.size();
+	}
+	if let q = s {
+		return q.size();
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

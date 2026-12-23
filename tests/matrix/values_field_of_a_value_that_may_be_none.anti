@@ -1,0 +1,60 @@
+//! A field of a `?T` or a `?*T` that no test has read yet gets one message, for
+//! a read, a store, a field of the base class, a tuple, a union and the `len`
+//! of a `?[]T`.
+
+struct Spot
+{
+	x: int,
+}
+
+union Bits
+{
+	a: int,
+	b: f64,
+}
+
+class Base
+{
+	pub n: int = 0,
+}
+
+class Leaf inherits Base
+{
+}
+
+struct Hold
+{
+	xs: ?[]int,
+	spot: ?*Spot,
+}
+
+fn values(s: ?Spot, t: ?(int, int), u: ?Bits, xs: ?[]int, h: Hold)
+{
+	let a = s.x;
+	s.x = 1;
+	let b = t.0;
+	let c = u.a;
+	let d = xs.len;
+	let e = h.xs.len;
+}
+
+fn pointers(p: ?*Spot, l: ?*Leaf, h: Hold)
+{
+	let a = p.x;
+	p.x = 1;
+	let b = l.n;
+	h.spot.x = 2;
+}
+
+fn tested(s: ?Spot, xs: ?[]int) -> int
+{
+	if s != none && xs != none {
+		return s.x + xs.len;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

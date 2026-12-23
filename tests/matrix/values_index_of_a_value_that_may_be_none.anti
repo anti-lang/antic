@@ -1,0 +1,53 @@
+//! An index and a part of a `?T` or a `?*T` that no test has read yet get one
+//! message, for a slice, an array, a `str` and a type with the hooks.
+
+struct Row
+{
+	k: int,
+
+	operator fn index(self, i: int) -> int
+	{
+		return self.k + i;
+	}
+
+	operator fn set_index(self, i: int, v: int)
+	{
+	}
+}
+
+struct Spot
+{
+	x: int,
+}
+
+fn slices(xs: ?[]Spot, a: ?[3]int, t: ?str, p: ?*[3]int)
+{
+	let b = xs[0].x;
+	xs[0].x = 1;
+	let c = xs[0..1];
+	let d = a[0];
+	a[0] = 1;
+	let e = t[0];
+	let f = t[0..1];
+	let g = p[0];
+}
+
+fn hooks(r: ?Row)
+{
+	let a = r[0];
+	r[0] = 1;
+	r[0] += 1;
+}
+
+fn tested(xs: ?[]Spot, r: ?Row) -> int
+{
+	if xs != none && r != none {
+		return xs[0].x + r[0] + xs[0..1].len;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,18 @@
+values_member_that_the_value_inside_lacks.anti:22:10: error: `Spot` has no function `nope`
+values_member_that_the_value_inside_lacks.anti:23:10: error: `Spot` has no field `nope`
+values_member_that_the_value_inside_lacks.anti:24:10: error: call `size`, a function of a value is no function value
+values_member_that_the_value_inside_lacks.anti:25:10: error: `origin` is a static function of `Spot`, called as `Spot.origin()`
+values_member_that_the_value_inside_lacks.anti:26:10: error: `int` has no function `nope`
+values_member_that_the_value_inside_lacks.anti:27:10: error: cannot index `int`
+values_member_that_the_value_inside_lacks.anti:28:10: error: cannot slice `int`
+values_member_that_the_value_inside_lacks.anti:29:10: error: `[]int` has no field `nope`
+values_member_that_the_value_inside_lacks.anti:30:10: error: `[]int` has no function `nope`
+values_member_that_the_value_inside_lacks.anti:31:10: error: `(int, int)` has 2 elements, and `7` is none of them
+values_member_that_the_value_inside_lacks.anti:32:10: error: cannot index `Spot`
+values_member_that_the_value_inside_lacks.anti:37:10: error: `Spot` has no function `nope`
+values_member_that_the_value_inside_lacks.anti:38:10: error: `Spot` has no field `nope`
+values_member_that_the_value_inside_lacks.anti:39:10: error: call `size`, a function of a value is no function value
+values_member_that_the_value_inside_lacks.anti:45:11: error: `Spot` has no function `nope`
+values_member_that_the_value_inside_lacks.anti:46:11: error: `Spot` has no field `nope`
+values_member_that_the_value_inside_lacks.anti:52:10: error: `T` has no function `nope`, since no interface of its constraints declares one
+values_member_that_the_value_inside_lacks.anti:53:10: error: cannot index `T`

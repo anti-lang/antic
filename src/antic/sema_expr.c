@@ -1712,6 +1712,32 @@ bool sema_refuse_worker_variable(struct checker *c, struct pos pos,
     return true;
 }
 
+/* Whether `e[i]` reads an e of type t. */
+static bool is_indexed(const struct type *t)
+{
+    return t->kind == TYPE_ARRAY || t->kind == TYPE_SLICE ||
+           t->kind == TYPE_STR ||
+           (t->kind == TYPE_POINTER && !types_is_interface_pointer(t)) ||
+           (t->kind == TYPE_PARAM && sema_param_has(t, LANG_HOOK_INDEX)) ||
+           sema_hook(t, LANG_HOOK_INDEX) != NULL;
+}
+
+/* Refuse base of type t, a `?T`, under `e[i]` or `e[a..b]`, verb being
+   the word of the message. inside says whether the value it holds takes
+   the brackets, and the message names its type where it does not. */
+static struct type *refuse_maybe_base(struct checker *c, const struct expr *e,
+                                      const struct expr *base,
+                                      const struct type *t, bool inside,
+                                      const char *verb)
+{
+    if (inside) {
+        sema_error_may_be_none(c, base, t);
+    } else {
+        sema_error_at(c, e->pos, "cannot %s `%s`", verb, sema_tn(t->element));
+    }
+    return sema_builtin(c, TYPE_ERROR);
+}
+
 /* `e[i]`, through the `index` hook or into an array, a slice, a
    pointer or a `str`. */
 static struct type *check_index(struct checker *c, struct expr *e,
@@ -1720,6 +1746,10 @@ static struct type *check_index(struct checker *c, struct expr *e,
     struct type *t;
 
     t = sema_check_expr(c, e->as.index.base, NULL);
+    if (t->kind == TYPE_OPTIONAL) {
+        return refuse_maybe_base(c, e, e->as.index.base, t,
+                                 is_indexed(t->element), "index");
+    }
     /* DESIGN: `e[i]` on a type with the `index` hook is the call
        `e.index(i)`, and the index takes the type the hook names. The checker writes the call, so
        lowering and the later passes see an ordinary call and no
@@ -2034,6 +2064,13 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                           index) && ok;
         if (!ok || sema_is_error(t)) {
             return sema_builtin(c, TYPE_ERROR);
+        }
+        if (t->kind == TYPE_OPTIONAL) {
+            return refuse_maybe_base(c, e, e->as.slice.base, t,
+                                     t->element->kind == TYPE_ARRAY ||
+                                         t->element->kind == TYPE_SLICE ||
+                                         t->element->kind == TYPE_STR,
+                                     "slice");
         }
         if (t->kind == TYPE_ARRAY) {
             if (!sema_is_place(e->as.slice.base)) {

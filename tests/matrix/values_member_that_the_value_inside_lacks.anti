@@ -1,0 +1,59 @@
+//! A member that the value of a `?T` or a `?*T` lacks gets the message of the
+//! inner type alone, whether the value is tested or not. So does a member that
+//! is reached another way.
+
+struct Spot
+{
+	x: int,
+
+	pub fn size(self) -> int
+	{
+		return self.x;
+	}
+
+	pub fn origin() -> int
+	{
+		return 0;
+	}
+}
+
+fn values(s: ?Spot, n: ?int, xs: ?[]int, t: ?(int, int))
+{
+	let a = s.nope();
+	let b = s.nope;
+	let c = s.size;
+	let d = s.origin();
+	let e = n.nope();
+	let f = n[0];
+	let g = n[0..1];
+	let h = xs.nope;
+	let i = xs.nope();
+	let j = t.7;
+	let k = s[0];
+}
+
+fn pointers(p: ?*Spot)
+{
+	let a = p.nope();
+	let b = p.nope;
+	let c = p.size;
+}
+
+fn tested(s: ?Spot, p: ?*Spot)
+{
+	if s != none && p != none {
+		let a = s.nope();
+		let b = p.nope;
+	}
+}
+
+fn generic<T>(v: ?T)
+{
+	let a = v.nope();
+	let b = v[0];
+}
+
+fn main() -> int
+{
+	return 0;
+}

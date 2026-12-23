@@ -1,0 +1,10 @@
+values_field_of_a_value_that_may_be_none.anti:33:10: error: `s` may be `none`, test it before reading it
+values_field_of_a_value_that_may_be_none.anti:34:2: error: `s` may be `none`, test it before reading it
+values_field_of_a_value_that_may_be_none.anti:35:10: error: `t` may be `none`, test it before reading it
+values_field_of_a_value_that_may_be_none.anti:36:10: error: `u` may be `none`, test it before reading it
+values_field_of_a_value_that_may_be_none.anti:37:10: error: `xs` may be `none`, test it before reading it
+values_field_of_a_value_that_may_be_none.anti:38:10: error: `h.xs` may be `none`, test it before reading it
+values_field_of_a_value_that_may_be_none.anti:43:10: error: `p` may be `none`, check it or use `?*T`
+values_field_of_a_value_that_may_be_none.anti:44:2: error: `p` may be `none`, check it or use `?*T`
+values_field_of_a_value_that_may_be_none.anti:45:10: error: `l` may be `none`, check it or use `?*T`
+values_field_of_a_value_that_may_be_none.anti:46:2: error: `h.spot` may be `none`, check it or use `?*T`
