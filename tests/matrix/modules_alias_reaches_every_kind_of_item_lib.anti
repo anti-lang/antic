@@ -20,6 +20,12 @@ pub struct Pair<A, B>
 	second: B,
 }
 
+pub union Word
+{
+	whole: u32,
+	low: u8,
+}
+
 pub enum Level
 {
 	Low,

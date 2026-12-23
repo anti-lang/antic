@@ -1,10 +1,9 @@
 //! Every kind of item a module may make public, each `pub`: constants of every
 //! type a constant takes, a function, a generic function, an `extern fn` and a
-//! variadic one, a struct, a generic struct, a union, an enum, a variant, a
-//! generic variant, a class, an interface, a class that implements it, two
-//! module variables, a generic class, a generic interface and an operator of a
-//! struct. The client reaches each one by the name of the module, by an alias
-//! of the module and by a direct import.
+//! variadic one, a struct, a generic struct, a union, an enum, a class, an
+//! interface, a class that implements it, two module variables, a generic
+//! class, a generic interface and an operator of a struct. The client reaches
+//! each one by the name of the module and by a direct import.
 
 import anti.c;
 

@@ -1,0 +1,23 @@
+//! An `extern fn` takes a `?*S` whose struct holds a `str`, since C gets the
+//! pointer alone. [P-8]
+
+import anti.c;
+import anti.io;
+
+struct Tag
+{
+	name: str,
+	n: int,
+}
+
+extern fn memcmp(a: ?*Tag, b: ?*Tag, size: c.size_t) -> c.int;
+
+fn main() -> int
+{
+	let one = Tag { name: "one", n: 1 };
+	let same = one;
+	let two = Tag { name: "one", n: 2 };
+	io.println(f"{memcmp(&one, &same, size_of(Tag) as c.size_t) == 0}");
+	io.println(f"{memcmp(&one, &two, size_of(Tag) as c.size_t) == 0}");
+	return 0;
+}

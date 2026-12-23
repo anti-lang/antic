@@ -1,4 +1,4 @@
-//! A private field of a class of a library is not read from another module.
+//! A private field of a class of a library is not read from another module. [C-4]
 
 import com.example.levels;
 

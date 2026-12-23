@@ -2,7 +2,7 @@
 //! everywhere: `main` calls a private function and a private static function,
 //! reads a private constant and a private module variable and names a private
 //! field in a literal, and a class below reaches the private field and function
-//! of its base.
+//! of its base. [C-4]
 
 import anti.c;
 

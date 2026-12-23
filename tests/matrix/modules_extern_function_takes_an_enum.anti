@@ -1,0 +1,19 @@
+//! An `extern fn` takes an enum by value, which C reads as its number. [P-8]
+
+import anti.c;
+import anti.io;
+
+enum Step: i32
+{
+	Down = -3,
+	Up = 4,
+}
+
+extern fn abs(step: Step) -> c.int;
+
+fn main() -> int
+{
+	io.println(f"{abs(Step.Down)}");
+	io.println(f"{abs(Step.Up)}");
+	return 0;
+}

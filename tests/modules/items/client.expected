@@ -1,11 +1,11 @@
-const 40 40 40
+const 40 40
 const f64 1.5 bool 1 char m u8 200
 const str items u64 18446744073709551615 product 80
-fn 2 4 6
+fn 2 6
 generic fn 1 4 5
-extern fn 1 2 3
+extern fn 1 3
 extern fn value 4 5
-variadic extern fn 3 3 3 8*9
+variadic extern fn 3 3 6+7
 struct and operator 111 222
 generic struct 1 1 2 2.5 three 3
 union 1234 7 1
@@ -15,6 +15,6 @@ interface tag second third mine
 variable 7 111
 generic class 4 1 1 2
 generic interface 6
-array of a struct 10 100 1
-copy 2 4 6
+array of a struct 10 1
+copy 2 6
 constraint 1

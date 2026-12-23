@@ -1,6 +1,7 @@
 //! `import a.b as c;` renames the module, and `c.` reaches an item of every
-//! kind: a constant, a variable, an `extern fn`, a struct, a generic struct, an
-//! enum, an interface, a class, a function and a generic function. [P-2]
+//! kind: a constant, a variable, an `extern fn`, a struct, a generic struct, a
+//! union, an enum, an interface, a class, a function and a generic function.
+//! [P-2]
 
 import anti.c as native;
 import matrix.modules_alias_reaches_every_kind_of_item_lib as it;
@@ -15,8 +16,10 @@ fn main() -> int
 	let tag = it.Tag { n: 3 };
 	let named: *it.Named = &tag;
 	let level = it.Level.High;
+	let word = it.Word { whole: 0x1234 };
 	printf("%lld %lld %lld %lld\n".ptr, p.x, p.y, q.first, q.second);
 	printf("%d %lld %d %s\n".ptr, it.abs(-4), tag.n,
 		(level == it.Level.High) as native.int, named.name().ptr);
+	printf("%x\n".ptr, word.whole);
 	return 0;
 }
