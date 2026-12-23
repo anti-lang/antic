@@ -1,5 +1,6 @@
 //! `as?` in a module built against an earlier file of the class: the later file
-//! holds the class one level deeper, and the test still finds it. [C-17]
+//! holds the class one level deeper, which is another definition of it. [C-17]
+//! [P-7]
 
 import anti.c;
 import com.example.counter;

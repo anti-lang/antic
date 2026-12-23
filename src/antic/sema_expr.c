@@ -2509,6 +2509,7 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
                       e->symbol->name.text);
         t = sema_builtin(c, TYPE_ERROR);
     }
+    sema_note_type(c, t);
     e->type = t;
     return t;
 }

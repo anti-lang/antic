@@ -798,6 +798,11 @@ struct module {
        the module carries them. */
     struct item **stripped;
     size_t stripped_count;
+    /* The types that the module names or whose values it uses, each once
+       and in the order the checker met them. The library file records the
+       definitions they came from, see antl_note_types of antl.h. */
+    struct type **used_types;
+    size_t used_type_count;
 };
 
 /* Append the tree of module to out, one node per line, indented by two

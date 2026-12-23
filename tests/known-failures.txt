@@ -24,11 +24,9 @@ std_graphics_second_window T921 raylib keeps highdpi and msaa of the window befo
 matrix_ownership_object_read_after_its_teardown_dev T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_release T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report names the read of a class local after its teardown.
-copy_digest_plain_default T1222 A plain function of a library file built against an older type gives the old default of a field.
-copy_digest_plain_enum T1222 A plain function of a library file built against an older type gives the old value of an enum.
-copy_digest_plain_order T1222 A plain function of a library file built against an older type gives another field, by the old order.
-copy_digest_argument_object T1223 An object built against an older type gives its copy with that type as the argument to the program.
-copy_digest_argument_hook T1223 A copy in a library file built against an older type argument compares without the operator that the type gained.
+copy_digest_folded_constant T1227 A plain function of a library file keeps the old value of a constant of another module.
+copy_digest_folded_body_constant T1227 A plain function of a library file keeps the old value of a constant of a type.
+copy_digest_folded_argument T1227 A plain function of a library file keeps the old default of an argument.
 modules_private_class_view_release T1224 A copy whose generic views a private class as an interface is refused through a second module.
 modules_private_class_view_dev T1224 A copy whose generic views a private class as an interface is refused through a second module.
 matrix_generics_base_construct_with_the_parameter_dev T1226 A `construct` of a generic class that calls that of its generic base is refused.

@@ -1775,14 +1775,17 @@ static void read_table_writes(struct reader *r)
    last, by antl_later_version. So a file that differs in a table or a
    function gets the message of that check, which names what differs. One
    whose types changed under it reads as damaged without being so, as a
-   call that passes an enum of another width, and gets this one. A module
-   that no file of the program holds is not judged here, as
-   check_table_read does not judge it. */
+   call that passes an enum of another width, and gets this one. The
+   records of antl_note_types hold public types that are no generics, whose
+   definition is compared the same way. A module that no file of the
+   program holds is not judged here, as check_table_read does not judge
+   it. */
 static void check_generic_copy(struct reader *r, const char *module,
                                const char *name, bool fn, uint64_t digest)
 {
     struct name path;
     const struct interface *lib;
+    struct type *type = NULL;
     size_t i;
 
     if (strcmp(module, r->iface->module) == 0) {
@@ -1803,11 +1806,20 @@ static void check_generic_copy(struct reader *r, const char *module,
             break;
         }
     }
+    if (i == lib->generic_count && !fn) {
+        path.text = name;
+        path.length = strlen(name);
+        type = antl_public_type(lib, &path);
+        if (type != NULL && antl_type_digest(type) == digest) {
+            return;
+        }
+    }
     if (r->later.name == NULL) {
         r->later.module = module;
         r->later.name = name;
         r->later.fn = fn;
-        r->later.lacks = i == lib->generic_count;
+        r->later.type = type != NULL;
+        r->later.lacks = i == lib->generic_count && type == NULL;
     }
 }
 
@@ -1822,6 +1834,12 @@ void antl_later_version(struct reader *r)
     if (g->lacks) {
         antl_fail(r, g->fn ? "needs generic `%s.%s`" : "needs struct `%s.%s`",
                   g->module, g->name);
+        return;
+    }
+    if (g->type) {
+        antl_fail(r, "was built against another `%s.%s`, so two versions of "
+                     "`%s` reach this program. Compile `%s` again",
+                  g->module, g->name, g->name, r->iface->module);
         return;
     }
     /* A trap names its line, so a comment that moves the generic makes

@@ -1151,7 +1151,9 @@ static bool own_interface(const struct options *o, struct module *tree,
 /* Write the library file of the module, by default beside the source.
    Returns 2, the status of a finished command without linking. */
 static int write_library(const struct options *o, struct module *tree,
-                         const char *module, struct arena *arena)
+                         const char *module, struct arena *arena,
+                         const struct interface *const *libraries,
+                         size_t library_count)
 {
     struct ir_module ir;
     struct interface iface;
@@ -1163,6 +1165,7 @@ static int write_library(const struct options *o, struct module *tree,
     if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
                       o->dev) &&
         own_interface(o, tree, module, arena, &iface)) {
+        antl_note_types(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
             say_antic("%s is too large for a library file\n",
                       o->input);
@@ -1370,7 +1373,8 @@ static int compile(const struct options *o, struct text *source,
         sema_strip_generics(tree, &arena);
     }
     if (o->library) {
-        status = write_library(o, tree, text_cstr(module), &arena);
+        status = write_library(o, tree, text_cstr(module), &arena, libraries,
+                               paths.count);
         goto done;
     }
     /* The front end ends here, before the first pass that writes a file of

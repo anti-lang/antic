@@ -28,12 +28,17 @@
 #              keeps_<kind>     a change of the type that no copy holds
 #                               refuses nothing
 #              plain_<kind>     the same change under a function that is no
-#                               generic is refused, or the program behaves
-#                               as one built from the sources
-#              argument_object  so does a change of a type that a module
+#                               generic is refused
+#              argument_object  so is a change of a type that a module
 #                               passes as an argument, over its object
-#              argument_hook    so does an operator that such a type gains,
+#              argument_hook    so is an operator that such a type gains,
 #                               over the library files alone
+#              folded_<kind>    a change of a constant or of a default
+#                               argument that a plain function folded is
+#                               refused, or the program behaves as one
+#                               built from the sources
+#              harmless_<kind>  a change beside the definition of a type
+#                               refuses no file that names the type
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -311,16 +316,15 @@ endfunction()
 function(one_definition)
     antic_run(status out err COMMAND ${ARGN} -I "${WORK}"
               --runtime "${RUNTIME}" -o "${WORK}/main${exe}")
-    if(status STREQUAL "1" AND err MATCHES "another `lib[.]shelf")
+    if(status STREQUAL "1" AND err MATCHES
+       "user[.]antl` was built against another `lib[.]shelf[.]Size`, so two versions of `Size` reach this program[.] Compile `lib[.]user` again")
         return()
     elseif(NOT status STREQUAL "0")
         message(FATAL_ERROR "antic ended with ${status}:\n${out}${err}")
     endif()
     execute_process(COMMAND "${WORK}/main${exe}" RESULT_VARIABLE status)
-    if(NOT status STREQUAL "11")
-        message(FATAL_ERROR "the program runs over two definitions of one "
-                            "type and gives ${status}")
-    endif()
+    message(FATAL_ERROR "the program holds two definitions of one type and "
+                        "gives ${status}")
 endfunction()
 
 if(CASE MATCHES "^plain_(.*)$")
@@ -337,6 +341,26 @@ if(CASE MATCHES "^plain_(.*)$")
         set(before "pub enum Size: u8 { Low = 1, }")
         set(after "pub enum Size: u16 { Low = 1, }")
         set(body "return s as int;")
+    elseif(kind STREQUAL "inferred")
+        set(before "pub struct Size { a: int = 1, b: int = 2, }\npub fn made() -> Size { return Size { }; }")
+        set(after "pub struct Size { b: int = 2, a: int = 1, }\npub fn made() -> Size { return Size { }; }")
+        set(body "return shelf.made().a;")
+    elseif(kind STREQUAL "constant")
+        set(before "pub enum Size { Low = 2, }")
+        set(after "pub enum Size { Low = 1, }")
+        set(body "return KEPT;")
+    elseif(kind STREQUAL "destruct")
+        set(before "pub class Size { pub n: int = 1, }")
+        set(after "pub class Size { pub n: int = 1, fn destruct(self) { } }")
+        set(body "let s = shelf.Size { }; return s.n;")
+    elseif(kind STREQUAL "inner")
+        set(before "pub struct Part { n: int = 2, }\npub struct Size { p: Part = Part { }, }")
+        set(after "pub struct Part { n: int = 1, }\npub struct Size { p: Part = Part { }, }")
+        set(body "let s = shelf.Size { }; return s.p.n;")
+    elseif(kind STREQUAL "unused")
+        set(before "pub class Size { pub n: int = 1, }")
+        set(after "pub class Size { pub n: int = 1, fn destruct(self) { } }")
+        set(body "return size_of(shelf.Size) / size_of(shelf.Size);")
     elseif(kind STREQUAL "order")
         set(before "pub struct Size { a: int = 1, b: int = 2, }")
         set(after "pub struct Size { b: int = 2, a: int = 1, }")
@@ -357,10 +381,15 @@ if(CASE MATCHES "^plain_(.*)$")
         set(argument "&s")
         set(now "return 1;")
     endif()
+    set(constant "")
+    if(kind STREQUAL "constant")
+        set(constant "const KEPT: int = shelf.Size.Low as int;\n\n")
+        set(now "return shelf.Size.Low as int;")
+    endif()
     file(WRITE "${WORK}/lib/shelf.anti" "//! A type.\n\n${before}\n")
     library(shelf)
     file(WRITE "${WORK}/lib/user.anti"
-         "//! A plain function.\n\nimport lib.shelf;\n\n/// The value.\npub fn old(${parameter}) -> int { ${body} }\n")
+         "//! A plain function.\n\nimport lib.shelf;\n\n${constant}/// The value.\npub fn old(${parameter}) -> int { ${body} }\n")
     library(user)
     file(WRITE "${WORK}/lib/shelf.anti" "//! A type.\n\n${after}\n")
     library(shelf)
@@ -371,6 +400,89 @@ if(CASE MATCHES "^plain_(.*)$")
     file(WRITE "${WORK}/main.anti"
          "import lib.shelf;\nimport lib.user;\n\nfn now() -> int { ${now} }\n\nfn main() -> int { ${local} return user.old(${argument}) * 10 + now(); }\n")
     one_definition("${WORK}/main.anti")
+    return()
+endif()
+
+if(CASE MATCHES "^folded_(.*)$")
+    set(kind "${CMAKE_MATCH_1}")
+    if(kind STREQUAL "constant")
+        set(item "/// One.\npub const ONE: int = @;\n")
+        set(value "shelf.ONE")
+    elseif(kind STREQUAL "body_constant")
+        set(item "/// One.\npub struct Size { n: int = 1, pub const ONE: int = @; }\n")
+        set(value "shelf.Size.ONE")
+    elseif(kind STREQUAL "argument")
+        set(item "/// One.\npub fn one(n: int = @) -> int { return n; }\n")
+        set(value "shelf.one()")
+    else()
+        message(FATAL_ERROR "no kind ${kind}")
+    endif()
+    foreach(number 2 1)
+        string(REPLACE "@" "${number}" text "${item}")
+        file(WRITE "${WORK}/lib/shelf.anti" "//! A value.\n\n${text}")
+        library(shelf)
+        if(number EQUAL 2)
+            file(WRITE "${WORK}/lib/user.anti"
+                 "//! A plain function.\n\nimport lib.shelf;\n\n/// The value.\npub fn old() -> int { return ${value}; }\n")
+            library(user)
+        endif()
+    endforeach()
+    file(WRITE "${WORK}/main.anti"
+         "import lib.shelf;\nimport lib.user;\n\nfn main() -> int { return user.old() * 10 + ${value}; }\n")
+    antic_run(status out err COMMAND "${WORK}/main.anti" -I "${WORK}"
+              --runtime "${RUNTIME}" -o "${WORK}/main${exe}")
+    if(status STREQUAL "1" AND err MATCHES "user[.]antl` was built against")
+        return()
+    elseif(NOT status STREQUAL "0")
+        message(FATAL_ERROR "antic ended with ${status}:\n${out}${err}")
+    endif()
+    execute_process(COMMAND "${WORK}/main${exe}" RESULT_VARIABLE status)
+    if(NOT status STREQUAL "11")
+        message(FATAL_ERROR "the program holds two values of one name and "
+                            "gives ${status}")
+    endif()
+    return()
+endif()
+
+if(CASE MATCHES "^harmless_(.*)$")
+    set(kind "${CMAKE_MATCH_1}")
+    set(size "/// A size.\npub class Size\n{\n\tpub n: int = 1,\n\n\tfn destruct(self)\n\t{\n\t}\n\n\t/// The size and more.\n\tpub fn more(self, by: int) -> int\n\t{\n\t\treturn self.n + by - 1;\n\t}\n}\n")
+    set(other "/// Another.\npub struct Other\n{\n\tm: int = 1,\n}\n")
+    set(before "${size}\n${other}")
+    set(after "${before}")
+    if(kind STREQUAL "function")
+        set(after "${before}\n/// One more.\npub fn added() -> int\n{\n\treturn 1;\n}\n")
+    elseif(kind STREQUAL "parameter")
+        string(REPLACE "by: int" "extra: int" after "${after}")
+        string(REPLACE "+ by" "+ extra" after "${after}")
+    elseif(kind STREQUAL "body")
+        string(REPLACE "self.n + by - 1" "by + self.n - 1" after "${after}")
+    elseif(kind STREQUAL "comment")
+        string(REPLACE "/// A size." "/// A size\n/// of a thing." after
+               "${after}")
+        string(APPEND after "\n// Below.\n")
+    elseif(kind STREQUAL "declarations")
+        set(after "${other}\n${size}")
+    elseif(kind STREQUAL "unnamed")
+        string(REPLACE "m: int = 1" "m: int = 2" after "${after}")
+    else()
+        message(FATAL_ERROR "no kind ${kind}")
+    endif()
+    if(after STREQUAL before)
+        message(FATAL_ERROR "the kind ${kind} changes nothing")
+    endif()
+    file(WRITE "${WORK}/lib/shelf.anti" "//! A type.\n\n${before}")
+    library(shelf)
+    file(WRITE "${WORK}/lib/user.anti"
+         "//! A plain function.\n\nimport lib.shelf;\n\n/// The value.\npub fn old() -> int { let s = shelf.Size { }; return s.more(1); }\n")
+    library(user)
+    file(WRITE "${WORK}/lib/shelf.anti" "//! A type.\n\n${after}")
+    library(shelf)
+    file(WRITE "${WORK}/main.anti"
+         "import lib.shelf;\nimport lib.user;\n\nfn main() -> int { let s = shelf.Size { }; return user.old() - s.n; }\n")
+    antic_build(-I "${WORK}" --runtime "${RUNTIME}"
+                -o "${WORK}/main${exe}" "${WORK}/main.anti")
+    tool_run("the program" "${WORK}/main${exe}")
     return()
 endif()
 

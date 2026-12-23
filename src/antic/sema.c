@@ -826,6 +826,16 @@ bool sema_refuse_interface_value(struct checker *c, struct pos pos,
     return true;
 }
 
+void sema_note_type(struct checker *c, struct type *t)
+{
+    if (sema_is_error(t) || !ptr_set_add(&c->used, t)) {
+        return;
+    }
+    c->used_types = alloc_grow(c->used_types, &c->used_type_capacity,
+                               c->used_type_count, sizeof *c->used_types);
+    c->used_types[c->used_type_count++] = t;
+}
+
 struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t)
 {
     t->type = resolve_type_inner(c, t);
@@ -839,6 +849,7 @@ struct type *sema_resolve_pointee(struct checker *c, struct type_expr *t)
     if (sema_refuse_deep(c, t->pos, NULL)) {
         t->type = sema_builtin(c, TYPE_ERROR);
     }
+    sema_note_type(c, t->type);
     return t->type;
 }
 
@@ -1247,6 +1258,14 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
        entries all the same, as sema_leave_scope frees every other one. */
     free(c.module_scope.entries);
     free(c.module_scope.narrowed);
+    module->used_type_count = c.used_type_count;
+    module->used_types = arena_alloc(
+        c.arena, (c.used_type_count + 1) * sizeof *module->used_types);
+    for (i = 0; i < c.used_type_count; i++) {
+        module->used_types[i] = c.used_types[i];
+    }
+    free(c.used_types);
+    ptr_set_free(&c.used);
     ptr_set_free(&c.enums_started);
     ptr_set_free(&c.enums_declared);
     return c.ok;

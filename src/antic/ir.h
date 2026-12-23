@@ -539,7 +539,8 @@ struct ir_table_write {
    a library file computes the digest of each generic it reads, see
    struct antl_digest of antl_io.h, and the record holds the one the
    module was built against. The file holds a record as well for each
-   generic it names without a copy, put_generic_copies of antl_write.c. */
+   generic it names without a copy, put_generic_copies of antl_write.c,
+   and for each public type it uses, antl_note_types of antl_digest.c. */
 struct ir_generic_copy {
     const char *module;             /* the module of the generic */
     const char *name;               /* the name of the generic */

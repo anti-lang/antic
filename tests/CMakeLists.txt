@@ -3499,8 +3499,12 @@ foreach(case two_trees private_function variable one_tree one_definition
         definition_destruct_base definition_destruct_elements
         definition_construct_base definition_concrete definition_hook
         keeps_unnamed keeps_text keeps_level
-        plain_default plain_enum plain_enum_base plain_order argument_object
-        argument_hook)
+        plain_default plain_enum plain_enum_base plain_order plain_inferred
+        plain_constant plain_destruct plain_inner plain_unused
+        argument_object argument_hook
+        harmless_function harmless_parameter harmless_body harmless_comment
+        harmless_declarations harmless_unnamed
+        folded_constant folded_body_constant folded_argument)
     add_test(NAME copy_digest_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTIC=$<TARGET_FILE:antic>"
@@ -4190,19 +4194,17 @@ set_tests_properties(error_modules_later_file_without_a_class_of_the_table
     PROPERTIES FIXTURES_REQUIRED stale_antl)
 
 # The class that `as?` of lower_user asks for stands one level deeper in the
-# later file, which the program links and runs, T781.
-add_test(NAME antl_stale_lower_program
-    COMMAND antic -I "${LIBS}/stale" --runtime "${ANTIC_RUNTIME_DIR}"
-            -o "${LIBS}/stale/lower${CMAKE_EXECUTABLE_SUFFIX}"
-            "${STALE}/lower.anti")
-set_tests_properties(antl_stale_lower_program PROPERTIES
-    FIXTURES_REQUIRED stale_antl FIXTURES_SETUP stale_lower_program)
-add_expect_test(modules_later_file_with_a_class_in_between STATUS 0
-    DIRECTORY "${STALE}"
-    EXPECTED "${STALE}/lower.expected"
-    COMMAND "${LIBS}/stale/lower${CMAKE_EXECUTABLE_SUFFIX}")
-set_tests_properties(modules_later_file_with_a_class_in_between
-    PROPERTIES FIXTURES_REQUIRED stale_lower_program)
+# later file, T781. The base is part of the definition of a class, so the
+# record of lower_user refuses the file.
+add_expect_test(error_modules_later_file_with_a_class_in_between STATUS 1
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+    PATTERN "lower_user\\.antl` was built against another `com\\.example\\.counter\\.Lower`, so two versions of `Lower` reach this program\\. Compile `com\\.example\\.lower_user` again"
+    COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
+            --runtime "${ANTIC_RUNTIME_DIR}"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_a_class_in_between.s"
+            modules_later_file_with_a_class_in_between.anti)
+set_tests_properties(error_modules_later_file_with_a_class_in_between
+    PROPERTIES FIXTURES_REQUIRED stale_antl)
 
 # A library file whose own import no search root holds. The command names
 # the file of the left side of the diamond and no root, so the base is

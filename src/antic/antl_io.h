@@ -108,6 +108,8 @@ struct reader {
         const char *module;
         const char *name;
         bool fn;
+        bool type;                  /* no generic, and it has another
+                                       definition */
         bool lacks;                 /* the later file has none */
     } later;
 };
@@ -209,8 +211,15 @@ void antl_digest_type(struct antl_digest *d, const struct type *t);
 void antl_digest_start(struct antl_digest *d);
 uint64_t antl_digest_finish(struct antl_digest *d);
 void antl_digest_drop(struct antl_digest *d);
+/* The digest of the definition of t, a struct, a class or an enum that a
+   library file declares, with those of the types it names. */
+uint64_t antl_type_digest(struct type *t);
 
 /* antl.c */
+
+/* The public type name of lib, or NULL. */
+struct type *antl_public_type(const struct interface *lib,
+                              const struct name *name);
 
 /* The four bytes a library file starts with. */
 extern const uint8_t antl_magic[4];

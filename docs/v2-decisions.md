@@ -1029,3 +1029,7 @@ each, until Eddie reviews them.
   and the values of an enum. It is also the signature of each `construct`, `destruct`,
   operator hook, `abstract fn` and `concrete fn`. Reason: a copy is compiled with them, and
   an old copy would otherwise run unnoticed beside the new type.
+- `[provisional]` `P-7`: a library file records each public type of another module that it
+  names or has a value of, with the digest of its definition. A program that holds
+  another definition refuses the file and names the module to compile again. Reason: the
+  code of the file holds the defaults, the enum values and the field order of the old one.

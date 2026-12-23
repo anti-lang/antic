@@ -28,7 +28,6 @@ M-10
 # Generics and constraints
 
 # Modules, library files and C
-P-7
 
 # Regular expression literals
 R-3

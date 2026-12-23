@@ -32,6 +32,12 @@
 bool antl_write(struct text *out, const struct interface *iface,
                 const struct ir_module *ir, bool strip_docs);
 
+/* Add to ir, whose library file antl_write then writes, a record of each
+   public type of another module that module uses. libraries are those it
+   was checked against. */
+void antl_note_types(struct ir_module *ir, const struct module *module,
+                     const struct interface *const *libraries, size_t count);
+
 /* Give each generic of iface, the module that is compiled, the digest of
    its tree, which the reader of its library file computes for it as
    well, and add it to program. Returns false as antl_write does. */

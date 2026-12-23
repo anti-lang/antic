@@ -273,6 +273,9 @@ struct type {
        values of the type nest once it is done. */
     enum layout_state layout;
     uint32_t nest;
+    /* A type of another module: the digest of antl_type_digest, or 0
+       before it was asked. */
+    uint64_t definition;
     struct type *next;              /* the list of derived types */
 };
 

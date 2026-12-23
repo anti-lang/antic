@@ -124,6 +124,11 @@ struct checker {
     struct ptr_set enums_started;
     struct ptr_set enums_declared;
     bool enums_ready;           /* every enum of the module has its values */
+    /* The types sema_note_type met, for used_types of the module. */
+    struct ptr_set used;
+    struct type **used_types;
+    size_t used_type_count;
+    size_t used_type_capacity;
     int loop_depth;
     /* The enum whose value checked now is enum_value, so a name of a
        later value of it gets a message of its own. */
@@ -287,6 +292,9 @@ struct proved {
 #define COPY_NAME_MAX 65536
 
 /* sema.c */
+
+/* Note that the module names the type t or uses a value of it. */
+void sema_note_type(struct checker *c, struct type *t);
 
 int64_t sema_signed_bits(uint64_t v);
 void sema_error_at(struct checker *c, struct pos pos, const char *format,

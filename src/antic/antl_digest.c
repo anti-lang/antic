@@ -283,3 +283,57 @@ void antl_digest_drop(struct antl_digest *d)
         d->named = NULL;
     }
 }
+
+uint64_t antl_type_digest(struct type *t)
+{
+    if (t->definition == 0) {
+        struct antl_digest d;
+        antl_digest_start(&d);
+        add_definition(d.named, t);
+        t->definition = antl_digest_finish(&d);
+    }
+    return t->definition;
+}
+
+/* DESIGN: a function that is no generic is compiled with the definitions
+   of the types it uses as a copy is, and so is a copy with those of its
+   arguments. The IR of a library file holds the outcome: a default, the
+   number of an enum value, the index of a field, a call of `destruct` or
+   of an operator. A program over a later definition would hold two of one
+   type, against `P-7` of docs/v2-spec.md. The file therefore records each
+   public type of another module that the module names or has a value of,
+   with the digest of its definition, beside the generics. The checker
+   notes the types, since the IR keeps no trace of an enum whose value was
+   folded. A private type of another module is in the definition of a
+   public one or in the tree of a generic. */
+void antl_note_types(struct ir_module *ir, const struct module *module,
+                     const struct interface *const *libraries, size_t count)
+{
+    struct antl_named named;
+    size_t i;
+    size_t j;
+
+    memset(&named, 0, sizeof named);
+    for (i = 0; i < module->used_type_count; i++) {
+        add_named(&named, module->used_types[i]);
+    }
+    for (i = 0; i < named.count; i++) {
+        const struct type *t = named.types[i];
+        for (j = 0; j < count; j++) {
+            struct type *found =
+                antl_name_equals(&t->module, libraries[j]->module)
+                    ? antl_public_type(libraries[j], &t->name)
+                    : NULL;
+            if (found == t && t->type_param_count == 0) {
+                struct text name = {0};
+                text_append_bytes(&name, t->name.text, t->name.length);
+                ir_generic_copy_add(ir, libraries[j]->module,
+                                    text_cstr(&name), false,
+                                    antl_type_digest(found));
+                text_free(&name);
+            }
+        }
+    }
+    ptr_index_free(&named.index);
+    free((void *)named.types);
+}

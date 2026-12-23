@@ -71,6 +71,7 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
                                    const struct name *name)
 {
     const struct interface *lib;
+    struct type *found;
     size_t i;
 
     lib = antl_library(r, module);
@@ -78,12 +79,9 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
         antl_fail(r, "needs module `%.*s`", (int)module->length, module->text);
         return NULL;
     }
-    for (i = 0; i < lib->item_count; i++) {
-        const struct symbol *sym = lib->items[i];
-        if (sym->kind == SYMBOL_STRUCT &&
-            types_same_name(&sym->name, name)) {
-            return sym->type;
-        }
+    found = antl_public_type(lib, name);
+    if (found != NULL) {
+        return found;
     }
     /* A copy may name a private generic of another module, which the
        section of the generics of that module declares. */
@@ -859,32 +857,20 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
    the one that the library file of that module declares, as a struct is.
    The record carries its values all the same. The reader keeps the type of
    the record for a private enum, which no other library file declares, as
-   foreign_struct finds none. An enum whose underlying integer changed is
-   another version, which antl_later_version refuses. */
+   foreign_struct finds none. An enum with other values or another
+   underlying integer is another version, by the record of
+   antl_note_types. */
 static struct type *declared_enum(struct reader *r, struct type *t)
 {
     const struct interface *lib;
-    size_t i;
+    struct type *found;
 
     if (antl_name_equals(&t->module, r->iface->module)) {
         return t;
     }
     lib = antl_library(r, &t->module);
-    for (i = 0; lib != NULL && i < lib->item_count; i++) {
-        const struct symbol *sym = lib->items[i];
-        if (sym->kind == SYMBOL_STRUCT && sym->type->kind == TYPE_ENUM &&
-            types_same_name(&sym->name, &t->name)) {
-            if (sym->type->base != t->base && r->later.name == NULL) {
-                char *name = arena_alloc(r->arena, t->name.length + 1);
-                memcpy(name, t->name.text, t->name.length);
-                name[t->name.length] = '\0';
-                r->later.module = lib->module;
-                r->later.name = name;
-            }
-            return sym->type;
-        }
-    }
-    return t;
+    found = lib != NULL ? antl_public_type(lib, &t->name) : NULL;
+    return found != NULL && found->kind == TYPE_ENUM ? found : t;
 }
 
 static struct type *read_enum(struct reader *r, uint32_t at,
