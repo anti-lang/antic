@@ -396,6 +396,7 @@ add_test(NAME raylib_module_symbols
 add_test(NAME raylib_licenses
     COMMAND "${CMAKE_COMMAND}" "-DRAYLIB=${ANTIC_RAYLIB_SOURCE}"
             "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DWORK=${ANTIC_RAYLIB_WORK}/licenses"
             -P "${ANTIC_RUNNERS}/run_raylib_licenses.cmake")
 
 add_test(NAME raylib_miniaudio_pin
