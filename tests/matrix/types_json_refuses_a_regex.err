@@ -1,1 +1,1 @@
-types_json_refuses_a_regex.anti:13:33: error: `Regex` holds memory of the patterns, which has no text
+types_json_refuses_a_regex.anti:13:33: error: `Regex` holds memory of the patterns, which has no text, at `Rule.word`

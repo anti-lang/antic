@@ -1,0 +1,15 @@
+//! The type of the call itself is a `Match`. No field leads to it, so the
+//! message names no path.
+
+// [J-4]
+
+import anti.json;
+import anti.mem;
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Match>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

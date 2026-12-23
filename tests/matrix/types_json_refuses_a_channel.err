@@ -1,1 +1,1 @@
-types_json_refuses_a_channel.anti:14:33: error: `Channel<int>` holds values in flight between threads
+types_json_refuses_a_channel.anti:14:33: error: `Channel<int>` holds values in flight between threads, at `Work.todo`

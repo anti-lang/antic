@@ -1,0 +1,26 @@
+//! The message about the type of a field names the field that leads to it.
+
+// [J-4] [C-10]
+
+import anti.json;
+import anti.mem;
+
+class Circle
+{
+	pub r: int,
+
+	pub fn construct(self, r: int) { self.r = r; }
+}
+
+class Page
+{
+	pub own mark: ?*Circle = none,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Page>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}

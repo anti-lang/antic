@@ -1,0 +1,1 @@
+types_json_refuses_a_call_with_an_abstract_class.anti:28:34: error: `Shape` is abstract, and its form of `json.Custom` names no class to make

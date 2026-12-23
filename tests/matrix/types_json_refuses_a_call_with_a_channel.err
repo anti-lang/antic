@@ -1,0 +1,1 @@
+types_json_refuses_a_call_with_a_channel.anti:13:41: error: `Channel<int>` holds values in flight between threads

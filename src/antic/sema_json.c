@@ -332,11 +332,13 @@ bool sema_json_refusal(const struct type *t, struct text *out)
 }
 
 /* The walk of the types that a call reaches. path is the way from its type to
-   the value, and the walk ends at the first refusal. */
+   the value, and the walk ends at the first refusal. whole_type says that the
+   refusal is about the type at path, so it names no field that leads there. */
 struct json_walk {
     struct ptr_set seen;
     struct text path;
     struct text refusal;
+    bool whole_type;
 };
 
 static bool walk_type(struct json_walk *w, const struct type *t);
@@ -410,11 +412,12 @@ static bool walk_type(struct json_walk *w, const struct type *t)
     if (!ptr_set_add(&w->seen, t)) {
         return false;
     }
-    if (sema_json_custom(t) != NULL) {
-        return custom_refusal(t, &w->refusal);
-    }
-    if (type_refusal(t, &w->refusal) || construct_refusal(t, &w->refusal)) {
-        return true;
+    w->whole_type = sema_json_custom(t) != NULL
+                        ? custom_refusal(t, &w->refusal)
+                        : type_refusal(t, &w->refusal) ||
+                              construct_refusal(t, &w->refusal);
+    if (w->whole_type || sema_json_custom(t) != NULL) {
+        return w->whole_type;
     }
     for (up = t; up != NULL && !up->is_union;
          up = up->kind == TYPE_CLASS ? up->base : NULL) {
@@ -466,9 +469,11 @@ bool sema_refuse_json_copy(struct checker *c, struct pos pos,
     text_appendf(&w.path, "%s", sema_tn(t->args[0]));
     refused = refuse_top(&w, t->args[0]);
     if (refused) {
-        /* A field of the type itself has its whole path in its name. */
+        /* A message about a field of the type itself has the whole path in
+           the name of the field. */
         dot = strchr(text_cstr(&w.path) + strlen(sema_tn(t->args[0])), '.');
-        if (dot != NULL && strpbrk(dot + 1, ".[") != NULL) {
+        if (dot != NULL &&
+            (w.whole_type || strpbrk(dot + 1, ".[") != NULL)) {
             sema_error_at(c, pos, "%s, at `%s`", text_cstr(&w.refusal),
                           text_cstr(&w.path));
         } else {

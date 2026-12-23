@@ -1,0 +1,31 @@
+//! The type of the call itself is an abstract class with a form of its own. No
+//! field leads to it, so the message names no path.
+
+// [J-4]
+
+import anti.json;
+import anti.mem;
+
+abstract class Shape implements json.Custom
+{
+	pub n: int = 0,
+
+	abstract fn area(self) -> int;
+
+	pub fn write_json(self, w: *json.Writer) { w.whole(self.n); }
+
+	pub fn read_json(self, r: *json.Reader) may fail { self.n = try r.whole(); }
+}
+
+class Square inherits Shape
+{
+	concrete fn area(self) -> int { return self.n; }
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let v = json.read<Shape>("{}", &texts) catch fatal;
+	delete(v);
+	return 0;
+}
