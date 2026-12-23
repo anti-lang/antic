@@ -725,7 +725,8 @@ static bool is_library(const char *path)
    project that imports another needs the one of that module. The command
    writes one per source into the work directory, as `antic -c` does, in
    the order the imports ask for. A search root of its own reads them back.
-   They are the only thing the run writes beside the pages. */
+   They are the only thing the run writes beside the pages. The command
+   resolved the dependencies before, as a build does. */
 static bool write_interfaces(const char *const *sources, size_t count,
                              const struct options *base, const char *work,
                              struct unit *units, size_t *order)

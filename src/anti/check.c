@@ -4,7 +4,8 @@
    the first failing class ends the run. The front-end class writes the
    interface file of each module into the work directory. A module that
    imports another of the project needs it, and that file is the only
-   thing the command writes. */
+   thing the command writes of the project. In a project with a dependency
+   build_dependencies writes the lock file and builds a path dependency. */
 
 #include "check.h"
 
