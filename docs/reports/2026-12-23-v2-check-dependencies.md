@@ -58,7 +58,7 @@ dependency holds `main`.
 
 ## Tests
 
-`tests/runners/run_anti_path_dependency.cmake` has 32 cases over the projects `app`,
+`tests/runners/run_anti_path_dependency.cmake` has 33 cases over the projects `app`,
 `units` and `base`, each of which depends on the next. Eight of the first eleven failed
 before the change. `fmt`, `test` and `no_dependency` passed before it and hold what
 worked. `beside_build` runs a build and three checks at once for eight rounds.

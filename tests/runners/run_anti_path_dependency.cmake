@@ -43,6 +43,9 @@
 #                         a library file in build/ that is older than its
 #                         key, as two builds of two versions of a source may
 #                         leave it, is written again
+#   library_key_without_digest
+#                         a key without the digest of its library file does
+#                         not hold, and the build writes the whole key
 #   links_out             a build in which anti.lock and a library file are
 #                         links to a file outside the project leaves that
 #                         file alone
@@ -303,6 +306,21 @@ elseif(CASE STREQUAL "library_under_another_key")
     if(NOT status EQUAL 0 OR NOT after STREQUAL new)
         message(FATAL_ERROR "status ${status}, and the build kept the older "
                             "library file\n${got}")
+    endif()
+elseif(CASE STREQUAL "library_key_without_digest")
+    set(here "${WORK}/base")
+    set(key "${here}/build/${HOST}/dev/lib/com/example/base.antl.key")
+    run_anti(status got build ${tools})
+    file(READ "${key}" whole)
+    string(REGEX REPLACE "output [0-9a-f]+\n" "" short "${whole}")
+    if(short STREQUAL whole)
+        message(FATAL_ERROR "the key names no output\n${whole}")
+    endif()
+    file(WRITE "${key}" "${short}")
+    run_anti(status got build ${tools})
+    file(READ "${key}" after)
+    if(NOT status EQUAL 0 OR NOT after STREQUAL whole)
+        message(FATAL_ERROR "status ${status}, and the key is\n${after}")
     endif()
 elseif(CASE MATCHES "^(check|doc)_unread_module$")
     set(command "${CMAKE_MATCH_1}")
