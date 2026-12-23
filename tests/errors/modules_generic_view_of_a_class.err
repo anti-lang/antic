@@ -1,0 +1,1 @@
+modules_generic_view_of_a_class.anti:20:34: error: `first_byte<T>` copies `T`, so `Dog` is no type argument of it

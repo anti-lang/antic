@@ -1,0 +1,21 @@
+//! A generic of a library that views its `*T` as bytes takes a struct and no
+//! class, whose first bytes are its table. [T-13]
+
+import com.example.items;
+
+struct Point
+{
+	x: int,
+}
+
+class Dog
+{
+	pub age: int = 1,
+}
+
+fn main() -> int
+{
+	let at = Point { x: 1 };
+	let dog = Dog { };
+	return (items.first_byte(&at) + items.first_byte(&dog)) as int;
+}

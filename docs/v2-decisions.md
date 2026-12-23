@@ -868,10 +868,10 @@ each, until Eddie reviews them.
 - `[provisional]` `G-7`, `T-15`: a `construct` need not set a field of a `T` that has
   `Default`, and the field holds that default before the body runs. Reason: no body can
   set a field in place to a class value, and `T-15` gives every argument there a default.
-- `[provisional]` `T-13`: a pointer to a type parameter is viewed as any plain data, and
-  the check does not run again for the type arguments. Reason: `room_for` of `anti.lang`
-  and the atomics of `anti.thread` read the bytes of a `T`, and the rule names no
-  constraint for plain data.
+- `[provisional]` `T-13`, `G-7`: a view of a pointer to a type parameter counts as a use
+  that copies, so a class is no type argument of that generic. A type argument that holds
+  an interface pointer is one. Reason: `room_for` of `anti.lang` and the atomics of
+  `anti.thread` read the bytes of a `T`, and a `List` moves the interface pointers it holds.
 - `[provisional]` `S-19`: `&` of the variable of a `for`, of a field or an element in it and
   a part of an array in it are refused as an assignment is. So is `for p in &x` over an
   array in it. A call `x.f()` stays, although `f` gets `&x` as `self`. The error of a `catch` follows the same rule. Reason: each gives

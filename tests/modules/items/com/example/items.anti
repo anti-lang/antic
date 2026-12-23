@@ -154,3 +154,9 @@ pub fn keyed<K: eq + hash>(k: K) -> u64
 {
 	return k.hash() % 2;
 }
+
+/// The first byte of a value.
+pub fn first_byte<T>(p: *T) -> byte
+{
+	return *(p as *byte);
+}

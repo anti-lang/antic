@@ -1,0 +1,5 @@
+generics_view_of_a_type_parameter.anti:63:2: error: `wipe<T>` copies `T`, so `Dog` is no type argument of it
+generics_view_of_a_type_parameter.anti:64:2: error: `wipe_open<T>` copies `T`, so `Dog` is no type argument of it
+generics_view_of_a_type_parameter.anti:65:13: error: `from_bytes<T>` copies `T`, so `Dog` is no type argument of it
+generics_view_of_a_type_parameter.anti:66:2: error: `wipe_below<T>` copies `T`, so `Dog` is no type argument of it
+generics_view_of_a_type_parameter.anti:67:14: error: `Slot<T>` copies `T` in `clear`, so `Dog` is no type argument of it

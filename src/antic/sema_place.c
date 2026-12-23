@@ -198,6 +198,27 @@ static void read_call(struct use_walk *w, const struct expr *e)
     ast_walk_block(visitor(w, &v), e->as.call.handler.body);
 }
 
+/* DESIGN: a view of a `*T` as a pointer to another type reads and writes the
+   bytes of the value, by `T-13` of docs/v2-spec.md. Those of a class value
+   hold its table, so the view counts as a use that copies and no class is an
+   argument. A view of other bytes as a `*T` counts alike. A conversion to an
+   interface and one between `*T` and `?*T` give the same object. */
+static void read_view(struct use_walk *w, const struct type *from,
+                      const struct type *to)
+{
+    if (from->kind != TYPE_POINTER || to->kind != TYPE_POINTER ||
+        from->element == to->element || types_is_interface_pointer(from) ||
+        types_is_interface_pointer(to)) {
+        return;
+    }
+    if (is_param(from->element)) {
+        note(w, from->element, PARAM_COPIED);
+    }
+    if (is_param(to->element)) {
+        note(w, to->element, PARAM_COPIED);
+    }
+}
+
 static bool visit_expr(void *data, const struct expr *e)
 {
     struct use_walk *w = data;
@@ -235,6 +256,11 @@ static bool visit_expr(void *data, const struct expr *e)
                  e->as.alloc.value->as.struct_lit.called ? PARAM_CALL
                                                          : PARAM_LITERAL);
             return false;
+        }
+        return true;
+    case EXPR_CAST:
+        if (!e->as.cast.checked) {
+            read_view(w, e->as.cast.operand->type, e->type);
         }
         return true;
     case EXPR_FN:
