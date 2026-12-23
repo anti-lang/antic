@@ -1,16 +1,16 @@
 ---
 title: "Values"
-description: "The types and literals of Anti, variables and constants, integers that wrap, overflow checks, floats, text and bytes, tuples and inference."
-summary: "Types, literals, variables and constants, integers with `+%` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, tuples and type inference, each with how antic builds it and what it costs."
+description: "The types and literals of Anti, variables and constants, integers that wrap, overflow checks, floats, text and bytes, patterns, tuples and inference."
+summary: "Types, literals, variables and constants, integers with `+%` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, pattern literals, tuples and type inference, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 30
 tags: [compilers, programming-languages]
-keywords: [types, literals, integer overflow, wrapping arithmetic, strings, tuples, type inference]
+keywords: [types, literals, integer overflow, wrapping arithmetic, strings, regular expressions, tuples, type inference]
 ---
 
-A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
+A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, pattern literals and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
 
 The examples declare small functions. `fn add(a: int, b: int) -> int { return a + b; }` has two parameters and gives an `int`. [Chapter 5]({{% relref "05-functions" %}}) describes functions.
 
@@ -1143,7 +1143,7 @@ A `String` of Java is an immutable object of UTF-16 code units that the collecto
 
 ### The feature
 
-`str` is a text: a pointer to UTF-8 bytes and their count. It is immutable and owns nothing. A file name that the system gives, as `list` of `anti.fs` does, keeps its bytes where they are no UTF-8, so it still opens the file. Copying a `str` copies the pointer and the count, never the bytes.
+`str` is a text: a pointer to bytes and their count. No program writes through it, and it owns nothing. Copying a `str` copies the pointer and the count, never the bytes. The bytes are UTF-8 by convention, and every literal is valid UTF-8. A file name of the system and a line of the input keep their bytes as they are, valid or not.
 
 | Expression | Type | Result |
 |---|---|---|
@@ -1154,17 +1154,17 @@ A `String` of Java is an immutable object of UTF-16 code units that the collecto
 | `a == b`, `a != b` | `bool` | whether the bytes are equal |
 | `a < b` and the other three | `bool` | the order of the bytes, which is the order of the code points |
 
-`s[lo..hi]` is the part from the byte `lo` up to `hi`. It shares the memory of `s`. `+` takes no `str`. A text is built with `text.format(f"...")` or with `anti.text.Builder`.
+The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8. `text.find` gives an index that falls between two characters.
 
 A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`, and `s[i]` is a `byte`, so neither converts to the other without `as`.
 
-The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8. `text.find` gives an index that falls between two characters.
-
 A `for` walks no `str`. `text.chars(s)` gives its characters and `text.to_bytes(s)` its bytes, and a `for` walks either.
+
+`+` takes no `str`. A text is built with `text.format(f"...")` or with a `Builder` of `anti.text`.
 
 `[]byte` is a slice of bytes with no encoding. [Chapter 12]({{% relref "12-memory" %}}) covers slices.
 
-The string literals have seven prefixes.
+A text or a slice of bytes is written in one of seven forms.
 
 | Literal | Type | Contents |
 |---|---|---|
@@ -1176,7 +1176,7 @@ The string literals have seven prefixes.
 | `br"..."` | `[]byte` | bytes with every backslash kept |
 | `x"00 AB CC"` | `[]byte` | bytes written as hex pairs |
 
-`re"..."` is a pattern literal of type `*Regex`, which "Pattern literals" below describes. Every form but `x"..."` takes hash delimiters, `#"a "quoted" word"#`, for a text that holds quotes. `fr"` is no prefix, and the lexer names the right one.
+`re"..."` is a pattern literal of type `*Regex`, which "Pattern literals" below describes. Every form but `x"..."` takes hash delimiters, `#"a "quoted" word"#`, for a text that holds quotes. A literal may hold a line break, which stands in the text as `\n`. `fr"` is no prefix, and the message names the right one.
 
 ```anti refused
 //! error: `fr"` is not a prefix, write `rf"`
@@ -1187,19 +1187,30 @@ io.println(fr"{n}");
 
 The escapes are `\n \r \t \\ \" \' \0`, `\xHH` and `\u{H}` with one to six hex digits. In a `str` and a `char`, `\xHH` stops at `\x7F` and `\0` is refused, so a `str` literal is always valid UTF-8 without a NUL inside. A byte string takes both.
 
-An `f"..."` writes each `{expr}` into the text. The values it writes are integers, floats, `bool`, `char`, `str`, enums, which it writes by the name of the value, and objects and structs, which it writes through their `to_text`. `{{` and `}}` write a brace. A format specification follows a colon, as `[align][0][width][.precision][kind]`.
+The bytes of `b"..."`, `br"..."` and `x"..."` stand in constant memory, as those of a text do. A `[]byte` can be written through, and the compiler does not see where one came from. A write into the bytes of a literal ends a dev build with a bad access. In a release build its effect is not defined. A program that changes the bytes copies them first.
+
+An `f"..."` writes the value of each `{expr}` into the text, and `{{` and `}}` write a brace. A value is one of these:
+
+| Value | Written as |
+|---|---|
+| an integer | its decimal digits |
+| a float | the fewest digits that read back as the same value, as `0.1` or `1e+20` |
+| a `bool`, a `char`, a `str` | `true` or `false`, the character, the text |
+| an enum | the name of its value |
+| an object, a struct that implements `Text` of `anti.lang`, or a `*T` of either | what its `to_text` writes |
+
+A pointer to anything else, a slice and an optional have no text of their own, so each is refused there. A format specification follows a colon, as `[align][0][width][.precision][kind]`. It stands on a number or a `str` alone.
 
 | Part | Values | Applies to |
 |---|---|---|
 | align | `<` left, `>` right, `^` centre | numbers and `str`. A number stands on the right by default and a `str` on the left |
-| `0` | fill with zeros after the sign | numbers, with a width |
+| `0` | fill with zeros after the sign | numbers, with a width and no alignment |
 | width | one to nine digits, counted in characters | numbers and `str` |
 | precision | the digits after the point | floats |
-| kind | `x`, `X`, `b`, `o` for integers. `e`, `f` for floats | numbers |
+| kind | `x`, `X`, `b`, `o`: hex, upper-case hex, binary, octal | integers |
+| kind | `e`, `f`: with and without an exponent, with 6 digits unless a precision is given | floats |
 
-A float without a precision is written with the fewest digits that read back as the same value.
-
-An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`, and may do so more than once. Each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. A `Format` is no value to keep: it is the type of a parameter alone.
+An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`. It may do so more than once, and each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. `Format` is the type of a parameter alone, so no field and no variable keeps one.
 
 A value of a type of the program writes itself. `anti.lang` declares `interface Text { fn to_text(self, out: *Sink); }`, and a struct that implements it stands in `{}`. A class needs no `implements`, since `Object` gives it a `to_text` that writes the name of the class with its module path. The class replaces it with a `concrete fn`.
 
@@ -1272,11 +1283,9 @@ fn show(s: Spot)
 }
 ```
 
-A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory from the C library. It belongs to the program, and `delete(s)` gives it back.
+A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory of the heap, which the program gives back with `delete(s)`.
 
-`anti.text` holds the functions on a `str`. They find, trim and split without a copy, make a copy in upper or lower case, and read a number. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them.
-
-The program gives heap text back with `delete(s)`. A program that writes into the bytes of a text takes a copy first, `text.to_bytes(text.copy(s))`.
+`anti.text` holds the functions on a `str`. They find, trim and split without a copy of the bytes, make a copy in upper or lower case, and read a number. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them. A program that writes into the bytes of a text takes a copy first, `text.to_bytes(text.copy(s))`.
 
 ```anti
 //! name: texts
@@ -1392,8 +1401,6 @@ io.println(f"{key == "k"}");
 
 A `"` ends an `f"..."` inside an `{expr}` too. A value that needs a quote is bound to a name first, as `equal` is above, or the literal takes hash delimiters.
 
-An `{expr}` writes a number, a `bool`, a `char`, a `str`, an enum or an object. A pointer, a slice and an optional have no text of their own, so each is refused there. An `f"..."` is written at run time, so it is no constant expression.
-
 ```anti refused
 //! error: `?*int` does not meet `Text`
 import anti.io;
@@ -1407,6 +1414,8 @@ import anti.lang;
 struct Line { text: lang.Format }
 ```
 
+An `f"..."` is written at run time, so it is no constant expression.
+
 ```anti refused
 //! error: `f"..."` is not a constant expression
 import anti.text;
@@ -1415,7 +1424,7 @@ const S: str = f"a";
 
 ### How antic builds it
 
-A `str` is two words that point at bytes stored elsewhere: in the read-only data for a literal, on the heap for a text that `text.format` made, or inside another text for a slice. Copying a `str` copies the two words, and no operation of the language writes through one. An `f"..."` is a function that writes its parts to a sink, and a pointer to the values it reads.
+A `str` is two words that point at bytes stored elsewhere: in the read-only data for a literal, on the heap for a text that `text.format` made, or inside another text for a slice. Copying a `str` copies the two words, and nothing writes through one. An `f"..."` is a function that writes its parts to a sink, and a pointer to the values it reads.
 
 A `str` is a struct of 16 bytes: the pointer at offset 0 and the length at offset 8. A `[]T` has the same layout. The calling conventions of the targets pass it as the table shows.
 
@@ -1523,9 +1532,9 @@ Java compiles a regular expression with `Pattern.compile` at run time, and a mal
 
 ### The feature
 
-`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and it takes hash delimiters as every string literal does. Its type is `*Regex`, a pointer to a class of the library. The program compiles each literal once before `main`, and the pointer is good until the program exits. The engine is PCRE2. `Regex` and `Match` are names of every module, so a literal needs no import.
+`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and `re#"..."#` takes quotes inside. Its type is `*Regex`, a pointer to a class of the library. A literal, `Regex` and `Match` need no import. The engine is PCRE2.
 
-The compiler compiles every literal while it checks the module. A malformed literal is refused at the byte PCRE2 names, so no program runs with a pattern that does not compile.
+antic compiles every literal while it checks the module. A malformed one is refused at the byte PCRE2 names, so no program runs with a pattern that does not compile. The program compiles each literal once before `main`, and the pointer is good until the program exits. No program deletes it.
 
 A `*Regex` has four functions. Each finds a match anywhere in the text, and none needs the pattern to cover the whole text.
 
@@ -1538,11 +1547,11 @@ A `*Regex` has four functions. Each finds a match anywhere in the text, and none
 
 Matches never overlap, and after an empty match the search goes on one character later. A template names groups with `$1`, `${1}` and `${name}`, and `$$` writes one `$`. A group that the pattern lacks or that took no part writes nothing.
 
-A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets into the searched text. `m.group(n)` gives a group by its number and `m.group(name)` one by its name, each as a `?str`. Group 0 is the whole match. A group that does not exist or took no part gives `none`. The compiler does not check a name or a number against the literal.
+A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets into the searched text. `m.group(n)` gives a group by its number and `m.group(name)` one by its name, each as a `?str`. Group 0 is the whole match. A group that does not exist or took no part gives `none`. antic does not check a name or a number against the literal.
 
-A `Match` owns nothing. It points at the searched text and at the pattern, and so does every `str` it gives. Both outlive the match: the program deletes a text or a pattern of `regex.compile` after the last use of its matches. A literal pattern lives until the program exits, so with one only the text matters.
+A `Match` owns nothing. It points at the searched text and at the pattern, and every `str` it gives points into the searched text. Both outlive the match: the program deletes a text or a pattern of `regex.compile` after the last use of its matches. A literal lives until the program exits, so with one only the text matters.
 
-A search never fails. One that reaches the match limit of PCRE2, 10 million steps, gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is.
+A search never fails. PCRE2 tries every way to split a text between two nested repeats such as `(a+)+`, so a text that fails to match costs time exponential in its length. The match limit of PCRE2 ends such a search after 10 million steps, and the search gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, keep PCRE2 from going back into what they matched.
 
 A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A search of a long text with bad bytes may be slow, since each search checks the text again.
 
@@ -1598,7 +1607,7 @@ the pattern misses a closing parenthesis at byte 3
 
 The parts of `split` are views of `line`, so `delete(parts)` gives back the slice alone.
 
-`io.read_line` gives a line that the program deletes. The function below deletes each one after the walk over its matches, when no match points into it. A match text that lives on is copied first with `text.copy`.
+`io.read_line` gives a line that the program deletes. The function below deletes each one after the walk over its matches, when no match points into it. A text of a match that lives on is copied first with `text.copy`.
 
 ```anti
 import anti.io;
@@ -1626,8 +1635,8 @@ let m = re"(ab".find("a");
 ```
 
 ```anti refused
-//! error: `str` has no field `matches`
-let m = "a".matches(re"a");
+//! error: `delete` takes memory from `alloc`
+delete(re"a+");
 ```
 
 ```anti refused
@@ -1635,7 +1644,35 @@ let m = "a".matches(re"a");
 const R: *Regex = re"a+";
 ```
 
-PCRE2 backtracks through every way to split a text between two nested repeats such as `(a+)+`. A text that fails to match then costs time exponential in its length, up to the match limit. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, forbid the backtracking. The compiler refuses no such pattern.
+`group` takes the address of its match, so antic counts the text it gives as a reference to that match. A function returns no group of its own local.
+
+```anti refused
+//! error: `&m` refers to the local `m`
+fn year(line: str) -> ?str
+{
+	let m = re"(\d{4})-".find(line) else { return none; };
+	return m.group(1);
+}
+```
+
+It returns a copy that its caller deletes, or `m.text` where the whole match is wanted. That field is a view of the searched text and no reference to the match.
+
+```anti
+import anti.text;
+
+fn year(line: str) -> ?str
+{
+	let m = re"(\d{4})-".find(line) else { return none; };
+	let y = m.group(1) else { return none; };
+	return text.copy(y);
+}
+
+fn number(line: str) -> ?str
+{
+	let m = re"\d+".find(line) else { return none; };
+	return m.text;
+}
+```
 
 ### How antic builds it
 
@@ -1712,17 +1749,18 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | `regex.compile` | one compile by PCRE2 and three blocks, which `delete` frees, and one block that the call frees |
 | a check of dev mode | none. A dev and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 603,864 bytes against 203,288 for the program above with a comparison in place of the search, release for linux-x86_64 at library format 430 |
+| the executable | PCRE2 links when a program uses a pattern: 577,584 bytes against 203,288 for the program above with a comparison in place of the search, release for linux-x86_64 |
 
 A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
 
-The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 400,576 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
+The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 374,296 bytes of code. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- `find` finds a match anywhere, as `Matcher.find` does. A test of the whole text anchors the pattern, `re"^\d+$"`.
+- The pattern stands first, `re"a+".find(s)`, and a `str` has no function that takes one.
+- `find` finds a match anywhere, as `Matcher.find` does. A test of the whole text anchors the pattern, `re"\A\d+\z"`. `$` holds before a newline at the end too.
 - A malformed literal is a compile error. `regex.compile` is the run-time form, and its failure is an error value, not an exception.
 - A misspelled group name gives `none` at run time, where `Matcher.group` throws.
 
