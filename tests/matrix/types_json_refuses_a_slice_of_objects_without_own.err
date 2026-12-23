@@ -1,0 +1,1 @@
+types_json_refuses_a_slice_of_objects_without_own.anti:16:34: error: `Level.enemies` is a `[]Enemy` without `own`, write `own` before it or implement `json.Custom`

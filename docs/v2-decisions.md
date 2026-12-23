@@ -974,6 +974,9 @@ each, until Eddie reviews them.
   also inside its structs, tuples and arrays. The message names the member. Reason: a
   union is read byte for byte. An enum, a `bool`, a `char`, a `?T` or a pointer
   could then hold bytes that no program makes.
+- `[provisional]` `J-4`: a slice without `own` of class values that need a teardown is
+  refused. Reason: the slice stands in the `mem.Arena`, whose end tears nothing down, as
+  nothing deletes the elements of a `List` without `own`.
 - `[provisional]` `J-4`: a type of the library with a bare pointer to no class is refused,
   such as `text.Builder` and `mem.Arena`. Reason: its count stands beside the pointer,
   and a text could name any count.

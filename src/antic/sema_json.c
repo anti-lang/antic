@@ -78,6 +78,11 @@ static bool value_refusal(const struct type *t, enum anti_own own,
         }
         return false;
     case TYPE_SLICE:
+        /* The slice would stand in the arena, where no teardown reaches. */
+        if (own == ANTI_OWN_NONE && sema_needs_teardown(t->element)) {
+            return refuse(out, "%s %s a `%s` without `own`, write `own` before "
+                          "it " OR_CUSTOM, place, verb, sema_tn(t));
+        }
         return value_refusal(t->element, anti_own_inside(own), place, "holds",
                              out);
     case TYPE_ARRAY:
