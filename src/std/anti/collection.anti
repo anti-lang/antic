@@ -20,17 +20,31 @@
 //! dev build, which names the line of the change.
 
 import anti.c;
+import anti.json;
 import anti.lang;
-import anti.text;
 
 extern fn memmove(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 extern fn memset(to: ?*byte, value: c.int, count: c.size_t) -> ?*byte;
 extern fn anti_rt_type_arg(object: ?*Object, depth: int, index: int) -> ?*byte;
-extern fn anti_rt_element_serialize(out: ?*text.Builder, bytes: ?*byte,
-	arg: ?*byte);
 extern fn anti_rt_element_text(out: ?*?*lang.Sink, bytes: ?*byte,
 	arg: ?*byte);
-extern fn anti_rt_arg_is_str(arg: ?*byte) -> c.int;
+extern fn anti_rt_writer_open(w: ?*json.Writer, object: bool);
+extern fn anti_rt_writer_close(w: ?*json.Writer, object: bool);
+extern fn anti_rt_writer_name(w: ?*json.Writer, name: str);
+extern fn anti_rt_writer_arg(w: ?*json.Writer, object: ?*Object,
+	index: int) -> ?*byte;
+extern fn anti_rt_writer_element(w: ?*json.Writer, at: ?*byte, shape: ?*byte);
+extern fn anti_rt_reader_open(r: ?*json.Reader, object: bool) -> bool;
+extern fn anti_rt_reader_more(r: ?*json.Reader, more: ?*bool) -> bool;
+extern fn anti_rt_reader_owns(r: ?*json.Reader) -> bool;
+extern fn anti_rt_reader_arg(r: ?*json.Reader, object: ?*Object,
+	index: int) -> ?*byte;
+extern fn anti_rt_reader_element(r: ?*json.Reader, at: ?*byte, shape: ?*byte,
+	owned: bool, index: int) -> bool;
+extern fn anti_rt_reader_entry(r: ?*json.Reader, key: ?*byte, key_shape: ?*byte,
+	value: ?*byte, value_shape: ?*byte, owned: bool, index: int) -> bool;
+extern fn anti_rt_reader_twice(r: ?*json.Reader) -> bool;
+extern fn anti_rt_shape_is_text(shape: ?*byte) -> bool;
 
 /// The number of elements a collection makes room for at its first change.
 const FIRST_CAPACITY: int = 8;
@@ -62,6 +76,23 @@ fn write_element(out: *lang.Sink, at: ?*byte, arg: ?*byte)
 {
 	let words: ?*lang.Sink = out;
 	anti_rt_element_text(&words, at, arg);
+}
+
+/// Fail when the reader of `anti.json` says no. It holds the reason and the
+/// place itself, and takes them in place of this error.
+fn held(ok: bool) may fail
+{
+	if !ok {
+		fail "the text holds no such collection";
+	}
+}
+
+/// Whether another element follows in the text of `r`.
+fn more(r: *json.Reader) -> bool may fail
+{
+	let another = false;
+	try held(anti_rt_reader_more(r, &another));
+	return another;
 }
 
 /// Count a change made at `at` in `changes`, which a `for` over the collection
@@ -118,7 +149,7 @@ pub fn delete_all(c: *Collection, keep at: lang.SourceLocation = here)
 /// `l[i]` gives a copy of an element and `l[i] = x` replaces it. An index
 /// outside the list traps in a dev build, as it does for an array, and `get`
 /// gives `none` there instead.
-pub class List<T> inherits Collection
+pub class List<T> inherits Collection implements json.Custom
 {
 	/// The buffer, room for `room` elements, or `none` before the first.
 	data: ?*T = none,
@@ -267,23 +298,37 @@ pub class List<T> inherits Collection
 		put(out, "]");
 	}
 
-	/// Write the elements to `out` as a JSON array, each as `serialize` writes
-	/// a field of its type.
-	concrete fn serialize(self, out: *text.Builder)
+	/// Write the elements as a JSON array, for `json.write`.
+	fn write_json(self, w: *json.Writer)
 	{
-		/* DESIGN: `serialize` of the collections stays until the step L7 of
-		   v2 builds `json.Custom`, which takes its place. */
-		let arg = anti_rt_type_arg(self, TYPE_DEPTH, 0);
-		let first = true;
-		out.append("[");
+		let shape = anti_rt_writer_arg(w, self, 0);
+		anti_rt_writer_open(w, false);
 		for p in &self.items() {
-			if !first {
-				out.append(",");
-			}
-			first = false;
-			anti_rt_element_serialize(out, p as ?*byte, arg);
+			anti_rt_writer_element(w, p as ?*byte, shape);
 		}
-		out.append("]");
+		anti_rt_writer_close(w, false);
+	}
+
+	/// Take the elements of a JSON array in place of those here, for
+	/// `json.read`.
+	fn read_json(self, r: *json.Reader) may fail
+	{
+		let owned = anti_rt_reader_owns(r);
+		let shape = anti_rt_reader_arg(r, self, 0);
+		try held(shape != none && anti_rt_reader_open(r, false));
+		if owned {
+			self.drain(UNCHANGED.at);
+		}
+		self.clear();
+		let slot = &lang.room_for<T>(1)[0];
+		defer delete(slot as ?*byte);
+		while true do {
+			let another = try more(r);
+			if !another { break; }
+			try held(anti_rt_reader_element(r, slot as ?*byte, shape, owned,
+				self.len()));
+			self.push(*slot);
+		}
 	}
 
 	/// The whole buffer, of which the first `used` places hold elements.
@@ -813,7 +858,7 @@ struct Entries<E>
 /// their keys were first added, which a removal and a replaced value leave as
 /// it was, on every run and every machine. A key removed and added again goes
 /// to the end. The key type needs `==` and `hash`.
-pub class Map<K: eq + hash, V> inherits Collection
+pub class Map<K: eq + hash, V> inherits Collection implements json.Custom
 {
 	entries: Table<(K, V)> = Table<(K, V)> { },
 
@@ -917,39 +962,61 @@ pub class Map<K: eq + hash, V> inherits Collection
 		put(out, "}");
 	}
 
-	/// Write the entries to `out` in the order of the map: a JSON object when
-	/// the keys are `str`, `{"Ann":41}`, and an array of `[key, value]` pairs
-	/// otherwise, `[[1,10],[2,20]]`.
-	concrete fn serialize(self, out: *text.Builder)
+	/// Write the entries in the order of the map, for `json.write`: an object
+	/// when the keys are `str`, `{"Ann": 41}`, and an array of `[key, value]`
+	/// pairs otherwise, `[[1, 10], [2, 20]]`.
+	fn write_json(self, w: *json.Writer)
 	{
-		let key = anti_rt_type_arg(self, TYPE_DEPTH, 0);
-		let value = anti_rt_type_arg(self, TYPE_DEPTH, 1);
-		/* DESIGN: the runtime reads the record, so no module of the library
-		   copies the layout of `struct anti_field` or the numbers of the
-		   types. */
-		let named = anti_rt_arg_is_str(key) != 0;
-		let first = true;
-		let marks = ("[", ",", "]");
-		if named {
-			marks = ("{", ":", "}");
-		}
-		out.append(marks.0);
+		let key = anti_rt_writer_arg(w, self, 0);
+		let value = anti_rt_writer_arg(w, self, 1);
+		let named = anti_rt_shape_is_text(key);
+		anti_rt_writer_open(w, named);
 		for e in self.entries.walk() {
-			if !first {
-				out.append(",");
+			let at = &e.0 as ?*byte;
+			if named {
+				let name = at as ?*str else { lang.missing(); };
+				anti_rt_writer_name(w, *name);
+			} else {
+				anti_rt_writer_open(w, false);
+				anti_rt_writer_element(w, at, key);
 			}
-			first = false;
+			anti_rt_writer_element(w, &e.1 as ?*byte, value);
 			if !named {
-				out.append("[");
-			}
-			anti_rt_element_serialize(out, &e.0 as ?*byte, key);
-			out.append(marks.1);
-			anti_rt_element_serialize(out, &e.1 as ?*byte, value);
-			if !named {
-				out.append("]");
+				anti_rt_writer_close(w, false);
 			}
 		}
-		out.append(marks.2);
+		anti_rt_writer_close(w, named);
+	}
+
+	/// Take the entries of what `write_json` writes in place of those here, for
+	/// `json.read`. A key that stands twice fails the read.
+	fn read_json(self, r: *json.Reader) may fail
+	{
+		let owned = anti_rt_reader_owns(r);
+		let key = anti_rt_reader_arg(r, self, 0);
+		try held(key != none);
+		let value = anti_rt_reader_arg(r, self, 1);
+		try held(anti_rt_reader_open(r, anti_rt_shape_is_text(key)));
+		if owned {
+			self.drain(UNCHANGED.at);
+		}
+		self.clear();
+		let slot = &lang.room_for<(K, V)>(1)[0];
+		defer delete(slot as ?*byte);
+		while true do {
+			let another = try more(r);
+			if !another { break; }
+			try held(anti_rt_reader_entry(r, &slot.0 as ?*byte, key,
+				&slot.1 as ?*byte, value, owned, self.len()));
+			if self.has(slot.0) {
+				if owned {
+					delete(slot.1);
+					delete(slot.0);
+				}
+				try held(anti_rt_reader_twice(r));
+			}
+			self.set(slot.0, slot.1);
+		}
 	}
 
 	/// The position of the key `k`, or -1.
@@ -1042,7 +1109,7 @@ pub struct MapValues<K, V>
 /// Lookup takes constant time on average. A walk gives the elements in the
 /// order they were first added, which a removal leaves as it was, on every run
 /// and every machine. The element type needs `==` and `hash`.
-pub class Set<T: eq + hash> inherits Collection
+pub class Set<T: eq + hash> inherits Collection implements json.Custom
 {
 	entries: Table<T> = Table<T> { },
 
@@ -1113,21 +1180,42 @@ pub class Set<T: eq + hash> inherits Collection
 		put(out, "]");
 	}
 
-	/// Write the elements to `out` as a JSON array, as `serialize` of a list
-	/// does.
-	concrete fn serialize(self, out: *text.Builder)
+	/// Write the elements as a JSON array, for `json.write`.
+	fn write_json(self, w: *json.Writer)
 	{
-		let arg = anti_rt_type_arg(self, TYPE_DEPTH, 0);
-		let first = true;
-		out.append("[");
-		for e in self.entries.walk() {
-			if !first {
-				out.append(",");
-			}
-			first = false;
-			anti_rt_element_serialize(out, e as ?*byte, arg);
+		let shape = anti_rt_writer_arg(w, self, 0);
+		anti_rt_writer_open(w, false);
+		for p in self.entries.walk() {
+			anti_rt_writer_element(w, p as ?*byte, shape);
 		}
-		out.append("]");
+		anti_rt_writer_close(w, false);
+	}
+
+	/// Take the elements of a JSON array in place of those here, for
+	/// `json.read`. An element that stands twice fails the read.
+	fn read_json(self, r: *json.Reader) may fail
+	{
+		let owned = anti_rt_reader_owns(r);
+		let shape = anti_rt_reader_arg(r, self, 0);
+		try held(shape != none && anti_rt_reader_open(r, false));
+		if owned {
+			self.drain(UNCHANGED.at);
+		}
+		self.clear();
+		let slot = &lang.room_for<T>(1)[0];
+		defer delete(slot as ?*byte);
+		while true do {
+			let another = try more(r);
+			if !another { break; }
+			try held(anti_rt_reader_element(r, slot as ?*byte, shape, owned,
+				self.len()));
+			if !self.add(*slot) {
+				if owned {
+					delete(*slot);
+				}
+				try held(anti_rt_reader_twice(r));
+			}
+		}
 	}
 
 	/// The position of `v`, or -1.
