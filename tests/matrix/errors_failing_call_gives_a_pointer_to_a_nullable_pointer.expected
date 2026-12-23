@@ -1,0 +1,9 @@
+exit 0
+let 7
+assign 7
+return 7
+return try and yield 7
+let none
+assign none
+return none
+return try and yield 2

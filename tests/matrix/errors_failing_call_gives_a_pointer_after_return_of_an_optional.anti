@@ -1,0 +1,18 @@
+//! T1444: a failing call that gives a `*int` after the `return` of a `?int`.
+
+fn get(p: *int) -> *int may fail
+{
+	fail "none";
+}
+
+fn give(p: *int) -> ?int may fail
+{
+	return try get(p);
+}
+
+fn main() -> int
+{
+	let n = 1;
+	give(&n) catch { };
+	return 0;
+}

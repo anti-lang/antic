@@ -1,0 +1,12 @@
+//! T1444: a failing call that gives a `[2]int` fills no `?int`.
+
+fn get(n: int) -> [2]int may fail
+{
+	fail "none";
+}
+
+fn main() -> int
+{
+	let v: ?int = get(1) catch { return 1; };
+	return 0;
+}

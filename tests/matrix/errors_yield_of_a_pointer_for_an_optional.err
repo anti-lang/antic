@@ -1,0 +1,1 @@
+errors_yield_of_a_pointer_for_an_optional.anti:11:37: error: expected `?int`, found `*int`

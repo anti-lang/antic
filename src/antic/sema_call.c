@@ -1540,9 +1540,11 @@ static struct type *check_handled(struct checker *c, struct expr *e,
        type, and the handler yields `none` against it. A `let` of a `?*B`
        of a base of the class takes the `?*T` of the
        result, which converts to it as the `*T` does, so the handler
-       yields `none` there too, by T278 of docs/audit/tests-findings.md. */
+       yields `none` there too, by T278 of docs/audit/tests-findings.md. A
+       `?T` has an element as well, and a `*T` is no value of it, by T1444. */
     if (expected != NULL && types_is_nullable(expected) &&
-        result->kind == TYPE_POINTER && result->element == expected->element) {
+        expected->kind == TYPE_POINTER && result->kind == TYPE_POINTER &&
+        result->element == expected->element) {
         result = expected;
     } else if (expected != NULL && types_is_nullable(expected) &&
                expected->kind == TYPE_POINTER && result->kind == TYPE_POINTER &&

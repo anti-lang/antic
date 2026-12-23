@@ -1,0 +1,13 @@
+//! T1444: a failing call that gives a `*u8` fills no `?u8` of a `let`.
+
+fn get(p: *u8) -> *u8 may fail
+{
+	fail "none";
+}
+
+fn main() -> int
+{
+	let n: u8 = 1;
+	let v: ?u8 = get(&n) catch { return 1; };
+	return 0;
+}

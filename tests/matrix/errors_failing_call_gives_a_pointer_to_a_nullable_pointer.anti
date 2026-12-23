@@ -1,0 +1,49 @@
+//! T1444: a failing call that gives a `*T` fills a `?*T` in each place it may
+//! stand, and its handler yields `none` there.
+
+import anti.io;
+
+struct T { a: ?*int, b: int }
+
+fn get(p: *int, n: int) -> *int may fail
+{
+	if n > 3 {
+		fail "big";
+	}
+	return p;
+}
+
+fn give(p: *int, n: int) -> ?*int
+{
+	return get(p, n) catch { yield none; };
+}
+
+fn pass(p: *int, n: int) -> ?*int may fail
+{
+	return try get(p, n);
+}
+
+fn say(name: str, p: ?*int)
+{
+	if p != none {
+		io.println(f"{name} {*p}");
+	} else {
+		io.println(f"{name} none");
+	}
+}
+
+fn main() -> int
+{
+	let n = 7;
+	let t = T { a: none, b: 2 };
+	for i in 3..5 {
+		let v: ?*int = get(&n, i) catch { yield none; };
+		say("let", v);
+		t.a = get(&n, i) catch { yield none; };
+		say("assign", t.a);
+		say("return", give(&n, i));
+		let w = pass(&n, i) catch { yield &t.b; };
+		say("return try and yield", w);
+	}
+	return t.b - 2;
+}

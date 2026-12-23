@@ -1,0 +1,1 @@
+errors_failing_call_gives_a_pointer_after_return_of_an_optional.anti:10:13: error: expected `?int`, found `*int`
