@@ -2,7 +2,7 @@
 //! the error has none yet, and captures the frames there when backtraces are
 //! on. The first `fail` wins, so an error that `try` forwards or a handler
 //! fails again keeps its origin. The text of an error gives the cause chain,
-//! then the trace, and names no position. [E-9]
+//! then the trace, and names no position. [E-8] [E-9]
 // done: E-1 dev_release
 
 import anti.c;

@@ -1,5 +1,5 @@
 //! A library that fails with a text, with an `f"..."` and with a class of its
-//! own, whose text and JSON hold more than those of `Error`.
+//! own, whose text holds more than that of `Error`.
 
 import anti.lang;
 import anti.text;

@@ -1,6 +1,6 @@
 //! `anti.lang` is the root of the standard library and imports nothing. `Error`
 //! copies its message and writes its text with the code and every cause below
-//! it. `serialize` writes its fields.
+//! it, a cause below a cause as well. `serialize` writes its fields. [E-8]
 import anti.io;
 import anti.lang;
 import anti.text;
@@ -15,7 +15,9 @@ fn one_digit(s: str) -> int may fail
 
 fn main() -> int
 {
+	let lowest_cause = alloc lang.Error(0, "the disk is gone");
 	let below = alloc lang.Error(2, "no such file");
+	below.cause = lowest_cause;
 	let e = alloc lang.Error(3, "cannot read the configuration");
 	e.cause = below;
 	io.println(f"{e}");

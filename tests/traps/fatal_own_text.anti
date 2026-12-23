@@ -1,6 +1,6 @@
 //! `print` and `catch fatal` write what `to_text` gives, so a class below
 //! `Error` that replaces it is heard in both. Its text may print an error of
-//! its own, which goes out first.
+//! its own, which goes out first. [E-8]
 
 import anti.lang;
 import anti.text;

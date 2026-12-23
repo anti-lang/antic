@@ -1,0 +1,40 @@
+//! `fail e;` hands on the error as it stands, so its text is the same before
+//! and after. In a dev build the text holds the frames of the first `fail`,
+//! which a second capture would replace. [E-9]
+
+import anti.io;
+import anti.text;
+
+/// The text of the error before it failed again, which `main` frees.
+let before: str = "";
+
+fn deep(n: int) -> int may fail
+{
+	if n < 0 {
+		fail "below zero";
+	}
+	return n;
+}
+
+fn again(n: int) -> int may fail
+{
+	let v = deep(n) catch e {
+		before = text.format(f"{e}");
+		fail e;
+	};
+	return v;
+}
+
+fn main() -> int
+{
+	let v = again(-1) catch e {
+		let after = text.format(f"{e}");
+		let same = after == before;
+		let first = text.starts_with(after, "below zero");
+		io.println(f"{first} {same}");
+		delete(after);
+		yield 0;
+	};
+	delete(before);
+	return v;
+}
