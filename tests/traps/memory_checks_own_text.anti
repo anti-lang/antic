@@ -1,0 +1,60 @@
+//! A text that is no heap text under an `own` place, by M-10. Its delete is a
+//! bad free. The first argument names the place: an `own` field that the
+//! teardown deletes, a list under `own`, and a `delete` that the program
+//! writes. The second one names the text. `heap` is a right one, whose run
+//! reports nothing.
+
+import anti.collection;
+import anti.mem;
+import anti.text;
+
+class Tag
+{
+	own name: str = "",
+}
+
+class Tags
+{
+	own names: collection.List<str> = collection.List<str> { },
+}
+
+fn in_a_field(keep s: str) -> int
+{
+	let t = Tag { name: s };
+	return t.name.len - s.len;
+}
+
+fn in_a_list(keep s: str) -> int
+{
+	let t = Tags { };
+	t.names.push(s);
+	return t.names.len() - 1;
+}
+
+fn by_hand(keep s: str) -> int
+{
+	let t = Tag { name: s };
+	delete(t.name);
+	t.name = "";
+	return 0;
+}
+
+fn main(args: []str, env: []str) -> int
+{
+	let whole = text.copy("  a long name");
+	defer { delete(whole); }
+	let arena = alloc mem.Arena { };
+	defer { delete(arena); }
+	let s = "a literal";
+	switch args[2] {
+		"part" => s = text.trim(whole),
+		"arena" => s = arena.copy("in the arena"),
+		"heap" => s = text.copy("on the heap"),
+		else => s = "a literal",
+	}
+	switch args[1] {
+		"in_a_field" => { return in_a_field(s); },
+		"in_a_list" => { return in_a_list(s); },
+		else => { return by_hand(s); },
+	}
+}

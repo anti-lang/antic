@@ -2428,6 +2428,30 @@ add_test(NAME handles_stale
 set_tests_properties(handles_stale PROPERTIES
     FIXTURES_REQUIRED "${std_fixtures}")
 
+# --memory-checks finds the delete of a part of a text and of a text of an
+# Arena under an `own` place, by M-10, and reports nothing for heap text.
+antic_dev_imports(own_text_modules
+    "${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_own_text.anti")
+foreach(module IN LISTS own_text_modules)
+    antic_dev_object(${module})
+endforeach()
+antic_dev_inputs(std_objects std_fixtures ${own_text_modules})
+list(JOIN std_objects "," std_objects)
+foreach(kind part arena heap)
+    add_test(NAME memory_checks_own_text_${kind}
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_own_text.anti"
+            -DKIND=${kind}
+            "-DSTD_OBJECTS=${std_objects}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/memory-checks-own-text/${kind}"
+            "-DHOST=${ANTIC_HOST_TARGET}"
+            -P "${ANTIC_RUNNERS}/run_memory_checks_own_text.cmake")
+    set_tests_properties(memory_checks_own_text_${kind} PROPERTIES
+        TIMEOUT 120 SKIP_REGULAR_EXPRESSION "SKIP: "
+        FIXTURES_REQUIRED "${std_fixtures}")
+endforeach()
+
 # What anti.thread checks while a program runs, in the same three builds.
 antic_dev_imports(thread_modules "${CMAKE_CURRENT_SOURCE_DIR}/traps/thread.anti")
 foreach(module IN LISTS thread_modules)
