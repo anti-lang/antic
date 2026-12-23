@@ -765,20 +765,26 @@ sizes: SourceLocation 64, StackTrace 40, RawFrame 48
 
 The page builds this program in release mode, so the text holds no trace. The line numbers count the lines of the module that the test of this page builds, which has no blank lines between its items.
 
-A dev build of the same program, made with `anti run` on macos-arm64, prints the trace of the outer error after the causes. The addresses differ per run, and the path of the first module is shortened here.
+A dev build of the same program, made with `anti run` on macos-arm64, prints two traces. The first came with `{e}` into the message, and the second is the one of the new error. The addresses differ per run, and the path of the first module is shortened here.
 
 ```text
-main.anti:19:3: error 2: cannot load
-  caused by: main.anti:8:3: odd
-module 0 823e53a59f5364714242c3e349f7ab966c09a195209bd80a3c09a18e9733f9bc 0x0000000100dd4000 dist/macos-arm64/dev/origin
-module 1 - 0x000000018a9d8000 /usr/lib/dyld
-0x0000000100dd49d8 0+0x9d8
-0x0000000100dd4a80 0+0xa80
-0x0000000100ddfaac 0+0xbaac
-0x000000018a9f84e4 1+0x204e4
+error 7: cannot load: error 7: odd
+module 0 71247d0433dc831454d352da645b08830b2868359d643a30965025e256b199d0 0x0000000104da0000 dist/macos-arm64/dev/origin
+module 1 - 0x00000001864a5000 /usr/lib/dyld
+0x0000000104da0acc 0+0xacc
+0x0000000104da0b74 0+0xb74
+0x0000000104da0e74 0+0xe74
+0x0000000104da6d64 0+0x6d64
+0x00000001864c54e4 1+0x204e4
+module 0 71247d0433dc831454d352da645b08830b2868359d643a30965025e256b199d0 0x0000000104da0000 dist/macos-arm64/dev/origin
+module 1 - 0x00000001864a5000 /usr/lib/dyld
+0x0000000104da0db4 0+0xdb4
+0x0000000104da0e74 0+0xe74
+0x0000000104da6d64 0+0x6d64
+0x00000001864c54e4 1+0x204e4
 ```
 
-A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The four frames are `load`, `main`, the entry of the runtime and the loader of the system.
+A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The frames of the first trace are `half`, `load`, `main`, the entry of the runtime and the loader of the system. The second starts in `load`.
 
 The `function` of an origin is the full name of the function that holds the `fail`. An anonymous function is named after the function around it and its number. A copy of a generic carries its type arguments, and a function of a class names its class.
 
