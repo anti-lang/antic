@@ -9,6 +9,6 @@ len 6
 clear: 0 false
 after clear: 7
 ["b", "a"]
-["b","a"][][3]
+["b", "a"][][3]
 hooks: true false first
 churn: true true true

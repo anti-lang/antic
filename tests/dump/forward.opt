@@ -1,8 +1,9 @@
 type forward.Point = struct { x: i64, y: i64 }
 type [2]anti.rt.Field = array 2 of anti.rt.Field
+type [2]anti.rt.ShapeField = array 2 of anti.rt.ShapeField
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
-global forward.5 size 31 align 1 bytes 66 6f 72 77 61 72 64 2e 61 6e 74 69 3a 31 33 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global forward.6 size 31 align 1 bytes 66 6f 72 77 61 72 64 2e 61 6e 74 69 3a 31 39 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global forward.9 size 31 align 1 bytes 66 6f 72 77 61 72 64 2e 61 6e 74 69 3a 31 33 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global forward.10 size 31 align 1 bytes 66 6f 72 77 61 72 64 2e 61 6e 74 69 3a 31 39 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
 fn forward.twice(%0: ptr nonnull deref(size_of forward.Point)) -> i64 {
 b0:
     %1 = ptradd inbounds %0, offset_of forward.Point.y
@@ -10,7 +11,7 @@ b0:
     %3 = addov nsw i64 %2, %2
     branchov %3, b1, b2
 b1:
-    %4 = addr @forward.5
+    %4 = addr @forward.9
     call void @anti_rt_check_failed(%4, 30, 1, %2, %2)
     unreachable
 b2:
@@ -22,7 +23,7 @@ b0:
     %2 = addov nsw i64 %1, %1
     branchov %2, b1, b2
 b1:
-    %3 = addr @forward.6
+    %3 = addr @forward.10
     call void @anti_rt_check_failed(%3, 30, 1, %1, %1)
     unreachable
 b2:

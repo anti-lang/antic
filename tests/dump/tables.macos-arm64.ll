@@ -34,7 +34,7 @@ b0:
   %v1 = load ptr, ptr %v0, align 8, !invariant.group !5
   store ptr %v1, ptr %t1, align 8
   %v2 = load ptr, ptr %t1, align 8
-  %v3 = getelementptr i8, ptr %v2, i64 40
+  %v3 = getelementptr i8, ptr %v2, i64 32
   store ptr %v3, ptr %t2, align 8
   %v4 = load ptr, ptr %t2, align 8
   %v5 = load ptr, ptr %v4, align 8, !invariant.load !5
@@ -88,7 +88,7 @@ b2:
   %v12 = load ptr, ptr %v11, align 8, !invariant.group !5
   store ptr %v12, ptr %t4, align 8
   %v13 = load ptr, ptr %t4, align 8
-  %v14 = getelementptr i8, ptr %v13, i64 40
+  %v14 = getelementptr i8, ptr %v13, i64 32
   store ptr %v14, ptr %t5, align 8
   %v15 = load ptr, ptr %t5, align 8
   %v16 = load ptr, ptr %v15, align 8, !invariant.load !5
@@ -121,23 +121,18 @@ b0:
 
 @anti.rt.main = alias i64 (), ptr @tables.main
 
-@tables.Shape.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [16 x i8], ptr }> <{ ptr @tables.2, [8 x i8] c"\0C\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.Shape.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tables.Shape.fields$3awritten, [16 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
+@tables.Shape.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [32 x i8] }> <{ ptr @tables.2, [8 x i8] c"\0C\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.Shape.ancestors$3awritten, [32 x i8] zeroinitializer }>, align 8
 @tables.2 = internal constant <{ [13 x i8] }> <{ [13 x i8] c"tables.Shape\00" }>, align 1
 @anti_lang_Object_descriptor = external global [0 x i8], align 1
 @tables.Shape.ancestors$3awritten = internal constant <{ ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tables.Shape.descriptor$3awritten }>, align 8
-@tables.4 = internal constant <{ [2 x i8] }> <{ [2 x i8] c"n\00" }>, align 1
-@tables.Shape.fields$3awritten = internal constant <{ ptr, [40 x i8] }> <{ ptr @tables.4, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@tables.$3cmodule$3e$3apath$3awritten = internal constant <{ [7 x i8] }> <{ [7 x i8] c"tables\00" }>, align 1
-@tables.$3cmodule$3e$3awritten = internal constant <{ ptr, [8 x i8] }> <{ ptr @tables.$3cmodule$3e$3apath$3awritten, [8 x i8] c"\06\00\00\00\00\00\00\00" }>, align 8
-@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.area }>, align 8
-@tables.Circle.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [32 x i8], ptr }> <{ ptr @tables.10, [8 x i8] c"\0D\00\00\00\00\00\00\00", ptr @tables.Shape.descriptor$3awritten, [16 x i8] c"\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.Circle.ancestors$3awritten, [32 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
-@tables.10 = internal constant <{ [14 x i8] }> <{ [14 x i8] c"tables.Circle\00" }>, align 1
+@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tables.Circle.destroy, ptr @tables.Circle.area }>, align 8
+@tables.Circle.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [32 x i8] }> <{ ptr @tables.6, [8 x i8] c"\0D\00\00\00\00\00\00\00", ptr @tables.Shape.descriptor$3awritten, [16 x i8] c"\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.Circle.ancestors$3awritten, [32 x i8] zeroinitializer }>, align 8
+@tables.6 = internal constant <{ [14 x i8] }> <{ [14 x i8] c"tables.Circle\00" }>, align 1
 @tables.Circle.ancestors$3awritten = internal constant <{ ptr, ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tables.Shape.descriptor$3awritten, ptr @tables.Circle.descriptor$3awritten }>, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @tables.main], section "llvm.metadata"
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
-declare void @anti_lang_Object_serialize(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
 declare noundef i64 @tables.fn.0(ptr noundef nonnull dereferenceable(16)) #1
 declare noundef ptr @malloc(i64 noundef) #1
 declare void @anti_rt_out_of_memory(i64 noundef) noreturn cold #1

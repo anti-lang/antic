@@ -137,7 +137,7 @@ and the pass over the whole program.
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
 | `src/antic/whole_shapes.c` | The types that a text of `anti.json` may name. |
-| `src/antic/whole_tables.c` | The tables the runtime reads: the registry and the default of the backtraces. |
+| `src/antic/whole_tables.c` | The default of the backtraces, which the runtime reads. |
 
 ### The back end and the driver
 
@@ -337,8 +337,6 @@ reads as well says so in its row.
 | `src/rt/process.c` | The arguments of the program and the directory of its executable, for `anti.os`. |
 | `src/rt/regex.c` | The compile of a text and a byte pattern with PCRE2, the rewrite of a byte pattern, and the groups and template pieces. |
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the groups, the template pieces, the literals, the layouts of `Match` and of `anti.regex` and the codes of a search, each group under the file that defines it. |
-| `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
-| `src/rt/registry.h` | The records of the registry and its two calls. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
 | `src/rt/shape.h` | The shapes that the compiler writes for `anti.json`, the writer and the reader. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |
@@ -373,7 +371,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the textures, the fonts and the record of a frame under `anti test`. |
 | `src/std/anti/io.anti` | Console output, the standard streams as sinks, the reading of the standard input and the exit of a program. |
-| `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
+| `src/std/anti/json.anti` | `json.write` and `json.read`, with the `Writer` and the `Reader` of a form of its own. |
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Sink` and `Format` with what writes each value, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
@@ -510,7 +508,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_contract.c` | The layouts and the numbers that a module of the standard library and the runtime both write, read from both sides. |
 | `tests/unit/test_cpu.c` | The level table of antic, the names of `--cpu` and the start-up check of the runtime. |
 | `tests/unit/test_deps.c` | The manifest, the version constraints and the repository URLs of `anti build`. |
-| `tests/unit/test_deserialize.c` | `Object.deserialize` of `src/rt/registry.c` against malformed and cut-off text. |
 | `tests/unit/test_escape.c` | The safety check `escaping-local` and the mark `keep`, one short function for each use. |
 | `tests/unit/test_files.c` | The file helpers of `anti` and the walk over a directory tree. |
 | `tests/unit/test_files_oom.c` | A program that asks one allocation helper of `anti` for more memory than a host gives, for `run_files_oom.cmake`. |

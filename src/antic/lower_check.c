@@ -400,7 +400,7 @@ static void scalar_check(struct lowerer *l, const struct expr *e,
    them and takes the union. That is one comparison per name and no
    block of its own. An enum without values declares none, so the test
    fails for every value, by 5 of "Answers of 2026-11-21" in
-   docs/decisions.md, as Object.deserialize refuses every number there. */
+   docs/decisions.md, as json.read refuses every name there. */
 static void enum_check(struct lowerer *l, const struct expr *e,
                        const struct type *from, const struct type *to,
                        struct ir_operand wide, bool sign_changes,

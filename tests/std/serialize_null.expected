@@ -1,6 +1,0 @@
-exit 0
-arr 7 8 9 word 42
-slices 1 1 0 pointers 1 1 1 name ""
-{"type":"serialize_null.Kinds","arr":[7,8,9],"word":null,"tags":null,"rows":null,"other":null,"spot":null,"f":null,"counts":null,"name":""}
-arr 7 8 9 word 0
-slices 0 0 0 pointers 1 1 1 name ""

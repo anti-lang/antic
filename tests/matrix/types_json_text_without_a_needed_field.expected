@@ -1,0 +1,6 @@
+exit 0
+p: the text lacks it, and it has no default
+n: the text holds a value of another kind
+held 4
+n: the text holds a value of another kind
+held 5

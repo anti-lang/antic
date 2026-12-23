@@ -1,3 +1,3 @@
-Thing: none
+Thing: left 0 right 0
 com.example.left.Thing: left 1 right 0
 com.example.right.Thing: left 0 right 1

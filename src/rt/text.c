@@ -84,9 +84,8 @@ static void reserve(struct anti_builder *b, int64_t count)
     b->room = room;
 }
 
-/* DESIGN: the buffer of `anti.text.Builder` lives here. The default
-   `serialize` of the root class writes an object into one, and the
-   runtime holds that body. The class is a face over these functions, so
+/* DESIGN: the buffer of `anti.text.Builder` lives here. The
+   runtime writes the text of an element into one. The class is a face over these functions, so
    one buffer serves both sides. A mismatch of the layout breaks the
    builder test at once.
 

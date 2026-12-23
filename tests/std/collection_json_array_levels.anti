@@ -1,0 +1,19 @@
+//! `json.write` of a collection writes each element as `json.write` writes a
+//! field of its type, by the entry on `to_text` under "Generics and
+//! collections" in `docs/decisions.md`. A field that is an array of two levels
+//! is a JSON array of arrays, so a list of one such array holds one.
+
+import anti.collection.{List};
+import anti.io;
+import anti.json;
+import anti.text;
+
+fn main() -> int
+{
+	let grids = List<[2][2]int> { };
+	grids.push([[1, 2], [3, 4]]);
+	let out = text.Builder { };
+	json.write(&out, &grids);
+	io.println(out.text());
+	return 0;
+}

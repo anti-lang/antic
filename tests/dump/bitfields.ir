@@ -1,18 +1,25 @@
 type bitfields.Flags = struct { visible: i32 : 1 zeroext, layer: i32 : 4 zeroext, level: i8 : 3 signext, pad: i16 : 9 zeroext }
 type [4]anti.rt.Field = array 4 of anti.rt.Field
+type [4]anti.rt.ShapeField = array 4 of anti.rt.ShapeField
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
-global bitfields.Flags.descriptor anti.rt.Descriptor { @bitfields.1, i64 5, ptr 0, size_of bitfields.Flags, i64 0, ptr 0, i64 4, @bitfields.Flags.fields, i64 0, ptr 0, ptr 0 }
+global bitfields.Flags.descriptor anti.rt.Descriptor { @bitfields.1, i64 5, ptr 0, size_of bitfields.Flags, i64 0, ptr 0, i64 4, @bitfields.Flags.fields, i64 0, ptr 0 }
 global bitfields.1 size 6 align 1 bytes 46 6c 61 67 73 00
 global bitfields.2 size 8 align 1 bytes 76 69 73 69 62 6c 65 00
 global bitfields.3 size 6 align 1 bytes 6c 61 79 65 72 00
 global bitfields.4 size 6 align 1 bytes 6c 65 76 65 6c 00
 global bitfields.5 size 4 align 1 bytes 70 61 64 00
 global bitfields.Flags.fields [4]anti.rt.Field { anti.rt.Field { @bitfields.2, i64 7, offset_of bitfields.Flags.visible, i64 0, i64 0, ptr 0 }, anti.rt.Field { @bitfields.3, i64 5, offset_of bitfields.Flags.layer, i64 0, i64 0, ptr 0 }, anti.rt.Field { @bitfields.4, i64 5, offset_of bitfields.Flags.level, i64 0, i64 0, ptr 0 }, anti.rt.Field { @bitfields.5, i64 3, offset_of bitfields.Flags.pad, i64 0, i64 0, ptr 0 } }
-global bitfields.7 size 62 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 32 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 34 20 62 69 74 73 20 6f 66 20 6c 61 79 65 72 00
-global bitfields.8 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
-global bitfields.9 size 62 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 33 20 62 69 74 73 20 6f 66 20 6c 65 76 65 6c 00
-global bitfields.10 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00
-global bitfields.11 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global bitfields.Flags.shape:written anti.rt.Shape { i64 17, size_of bitfields.Flags, i64 0, i64 0, i64 0, ptr 0, i64 4, @bitfields.Flags.shape:written.fields, i64 0, ptr 0, @bitfields.8, i64 15, @bitfields.Flags.descriptor, ptr 0, ptr 0, ptr 0, @bitfields.Flags.bits:written, ptr 0, ptr 0, ptr 0, i64 0 }
+global bitfields.8 size 16 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 46 6c 61 67 73 00
+global bitfields.shape.u32 anti.rt.Shape { i64 4, size_of i32, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global bitfields.shape.i8 anti.rt.Shape { i64 3, size_of i8, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global bitfields.shape.u16 anti.rt.Shape { i64 4, size_of i16, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global bitfields.Flags.shape:written.fields [4]anti.rt.ShapeField { anti.rt.ShapeField { @bitfields.2, i64 7, i64 1, @bitfields.shape.u32, i64 6, i64 0 }, anti.rt.ShapeField { @bitfields.3, i64 5, i64 4, @bitfields.shape.u32, i64 6, i64 1 }, anti.rt.ShapeField { @bitfields.4, i64 5, i64 3, @bitfields.shape.i8, i64 6, i64 2 }, anti.rt.ShapeField { @bitfields.5, i64 3, i64 9, @bitfields.shape.u16, i64 6, i64 3 } }
+global bitfields.13 size 62 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 32 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 34 20 62 69 74 73 20 6f 66 20 6c 61 79 65 72 00
+global bitfields.14 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
+global bitfields.15 size 62 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 33 20 62 69 74 73 20 6f 66 20 6c 65 76 65 6c 00
+global bitfields.16 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00
+global bitfields.17 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
 fn bitfields.main() -> i64 {
 b0:
     %0 = slot bitfields.Flags
@@ -27,7 +34,7 @@ b0:
     branch %3, b2, b1
 b1:
     %4 = zext i64 %2
-    %5 = addr @bitfields.7
+    %5 = addr @bitfields.13
     call void @anti_rt_check_failed(%5, 61, 3, %4, 0)
     unreachable
 b2:
@@ -38,7 +45,7 @@ b2:
 b3:
     %8 = sext i64 %6
     %9 = sext i64 1
-    %10 = addr @bitfields.8
+    %10 = addr @bitfields.14
     call void @anti_rt_check_failed(%10, 32, 1, %8, %9)
     unreachable
 b4:
@@ -47,7 +54,7 @@ b4:
     branch %12, b6, b5
 b5:
     %13 = sext i64 %7
-    %14 = addr @bitfields.9
+    %14 = addr @bitfields.15
     call void @anti_rt_check_failed(%14, 61, 2, %13, 0)
     unreachable
 b6:
@@ -59,14 +66,14 @@ b6:
     %19 = mulov nsw i64 %18, 10
     branchov %19, b7, b8
 b7:
-    %20 = addr @bitfields.10
+    %20 = addr @bitfields.16
     call void @anti_rt_check_failed(%20, 32, 1, %18, 10)
     unreachable
 b8:
     %21 = addov nsw i64 %16, %19
     branchov %21, b9, b10
 b9:
-    %22 = addr @bitfields.11
+    %22 = addr @bitfields.17
     call void @anti_rt_check_failed(%22, 32, 1, %16, %19)
     unreachable
 b10:
@@ -75,14 +82,14 @@ b10:
     %25 = mulov nsw i64 %24, 100
     branchov %25, b11, b12
 b11:
-    %26 = addr @bitfields.10
+    %26 = addr @bitfields.16
     call void @anti_rt_check_failed(%26, 32, 1, %24, 100)
     unreachable
 b12:
     %27 = addov nsw i64 %21, %25
     branchov %27, b13, b14
 b13:
-    %28 = addr @bitfields.11
+    %28 = addr @bitfields.17
     call void @anti_rt_check_failed(%28, 32, 1, %21, %25)
     unreachable
 b14:
@@ -91,9 +98,77 @@ b14:
     %31 = addov nsw i64 %27, %30
     branchov %31, b15, b16
 b15:
-    %32 = addr @bitfields.11
+    %32 = addr @bitfields.17
     call void @anti_rt_check_failed(%32, 32, 1, %27, %30)
     unreachable
 b16:
     ret i64 %31
+}
+fn bitfields.Flags.bits:written(%0: ptr, %1: i64, %2: ptr, %3: i64) {
+b0:
+    %4 = eq i8 %1, 0
+    branch %4, b1, b2
+b1:
+    %5 = ne i8 %3, 0
+    branch %5, b3, b4
+b2:
+    %10 = eq i8 %1, 1
+    branch %10, b5, b6
+b3:
+    %6 = load i64 %2
+    %7 = trunc i32 %6
+    bitstore i32 %7, %0, bitfields.Flags.visible
+    ret
+b4:
+    %8 = bitload i32 %0, bitfields.Flags.visible
+    %9 = zext i64 %8
+    store i64 %9, %2
+    ret
+b5:
+    %11 = ne i8 %3, 0
+    branch %11, b7, b8
+b6:
+    %16 = eq i8 %1, 2
+    branch %16, b9, b10
+b7:
+    %12 = load i64 %2
+    %13 = trunc i32 %12
+    bitstore i32 %13, %0, bitfields.Flags.layer
+    ret
+b8:
+    %14 = bitload i32 %0, bitfields.Flags.layer
+    %15 = zext i64 %14
+    store i64 %15, %2
+    ret
+b9:
+    %17 = ne i8 %3, 0
+    branch %17, b11, b12
+b10:
+    %22 = eq i8 %1, 3
+    branch %22, b13, b14
+b11:
+    %18 = load i64 %2
+    %19 = trunc i8 %18
+    bitstore i8 %19, %0, bitfields.Flags.level
+    ret
+b12:
+    %20 = bitload i8 %0, bitfields.Flags.level
+    %21 = sext i64 %20
+    store i64 %21, %2
+    ret
+b13:
+    %23 = ne i8 %3, 0
+    branch %23, b15, b16
+b14:
+    ret
+b15:
+    %24 = load i64 %2
+    %25 = trunc i16 %24
+    bitstore i16 %25, %0, bitfields.Flags.pad
+    ret
+b16:
+    %26 = bitload i16 %0, bitfields.Flags.pad
+    %27 = zext i64 %26
+    store i64 %27, %2
+    ret
 }

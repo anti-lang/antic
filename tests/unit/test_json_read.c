@@ -394,7 +394,7 @@ static void *custom_read(void *self, struct anti_json_reader *r)
 #define DESCRIPTOR(name, text, type)                                \
     static const struct anti_descriptor name##_d = {                \
         TEXT(text), &anti_lang_Object_descriptor,                   \
-        (int64_t)sizeof(type), 1, name##_up, 0, NULL, 0, NULL, NULL}
+        (int64_t)sizeof(type), 1, name##_up, 0, NULL, 0, NULL}
 #define CLASS(id, type, count, list, make)                          \
     .kind = ANTI_SHAPE_CLASS, .size = sizeof(type),                 \
     .field_count = (count), .fields = (list),                       \
@@ -422,7 +422,7 @@ static const struct anti_descriptor *const leaf_up[3] = {
     &anti_lang_Object_descriptor, &node_d, &leaf_d};
 static const struct anti_descriptor leaf_d = {
     TEXT("app.Leaf"), &node_d, (int64_t)sizeof(struct leaf), 2, leaf_up, 0,
-    NULL, 0, NULL, NULL};
+    NULL, 0, NULL};
 
 static const struct anti_shape node_s;
 static const struct anti_shape needy_s;
@@ -793,6 +793,46 @@ static void test_texts(void)
           "letter: the text holds no single character");
 }
 
+/* A `str` may hold any byte, where a slice cut a character. What the writer
+   gives for one reads back, with U+FFFD for each byte that is no UTF-8 and for
+   a NUL, which no text of a read holds. */
+static void test_bytes_of_a_text(void)
+{
+    static const struct { const char *bytes; int64_t length;
+                          const char *written; } all[] = {
+        {"", 0, "\"\""},
+        {"\xc3\xa9", 2, "\"\xc3\xa9\""},
+        {"\xc3", 1, "\"\xef\xbf\xbd\""},
+        {"\xa9z", 2, "\"\xef\xbf\xbdz\""},
+        {"a\xf0\x9f\x98", 4, "\"a\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\""},
+        {"\xc3\"", 2, "\"\xef\xbf\xbd\\\"\""},
+        {"\xed\xa0\x80", 3, "\"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\""},
+        {"\xc0\x80", 2, "\"\xef\xbf\xbd\xef\xbf\xbd\""},
+        {"a\0b\n", 4, "\"a\xef\xbf\xbd" "b\\n\""},
+        {"\x01\x7f\xff", 3, "\"\\u0001\x7f\xef\xbf\xbd\""},
+        {"\xf0\x9f\x98\x80", 4, "\"\xf0\x9f\x98\x80\""},
+    };
+    struct anti_sink_table sink = {0};
+    char text[256];
+    size_t i;
+
+    sink.write = take;
+    for (i = 0; i < sizeof all / sizeof *all; i++) {
+        struct anti_json_writer w = {0};
+        struct anti_text of;
+        of.ptr = (const unsigned char *)all[i].bytes;
+        of.len = all[i].length;
+        w.out.table = &sink;
+        got_length = 0;
+        got[0] = 0;
+        anti_rt_writer_text(&w, of);
+        CHECK_STR(got, all[i].written);
+        snprintf(text, sizeof text, "%s", got);
+        CHECK(read_bytes(text, strlen(text), &str_s));
+        CHECK_STR(got, all[i].written);
+    }
+}
+
 static void test_parts(void)
 {
     FAILS(drawing_s, D("\"grid\": [[1, 2, 3, 4]]"),
@@ -1035,6 +1075,7 @@ int main(void)
     test_whole();
     test_numbers();
     test_texts();
+    test_bytes_of_a_text();
     test_parts();
     test_types();
     test_failures_half_way();

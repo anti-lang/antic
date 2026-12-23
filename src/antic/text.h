@@ -29,6 +29,10 @@ void text_append_bytes(struct text *t, const void *bytes, size_t n);
 void text_appendf(struct text *t, const char *format, ...)
     ATTRIBUTE_PRINTF(2, 3);
 
+/* The same with the arguments in a list, which it leaves as it was. */
+void text_vappendf(struct text *t, const char *format, va_list args)
+    ATTRIBUTE_PRINTF(2, 0);
+
 /* The bytes of t as a C string, and "" for a text that never grew. */
 const char *text_cstr(const struct text *t);
 

@@ -135,39 +135,6 @@ static uint64_t alignment(struct checker *c, struct expr *e)
     return v.as.integer;
 }
 
-/* DESIGN: `Object.deserialize(input: str) -> *Object` is the static
-   counterpart of `serialize`, with its body in the runtime. It is visible
-   everywhere but is not `pub` to the tables, which hold functions with
-   `self` alone. Every table therefore still starts with the four functions
-   of the root. It gives `none` when the text is not an object of a class
-   of the program. Step L7 of sprint 2 of v2 replaces it with `json.read`. */
-static void declare_deserialize(struct checker *c, struct type *object)
-{
-    struct item **members =
-        types_alloc_array(c->arena, object->member_count + 1,
-                          sizeof *members);
-    struct item *it = arena_alloc(c->arena, sizeof *it);
-    struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
-    struct type **params = arena_alloc(c->arena, sizeof *params);
-
-    params[0] = sema_builtin(c, TYPE_STR);
-    it->kind = ITEM_FN;
-    it->vis = VIS_PUB;
-    it->runtime = ROOT_DESERIALIZE;
-    it->name.text = ROOT_DESERIALIZE;
-    it->name.length = sizeof ROOT_DESERIALIZE - 1;
-    it->symbol = sym;
-    sym->kind = SYMBOL_FN;
-    sym->name = it->name;
-    sym->item = it;
-    sym->type = types_fn(c->types, params, 1,
-                         types_pointer(c->types, object));
-    memcpy(members, object->members, object->member_count * sizeof *members);
-    members[object->member_count] = it;
-    object->members = members;
-    object->member_count++;
-}
-
 /* The type `*anti.lang.Sink`. No name of a program reaches it here, so the
    module does not use `anti.lang` for it.
 
@@ -218,7 +185,7 @@ void sema_declare_root(struct checker *c)
         struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
         struct type **params = arena_alloc(c->arena, 2 * sizeof *params);
         params[0] = types_pointer(c->types, object);
-        params[1] = root[i].takes_sink ? sink : params[0];
+        params[1] = sink;
         it->kind = ITEM_FN;
         it->pub = true;
         it->vis = VIS_PUB;
@@ -236,7 +203,6 @@ void sema_declare_root(struct checker *c)
     }
     object->members = members;
     object->member_count = SEMA_ROOT_COUNT;
-    declare_deserialize(c, object);
 }
 
 /* DESIGN: the default of a parameter is a constant expression, which the

@@ -1,0 +1,5 @@
+exit 0
+l -5 u 7 w 66 c 113 h -300
+{"$type": "json_c_types.Wide", "l": -5, "u": 7, "w": 66, "c": "q", "h": -300, "field_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_name": 9}
+l -5 u 7 w 66 c 113 h -300
+long name 9

@@ -1,6 +1,6 @@
 /* The pass over the whole program of src/antic/whole.c: what it reaches,
    the entries and the joined modules, devirtualisation and the facts of
-   a table and the class registry. */
+   a table and the shapes of anti.json. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -234,13 +234,13 @@ static void finds_entries(void)
     compile(&p, "main", shapes, &p.ir);
     w = whole_build(&p.ir);
     shape = global_named(&p.ir, "main", "Shape.descriptor:written");
-    check_entries(w, &p.ir, shape, 5, "Square.area Tile.area");
-    check_entries(w, &p.ir, shape, 6, "Shape.name");
+    check_entries(w, &p.ir, shape, 4, "Square.area Tile.area");
+    check_entries(w, &p.ir, shape, 5, "Shape.name");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Square.descriptor:written"), 5,
+                  global_named(&p.ir, "main", "Square.descriptor:written"), 4,
                   "Square.area Tile.area");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Tile.descriptor:written"), 5,
+                  global_named(&p.ir, "main", "Tile.descriptor:written"), 4,
                   "Tile.area");
     check_entries(w, &p.ir,
                   global_named(&p.ir, "main", "Named.interface:written"), 2,
@@ -340,22 +340,25 @@ static void passes(bool release, const char *expected)
 static void devirtualises(void)
 {
     passes(true,
-           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: agg interface pointer, %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
+           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: "
+           "agg interface pointer, %2: ptr nonnull deref(size_of "
+           "main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
-           "    %4 = mul i64 5, size_of ptr\n"
+           "    %4 = mul i64 4, size_of ptr\n"
            "    %5 = ptradd %3, %4\n"
            "    %6 = load ptr %5 !entry\n"
-           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 5\n"
+           "    %7 = call i64 %6 via @main.fn.0(%0) table "
+           "@main.Shape.descriptor:written 4\n"
            "    %8 = load ptr %0 !table\n"
-           "    %9 = mul i64 6, size_of ptr\n"
+           "    %9 = mul i64 5, size_of ptr\n"
            "    %10 = ptradd %8, %9\n"
            "    %11 = load ptr %10 !entry\n"
            "    %12 = call i64 @main.Shape.name(%0)\n"
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.20\n"
+           "    %14 = addr @main.22\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
@@ -369,41 +372,45 @@ static void devirtualises(void)
            "    %22 = addov nsw i64 %13, %21\n"
            "    branchov %22, b3, b4\n"
            "b3:\n"
-           "    %23 = addr @main.20\n"
+           "    %23 = addr @main.22\n"
            "    call void @anti_rt_check_failed(%23, 22, 1, %13, %21)\n"
            "    unreachable\n"
            "b4:\n"
            "    %24 = load ptr %2 !table\n"
-           "    %25 = mul i64 5, size_of ptr\n"
+           "    %25 = mul i64 4, size_of ptr\n"
            "    %26 = ptradd %24, %25\n"
            "    %27 = load ptr %26 !entry\n"
            "    %28 = call i64 @main.Tile.area(%2)\n"
            "    %29 = addov nsw i64 %22, %28\n"
            "    branchov %29, b5, b6\n"
            "b5:\n"
-           "    %30 = addr @main.20\n"
+           "    %30 = addr @main.22\n"
            "    call void @anti_rt_check_failed(%30, 22, 1, %22, %28)\n"
            "    unreachable\n"
            "b6:\n"
            "    ret i64 %29\n"
            "}\n");
     passes(false,
-           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: agg interface pointer, %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
+           "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: "
+           "agg interface pointer, %2: ptr nonnull deref(size_of "
+           "main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
-           "    %4 = mul i64 5, size_of ptr\n"
+           "    %4 = mul i64 4, size_of ptr\n"
            "    %5 = ptradd %3, %4\n"
            "    %6 = load ptr %5 !entry\n"
-           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 5\n"
+           "    %7 = call i64 %6 via @main.fn.0(%0) table "
+           "@main.Shape.descriptor:written 4\n"
            "    %8 = load ptr %0 !table\n"
-           "    %9 = mul i64 6, size_of ptr\n"
+           "    %9 = mul i64 5, size_of ptr\n"
            "    %10 = ptradd %8, %9\n"
            "    %11 = load ptr %10 !entry\n"
-           "    %12 = call i64 %11 via @main.fn.0(%0) table @main.Shape.descriptor:written 6\n"
+           "    %12 = call i64 %11 via @main.fn.0(%0) table "
+           "@main.Shape.descriptor:written 5\n"
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.20\n"
+           "    %14 = addr @main.22\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
@@ -413,23 +420,25 @@ static void devirtualises(void)
            "    %18 = mul i64 2, size_of ptr\n"
            "    %19 = ptradd %17, %18\n"
            "    %20 = load ptr %19 !entry\n"
-           "    %21 = call i64 %20 via @main.fn.0(%15) table @main.Named.interface:written 2\n"
+           "    %21 = call i64 %20 via @main.fn.0(%15) table "
+           "@main.Named.interface:written 2\n"
            "    %22 = addov nsw i64 %13, %21\n"
            "    branchov %22, b3, b4\n"
            "b3:\n"
-           "    %23 = addr @main.20\n"
+           "    %23 = addr @main.22\n"
            "    call void @anti_rt_check_failed(%23, 22, 1, %13, %21)\n"
            "    unreachable\n"
            "b4:\n"
            "    %24 = load ptr %2 !table\n"
-           "    %25 = mul i64 5, size_of ptr\n"
+           "    %25 = mul i64 4, size_of ptr\n"
            "    %26 = ptradd %24, %25\n"
            "    %27 = load ptr %26 !entry\n"
-           "    %28 = call i64 %27 via @main.fn.0(%2) table @main.Tile.descriptor:written 5\n"
+           "    %28 = call i64 %27 via @main.fn.0(%2) table "
+           "@main.Tile.descriptor:written 4\n"
            "    %29 = addov nsw i64 %22, %28\n"
            "    branchov %29, b5, b6\n"
            "b5:\n"
-           "    %30 = addr @main.20\n"
+           "    %30 = addr @main.22\n"
            "    call void @anti_rt_check_failed(%30, 22, 1, %22, %28)\n"
            "    unreachable\n"
            "b6:\n"
@@ -456,9 +465,9 @@ static void print_lines(struct text *out, const struct ir_module *m,
     text_free(&all);
 }
 
-/* Run the passes over a program that reads the registry when reads is
-   set, and compare the printed globals of the registry. */
-static void registry(bool reads, const char *expected)
+/* Run the passes over a program that reads the shapes when reads is
+   set, and compare the printed globals of the shapes. */
+static void shapes_of(bool reads, const char *expected)
 {
     struct program p;
     struct text out = {0};
@@ -468,11 +477,10 @@ static void registry(bool reads, const char *expected)
     text_append(&source, shapes);
     if (reads) {
         text_append(&source,
-                    "extern fn anti_lang_Object_deserialize(input: ?*byte)"
-                    " -> ?*byte;\n"
-                    "fn make() -> ?*byte\n"
+                    "extern fn anti_rt_reader_nothing(r: ?*byte) -> bool;\n"
+                    "fn make() -> bool\n"
                     "{\n"
-                    "    return anti_lang_Object_deserialize(none);\n"
+                    "    return anti_rt_reader_nothing(none);\n"
                     "}\n");
     }
     open_program(&p);
@@ -480,29 +488,23 @@ static void registry(bool reads, const char *expected)
     memset(&options, 0, sizeof options);
     whole_program(&p.ir, &options);
     print_lines(&out, &p.ir, "global anti.rt.");
-    print_lines(&out, &p.ir, "global anti_rt_registry");
+    print_lines(&out, &p.ir, "global anti_rt_shapes");
     CHECK_STR(text_cstr(&out), expected);
     text_free(&out);
     text_free(&source);
     close_program(&p);
 }
 
-/* The registry lists every class that `Object.deserialize` may build. That
-   is each complete class, with its descriptor, the function that prepares
-   an object and the path of its module. A program
-   that never reads the registry gets none. */
-static void writes_registry(void)
+/* The shapes list the types that the copies of `Place` of anti.json name and
+   what those hold. A program that reads and writes no JSON gets none, and one
+   that names no type gets an empty list. */
+static void writes_shapes(void)
 {
-    registry(true,
-             "global anti.rt.registry.0 size 5 align 1 bytes 6d 61 69 6e 00\n"
-             "global anti.rt.registry.classes [2]anti.rt.Class { "
-             "anti.rt.Class { @main.Square.descriptor:written, "
-             "@main.Square.init:written, @anti.rt.registry.0, i64 4, i64 0 }, "
-             "anti.rt.Class { @main.Tile.descriptor:written, "
-             "@main.Tile.init:written, @anti.rt.registry.0, i64 4, i64 0 } }\n"
-             "global anti_rt_registry anti.rt.Registry { i64 2, "
-             "@anti.rt.registry.classes }\n");
-    registry(false, "");
+    static const char empty[] = "global anti_rt_shapes anti.rt.Shapes { "
+                                "i64 0, ptr 0, i64 0, ptr 0 }\n";
+
+    shapes_of(true, empty);
+    shapes_of(false, "");
 }
 
 /* Whether the program holds a global of that name without a module. */
@@ -537,15 +539,15 @@ static bool has_function(const struct ir_module *m, const char *module,
     return false;
 }
 
-/* A function of module, made in unit, that calls the runtime's reader
-   of the registry. */
-static struct ir_function *reads_registry_in(struct ir_module *m,
+/* A function of module, made in unit, that calls a function of the
+   runtime that reads the shapes. */
+static struct ir_function *reads_shapes_in(struct ir_module *m,
                                              const char *module,
                                              const char *name,
                                              const char *unit)
 {
     struct ir_function *reader =
-        ir_extern_add(m, "anti_lang_Object_deserialize", IR_PTR, false);
+        ir_extern_add(m, "anti_rt_reader_nothing", IR_PTR, false);
     struct ir_function *f = ir_function_add(m, module, name, IR_PTR,
                                             IR_NO_AGG);
     struct ir_block *b = ir_block_add(f);
@@ -563,8 +565,8 @@ static struct ir_function *reads_registry_in(struct ir_module *m,
 /* The pass over the whole program and the optimizer agree on what the
    program reaches. Module main names the datum `lib.hook` through a
    declaration of its own, beside the definition that lib wrote, and
-   only that definition names the function that reads the registry. The
-   optimizer keeps the function, so the pass writes the registry. */
+   only that definition names the function that reads the shapes. The
+   optimizer keeps the function, so the pass writes the shapes. */
 static void reach_follows_declarations(void)
 {
     static const uint8_t zero[8];
@@ -578,7 +580,7 @@ static void reach_follows_declarations(void)
     struct whole_options options;
 
     ir_module_init(&m, &arena, "main");
-    helper = reads_registry_in(&m, "lib", "helper", NULL);
+    helper = reads_shapes_in(&m, "lib", "helper", NULL);
     definition = ir_global_add(&m, "lib", "hook", zero, 8, 8);
     ir_global_reloc_fn(&m, definition, 0, helper->index);
     declaration = ir_global_add(&m, "lib", "hook", NULL, 0, 8);
@@ -590,7 +592,7 @@ static void reach_follows_declarations(void)
     options.entry = "main";
     options.release = true;
     whole_program(&m, &options);
-    CHECK(has_runtime_global(&m, "anti_rt_registry"));
+    CHECK(has_runtime_global(&m, "anti_rt_shapes"));
     optimize_program(&m, "main");
     CHECK(has_function(&m, "lib", "helper"));
     ir_module_free(&m);
@@ -600,7 +602,7 @@ static void reach_follows_declarations(void)
 /* A library without main has every function of its unit as an entry,
    a copy of a generic made in that unit included, whose module is the
    generic's. The optimizer keeps the copy, so the pass writes the
-   registry it reads. */
+   shapes it reads. */
 static void reach_takes_the_unit(void)
 {
     struct arena arena = {0};
@@ -608,13 +610,13 @@ static void reach_takes_the_unit(void)
     struct whole_options options;
 
     ir_module_init(&m, &arena, "lib");
-    reads_registry_in(&m, "anti.collection.list", "List<int>.make", "lib");
+    reads_shapes_in(&m, "anti.collection.list", "List<int>.make", "lib");
     memset(&options, 0, sizeof options);
     options.entry = "lib";
     options.release = true;
     options.library = true;
     whole_program(&m, &options);
-    CHECK(has_runtime_global(&m, "anti_rt_registry"));
+    CHECK(has_runtime_global(&m, "anti_rt_shapes"));
     optimize_program(&m, "lib");
     CHECK(has_function(&m, "anti.collection.list", "List<int>.make"));
     ir_module_free(&m);
@@ -924,7 +926,7 @@ void test_whole(void)
     joins_modules();
     devirtualises();
     decides_table_facts();
-    writes_registry();
+    writes_shapes();
     merges_copies();
     keeps_unlike_copies();
 }

@@ -477,36 +477,46 @@ static void round_trip(void)
                   "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
                   "type vec.Hidden = struct { v: vec.V2, next: ptr }\n"
                   "type []vec.V2 = struct { ptr: ptr, len: i64 }\n"
-                  "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-                  "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr allocates\n"
-                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, ptr 0, ptr 0 }\n"
+                  "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) "
+                  "-> never\n"
+                  "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> "
+                  "ptr allocates\n"
+                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, "
+                  "i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, "
+                  "@vec.V2.fields, i64 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
                   "global vec.V2.fields [2]anti.rt.Field { anti.rt.Field { "
-                  "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
-                  "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
-                  "i64 0, ptr 0 } }\n"
-                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, ptr 0, ptr 0 }\n"
-                  "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
-                  "global vec.7 size 2 align 1 bytes 76 00\n"
-                  "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
-                  "global vec.Hidden.fields [2]anti.rt.Field { anti.rt.Field { "
-                  "@vec.7, i64 1, offset_of vec.Hidden.v, i64 21, i64 0, "
-                  "@vec.V2.descriptor }, anti.rt.Field { @vec.8, i64 4, "
-                  "offset_of vec.Hidden.next, i64 5393, i64 0, "
-                  "@vec.Hidden.descriptor } }\n"
+                  "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 "
+                  "}, anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, "
+                  "i64 6, i64 0, ptr 0 } }\n"
+                  "global vec.6 size 7 align 1 bytes 76 65 63 2e 56 32 00\n"
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { "
+                  "@vec.10, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, "
+                  "i64 2, @vec.Hidden.fields, i64 0, ptr 0 }\n"
+                  "global vec.10 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
+                  "global vec.11 size 2 align 1 bytes 76 00\n"
+                  "global vec.12 size 5 align 1 bytes 6e 65 78 74 00\n"
+                  "global vec.Hidden.fields [2]anti.rt.Field { "
+                  "anti.rt.Field { @vec.11, i64 1, offset_of vec.Hidden.v, "
+                  "i64 21, i64 0, @vec.V2.descriptor }, anti.rt.Field { "
+                  "@vec.12, i64 4, offset_of vec.Hidden.next, i64 5393, i64 "
+                  "0, @vec.Hidden.descriptor } }\n"
+                  "global vec.15 size 11 align 1 bytes 76 65 63 2e 48 69 64 "
+                  "64 65 6e 00\n"
                   "fn vec.make() -> ptr {\n"
                   "b0:\n"
                   "    %0 = slot []vec.V2\n"
                   "    %1 = sge i8 1, 0\n"
                   "    branch %1, b2, b1\n"
                   "b1:\n"
-                  "    %2 = addr @vec.10\n"
+                  "    %2 = addr @vec.18\n"
                   "    call void @anti_rt_check_failed(%2, 30, 2, 1, 0)\n"
                   "    unreachable\n"
                   "b2:\n"
-                  "    %3 = call ptr @anti_rt_alloc_aligned(1, size_of vec.V2, 16, 1)\n"
+                  "    %3 = call ptr @anti_rt_alloc_aligned(1, size_of "
+                  "vec.V2, 16, 1)\n"
                   "    store ptr %3, %0\n"
                   "    %4 = ptradd %0, offset_of []vec.V2.len\n"
                   "    store i64 1, %4\n"
@@ -1273,7 +1283,7 @@ static void keeps_constants(void)
     }
     ir_print(&ir, &program);
     CHECK(strstr(text_cstr(&ir),
-                 "global pair.5 pair.Pair { i8 7, i32 11 }\n") != NULL);
+                 " pair.Pair { i8 7, i32 11 }\n") != NULL);
     text_free(&bytes);
     text_free(&ir);
     ir_module_free(&program);
@@ -1552,43 +1562,59 @@ static void dependencies(void)
                   "type []vec.V2 = struct { ptr: ptr, len: i64 }\n"
                   "type shapes.Box = struct { corner: vec.V2 }\n"
                   "type [1]anti.rt.Field = array 1 of anti.rt.Field\n"
-                  "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-                  "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr allocates\n"
-                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, ptr 0, ptr 0 }\n"
+                  "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) "
+                  "-> never\n"
+                  "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> "
+                  "ptr allocates\n"
+                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, "
+                  "i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, "
+                  "@vec.V2.fields, i64 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
                   "global vec.V2.fields [2]anti.rt.Field { anti.rt.Field { "
-                  "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
-                  "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
-                  "i64 0, ptr 0 } }\n"
-                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, ptr 0, ptr 0 }\n"
-                  "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
-                  "global vec.7 size 2 align 1 bytes 76 00\n"
-                  "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
-                  "global vec.Hidden.fields [2]anti.rt.Field { anti.rt.Field { "
-                  "@vec.7, i64 1, offset_of vec.Hidden.v, i64 21, i64 0, "
-                  "@vec.V2.descriptor }, anti.rt.Field { @vec.8, i64 4, "
-                  "offset_of vec.Hidden.next, i64 5393, i64 0, "
-                  "@vec.Hidden.descriptor } }\n"
-                  "global shapes.Box.descriptor anti.rt.Descriptor { @shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr 0, i64 1, @shapes.Box.fields, i64 0, ptr 0, ptr 0 }\n"
+                  "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 "
+                  "}, anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, "
+                  "i64 6, i64 0, ptr 0 } }\n"
+                  "global vec.6 size 7 align 1 bytes 76 65 63 2e 56 32 00\n"
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { "
+                  "@vec.10, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, "
+                  "i64 2, @vec.Hidden.fields, i64 0, ptr 0 }\n"
+                  "global vec.10 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
+                  "global vec.11 size 2 align 1 bytes 76 00\n"
+                  "global vec.12 size 5 align 1 bytes 6e 65 78 74 00\n"
+                  "global vec.Hidden.fields [2]anti.rt.Field { "
+                  "anti.rt.Field { @vec.11, i64 1, offset_of vec.Hidden.v, "
+                  "i64 21, i64 0, @vec.V2.descriptor }, anti.rt.Field { "
+                  "@vec.12, i64 4, offset_of vec.Hidden.next, i64 5393, i64 "
+                  "0, @vec.Hidden.descriptor } }\n"
+                  "global vec.15 size 11 align 1 bytes 76 65 63 2e 48 69 64 "
+                  "64 65 6e 00\n"
+                  "global shapes.Box.descriptor anti.rt.Descriptor { "
+                  "@shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr "
+                  "0, i64 1, @shapes.Box.fields, i64 0, ptr 0 }\n"
                   "global shapes.1 size 4 align 1 bytes 42 6f 78 00\n"
-                  "global shapes.2 size 7 align 1 bytes 63 6f 72 6e 65 72 00\n"
+                  "global shapes.2 size 7 align 1 bytes 63 6f 72 6e 65 72 "
+                  "00\n"
                   "global vec.V2.descriptor size 0 align 1 bytes\n"
-                  "global shapes.Box.fields [1]anti.rt.Field { anti.rt.Field { "
-                  "@shapes.2, i64 6, offset_of shapes.Box.corner, i64 21, i64 "
-                  "0, @vec.V2.descriptor } }\n"
+                  "global shapes.Box.fields [1]anti.rt.Field { "
+                  "anti.rt.Field { @shapes.2, i64 6, offset_of "
+                  "shapes.Box.corner, i64 21, i64 0, @vec.V2.descriptor } }\n"
+                  "global shapes.5 size 11 align 1 bytes 73 68 61 70 65 73 "
+                  "2e 42 6f 78 00\n"
+                  "global vec.V2.shape:written size 0 align 1 bytes\n"
                   "fn vec.make() -> ptr {\n"
                   "b0:\n"
                   "    %0 = slot []vec.V2\n"
                   "    %1 = sge i8 1, 0\n"
                   "    branch %1, b2, b1\n"
                   "b1:\n"
-                  "    %2 = addr @vec.10\n"
+                  "    %2 = addr @vec.18\n"
                   "    call void @anti_rt_check_failed(%2, 30, 2, 1, 0)\n"
                   "    unreachable\n"
                   "b2:\n"
-                  "    %3 = call ptr @anti_rt_alloc_aligned(1, size_of vec.V2, 16, 1)\n"
+                  "    %3 = call ptr @anti_rt_alloc_aligned(1, size_of "
+                  "vec.V2, 16, 1)\n"
                   "    store ptr %3, %0\n"
                   "    %4 = ptradd %0, offset_of []vec.V2.len\n"
                   "    store i64 1, %4\n"
@@ -2908,7 +2934,7 @@ static void keeps_classes(void)
     CHECK(strstr(text_cstr(&before), "class shapes.Square") != NULL);
     CHECK(strstr(text_cstr(&before), "worker fn shapes.tally") != NULL);
     CHECK(strstr(text_cstr(&before),
-                 " table @shapes.Shape.descriptor:written 5") != NULL);
+                 " table @shapes.Shape.descriptor:written 4") != NULL);
     compilation_open(&b);
     ir_module_init(&program, &b.arena, "");
     CHECK(compilation_read(&b, (const uint8_t *)bytes.data, bytes.length,
@@ -2952,9 +2978,9 @@ static void one_struct_descriptor(void)
                               "union Bits { i: i32, f: f32 }\n";
     static const char source[] =
         "import vec;\n"
-        "class Holder {\n"
-        "    pub at: vec.V2 = vec.V2 { x: 0, y: 0 },\n"
-        "    pub p: ?*vec.V2 = none,\n"
+        "struct Holder {\n"
+        "    at: vec.V2,\n"
+        "    p: ?*vec.V2,\n"
         "}\n";
     struct compilation s;
     struct interface *iface;
@@ -6460,12 +6486,7 @@ static void interface_table_past_globals(struct ir_module *ir)
 
 static void flag_past_flags(struct ir_module *ir)
 {
-    cell_record(ir)->flags = IR_CLASS_REQUIRED << 1;
-}
-
-static void init_past_functions(struct ir_module *ir)
-{
-    cell_record(ir)->init = 99;
+    cell_record(ir)->flags = IR_CLASS_ABSTRACT << 1;
 }
 
 static void class_without_module(struct ir_module *ir)
@@ -6485,7 +6506,7 @@ static void damaged_class_records(void)
                                  "}\n";
     void (*const damages[])(struct ir_module *) = {
         NULL, interface_past_globals, interface_table_past_globals,
-        flag_past_flags, init_past_functions, class_without_module};
+        flag_past_flags, class_without_module};
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {

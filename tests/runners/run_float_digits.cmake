@@ -2,9 +2,9 @@
 # value and reads one back with its own reader, never through the C
 # library, whose rounding of a tie depends on its version. In every runtime
 # of the archive the object of src/rt/text.c, which holds both, and of
-# src/rt/object.c, which serialize writes with, name no function that prints
-# or reads a number. The object of src/rt/registry.c, which deserialize reads
-# with, names none that reads a float.
+# src/rt/object.c, which writes the elements of a collection, name no function
+# that prints or reads a number. The objects of the writer and the reader of
+# JSON name none that reads a float.
 #
 #   cmake -DRUNTIME=<runtime archive> -DLLVM_AR=<llvm-ar> -DWORK=<dir>
 #         -P tests/runners/run_float_digits.cmake
@@ -33,8 +33,8 @@ foreach(archive IN LISTS archives)
     endif()
     string(REPLACE "\r" "" members "${members}")
     string(REPLACE "\n" ";" members "${members}")
-    foreach(source text object registry)
-        if(source STREQUAL "registry")
+    foreach(source text object json_write json_read)
+        if(source MATCHES "^json_")
             set(refused "scanf|strto[df]")
         else()
             set(refused "printf|scanf|strto[dfl]")

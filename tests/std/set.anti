@@ -7,6 +7,7 @@
 
 import anti.c;
 import anti.collection.{Set};
+import anti.json;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -85,10 +86,10 @@ fn texts()
 	show(text.format(f"{words}"));
 	let numbers = Set<int> { };
 	let out = text.Builder { };
-	words.serialize(&out);
-	numbers.serialize(&out);
+	json.write(&out, &words);
+	json.write(&out, &numbers);
 	numbers.add(3);
-	numbers.serialize(&out);
+	json.write(&out, &numbers);
 	show(out.take());
 }
 

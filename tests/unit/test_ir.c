@@ -874,9 +874,9 @@ static void refused_forms(void)
     ir_ret(f, ir_block_add(f), IR_VOID, ir_int_op(IR_I64, 0));
     ir_block_add(f);
 
-    /* A class whose init function the module does not have. */
+    /* A class without a descriptor. */
     c = ir_class_add(&m, "main", "Lost");
-    c->init = 99;
+    CHECK(c->descriptor == IR_NO_INDEX);
 
     verified(&m,
              "class main.Lost names what the module does not hold\n"
@@ -1094,12 +1094,6 @@ static void class_records(void)
     c->table = g + 1;
     c->agg = agg;
 
-    c = ir_class_add(&m, "main", "Uninitialized");
-    c->descriptor = g;
-    c->base = g;
-    c->init = 0;
-    c->agg = agg;
-
     c = ir_class_add(&m, "main", "Later");
     c->descriptor = g;
     c->base = g;
@@ -1113,15 +1107,13 @@ static void class_records(void)
              "class main.Shapeless names what the module does not hold\n"
              "class main.Baseless names what the module does not hold\n"
              "class main.Tableless names what the module does not hold\n"
-             "class main.Uninitialized names what the module does not "
-             "hold\n"
              "an interface table names what the module does not hold\n"
              "an interface table names what the module does not hold\n");
     ir_module_free(&m);
     arena_free(&arena);
 }
 
-/* A class record prints every flag it holds, here `required`. A table of
+/* A class record prints every flag it holds, here `abstract`. A table of
    an interface has a line of its own. */
 static void class_printed(void)
 {
@@ -1140,7 +1132,7 @@ static void class_printed(void)
     agg = ir_struct_add(&m, IR_AGG_STRUCT, "main.Shape", fields, 1, false, 0);
     g = ir_global_add(&m, "main", "descriptor", zero, sizeof zero, 8)->index;
     c = ir_class_add(&m, "main", "Whole");
-    c->flags = IR_CLASS_REQUIRED;
+    c->flags = IR_CLASS_ABSTRACT;
     c->descriptor = g;
     c->base = g;
     c->agg = agg;
@@ -1148,7 +1140,7 @@ static void class_printed(void)
     printed(&m, "type main.Shape = struct { x: i64 }\n"
                 "global main.descriptor size 8 align 8 bytes 00 00 00 00 00 "
                 "00 00 00\n"
-                "class main.Whole required descriptor @main.descriptor base "
+                "class main.Whole abstract descriptor @main.descriptor base "
                 "@main.descriptor\n"
                 "interface of @main.descriptor table @main.descriptor\n");
     verified(&m, "");
@@ -1168,8 +1160,8 @@ static void no_module(void)
     static const uint8_t zero[8] = {0};
 
     ir_module_init(&m, &arena, "main");
-    ir_global_add(&m, NULL, "anti_rt_registry", zero, sizeof zero, 8);
-    printed(&m, "global anti_rt_registry size 8 align 8 bytes 00 00 00 00 00 "
+    ir_global_add(&m, NULL, "anti_rt_shapes", zero, sizeof zero, 8);
+    printed(&m, "global anti_rt_shapes size 8 align 8 bytes 00 00 00 00 00 "
                 "00 00 00\n");
     f = ir_function_add(&m, NULL, "f", IR_I64, IR_NO_AGG);
     b0 = ir_block_add(f);

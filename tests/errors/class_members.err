@@ -7,6 +7,6 @@ class_members.anti:69:14: error: `operator fn hash` is written `operator fn hash
 class_members.anti:110:5: error: `Base` already has `n`
 class_members.anti:115:5: error: `Base` already has `m`
 class_members.anti:120:5: error: `Base` already has `LIMIT`
-class_members.anti:135:35: error: `out` of `concrete fn serialize` has type `?*Builder`, and `Object.serialize` takes `*Builder`
-class_members.anti:144:35: error: `out` of `concrete fn serialize` has type `*int`, and `Object.serialize` takes `*Builder`
-class_members.anti:153:35: error: `out` of `concrete fn serialize` has type `*Thing`, and `Object.serialize` takes `*Builder`
+class_members.anti:135:33: error: `out` of `concrete fn to_text` has type `?*Sink`, and `Object.to_text` takes `*Sink`
+class_members.anti:144:33: error: `out` of `concrete fn to_text` has type `*int`, and `Object.to_text` takes `*Sink`
+class_members.anti:153:33: error: `out` of `concrete fn to_text` has type `*Thing`, and `Object.to_text` takes `*Sink`

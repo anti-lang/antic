@@ -49,7 +49,7 @@ int64_t anti_rt_compare_bytes(const unsigned char *a, int64_t a_length,
 
 /* The fields of `anti.text.Builder`, which the class declares in this
    order after the table pointer that every object begins with. The
-   runtime appends to one when it serializes an object. Memory that runs
+   runtime appends to one when it writes the text of an element. Memory that runs
    out for its bytes ends the program through anti_rt_out_of_memory, and
    so does a count of bytes that no size holds. */
 struct anti_builder {

@@ -18,6 +18,7 @@
    what a teardown reaches, and where a class value is made and refused.
    sema_escape.c refuses a reference to a local that would outlive the
    local.
+   sema_json.c refuses a type that JSON has no text for.
    sema_generic.c checks generics, sema_place.c finds how each uses its
    type parameters, and sema_copies.c compiles their copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
@@ -635,18 +636,16 @@ enum visibility sema_member_visibility(const struct item *m);
    pointer to b without a check. */
 bool sema_descends_from(const struct type *a, const struct type *b);
 /* One function of anti.lang.Object: its name, its parameters besides
-   `self` and its result. A parameter is a `*anti.lang.Sink` where
-   takes_sink is set, and a `*Object` otherwise. */
+   `self` and its result. A parameter is a `*anti.lang.Sink`. */
 struct root_fn {
     const char *name;
     size_t params;
     enum type_kind result;
-    bool takes_sink;
 };
-/* The four functions of anti.lang.Object in the order of every table.
+/* The three functions of anti.lang.Object in the order of every table.
    sema_declare_root of sema_declare.c builds their items from it, and the
    tables of sema_class.c take their first entries from it. */
-#define SEMA_ROOT_COUNT 4
+#define SEMA_ROOT_COUNT 3
 extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
 
 /* Check the class model of every type with fields of the module. */

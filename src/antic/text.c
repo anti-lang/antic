@@ -48,22 +48,31 @@ void text_append_bytes(struct text *t, const void *bytes, size_t n)
     t->data[t->length] = '\0';
 }
 
-void text_appendf(struct text *t, const char *format, ...)
+void text_vappendf(struct text *t, const char *format, va_list args)
 {
-    va_list args;
+    va_list measured;
     int n;
 
-    va_start(args, format);
-    n = vsnprintf(NULL, 0, format, args);
-    va_end(args);
+    va_copy(measured, args);
+    n = vsnprintf(NULL, 0, format, measured);
+    va_end(measured);
     if (n < 0) {
         return;
     }
     reserve(t, (size_t)n);
-    va_start(args, format);
-    vsnprintf(t->data + t->length, (size_t)n + 1, format, args);
-    va_end(args);
+    va_copy(measured, args);
+    vsnprintf(t->data + t->length, (size_t)n + 1, format, measured);
+    va_end(measured);
     t->length += (size_t)n;
+}
+
+void text_appendf(struct text *t, const char *format, ...)
+{
+    va_list args;
+
+    va_start(args, format);
+    text_vappendf(t, format, args);
+    va_end(args);
 }
 
 const char *text_cstr(const struct text *t)

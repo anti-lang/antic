@@ -1,30 +1,32 @@
-//! Two modules declare a class `Thing`. `Object.deserialize` of the bare name
-//! finds none, since the name is in doubt, and the module path finds the class
-//! of each module.
+//! Two modules declare a class `Thing`. `$type` names each with its module, so
+//! `json.read` of one never makes the other, and the bare name fits neither.
 
 import anti.c;
-import anti.lang;
+import anti.json;
+import anti.mem;
 import com.example.left;
 import com.example.right;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+fn reads<T>(source: str) -> c.int
+{
+	let texts = mem.Arena { };
+	let made = json.read<T>(source, &texts) catch _ { return 0; };
+	delete(made);
+	return 1;
+}
+
 fn show(name: str, source: str)
 {
-	let made: ?*Object = Object.deserialize(source);
-	if made == none {
-		printf("%.*s: none\n".ptr, name.len as c.int, name.ptr);
-		return;
-	}
 	printf("%.*s: left %d right %d\n".ptr, name.len as c.int, name.ptr,
-		(made as? *left.Thing != none) as c.int, (made as? *right.Thing != none) as c.int);
-	delete(made);
+		reads<left.Thing>(source), reads<right.Thing>(source));
 }
 
 fn main() -> int
 {
-	show("Thing", "{\"type\":\"Thing\"}");
-	show("com.example.left.Thing", "{\"type\":\"com.example.left.Thing\"}");
-	show("com.example.right.Thing", "{\"type\":\"com.example.right.Thing\"}");
+	show("Thing", "{\"$type\": \"Thing\"}");
+	show("com.example.left.Thing", "{\"$type\": \"com.example.left.Thing\"}");
+	show("com.example.right.Thing", "{\"$type\": \"com.example.right.Thing\"}");
 	return 0;
 }

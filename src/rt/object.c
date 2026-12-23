@@ -1,7 +1,6 @@
 /* The C behind anti.lang.Object: the functions of the root, the walk
-   that writes JSON and text, and delete and give. */
+   that writes the text of an element, and delete and give. */
 
-#include <float.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -10,24 +9,18 @@
 #include "fail.h"
 #include "fault.h"
 #include "hash.h"
-#include "json.h"
 #include "object.h"
 #include "regex.h"
 #include "std.h"
 #include "utf.h"
 
-/* DESIGN: of the default bodies of anti.lang.Object, serialize walks the
-   field list of the descriptor. It is slow by design: a class that needs
-   speed replaces it with a concrete function. to_text and type_name give
-   the class name with its module path. */
+/* DESIGN: the default bodies of `to_text` and `type_name` give the class name
+   with its module path. */
 
 /* DESIGN: the descriptor of the root belongs to the runtime. Every
    module of a program refers to this one, so a class compares the
    same address wherever it is written, and no two modules define it. */
 static const unsigned char object_name[] = "anti.lang.Object";
-static const unsigned char lang_path[] = "anti.lang";
-
-const struct anti_module anti_rt_lang_module = {lang_path, 9};
 
 const struct anti_descriptor *const anti_lang_Object_ancestors[1] = {
     &anti_lang_Object_descriptor
@@ -35,8 +28,7 @@ const struct anti_descriptor *const anti_lang_Object_ancestors[1] = {
 
 const struct anti_descriptor anti_lang_Object_descriptor = {
     object_name, 16, NULL, (int64_t)sizeof(struct anti_object), 0,
-    anti_lang_Object_ancestors, 0, NULL, 0, NULL,
-    &anti_rt_lang_module
+    anti_lang_Object_ancestors, 0, NULL, 0, NULL
 };
 
 const struct anti_descriptor *anti_rt_descriptor(const void *object)
@@ -160,30 +152,6 @@ static uint64_t load_integer(const void *bytes, int64_t type)
     }
 }
 
-void anti_rt_store_integer(void *bytes, int64_t type, uint64_t value)
-{
-    switch (anti_rt_type_size(type)) {
-    case 1: {
-        uint8_t v = (uint8_t)value;
-        memcpy(bytes, &v, sizeof v);
-        return;
-    }
-    case 2: {
-        uint16_t v = (uint16_t)value;
-        memcpy(bytes, &v, sizeof v);
-        return;
-    }
-    case 4: {
-        uint32_t v = (uint32_t)value;
-        memcpy(bytes, &v, sizeof v);
-        return;
-    }
-    default:
-        memcpy(bytes, &value, sizeof value);
-        return;
-    }
-}
-
 int8_t anti_rt_pattern_same(const void *a, const void *b)
 {
     const struct anti_pattern *x = a;
@@ -282,7 +250,7 @@ static void put(struct anti_builder *b, const char *text)
                            (int64_t)strlen(text));
 }
 
-/* DESIGN: serialize writes every number itself and calls no printf. A
+/* DESIGN: the text of a number calls no printf. A
    float takes the fewest digits that read back as the same value. They
    come from src/rt/text.c, so the text is the same on every target. */
 
@@ -339,43 +307,13 @@ static void put_escaped(struct anti_builder *b, const unsigned char *bytes,
     }
 }
 
-void anti_rt_json_write_text(struct anti_builder *b,
-                             const unsigned char *bytes, int64_t len)
+/* The len bytes at bytes in quotes. */
+static void put_quoted(struct anti_builder *b, const unsigned char *bytes,
+                       int64_t len)
 {
     put(b, "\"");
     put_escaped(b, bytes, len);
     put(b, "\"");
-}
-
-/* DESIGN: the string is read twice by the scanner of src/rt/json.c, once
-   to count the bytes it gives before the end or the fault, and once into
-   the room the first read measured. So json.unquote reads escapes as
-   Object.deserialize does, and a fault leaves the bytes before it in
-   the builder, as "Standard library phase" in docs/decisions.md says. */
-int32_t anti_rt_json_unquote(struct anti_builder *b,
-                             const unsigned char *bytes, int64_t len)
-{
-    struct anti_json s;
-    size_t count;
-    bool read;
-    int64_t at = b->length;
-
-    if (bytes == NULL || len <= 0) {
-        return 0;
-    }
-    s.at = bytes;
-    s.end = bytes + len;
-    read = anti_rt_json_string(&s, NULL, 0, &count);
-    if (read) {
-        anti_rt_json_space(&s);
-        read = s.at == s.end;
-    }
-    if (count > 0) {
-        anti_rt_builder_fill(b, at, 0, (int64_t)count);
-        s.at = bytes;
-        anti_rt_json_string(&s, b->room + at, count, &count);
-    }
-    return read ? 1 : 0;
 }
 
 size_t anti_rt_element_size(int64_t type, const struct anti_descriptor *d)
@@ -434,292 +372,6 @@ int anti_rt_element_walked(int64_t type, const struct anti_descriptor *d)
            anti_rt_pointee_size(type, d) > 0;
 }
 
-/* DESIGN: the record of an integer carries a descriptor where the
-   integer is an enum, and the descriptor holds one record per value the
-   enum declares, the value in the word of `own`, as a load of the base
-   gives it. A reader writes a value there only where a record holds it,
-   by T363 of docs/audit/tests-findings.md, since a release build loads
-   an enum with the range of its values. */
-int anti_rt_enum_holds(const struct anti_descriptor *d, int64_t type,
-                       const void *bytes)
-{
-    uint64_t value;
-    int64_t i;
-
-    if (d == NULL) {
-        return 1;
-    }
-    value = load_integer(bytes, type);
-    for (i = 0; i < d->field_count; i++) {
-        if ((uint64_t)d->fields[i].owned == value) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-static void serialize_into(struct anti_builder *b, const void *object,
-                           const struct anti_descriptor *d);
-static void serialize_object(struct anti_builder *b, const void *object);
-static void put_value(struct anti_builder *b, const void *bytes,
-                      int64_t type, const struct anti_descriptor *d,
-                      int64_t owned);
-
-/* Level k of the array of shape a at bytes, as a JSON array. */
-/* DESIGN: a float of serialize is a number of JSON, which has no
-   spelling of an infinity. An infinity is written as 1e999 with its
-   sign, a JSON number whose exact value no float holds, which the
-   reader of src/rt/text.c rounds to the infinity again, by the
-   [provisional] entry on infinities under "Object model" in
-   docs/decisions.md. A round trip then gives the same text and the same
-   value, T164 of docs/audit/tests-findings.md. single writes the digits
-   of an f32. */
-static void put_float(struct anti_builder *b, double value, int single)
-{
-    if (value > DBL_MAX || value < -DBL_MAX) {
-        put(b, value > 0 ? "1e999" : "-1e999");
-        return;
-    }
-    anti_rt_builder_float(b, value, -1, 0, single);
-}
-
-static void put_level(struct anti_builder *b, const void *bytes,
-                      const struct anti_array_shape *a, int64_t k)
-{
-    size_t block = a->size;
-    int64_t i;
-
-    for (i = k + 1; i < a->levels; i++) {
-        block *= (size_t)a->lengths[i];
-    }
-    put(b, "[");
-    for (i = 0; i < a->lengths[k]; i++) {
-        const char *at = (const char *)bytes + (size_t)i * block;
-        put(b, i == 0 ? "" : ",");
-        if (k + 1 == a->levels) {
-            put_value(b, at, a->inner, a->element, 0);
-        } else {
-            put_level(b, at, a, k + 1);
-        }
-    }
-    put(b, "]");
-}
-
-/* The fields of the struct d describes, as a JSON object. */
-static void put_struct(struct anti_builder *b, const void *bytes,
-                       const struct anti_descriptor *d)
-{
-    int64_t i;
-
-    put(b, "{");
-    for (i = 0; i < d->field_count; i++) {
-        const struct anti_field *f = &d->fields[i];
-        put(b, i == 0 ? "" : ",");
-        anti_rt_json_write_text(b, f->name, f->name_length);
-        put(b, ":");
-        put_value(b, (const char *)bytes + f->offset, f->type, f->descriptor,
-                  f->owned);
-    }
-    put(b, "}");
-}
-
-/* A slice. One that the object owns is written as its elements, and any
-   other as null, as a pointer is. */
-static void put_slice(struct anti_builder *b, const void *bytes,
-                      int64_t type, const struct anti_descriptor *d,
-                      int64_t owned)
-{
-    struct anti_text s;
-    size_t size = anti_rt_pointee_size(type, d);
-    int64_t i;
-
-    memcpy(&s, bytes, sizeof s);
-    if (!owned || s.ptr == NULL || !anti_rt_element_walked(type, d)) {
-        put(b, "null");
-        return;
-    }
-    put(b, "[");
-    for (i = 0; i < s.len; i++) {
-        put(b, i == 0 ? "" : ",");
-        put_value(b, s.ptr + (size_t)i * size, anti_rt_pointee_type(type, d),
-                  d, 0);
-    }
-    put(b, "]");
-}
-
-/* One value of the type id at bytes. d is the descriptor of the struct
-   or the class that the type reaches. owned says that a pointer or a
-   slice owns what it points at. A type no walk reads is null. */
-static void put_value(struct anti_builder *b, const void *bytes,
-                      int64_t type, const struct anti_descriptor *d,
-                      int64_t owned)
-{
-    int64_t t = anti_rt_type_scalar(type);
-
-    switch (t) {
-    case ANTI_TYPE_BOOL:
-        put(b, *(const unsigned char *)bytes != 0 ? "true" : "false");
-        return;
-    case ANTI_TYPE_CHAR: {
-        uint32_t c;
-        unsigned char utf8[4];
-        memcpy(&c, bytes, sizeof c);
-        anti_rt_json_write_text(b, utf8,
-                                (int64_t)anti_rt_utf8_encode(c, utf8));
-        return;
-    }
-    case ANTI_TYPE_F32: {
-        float v;
-        memcpy(&v, bytes, sizeof v);
-        put_float(b, (double)v, 1);
-        return;
-    }
-    case ANTI_TYPE_F64: {
-        double v;
-        memcpy(&v, bytes, sizeof v);
-        put_float(b, v, 0);
-        return;
-    }
-    case ANTI_TYPE_STR: {
-        struct anti_text s;
-        memcpy(&s, bytes, sizeof s);
-        anti_rt_json_write_text(b, s.ptr, s.len);
-        return;
-    }
-    case ANTI_TYPE_PTR:
-    case ANTI_TYPE_FN: {
-        void *value;
-        memcpy(&value, bytes, sizeof value);
-        if (value == NULL) {
-            put(b, "null");
-        } else if (owned && ANTI_TYPE_ELEMENT(type) == ANTI_TYPE_CLASS) {
-            serialize_object(b, value);
-        } else if (owned && t == ANTI_TYPE_PTR &&
-                   anti_rt_element_walked(type, d)) {
-            put_value(b, value, anti_rt_pointee_type(type, d), d, 0);
-        } else {
-            /* It refers to something outside the object. */
-            put(b, "null");
-        }
-        return;
-    }
-    case ANTI_TYPE_SLICE:
-        put_slice(b, bytes, type, d, owned);
-        return;
-    case ANTI_TYPE_STRUCT:
-        if (d != NULL) {
-            put_struct(b, bytes, d);
-        } else {
-            put(b, "null");
-        }
-        return;
-    case ANTI_TYPE_CLASS:
-        serialize_object(b, bytes);
-        return;
-    /* A tuple is a JSON array of its parts, and an array one of its
-       elements through every level of it, in order. */
-    case ANTI_TYPE_TUPLE: {
-        int64_t i;
-        if (d == NULL) {
-            put(b, "null");
-            return;
-        }
-        put(b, "[");
-        for (i = 0; i < d->field_count; i++) {
-            const struct anti_field *f = &d->fields[i];
-            put(b, i == 0 ? "" : ",");
-            put_value(b, (const char *)bytes + f->offset, f->type,
-                      f->descriptor, 0);
-        }
-        put(b, "]");
-        return;
-    }
-    case ANTI_TYPE_ARRAY: {
-        struct anti_array_shape shape;
-        int64_t levels = anti_rt_array_shape(type, d, &shape);
-        if (shape.size == 0 || levels == 0 || ANTI_TYPE_COUNT(type) == 0) {
-            put(b, "null");
-            return;
-        }
-        put_level(b, bytes, &shape, 0);
-        return;
-    }
-    /* A `?T` of a union is written as `null`, as a union is, whatever it
-       holds, by item 12 of "Answers of 2026-11-19". */
-    case ANTI_TYPE_OPTIONAL:
-        if (!optional_has(bytes, d) ||
-            ANTI_TYPE_OF(d->fields[0].type) == ANTI_TYPE_UNION) {
-            put(b, "null");
-        } else {
-            put_value(b, (const char *)bytes + d->fields[0].offset,
-                      d->fields[0].type, d->fields[0].descriptor, 0);
-        }
-        return;
-    default:
-        if (anti_rt_type_size(t) == 0) {
-            put(b, "null");
-        } else if (anti_rt_type_signed(t)) {
-            put_signed(b, (int64_t)load_integer(bytes, t));
-        } else {
-            put_integer(b, load_integer(bytes, t), false);
-        }
-        return;
-    }
-}
-
-/* The object as a JSON object: the class name under "type", then one
-   member per field of the chain, the root's first. */
-static void serialize_into(struct anti_builder *b, const void *object,
-                           const struct anti_descriptor *d)
-{
-    const struct anti_descriptor *up;
-    int64_t depth;
-    int64_t i;
-
-    if (object == NULL || d == NULL) {
-        put(b, "null");
-        return;
-    }
-    /* `type` names the module and the class, by 1 of "Answers of
-       2026-11-20" in docs/decisions.md. The name of the descriptor holds
-       both. */
-    put(b, "{\"type\":\"");
-    put_escaped(b, d->name, d->name_length);
-    put(b, "\"");
-    /* The ancestor list is indexed by depth, so the root comes first and
-       the class itself last. */
-    for (depth = 0; depth <= d->depth; depth++) {
-        up = d->ancestors == NULL ? NULL : d->ancestors[depth];
-        if (up == NULL) {
-            continue;
-        }
-        for (i = 0; i < up->field_count; i++) {
-            const struct anti_field *f = &up->fields[i];
-            put(b, ",");
-            anti_rt_json_write_text(b, f->name, f->name_length);
-            put(b, ":");
-            put_value(b, (const char *)object + f->offset, f->type,
-                      f->descriptor, f->owned);
-        }
-    }
-    put(b, "}");
-}
-
-/* DESIGN: the default `serialize` writes the JSON that `anti.json`
-   defines. Each field goes out by the type its record names. A bool is
-   true or false, a char a string of one character and a str a string.
-   An inline struct or class is an object, and so is what an `own`
-   pointer points at. An `own` slice is an array of its elements. A
-   pointer, a slice and a function pointer the object does not own are
-   null, since each refers to something outside the object. An array is
-   a JSON array through every level of it. A union, a bitfield and an
-   `own` slice of class values or of slices are null, and a class that
-   wants them replaces the body. */
-void anti_lang_Object_serialize(struct anti_object *self, void *out)
-{
-    serialize_into(out, self, anti_rt_descriptor(self));
-}
-
 /* Elements of a generic collection */
 
 const struct anti_field *anti_rt_type_arg(const void *object, int64_t depth,
@@ -736,88 +388,6 @@ const struct anti_field *anti_rt_type_arg(const void *object, int64_t depth,
         return NULL;
     }
     return &up->type_args[index];
-}
-
-int anti_rt_arg_is_str(const struct anti_field *arg)
-{
-    return arg != NULL && ANTI_TYPE_OF(arg->type) == ANTI_TYPE_STR;
-}
-
-/* The number of elements of an array argument. Its record holds the
-   size of the whole array and the descriptor of a struct or a class
-   element. */
-static int64_t array_length(const struct anti_field *arg)
-{
-    size_t size = anti_rt_element_size(arg->type, arg->descriptor);
-
-    return size == 0 ? 0 : arg->offset / (int64_t)size;
-}
-
-/* DESIGN: a class value, in place or behind an `own` pointer, as an
-   element or as a field, is written by the `serialize` of its table, so a
-   class that replaces it, a collection among them, writes its own form.
-   One that does not reaches the default through the root's entry. The
-   entry is called as the type of anti_lang_Object_serialize, which every
-   serialize of a class has. A call through another function type is
-   undefined, and UndefinedBehaviorSanitizer stops it. The entry takes
-   self without const, as every entry does, and writes nothing to the
-   object. */
-static void serialize_object(struct anti_builder *b, const void *object)
-{
-    void (*write)(struct anti_object *, void *) =
-        (void (*)(struct anti_object *, void *))anti_rt_entry_body(
-            object, ANTI_ENTRY_SERIALIZE);
-
-    if (write == NULL) {
-        put(b, "null");
-        return;
-    }
-    write((struct anti_object *)object, b);
-}
-
-void anti_rt_element_serialize(void *out, void *bytes,
-                               const struct anti_field *arg)
-{
-    struct anti_builder *b = out;
-    int64_t t;
-    int64_t i;
-
-    if (arg == NULL) {
-        put(b, "null");
-        return;
-    }
-    t = anti_rt_type_scalar(arg->type);
-    if (t == ANTI_TYPE_CLASS) {
-        serialize_object(b, bytes);
-        return;
-    }
-    /* An array of arrays carries the descriptor of its levels, as a
-       field of its type does, and is written as that field is, by Q1 of
-       "Answers of 2026-11-10" in docs/decisions.md. */
-    if (t == ANTI_TYPE_ARRAY &&
-        ANTI_TYPE_ELEMENT(arg->type) != ANTI_TYPE_ARRAY) {
-        size_t size = anti_rt_element_size(arg->type, arg->descriptor);
-        /* An array whose elements no walk reads is null, as a field of
-           its type is, T218 of docs/audit/tests-findings.md. */
-        if (array_length(arg) == 0) {
-            put(b, "null");
-            return;
-        }
-        put(b, "[");
-        for (i = 0; i < array_length(arg); i++) {
-            char *at = (char *)bytes + (size_t)i * size;
-            put(b, i == 0 ? "" : ",");
-            if (ANTI_TYPE_ELEMENT(arg->type) == ANTI_TYPE_CLASS) {
-                serialize_object(b, at);
-            } else {
-                put_value(b, at, ANTI_TYPE_ELEMENT(arg->type),
-                          arg->descriptor, 0);
-            }
-        }
-        put(b, "]");
-        return;
-    }
-    put_value(b, bytes, arg->type, arg->descriptor, 0);
 }
 
 static void show_value(struct anti_builder *b, void *bytes, int64_t type,
@@ -901,7 +471,8 @@ static void show_level(struct anti_builder *b, char *bytes,
    it points at, and a type that no walk reads is `?`. size is the bytes
    of an array element, which its type id does not give, or 0. A field
    passes 0, and its type id and descriptor give the lengths of its
-   levels, as serialize reads them. */
+   levels. A tuple is a row of its parts, and a `?T` its value or
+   `none`. */
 static void show_value(struct anti_builder *b, void *bytes, int64_t type,
                        const struct anti_descriptor *d, int64_t size)
 {
@@ -975,7 +546,7 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
         for (i = 0; i < d->field_count; i++) {
             const struct anti_field *f = &d->fields[i];
             put(b, i == 0 ? "" : ", ");
-            anti_rt_json_write_text(b, f->name, f->name_length);
+            put_quoted(b, f->name, f->name_length);
             put(b, ": ");
             show_value(b, (char *)bytes + f->offset, f->type, f->descriptor,
                        0);
@@ -988,8 +559,62 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
     case ANTI_TYPE_REGEX:
         put(b, "?");
         return;
+    case ANTI_TYPE_BOOL:
+        put(b, *(const unsigned char *)bytes != 0 ? "true" : "false");
+        return;
+    case ANTI_TYPE_CHAR: {
+        uint32_t c;
+        unsigned char utf8[4];
+        memcpy(&c, bytes, sizeof c);
+        put_quoted(b, utf8, (int64_t)anti_rt_utf8_encode(c, utf8));
+        return;
+    }
+    case ANTI_TYPE_F32: {
+        float v;
+        memcpy(&v, bytes, sizeof v);
+        anti_rt_builder_float(b, (double)v, -1, 0, 1);
+        return;
+    }
+    case ANTI_TYPE_F64: {
+        double v;
+        memcpy(&v, bytes, sizeof v);
+        anti_rt_builder_float(b, v, -1, 0, 0);
+        return;
+    }
+    case ANTI_TYPE_STR: {
+        struct anti_text s;
+        memcpy(&s, bytes, sizeof s);
+        put_quoted(b, s.ptr, s.len);
+        return;
+    }
+    case ANTI_TYPE_TUPLE:
+        if (d == NULL) {
+            put(b, "?");
+            return;
+        }
+        put(b, "[");
+        for (i = 0; i < d->field_count; i++) {
+            const struct anti_field *f = &d->fields[i];
+            put(b, i == 0 ? "" : ", ");
+            show_value(b, (char *)bytes + f->offset, f->type, f->descriptor,
+                       0);
+        }
+        put(b, "]");
+        return;
+    case ANTI_TYPE_OPTIONAL:
+        if (!optional_has(bytes, d)) {
+            put(b, "none");
+        } else {
+            show_value(b, (char *)bytes + d->fields[0].offset,
+                       d->fields[0].type, d->fields[0].descriptor, 0);
+        }
+        return;
     default:
-        put_value(b, bytes, type, d, 0);
+        if (anti_rt_type_signed(t)) {
+            put_signed(b, (int64_t)load_integer(bytes, t));
+        } else {
+            put_integer(b, load_integer(bytes, t), false);
+        }
         return;
     }
 }

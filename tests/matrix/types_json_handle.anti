@@ -1,0 +1,40 @@
+//! A handle names an entry of this run, so it is written as `null` and reads
+//! back as the empty handle. A number in its place is refused.
+
+// [J-3]
+// done: LIB-2 json
+
+import anti.io;
+import anti.json;
+import anti.lang;
+import anti.mem;
+import anti.text;
+
+/// A type that stands on a handle, as those of the library do.
+struct Lamp { handle: lang.Handle = lang.Handle { }, name: str = "" }
+
+class Sprite
+{
+	pub lamp: Lamp = Lamp { },
+	pub raw: lang.Handle = lang.Handle { },
+	pub x: int = 0,
+}
+
+fn main() -> int
+{
+	let texts = mem.Arena { };
+	let sprite = Sprite { lamp: Lamp { name: "on" }, raw: lang.Handle { index: 4, generation: 2 }, x: 5 };
+	let out = text.Builder { };
+	json.write(&out, &sprite);
+	io.println(out.text());
+	let back = json.read<Sprite>(out.text(), &texts) catch fatal;
+	io.println(f"empty {back.raw == lang.Handle { }} x {back.x}");
+	delete(back);
+	let wrong = json.read<Sprite>(
+		r#"{"$type": "types_json_handle.Sprite", "raw": 3}"#, &texts) catch e {
+		io.println(e.message);
+		return 0;
+	};
+	delete(wrong);
+	return 1;
+}

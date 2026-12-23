@@ -226,7 +226,6 @@ src/rt/platform_stdio.c programs rt-platform text
 src/rt/platform_windows.c programs rt-handle rt-platform rt-start
 src/rt/process.c programs std-os rt-start
 src/rt/regex.* programs std-regex patterns
-src/rt/registry.* programs rt-object
 src/rt/rt.h programs core
 src/rt/shape.h programs std-json
 src/rt/start.c programs rt-start core
@@ -335,7 +334,6 @@ test matrix_modules_(export|extern|variadic|c_function|qsort|link) clib
 test matrix_modules_(std|sets) modules std-collection
 test matrix_modules_argument_parser std-args
 test matrix_modules_parse_int std-text
-test matrix_modules_json std-json
 test matrix_modules_seeded std-random
 test matrix_modules_time std-time
 test matrix_modules_count std-collection modules
@@ -424,7 +422,7 @@ also matrix_closures_calls_and_assignments_through_captures_memory_checks$ core
 also matrix_checks_unused_result_passes_in_contexts_memory_checks$ core
 also matrix_generics_copy_filled_before_the_types_of_its_fields_memory_checks$ core
 also matrix_harness_library_file_memory_checks$ core
-also program_(object_model|wrap_c|generic_hooks|switch_stmt|deserialize|pattern_replace|closures)$ core
+also program_(object_model|wrap_c|generic_hooks|switch_stmt|pattern_replace|closures)$ core
 also modules_(classes|generics|errors)_release$ core
 also (dump_ir_main|dump_llvm_main_macos-arm64|emit_identity)$ core
 also emit_identity$ output
@@ -445,7 +443,7 @@ test program_(asserts|checked|test_blocks) checks
 test program_(faults) rt-memory std-collection
 test program_(args) rt-start
 test program_licenses std-license
-test program_(class|construct|inherits|interfaces|object|private|qualified|root|super|member|defaults|deserialize) classes fields
+test program_(class|construct|inherits|interfaces|object|private|qualified|root|super|member|defaults) classes fields
 test program_(closures) closures
 test program_(eq|hash|operator|compound|none_op|wrapping) operators
 test program_(generic) generics
@@ -461,7 +459,7 @@ test std_(faults_start|runtime_edges) rt-start std-os
 test std_(collection|set|map|faults_collection) std-collection
 test handles_ rt-handle
 test thread_ threads rt-handle
-test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
+test std_(object|stale) rt-object std-lang
 test std_(regex|faults_regex) std-regex patterns
 test std_arena std-mem
 test std_(text|builder|float|format|faults_text) std-text text
@@ -471,7 +469,7 @@ test std_audio std-audio
 test audio_signatures std-audio
 test std_(graphics|raylib) std-graphics
 test std_(io|faults_io) std-io
-test std_json std-json
+test std_(json_float|json_c_types|faults_json) std-json
 test json_(used|unused)_ std-json std-collection
 test std_license std-license
 test std_math std-math
@@ -503,7 +501,6 @@ test error_(closures|function_not|anonymous) closures
 test error_(copies|copy|class_copy|delete|deref|own|walk_copy) ownership
 test error_(generic|constraints|collection|export_type) generics
 test error_(compare|equality|hashing|operator|hook_signatures|compound) operators
-test error_(deserialize) rt-object classes
 test error_(layout|array|sizeof) layout
 test error_frame emit
 test error_enum enums

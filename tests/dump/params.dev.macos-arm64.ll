@@ -57,7 +57,7 @@ b2:
   ret i64 %v22
 
 b3:
-  store ptr @params.5, ptr %t10, align 8
+  store ptr @params.10, ptr %t10, align 8
   %v23 = load ptr, ptr %t10, align 8
   %v24 = load i64, ptr %t4, align 8
   %v25 = load i64, ptr %t6, align 8
@@ -123,13 +123,18 @@ b0:
   ret [2 x i64] %v7
 }
 
-@params.Gap.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [24 x i8] }> <{ ptr @params.1, [48 x i8] c"\03\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @params.Gap.fields, [24 x i8] zeroinitializer }>, align 8
+@params.Gap.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [16 x i8] }> <{ ptr @params.1, [48 x i8] c"\03\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @params.Gap.fields, [16 x i8] zeroinitializer }>, align 8
 @params.1 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Gap\00" }>, align 1
 @params.2 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"a\00" }>, align 1
 @params.3 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"b\00" }>, align 1
 @params.Gap.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @params.2, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.3, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@params.5 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:16: overflow in +\00" }>, align 1
-@params.6 = hidden constant <{ [40 x i8] }> <{ [40 x i8] c"params.anti:38: negative count of alloc\00" }>, align 1
+@params.Gap.shape$3awritten = hidden constant <{ [56 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [64 x i8] }> <{ [56 x i8] c"\11\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @params.Gap.shape$3awritten.fields, [16 x i8] zeroinitializer, ptr @params.6, [8 x i8] c"\0A\00\00\00\00\00\00\00", ptr @params.Gap.descriptor, [64 x i8] zeroinitializer }>, align 8
+@params.6 = hidden constant <{ [11 x i8] }> <{ [11 x i8] c"params.Gap\00" }>, align 1
+@params.shape.byte = hidden constant <{ [168 x i8] }> <{ [168 x i8] c"\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@params.shape.int = hidden constant <{ [168 x i8] }> <{ [168 x i8] c"\03\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@params.Gap.shape$3awritten.fields = hidden constant <{ ptr, [16 x i8], ptr, [16 x i8], ptr, [16 x i8], ptr, [16 x i8] }> <{ ptr @params.2, [16 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.shape.byte, [16 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.3, [16 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @params.shape.int, [16 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@params.10 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:16: overflow in +\00" }>, align 1
+@params.11 = hidden constant <{ [40 x i8] }> <{ [40 x i8] c"params.anti:38: negative count of alloc\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noalias noundef ptr @anti_rt_alloc_aligned(i64 noundef, i64 noundef, i64 noundef, i64 noundef) #1

@@ -1,15 +1,17 @@
 //! Tests a class of module `com.example.points` from another module. The
 //! program and the library name one descriptor and one table, so `as?`, `==`
-//! and `Object.deserialize` agree whichever module made the object. A pointer
+//! and `json.read` agree whichever module made the object. A pointer
 //! to an interface reaches the function of its class. A class of each module
 //! holds the struct `Extent`, whose one descriptor the library writes, and
-//! `serialize` walks it from both. A class of the library that implements two
+//! `json.write` walks it from both. A class of the library that implements two
 //! interfaces keeps its tables here, and a class of the program inherits them.
 //! The function of `Crate` is reached through its table from here, by a call
 //! and a second call, and a class here replaces it. `points.Crate.size` names
 //! the body of `Crate`.
 
 import anti.c;
+import anti.json;
+import anti.mem;
 import com.example.points;
 import anti.text;
 
@@ -50,10 +52,9 @@ fn main() -> int
 		points.is_point(local) as c.int);
 	printf("%d %d %d\n".ptr, (o == same) as c.int, (o == local) as c.int,
 		(*made == *local) as c.int);
-	let built: ?*Object = Object.deserialize("{\"type\":\"com.example.points.Point\"}");
-	if built == none {
-		return 1;
-	}
+	let texts = mem.Arena { };
+	let built: *Object = json.read<points.Point>("{\"$type\": \"com.example.points.Point\"}",
+		&texts) catch fatal;
 	printf("%d %d\n".ptr, (built as? *points.Point != none) as c.int,
 		points.is_point(built) as c.int);
 	let point = o as? *points.Point else {
@@ -105,9 +106,9 @@ fn main() -> int
 	let pallet = alloc points.Pallet { };
 	let bin = alloc Bin { extent: points.Extent { w: 5, h: 6 } };
 	let b = text.Builder { };
-	pallet.serialize(&b);
+	json.write(&b, pallet);
 	b.add(" ");
-	bin.serialize(&b);
+	json.write(&b, bin);
 	let written = b.text();
 	printf("%.*s\n".ptr, written.len as c.int, written.ptr);
 	delete(pallet);

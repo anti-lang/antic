@@ -76,11 +76,6 @@ class Square inherits Shape implements Named
 
 class Page
 {
-	concrete fn serialize(self, out: *text.Builder)
-	{
-		out.add("page");
-	}
-
 	concrete fn to_text(self, out: *lang.Sink) -> int
 	{
 		return 0;
@@ -89,7 +84,7 @@ class Page
 
 class Sheet
 {
-	concrete fn serialize(self, out: *Point)
+	concrete fn to_text(self, out: *Point)
 	{
 	}
 }

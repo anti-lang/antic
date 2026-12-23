@@ -22,7 +22,6 @@ M-10
 # Functions, function types and closures
 
 # Classes, interfaces and Object
-C-19
 
 # Errors
 
@@ -45,13 +44,6 @@ R-6
 R-7
 
 # JSON save and load
-J-1
-J-2
-J-3
-J-4
-J-5
-J-6
-J-7
 
 # Dev mode, release mode and memory checks
 B-2

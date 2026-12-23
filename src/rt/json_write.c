@@ -48,7 +48,12 @@ static void separate(struct anti_json_writer *w)
 }
 
 /* Text with the escapes that JSON asks for. The bytes between two of them go
-   out in one piece. */
+   out in one piece.
+
+   DESIGN: a `str` may hold a part of a character, where a slice cut one. JSON
+   is UTF-8, so U+FFFD stands for each byte that starts no character. It stands
+   for a NUL as well, since the reader takes no text that holds one. What the
+   writer gives therefore reads back, whatever bytes the program had. */
 static void put_quoted(struct anti_json_writer *w, const unsigned char *bytes,
                        int64_t length)
 {
@@ -60,10 +65,20 @@ static void put_quoted(struct anti_json_writer *w, const unsigned char *bytes,
     for (i = 0; i < length; i++) {
         unsigned char c = bytes[i];
         char escape[7] = {'\\', 0, 0, 0, 0, 0, 0};
-        if (c >= 0x20 && c != '"' && c != '\\') {
+        if (c >= 0x80) {
+            size_t count;
+            (void)anti_rt_utf8_decode(bytes + i, (size_t)(length - i),
+                                      &count);
+            if (count > 0) {
+                i += (int64_t)count - 1;
+                continue;
+            }
+            c = 0;
+        } else if (c >= 0x20 && c != '"' && c != '\\') {
             continue;
         }
         switch (c) {
+        case 0: memcpy(escape, "\xef\xbf\xbd", 4); break;
         case '"': case '\\': escape[1] = (char)c; break;
         case '\n': escape[1] = 'n'; break;
         case '\r': escape[1] = 'r'; break;

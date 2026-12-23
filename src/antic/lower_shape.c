@@ -158,15 +158,27 @@ static struct ir_function *begin(struct lowerer *l, const struct type *t,
     return f;
 }
 
-/* The function that writes the defaults of the struct t, or NULL where each is
-   zero. */
+static bool has_a_default(const struct type *t)
+{
+    size_t i;
+
+    for (i = 0; i < t->field_count; i++) {
+        if (lower_has_default(&t->fields[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The function that writes the defaults of the struct t, or NULL where it has
+   none or each is zero. */
 static const struct ir_function *struct_init(struct lowerer *l,
                                              const struct type *t)
 {
     static const enum ir_type params[] = {IR_PTR};
     struct ir_function *f;
 
-    if (lower_default_is_zero(t)) {
+    if (!has_a_default(t) || lower_default_is_zero(t)) {
         return NULL;
     }
     f = begin(l, t, "init", params, 1);

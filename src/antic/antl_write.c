@@ -1047,7 +1047,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
         antl_put_u32(w, c->descriptor);
         antl_put_u32(w, c->base);
         antl_put_u32(w, c->table);
-        antl_put_u32(w, c->init);
         antl_put_u32(w, c->agg);
     }
     /* The tables that the types of the module have for the interfaces

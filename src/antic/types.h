@@ -536,16 +536,14 @@ struct type *types_object(struct types *types);
 
 #define TEXT_MODULE "anti.text"
 #define ROOT_TO_TEXT "to_text"
-#define ROOT_DESERIALIZE "deserialize"
-/* The four functions of `anti.lang.Object` whose bodies live in the
+/* The three functions of `anti.lang.Object` whose bodies live in the
    runtime, in the order of its table. ROOT_TO_TEXT is the second. */
 #define ROOT_TYPE_NAME "type_name"
-#define ROOT_SERIALIZE "serialize"
 #define ROOT_DESTRUCT "destruct"
 
 /* DESIGN: `StackTrace` of `anti.lang` keeps the bytes its text and its names
-   were made from in the fields `text_cache` and `named`. The field list of a
-   class passes over these fields, so `serialize` writes a trace the same
+   were made from in the fields `text_cache` and `named`. The shape of a class
+   passes over these fields, so `json.write` writes a trace the same
    whether or not it formed its text. The language has no mark for such state,
    and the class is known by its module and name, as `Error` is for `fail`.
    Whether field f of the level owner of a class is one of them. */

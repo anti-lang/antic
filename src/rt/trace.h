@@ -63,8 +63,8 @@ unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
    file and line come from the line table when the build carries one.
    DESIGN: the image and its file come from the address, as the loader of
    this process knows it, never from the module and base the frame
-   records. `deserialize` of a StackTrace writes those from text, so a
-   record that named them would let the text choose the memory and the
+   records. A program may write a StackTrace of its own, and a
+   record that named them would let it choose the memory and the
    file symbolize reads. */
 void anti_rt_trace_symbolize(const struct anti_raw_frame *frame,
                              struct anti_frame *out);

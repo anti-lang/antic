@@ -183,8 +183,8 @@ static int64_t failure(int rc)
 
 /* DESIGN: a `Regex` that holds no pattern stops the program at a
    search, by the [provisional] entry under "Regular expressions" in
-   docs/decisions.md. `Object.deserialize` leaves one in a field the text
-   gives as `null`. Every function that takes a pattern from Anti checks
+   docs/decisions.md. A program makes none, since `J-4` of docs/v2-spec.md
+   keeps a pattern out of JSON. Every function that takes a pattern from Anti checks
    it first, so PCRE2 never reads the missing handle. */
 static void held(const void *pattern)
 {
@@ -549,8 +549,7 @@ int64_t anti_rt_regex_group(const struct anti_match *m, int64_t n,
     pcre2_match_data *md;
     int64_t status;
 
-    /* A match that Object.deserialize left in a field holds no pattern,
-       and a group runs the search of its pattern again, by T430 of
+    /* A group runs the search of the pattern again, by T430 of
        docs/audit/tests-findings.md. */
     held(m->pattern);
     if (!has_group(m->pattern, n)) {

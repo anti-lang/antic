@@ -1,8 +1,10 @@
 type str = struct { ptr: ptr, len: i64 }
 type probe.Wide = struct { a: i8, b: clong, c: cwchar, d: i16 }
 type [4]anti.rt.Field = array 4 of anti.rt.Field
+type [4]anti.rt.ShapeField = array 4 of anti.rt.ShapeField
 type probe.WideBox = struct { c: i8, t: probe.Wide }
 type [2]anti.rt.Field = array 2 of anti.rt.Field
+type [2]anti.rt.ShapeField = array 2 of anti.rt.ShapeField
 type probe.Mixed = union { a: i8, b: i32, c: f64, d: i64 }
 type probe.MixedBox = struct { c: i8, t: probe.Mixed }
 type probe.Flags = struct { visible: i32 : 1 zeroext, layer: i32 : 4 zeroext, level: i8 : 3 signext, pad: i16 : 9 zeroext }
@@ -11,6 +13,7 @@ type probe.Spread = struct { a: i8, b: i32 : 5 zeroext, c: i64 : 40 signext, d: 
 type probe.SpreadBox = struct { c: i8, t: probe.Spread }
 type probe.Tight = packed struct { a: i8, b: i32, c: i16 }
 type [3]anti.rt.Field = array 3 of anti.rt.Field
+type [3]anti.rt.ShapeField = array 3 of anti.rt.ShapeField
 type probe.TightBox = struct { c: i8, t: probe.Tight }
 type probe.TightBits = packed struct { a: i8 : 3 zeroext, b: i32 : 7 zeroext }
 type probe.TightBitsBox = struct { c: i8, t: probe.TightBits }
@@ -21,7 +24,6 @@ type probe.BitUnionBox = struct { c: i8, t: probe.BitUnion }
 type probe.Breaks = struct { a: i8, _: i32 : 0, b: i8 : 3 zeroext, _: i64 : 0, c: i8 : 5 zeroext }
 type [5]anti.rt.Field = array 5 of anti.rt.Field
 type probe.BreaksBox = struct { c: i8, t: probe.Breaks }
-type []byte = struct { ptr: ptr, len: i64 }
 type []?probe.Wide = struct { ptr: ptr, len: i64 }
 type ?probe.Wide = struct { value: probe.Wide, has: i8 }
 type []?probe.Mixed = struct { ptr: ptr, len: i64 }
@@ -44,230 +46,257 @@ extern fn printf(ptr, ...) -> i32
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
 extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr allocates
 extern fn free(ptr)
-global probe.Wide.descriptor anti.rt.Descriptor { @probe.1, i64 4, ptr 0, size_of probe.Wide, i64 0, ptr 0, i64 4, @probe.Wide.fields, i64 0, ptr 0, ptr 0 }
+global probe.Wide.descriptor anti.rt.Descriptor { @probe.1, i64 4, ptr 0, size_of probe.Wide, i64 0, ptr 0, i64 4, @probe.Wide.fields, i64 0, ptr 0 }
 global probe.1 size 5 align 1 bytes 57 69 64 65 00
 global probe.2 size 2 align 1 bytes 61 00
 global probe.3 size 2 align 1 bytes 62 00
 global probe.4 size 2 align 1 bytes 63 00
 global probe.5 size 2 align 1 bytes 64 00
 global probe.Wide.fields [4]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.Wide.a, i64 3, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.Wide.b, i64 7, i64 0, ptr 0 }, anti.rt.Field { @probe.4, i64 1, offset_of probe.Wide.c, i64 13, i64 0, ptr 0 }, anti.rt.Field { @probe.5, i64 1, offset_of probe.Wide.d, i64 4, i64 0, ptr 0 } }
-global probe.WideBox.descriptor anti.rt.Descriptor { @probe.8, i64 7, ptr 0, size_of probe.WideBox, i64 0, ptr 0, i64 2, @probe.WideBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.8 size 8 align 1 bytes 57 69 64 65 42 6f 78 00
-global probe.9 size 2 align 1 bytes 74 00
-global probe.WideBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.WideBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.WideBox.t, i64 21, i64 0, @probe.Wide.descriptor } }
-global probe.MixedBox.descriptor anti.rt.Descriptor { @probe.12, i64 8, ptr 0, size_of probe.MixedBox, i64 0, ptr 0, i64 2, @probe.MixedBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.12 size 9 align 1 bytes 4d 69 78 65 64 42 6f 78 00
-global probe.MixedBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.MixedBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.MixedBox.t, i64 22, i64 0, ptr 0 } }
-global probe.Flags.descriptor anti.rt.Descriptor { @probe.15, i64 5, ptr 0, size_of probe.Flags, i64 0, ptr 0, i64 4, @probe.Flags.fields, i64 0, ptr 0, ptr 0 }
-global probe.15 size 6 align 1 bytes 46 6c 61 67 73 00
-global probe.16 size 8 align 1 bytes 76 69 73 69 62 6c 65 00
-global probe.17 size 6 align 1 bytes 6c 61 79 65 72 00
-global probe.18 size 6 align 1 bytes 6c 65 76 65 6c 00
-global probe.19 size 4 align 1 bytes 70 61 64 00
-global probe.Flags.fields [4]anti.rt.Field { anti.rt.Field { @probe.16, i64 7, offset_of probe.Flags.visible, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.17, i64 5, offset_of probe.Flags.layer, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.18, i64 5, offset_of probe.Flags.level, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.19, i64 3, offset_of probe.Flags.pad, i64 0, i64 0, ptr 0 } }
-global probe.FlagsBox.descriptor anti.rt.Descriptor { @probe.22, i64 8, ptr 0, size_of probe.FlagsBox, i64 0, ptr 0, i64 2, @probe.FlagsBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.22 size 9 align 1 bytes 46 6c 61 67 73 42 6f 78 00
-global probe.FlagsBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.FlagsBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.FlagsBox.t, i64 21, i64 0, @probe.Flags.descriptor } }
-global probe.Spread.descriptor anti.rt.Descriptor { @probe.25, i64 6, ptr 0, size_of probe.Spread, i64 0, ptr 0, i64 4, @probe.Spread.fields, i64 0, ptr 0, ptr 0 }
-global probe.25 size 7 align 1 bytes 53 70 72 65 61 64 00
+global probe.Wide.shape:written anti.rt.Shape { i64 17, size_of probe.Wide, i64 0, i64 0, i64 0, ptr 0, i64 4, @probe.Wide.shape:written.fields, i64 0, ptr 0, @probe.8, i64 10, @probe.Wide.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.8 size 11 align 1 bytes 70 72 6f 62 65 2e 57 69 64 65 00
+global probe.shape.i8 anti.rt.Shape { i64 3, size_of i8, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.shape.c.long anti.rt.Shape { i64 3, size_of clong, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.shape.c.wchar anti.rt.Shape { i64 4, size_of cwchar, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.shape.i16 anti.rt.Shape { i64 3, size_of i16, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.Wide.shape:written.fields [4]anti.rt.ShapeField { anti.rt.ShapeField { @probe.2, i64 1, offset_of probe.Wide.a, @probe.shape.i8, i64 2, i64 0 }, anti.rt.ShapeField { @probe.3, i64 1, offset_of probe.Wide.b, @probe.shape.c.long, i64 2, i64 0 }, anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.Wide.c, @probe.shape.c.wchar, i64 2, i64 0 }, anti.rt.ShapeField { @probe.5, i64 1, offset_of probe.Wide.d, @probe.shape.i16, i64 2, i64 0 } }
+global probe.WideBox.descriptor anti.rt.Descriptor { @probe.15, i64 7, ptr 0, size_of probe.WideBox, i64 0, ptr 0, i64 2, @probe.WideBox.fields, i64 0, ptr 0 }
+global probe.15 size 8 align 1 bytes 57 69 64 65 42 6f 78 00
+global probe.16 size 2 align 1 bytes 74 00
+global probe.WideBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.WideBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.WideBox.t, i64 21, i64 0, @probe.Wide.descriptor } }
+global probe.WideBox.shape:written anti.rt.Shape { i64 17, size_of probe.WideBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.WideBox.shape:written.fields, i64 0, ptr 0, @probe.19, i64 13, @probe.WideBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.19 size 14 align 1 bytes 70 72 6f 62 65 2e 57 69 64 65 42 6f 78 00
+global probe.shape.byte anti.rt.Shape { i64 4, size_of i8, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.WideBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.WideBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.WideBox.t, @probe.Wide.shape:written, i64 2, i64 0 } }
+global probe.MixedBox.descriptor anti.rt.Descriptor { @probe.23, i64 8, ptr 0, size_of probe.MixedBox, i64 0, ptr 0, i64 2, @probe.MixedBox.fields, i64 0, ptr 0 }
+global probe.23 size 9 align 1 bytes 4d 69 78 65 64 42 6f 78 00
+global probe.MixedBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.MixedBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.MixedBox.t, i64 22, i64 0, ptr 0 } }
+global probe.MixedBox.shape:written anti.rt.Shape { i64 17, size_of probe.MixedBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.MixedBox.shape:written.fields, i64 0, ptr 0, @probe.26, i64 14, @probe.MixedBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.26 size 15 align 1 bytes 70 72 6f 62 65 2e 4d 69 78 65 64 42 6f 78 00
+global probe.Mixed.shape:written anti.rt.Shape { i64 16, size_of probe.Mixed, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, @probe.28, i64 11, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.28 size 12 align 1 bytes 70 72 6f 62 65 2e 4d 69 78 65 64 00
+global probe.MixedBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.MixedBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.MixedBox.t, @probe.Mixed.shape:written, i64 2, i64 0 } }
+global probe.Flags.descriptor anti.rt.Descriptor { @probe.31, i64 5, ptr 0, size_of probe.Flags, i64 0, ptr 0, i64 4, @probe.Flags.fields, i64 0, ptr 0 }
+global probe.31 size 6 align 1 bytes 46 6c 61 67 73 00
+global probe.32 size 8 align 1 bytes 76 69 73 69 62 6c 65 00
+global probe.33 size 6 align 1 bytes 6c 61 79 65 72 00
+global probe.34 size 6 align 1 bytes 6c 65 76 65 6c 00
+global probe.35 size 4 align 1 bytes 70 61 64 00
+global probe.Flags.fields [4]anti.rt.Field { anti.rt.Field { @probe.32, i64 7, offset_of probe.Flags.visible, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.33, i64 5, offset_of probe.Flags.layer, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.34, i64 5, offset_of probe.Flags.level, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.35, i64 3, offset_of probe.Flags.pad, i64 0, i64 0, ptr 0 } }
+global probe.Flags.shape:written anti.rt.Shape { i64 17, size_of probe.Flags, i64 0, i64 0, i64 0, ptr 0, i64 4, @probe.Flags.shape:written.fields, i64 0, ptr 0, @probe.38, i64 11, @probe.Flags.descriptor, ptr 0, ptr 0, ptr 0, @probe.Flags.bits:written, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.38 size 12 align 1 bytes 70 72 6f 62 65 2e 46 6c 61 67 73 00
+global probe.shape.u32 anti.rt.Shape { i64 4, size_of i32, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.shape.u16 anti.rt.Shape { i64 4, size_of i16, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.Flags.shape:written.fields [4]anti.rt.ShapeField { anti.rt.ShapeField { @probe.32, i64 7, i64 1, @probe.shape.u32, i64 6, i64 0 }, anti.rt.ShapeField { @probe.33, i64 5, i64 4, @probe.shape.u32, i64 6, i64 1 }, anti.rt.ShapeField { @probe.34, i64 5, i64 3, @probe.shape.i8, i64 6, i64 2 }, anti.rt.ShapeField { @probe.35, i64 3, i64 9, @probe.shape.u16, i64 6, i64 3 } }
+global probe.FlagsBox.descriptor anti.rt.Descriptor { @probe.43, i64 8, ptr 0, size_of probe.FlagsBox, i64 0, ptr 0, i64 2, @probe.FlagsBox.fields, i64 0, ptr 0 }
+global probe.43 size 9 align 1 bytes 46 6c 61 67 73 42 6f 78 00
+global probe.FlagsBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.FlagsBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.FlagsBox.t, i64 21, i64 0, @probe.Flags.descriptor } }
+global probe.FlagsBox.shape:written anti.rt.Shape { i64 17, size_of probe.FlagsBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.FlagsBox.shape:written.fields, i64 0, ptr 0, @probe.46, i64 14, @probe.FlagsBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.46 size 15 align 1 bytes 70 72 6f 62 65 2e 46 6c 61 67 73 42 6f 78 00
+global probe.FlagsBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.FlagsBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.FlagsBox.t, @probe.Flags.shape:written, i64 2, i64 0 } }
+global probe.Spread.descriptor anti.rt.Descriptor { @probe.49, i64 6, ptr 0, size_of probe.Spread, i64 0, ptr 0, i64 4, @probe.Spread.fields, i64 0, ptr 0 }
+global probe.49 size 7 align 1 bytes 53 70 72 65 61 64 00
 global probe.Spread.fields [4]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.Spread.a, i64 3, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.Spread.b, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.4, i64 1, offset_of probe.Spread.c, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.5, i64 1, offset_of probe.Spread.d, i64 0, i64 0, ptr 0 } }
-global probe.SpreadBox.descriptor anti.rt.Descriptor { @probe.28, i64 9, ptr 0, size_of probe.SpreadBox, i64 0, ptr 0, i64 2, @probe.SpreadBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.28 size 10 align 1 bytes 53 70 72 65 61 64 42 6f 78 00
-global probe.SpreadBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.SpreadBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.SpreadBox.t, i64 21, i64 0, @probe.Spread.descriptor } }
-global probe.Tight.descriptor anti.rt.Descriptor { @probe.31, i64 5, ptr 0, size_of probe.Tight, i64 0, ptr 0, i64 3, @probe.Tight.fields, i64 0, ptr 0, ptr 0 }
-global probe.31 size 6 align 1 bytes 54 69 67 68 74 00
+global probe.Spread.shape:written anti.rt.Shape { i64 17, size_of probe.Spread, i64 0, i64 0, i64 0, ptr 0, i64 4, @probe.Spread.shape:written.fields, i64 0, ptr 0, @probe.52, i64 12, @probe.Spread.descriptor, ptr 0, ptr 0, ptr 0, @probe.Spread.bits:written, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.52 size 13 align 1 bytes 70 72 6f 62 65 2e 53 70 72 65 61 64 00
+global probe.shape.int anti.rt.Shape { i64 3, size_of i64, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.Spread.shape:written.fields [4]anti.rt.ShapeField { anti.rt.ShapeField { @probe.2, i64 1, offset_of probe.Spread.a, @probe.shape.i8, i64 2, i64 0 }, anti.rt.ShapeField { @probe.3, i64 1, i64 5, @probe.shape.u32, i64 6, i64 1 }, anti.rt.ShapeField { @probe.4, i64 1, i64 40, @probe.shape.int, i64 6, i64 2 }, anti.rt.ShapeField { @probe.5, i64 1, i64 7, @probe.shape.byte, i64 6, i64 3 } }
+global probe.SpreadBox.descriptor anti.rt.Descriptor { @probe.56, i64 9, ptr 0, size_of probe.SpreadBox, i64 0, ptr 0, i64 2, @probe.SpreadBox.fields, i64 0, ptr 0 }
+global probe.56 size 10 align 1 bytes 53 70 72 65 61 64 42 6f 78 00
+global probe.SpreadBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.SpreadBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.SpreadBox.t, i64 21, i64 0, @probe.Spread.descriptor } }
+global probe.SpreadBox.shape:written anti.rt.Shape { i64 17, size_of probe.SpreadBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.SpreadBox.shape:written.fields, i64 0, ptr 0, @probe.59, i64 15, @probe.SpreadBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.59 size 16 align 1 bytes 70 72 6f 62 65 2e 53 70 72 65 61 64 42 6f 78 00
+global probe.SpreadBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.SpreadBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.SpreadBox.t, @probe.Spread.shape:written, i64 2, i64 0 } }
+global probe.Tight.descriptor anti.rt.Descriptor { @probe.62, i64 5, ptr 0, size_of probe.Tight, i64 0, ptr 0, i64 3, @probe.Tight.fields, i64 0, ptr 0 }
+global probe.62 size 6 align 1 bytes 54 69 67 68 74 00
 global probe.Tight.fields [3]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.Tight.a, i64 3, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.Tight.b, i64 5, i64 0, ptr 0 }, anti.rt.Field { @probe.4, i64 1, offset_of probe.Tight.c, i64 4, i64 0, ptr 0 } }
-global probe.TightBox.descriptor anti.rt.Descriptor { @probe.34, i64 8, ptr 0, size_of probe.TightBox, i64 0, ptr 0, i64 2, @probe.TightBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.34 size 9 align 1 bytes 54 69 67 68 74 42 6f 78 00
-global probe.TightBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.TightBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.TightBox.t, i64 21, i64 0, @probe.Tight.descriptor } }
-global probe.TightBits.descriptor anti.rt.Descriptor { @probe.37, i64 9, ptr 0, size_of probe.TightBits, i64 0, ptr 0, i64 2, @probe.TightBits.fields, i64 0, ptr 0, ptr 0 }
-global probe.37 size 10 align 1 bytes 54 69 67 68 74 42 69 74 73 00
+global probe.Tight.shape:written anti.rt.Shape { i64 17, size_of probe.Tight, i64 0, i64 0, i64 0, ptr 0, i64 3, @probe.Tight.shape:written.fields, i64 0, ptr 0, @probe.65, i64 11, @probe.Tight.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.65 size 12 align 1 bytes 70 72 6f 62 65 2e 54 69 67 68 74 00
+global probe.shape.i32 anti.rt.Shape { i64 3, size_of i32, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.Tight.shape:written.fields [3]anti.rt.ShapeField { anti.rt.ShapeField { @probe.2, i64 1, offset_of probe.Tight.a, @probe.shape.i8, i64 2, i64 0 }, anti.rt.ShapeField { @probe.3, i64 1, offset_of probe.Tight.b, @probe.shape.i32, i64 2, i64 0 }, anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.Tight.c, @probe.shape.i16, i64 2, i64 0 } }
+global probe.TightBox.descriptor anti.rt.Descriptor { @probe.69, i64 8, ptr 0, size_of probe.TightBox, i64 0, ptr 0, i64 2, @probe.TightBox.fields, i64 0, ptr 0 }
+global probe.69 size 9 align 1 bytes 54 69 67 68 74 42 6f 78 00
+global probe.TightBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.TightBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.TightBox.t, i64 21, i64 0, @probe.Tight.descriptor } }
+global probe.TightBox.shape:written anti.rt.Shape { i64 17, size_of probe.TightBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.TightBox.shape:written.fields, i64 0, ptr 0, @probe.72, i64 14, @probe.TightBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.72 size 15 align 1 bytes 70 72 6f 62 65 2e 54 69 67 68 74 42 6f 78 00
+global probe.TightBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.TightBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.TightBox.t, @probe.Tight.shape:written, i64 2, i64 0 } }
+global probe.TightBits.descriptor anti.rt.Descriptor { @probe.75, i64 9, ptr 0, size_of probe.TightBits, i64 0, ptr 0, i64 2, @probe.TightBits.fields, i64 0, ptr 0 }
+global probe.75 size 10 align 1 bytes 54 69 67 68 74 42 69 74 73 00
 global probe.TightBits.fields [2]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.TightBits.a, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.TightBits.b, i64 0, i64 0, ptr 0 } }
-global probe.TightBitsBox.descriptor anti.rt.Descriptor { @probe.40, i64 12, ptr 0, size_of probe.TightBitsBox, i64 0, ptr 0, i64 2, @probe.TightBitsBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.40 size 13 align 1 bytes 54 69 67 68 74 42 69 74 73 42 6f 78 00
-global probe.TightBitsBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.TightBitsBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.TightBitsBox.t, i64 21, i64 0, @probe.TightBits.descriptor } }
-global probe.Aligned.descriptor anti.rt.Descriptor { @probe.43, i64 7, ptr 0, size_of probe.Aligned, i64 0, ptr 0, i64 2, @probe.Aligned.fields, i64 0, ptr 0, ptr 0 }
-global probe.43 size 8 align 1 bytes 41 6c 69 67 6e 65 64 00
+global probe.TightBits.shape:written anti.rt.Shape { i64 17, size_of probe.TightBits, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.TightBits.shape:written.fields, i64 0, ptr 0, @probe.78, i64 15, @probe.TightBits.descriptor, ptr 0, ptr 0, ptr 0, @probe.TightBits.bits:written, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.78 size 16 align 1 bytes 70 72 6f 62 65 2e 54 69 67 68 74 42 69 74 73 00
+global probe.TightBits.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.2, i64 1, i64 3, @probe.shape.byte, i64 6, i64 0 }, anti.rt.ShapeField { @probe.3, i64 1, i64 7, @probe.shape.u32, i64 6, i64 1 } }
+global probe.TightBitsBox.descriptor anti.rt.Descriptor { @probe.81, i64 12, ptr 0, size_of probe.TightBitsBox, i64 0, ptr 0, i64 2, @probe.TightBitsBox.fields, i64 0, ptr 0 }
+global probe.81 size 13 align 1 bytes 54 69 67 68 74 42 69 74 73 42 6f 78 00
+global probe.TightBitsBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.TightBitsBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.TightBitsBox.t, i64 21, i64 0, @probe.TightBits.descriptor } }
+global probe.TightBitsBox.shape:written anti.rt.Shape { i64 17, size_of probe.TightBitsBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.TightBitsBox.shape:written.fields, i64 0, ptr 0, @probe.84, i64 18, @probe.TightBitsBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.84 size 19 align 1 bytes 70 72 6f 62 65 2e 54 69 67 68 74 42 69 74 73 42 6f 78 00
+global probe.TightBitsBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.TightBitsBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.TightBitsBox.t, @probe.TightBits.shape:written, i64 2, i64 0 } }
+global probe.Aligned.descriptor anti.rt.Descriptor { @probe.87, i64 7, ptr 0, size_of probe.Aligned, i64 0, ptr 0, i64 2, @probe.Aligned.fields, i64 0, ptr 0 }
+global probe.87 size 8 align 1 bytes 41 6c 69 67 6e 65 64 00
 global probe.Aligned.fields [2]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.Aligned.a, i64 3, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.Aligned.b, i64 5, i64 0, ptr 0 } }
-global probe.AlignedBox.descriptor anti.rt.Descriptor { @probe.46, i64 10, ptr 0, size_of probe.AlignedBox, i64 0, ptr 0, i64 2, @probe.AlignedBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.46 size 11 align 1 bytes 41 6c 69 67 6e 65 64 42 6f 78 00
-global probe.AlignedBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.AlignedBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.AlignedBox.t, i64 21, i64 0, @probe.Aligned.descriptor } }
-global probe.BitUnionBox.descriptor anti.rt.Descriptor { @probe.49, i64 11, ptr 0, size_of probe.BitUnionBox, i64 0, ptr 0, i64 2, @probe.BitUnionBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.49 size 12 align 1 bytes 42 69 74 55 6e 69 6f 6e 42 6f 78 00
-global probe.BitUnionBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.BitUnionBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.BitUnionBox.t, i64 22, i64 0, ptr 0 } }
-global probe.Breaks.descriptor anti.rt.Descriptor { @probe.52, i64 6, ptr 0, size_of probe.Breaks, i64 0, ptr 0, i64 5, @probe.Breaks.fields, i64 0, ptr 0, ptr 0 }
-global probe.52 size 7 align 1 bytes 42 72 65 61 6b 73 00
-global probe.53 size 2 align 1 bytes 5f 00
-global probe.Breaks.fields [5]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.Breaks.a, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.53, i64 1, offset_of probe.Breaks._, i64 10, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.Breaks.b, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.53, i64 1, offset_of probe.Breaks._, i64 11, i64 0, ptr 0 }, anti.rt.Field { @probe.4, i64 1, offset_of probe.Breaks.c, i64 0, i64 0, ptr 0 } }
-global probe.BreaksBox.descriptor anti.rt.Descriptor { @probe.56, i64 9, ptr 0, size_of probe.BreaksBox, i64 0, ptr 0, i64 2, @probe.BreaksBox.fields, i64 0, ptr 0, ptr 0 }
-global probe.56 size 10 align 1 bytes 42 72 65 61 6b 73 42 6f 78 00
-global probe.BreaksBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.BreaksBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.9, i64 1, offset_of probe.BreaksBox.t, i64 21, i64 0, @probe.Breaks.descriptor } }
-global probe.58 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 33 38 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.59 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 33 39 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global probe.60 size 3 align 1 bytes 25 73 00
-global probe.61 size 6 align 1 bytes 20 25 30 32 78 00
-global probe.62 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 34 39 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.63 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 30 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
-global probe.64 size 2 align 1 bytes 0a 00
-global probe.65 size 21 align 1 bytes 25 73 20 73 69 7a 65 20 25 64 20 61 6c 69 67 6e 20 25 64 0a 00
-global probe.66 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 37 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
-global probe.67 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
-global probe.68 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 38 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
-global probe.69 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.70 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.71 size 7 align 1 bytes 57 69 64 65 2e 61 00
-global probe.72 size 7 align 1 bytes 57 69 64 65 2e 62 00
-global probe.73 size 7 align 1 bytes 57 69 64 65 2e 63 00
-global probe.74 size 7 align 1 bytes 57 69 64 65 2e 64 00
-global probe.75 size 6 align 1 bytes 4d 69 78 65 64 00
-global probe.76 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 39 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.77 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 39 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.78 size 8 align 1 bytes 4d 69 78 65 64 2e 61 00
-global probe.79 size 8 align 1 bytes 4d 69 78 65 64 2e 62 00
-global probe.80 size 8 align 1 bytes 4d 69 78 65 64 2e 63 00
-global probe.81 size 8 align 1 bytes 4d 69 78 65 64 2e 64 00
-global probe.82 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.83 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.84 size 14 align 1 bytes 46 6c 61 67 73 2e 76 69 73 69 62 6c 65 00
-global probe.85 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 61 79 65 72 00
-global probe.86 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 65 76 65 6c 00
-global probe.87 size 10 align 1 bytes 46 6c 61 67 73 2e 70 61 64 00
-global probe.88 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 39 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.89 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 39 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.90 size 9 align 1 bytes 53 70 72 65 61 64 2e 61 00
-global probe.91 size 9 align 1 bytes 53 70 72 65 61 64 2e 62 00
-global probe.92 size 9 align 1 bytes 53 70 72 65 61 64 2e 63 00
-global probe.93 size 9 align 1 bytes 53 70 72 65 61 64 2e 64 00
-global probe.94 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.95 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.96 size 8 align 1 bytes 54 69 67 68 74 2e 61 00
-global probe.97 size 8 align 1 bytes 54 69 67 68 74 2e 62 00
-global probe.98 size 8 align 1 bytes 54 69 67 68 74 2e 63 00
-global probe.99 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 36 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.100 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 36 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.101 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 61 00
-global probe.102 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 62 00
-global probe.103 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 35 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.104 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 35 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.105 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 61 00
-global probe.106 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 62 00
-global probe.107 size 9 align 1 bytes 42 69 74 55 6e 69 6f 6e 00
-global probe.108 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.109 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.110 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 61 00
-global probe.111 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 62 00
-global probe.112 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 33 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
-global probe.113 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 33 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
-global probe.114 size 9 align 1 bytes 42 72 65 61 6b 73 2e 61 00
-global probe.115 size 9 align 1 bytes 42 72 65 61 6b 73 2e 62 00
-global probe.116 size 9 align 1 bytes 42 72 65 61 6b 73 2e 63 00
-global probe.117 probe.Breaks { i8 1, -, i8 2, -, i8 3 }
-global probe.118 size 29 align 1 bytes 42 72 65 61 6b 73 2e 63 6f 6e 73 74 20 61 20 25 64 20 62 20 25 64 20 63 20 25 64 0a 00
+global probe.Aligned.shape:written anti.rt.Shape { i64 17, size_of probe.Aligned, i64 16, i64 0, i64 0, ptr 0, i64 2, @probe.Aligned.shape:written.fields, i64 0, ptr 0, @probe.90, i64 13, @probe.Aligned.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.90 size 14 align 1 bytes 70 72 6f 62 65 2e 41 6c 69 67 6e 65 64 00
+global probe.Aligned.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.2, i64 1, offset_of probe.Aligned.a, @probe.shape.i8, i64 2, i64 0 }, anti.rt.ShapeField { @probe.3, i64 1, offset_of probe.Aligned.b, @probe.shape.i32, i64 2, i64 0 } }
+global probe.AlignedBox.descriptor anti.rt.Descriptor { @probe.93, i64 10, ptr 0, size_of probe.AlignedBox, i64 0, ptr 0, i64 2, @probe.AlignedBox.fields, i64 0, ptr 0 }
+global probe.93 size 11 align 1 bytes 41 6c 69 67 6e 65 64 42 6f 78 00
+global probe.AlignedBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.AlignedBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.AlignedBox.t, i64 21, i64 0, @probe.Aligned.descriptor } }
+global probe.AlignedBox.shape:written anti.rt.Shape { i64 17, size_of probe.AlignedBox, i64 16, i64 0, i64 0, ptr 0, i64 2, @probe.AlignedBox.shape:written.fields, i64 0, ptr 0, @probe.96, i64 16, @probe.AlignedBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.96 size 17 align 1 bytes 70 72 6f 62 65 2e 41 6c 69 67 6e 65 64 42 6f 78 00
+global probe.AlignedBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.AlignedBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.AlignedBox.t, @probe.Aligned.shape:written, i64 2, i64 0 } }
+global probe.BitUnionBox.descriptor anti.rt.Descriptor { @probe.99, i64 11, ptr 0, size_of probe.BitUnionBox, i64 0, ptr 0, i64 2, @probe.BitUnionBox.fields, i64 0, ptr 0 }
+global probe.99 size 12 align 1 bytes 42 69 74 55 6e 69 6f 6e 42 6f 78 00
+global probe.BitUnionBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.BitUnionBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.BitUnionBox.t, i64 22, i64 0, ptr 0 } }
+global probe.BitUnionBox.shape:written anti.rt.Shape { i64 17, size_of probe.BitUnionBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.BitUnionBox.shape:written.fields, i64 0, ptr 0, @probe.102, i64 17, @probe.BitUnionBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.102 size 18 align 1 bytes 70 72 6f 62 65 2e 42 69 74 55 6e 69 6f 6e 42 6f 78 00
+global probe.BitUnion.shape:written anti.rt.Shape { i64 16, size_of probe.BitUnion, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, @probe.104, i64 14, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.104 size 15 align 1 bytes 70 72 6f 62 65 2e 42 69 74 55 6e 69 6f 6e 00
+global probe.BitUnionBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.BitUnionBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.BitUnionBox.t, @probe.BitUnion.shape:written, i64 2, i64 0 } }
+global probe.Breaks.descriptor anti.rt.Descriptor { @probe.107, i64 6, ptr 0, size_of probe.Breaks, i64 0, ptr 0, i64 5, @probe.Breaks.fields, i64 0, ptr 0 }
+global probe.107 size 7 align 1 bytes 42 72 65 61 6b 73 00
+global probe.108 size 2 align 1 bytes 5f 00
+global probe.Breaks.fields [5]anti.rt.Field { anti.rt.Field { @probe.2, i64 1, offset_of probe.Breaks.a, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.108, i64 1, offset_of probe.Breaks._, i64 10, i64 0, ptr 0 }, anti.rt.Field { @probe.3, i64 1, offset_of probe.Breaks.b, i64 0, i64 0, ptr 0 }, anti.rt.Field { @probe.108, i64 1, offset_of probe.Breaks._, i64 11, i64 0, ptr 0 }, anti.rt.Field { @probe.4, i64 1, offset_of probe.Breaks.c, i64 0, i64 0, ptr 0 } }
+global probe.Breaks.shape:written anti.rt.Shape { i64 17, size_of probe.Breaks, i64 0, i64 0, i64 0, ptr 0, i64 3, @probe.Breaks.shape:written.fields, i64 0, ptr 0, @probe.111, i64 12, @probe.Breaks.descriptor, ptr 0, ptr 0, ptr 0, @probe.Breaks.bits:written, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.111 size 13 align 1 bytes 70 72 6f 62 65 2e 42 72 65 61 6b 73 00
+global probe.Breaks.shape:written.fields [3]anti.rt.ShapeField { anti.rt.ShapeField { @probe.2, i64 1, offset_of probe.Breaks.a, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.3, i64 1, i64 3, @probe.shape.byte, i64 6, i64 2 }, anti.rt.ShapeField { @probe.4, i64 1, i64 5, @probe.shape.byte, i64 6, i64 4 } }
+global probe.BreaksBox.descriptor anti.rt.Descriptor { @probe.114, i64 9, ptr 0, size_of probe.BreaksBox, i64 0, ptr 0, i64 2, @probe.BreaksBox.fields, i64 0, ptr 0 }
+global probe.114 size 10 align 1 bytes 42 72 65 61 6b 73 42 6f 78 00
+global probe.BreaksBox.fields [2]anti.rt.Field { anti.rt.Field { @probe.4, i64 1, offset_of probe.BreaksBox.c, i64 8, i64 0, ptr 0 }, anti.rt.Field { @probe.16, i64 1, offset_of probe.BreaksBox.t, i64 21, i64 0, @probe.Breaks.descriptor } }
+global probe.BreaksBox.shape:written anti.rt.Shape { i64 17, size_of probe.BreaksBox, i64 0, i64 0, i64 0, ptr 0, i64 2, @probe.BreaksBox.shape:written.fields, i64 0, ptr 0, @probe.117, i64 15, @probe.BreaksBox.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global probe.117 size 16 align 1 bytes 70 72 6f 62 65 2e 42 72 65 61 6b 73 42 6f 78 00
+global probe.BreaksBox.shape:written.fields [2]anti.rt.ShapeField { anti.rt.ShapeField { @probe.4, i64 1, offset_of probe.BreaksBox.c, @probe.shape.byte, i64 2, i64 0 }, anti.rt.ShapeField { @probe.16, i64 1, offset_of probe.BreaksBox.t, @probe.Breaks.shape:written, i64 2, i64 0 } }
+global probe.119 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 33 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global probe.120 size 3 align 1 bytes 25 73 00
+global probe.121 size 6 align 1 bytes 20 25 30 32 78 00
+global probe.122 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 34 38 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00
+global probe.123 size 2 align 1 bytes 0a 00
+global probe.124 size 21 align 1 bytes 25 73 20 73 69 7a 65 20 25 64 20 61 6c 69 67 6e 20 25 64 0a 00
+global probe.125 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 35 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
+global probe.126 size 30 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 36 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00
+global probe.127 size 43 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 35 36 3a 20 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 69 33 32 00
+global probe.128 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.129 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 36 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.130 size 7 align 1 bytes 57 69 64 65 2e 61 00
+global probe.131 size 7 align 1 bytes 57 69 64 65 2e 62 00
+global probe.132 size 7 align 1 bytes 57 69 64 65 2e 63 00
+global probe.133 size 7 align 1 bytes 57 69 64 65 2e 64 00
+global probe.134 size 6 align 1 bytes 4d 69 78 65 64 00
+global probe.135 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 37 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.136 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 37 37 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.137 size 8 align 1 bytes 4d 69 78 65 64 2e 61 00
+global probe.138 size 8 align 1 bytes 4d 69 78 65 64 2e 62 00
+global probe.139 size 8 align 1 bytes 4d 69 78 65 64 2e 63 00
+global probe.140 size 8 align 1 bytes 4d 69 78 65 64 2e 64 00
+global probe.141 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.142 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 31 39 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.143 size 14 align 1 bytes 46 6c 61 67 73 2e 76 69 73 69 62 6c 65 00
+global probe.144 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 61 79 65 72 00
+global probe.145 size 12 align 1 bytes 46 6c 61 67 73 2e 6c 65 76 65 6c 00
+global probe.146 size 10 align 1 bytes 46 6c 61 67 73 2e 70 61 64 00
+global probe.147 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 37 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.148 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 30 37 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.149 size 9 align 1 bytes 53 70 72 65 61 64 2e 61 00
+global probe.150 size 9 align 1 bytes 53 70 72 65 61 64 2e 62 00
+global probe.151 size 9 align 1 bytes 53 70 72 65 61 64 2e 63 00
+global probe.152 size 9 align 1 bytes 53 70 72 65 61 64 2e 64 00
+global probe.153 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.154 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 32 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.155 size 8 align 1 bytes 54 69 67 68 74 2e 61 00
+global probe.156 size 8 align 1 bytes 54 69 67 68 74 2e 62 00
+global probe.157 size 8 align 1 bytes 54 69 67 68 74 2e 63 00
+global probe.158 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 34 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.159 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 33 34 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.160 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 61 00
+global probe.161 size 12 align 1 bytes 54 69 67 68 74 42 69 74 73 2e 62 00
+global probe.162 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 33 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.163 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 34 33 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.164 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 61 00
+global probe.165 size 10 align 1 bytes 41 6c 69 67 6e 65 64 2e 62 00
+global probe.166 size 9 align 1 bytes 42 69 74 55 6e 69 6f 6e 00
+global probe.167 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 32 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.168 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 35 32 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.169 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 61 00
+global probe.170 size 11 align 1 bytes 42 69 74 55 6e 69 6f 6e 2e 62 00
+global probe.171 size 40 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 31 3a 20 6e 65 67 61 74 69 76 65 20 63 6f 75 6e 74 20 6f 66 20 61 6c 6c 6f 63 00
+global probe.172 size 36 align 1 bytes 70 72 6f 62 65 2e 61 6e 74 69 3a 32 36 31 3a 20 69 6e 64 65 78 20 6f 75 74 20 6f 66 20 62 6f 75 6e 64 73 00
+global probe.173 size 9 align 1 bytes 42 72 65 61 6b 73 2e 61 00
+global probe.174 size 9 align 1 bytes 42 72 65 61 6b 73 2e 62 00
+global probe.175 size 9 align 1 bytes 42 72 65 61 6b 73 2e 63 00
+global probe.176 probe.Breaks { i8 1, -, i8 2, -, i8 3 }
+global probe.177 size 29 align 1 bytes 42 72 65 61 6b 73 2e 63 6f 6e 73 74 20 61 20 25 64 20 62 20 25 64 20 63 20 25 64 0a 00
 fn probe.clear(%0: ptr nonnull deref(size_of i8), %1: i64) {
 b0:
-    %2 = slot []byte
-    lifestart %2
-    store ptr %0, %2
-    %3 = ptradd %2, offset_of []byte.len
-    store i64 %1, %3
-    %4 = copy i64 0
+    %2 = copy i64 0
     jump b1
 b1:
-    %5 = slt i8 %4, %1
-    branch %5, b2, b3
+    %3 = slt i8 %2, %1
+    branch %3, b2, b3
 b2:
-    %6 = ptradd %2, offset_of []byte.len
-    %7 = load i64 %6
-    %8 = load ptr %2
-    %9 = ult i8 %4, %7
-    branch %9, b5, b4
+    %4 = mul i64 %2, size_of i8
+    %5 = ptradd %0, %4
+    store i8 0, %5
+    %6 = addov nsw i64 %2, 1
+    branchov %6, b4, b5
 b3:
-    lifeend %2
     ret
 b4:
-    %10 = addr @probe.58
-    call void @anti_rt_check_failed(%10, 35, 0, %4, %7)
+    %7 = addr @probe.119
+    call void @anti_rt_check_failed(%7, 29, 1, %2, 1)
     unreachable
 b5:
-    %11 = mul i64 %4, size_of i8
-    %12 = ptradd %8, %11
-    store i8 0, %12
-    %13 = addov nsw i64 %4, 1
-    branchov %13, b6, b7
-b6:
-    %14 = addr @probe.59
-    call void @anti_rt_check_failed(%14, 29, 1, %4, 1)
-    unreachable
-b7:
-    %4 = copy i64 %13
+    %2 = copy i64 %6
     jump b1
 }
 fn probe.dump(%0: agg str, %1: ptr nonnull deref(size_of i8), %2: i64) {
 b0:
-    %3 = slot []byte
-    %5 = slot str
-    %13 = slot str
-    %29 = slot str
-    lifestart %3
-    store ptr %1, %3
-    %4 = ptradd %3, offset_of []byte.len
-    store i64 %2, %4
-    %6 = addr @probe.60
-    store ptr %6, %5
-    %7 = ptradd %5, offset_of str.len
-    store i64 2, %7
-    %8 = load ptr %5 !type ptr
-    %9 = load ptr %0 !type ptr
-    %10 = call i32 @printf(%8, %9)
-    %11 = copy i64 0
+    %3 = slot str
+    %11 = slot str
+    %22 = slot str
+    %4 = addr @probe.120
+    store ptr %4, %3
+    %5 = ptradd %3, offset_of str.len
+    store i64 2, %5
+    %6 = load ptr %3 !type ptr
+    %7 = load ptr %0 !type ptr
+    %8 = call i32 @printf(%6, %7)
+    %9 = copy i64 0
     jump b1
 b1:
-    %12 = slt i8 %11, %2
-    branch %12, b2, b3
+    %10 = slt i8 %9, %2
+    branch %10, b2, b3
 b2:
-    %14 = addr @probe.61
-    store ptr %14, %13
-    %15 = ptradd %13, offset_of str.len
-    store i64 5, %15
-    %16 = load ptr %13 !type ptr
-    %17 = ptradd %3, offset_of []byte.len
-    %18 = load i64 %17
-    %19 = load ptr %3
-    %20 = ult i8 %11, %18
-    branch %20, b5, b4
+    %12 = addr @probe.121
+    store ptr %12, %11
+    %13 = ptradd %11, offset_of str.len
+    store i64 5, %13
+    %14 = load ptr %11 !type ptr
+    %15 = mul i64 %9, size_of i8
+    %16 = ptradd %1, %15
+    %17 = load i8 %16
+    %18 = zext i32 %17
+    %19 = call i32 @printf(%14, %18)
+    %20 = addov nsw i64 %9, 1
+    branchov %20, b4, b5
 b3:
-    %30 = addr @probe.64
-    store ptr %30, %29
-    %31 = ptradd %29, offset_of str.len
-    store i64 1, %31
-    %32 = load ptr %29 !type ptr
-    %33 = call i32 @printf(%32)
-    lifeend %3
+    %23 = addr @probe.123
+    store ptr %23, %22
+    %24 = ptradd %22, offset_of str.len
+    store i64 1, %24
+    %25 = load ptr %22 !type ptr
+    %26 = call i32 @printf(%25)
     ret
 b4:
-    %21 = addr @probe.62
-    call void @anti_rt_check_failed(%21, 35, 0, %11, %18)
+    %21 = addr @probe.122
+    call void @anti_rt_check_failed(%21, 29, 1, %9, 1)
     unreachable
 b5:
-    %22 = mul i64 %11, size_of i8
-    %23 = ptradd %19, %22
-    %24 = load i8 %23
-    %25 = zext i32 %24
-    %26 = call i32 @printf(%16, %25)
-    %27 = addov nsw i64 %11, 1
-    branchov %27, b6, b7
-b6:
-    %28 = addr @probe.63
-    call void @anti_rt_check_failed(%28, 29, 1, %11, 1)
-    unreachable
-b7:
-    %11 = copy i64 %27
+    %9 = copy i64 %20
     jump b1
 }
 fn probe.size(%0: agg str, %1: i64, %2: i64) {
 b0:
     %3 = slot str
-    %4 = addr @probe.65
+    %4 = addr @probe.124
     store ptr %4, %3
     %5 = ptradd %3, offset_of str.len
     store i64 20, %5
@@ -278,7 +307,7 @@ b0:
     %10 = eq i8 %9, %1
     branch %10, b2, b1
 b1:
-    %11 = addr @probe.66
+    %11 = addr @probe.125
     call void @anti_rt_check_failed(%11, 42, 2, %1, 0)
     unreachable
 b2:
@@ -286,7 +315,7 @@ b2:
     %13 = subov nsw i64 %2, %1
     branchov %13, b3, b4
 b3:
-    %14 = addr @probe.67
+    %14 = addr @probe.126
     call void @anti_rt_check_failed(%14, 29, 1, %2, %1)
     unreachable
 b4:
@@ -295,7 +324,7 @@ b4:
     %17 = eq i8 %16, %13
     branch %17, b6, b5
 b5:
-    %18 = addr @probe.68
+    %18 = addr @probe.127
     call void @anti_rt_check_failed(%18, 42, 2, %13, 0)
     unreachable
 b6:
@@ -360,7 +389,7 @@ b0:
     %4 = sge i8 1, 0
     branch %4, b2, b1
 b1:
-    %5 = addr @probe.69
+    %5 = addr @probe.128
     call void @anti_rt_check_failed(%5, 39, 2, 1, 0)
     unreachable
 b2:
@@ -374,7 +403,7 @@ b2:
     %11 = ult i8 0, %9
     branch %11, b4, b3
 b3:
-    %12 = addr @probe.70
+    %12 = addr @probe.129
     call void @anti_rt_check_failed(%12, 35, 0, 0, %9)
     unreachable
 b4:
@@ -383,7 +412,7 @@ b4:
     %15 = copy ptr %14
     call void @probe.clear(%15, size_of probe.Wide)
     store i8 1, %15
-    %17 = addr @probe.71
+    %17 = addr @probe.130
     store ptr %17, %16
     %18 = ptradd %16, offset_of str.len
     store i64 6, %18
@@ -391,7 +420,7 @@ b4:
     call void @probe.clear(%15, size_of probe.Wide)
     %19 = ptradd %15, offset_of probe.Wide.b
     store clong 1, %19
-    %21 = addr @probe.72
+    %21 = addr @probe.131
     store ptr %21, %20
     %22 = ptradd %20, offset_of str.len
     store i64 6, %22
@@ -399,7 +428,7 @@ b4:
     call void @probe.clear(%15, size_of probe.Wide)
     %23 = ptradd %15, offset_of probe.Wide.c
     store cwchar 1, %23
-    %25 = addr @probe.73
+    %25 = addr @probe.132
     store ptr %25, %24
     %26 = ptradd %24, offset_of str.len
     store i64 6, %26
@@ -407,13 +436,13 @@ b4:
     call void @probe.clear(%15, size_of probe.Wide)
     %27 = ptradd %15, offset_of probe.Wide.d
     store i16 1, %27
-    %29 = addr @probe.74
+    %29 = addr @probe.133
     store ptr %29, %28
     %30 = ptradd %28, offset_of str.len
     store i64 6, %30
     call void @probe.dump(%28, %15, size_of probe.Wide)
     call void @free(%15)
-    %32 = addr @probe.75
+    %32 = addr @probe.134
     store ptr %32, %31
     %33 = ptradd %31, offset_of str.len
     store i64 5, %33
@@ -421,7 +450,7 @@ b4:
     %35 = sge i8 1, 0
     branch %35, b6, b5
 b5:
-    %36 = addr @probe.76
+    %36 = addr @probe.135
     call void @anti_rt_check_failed(%36, 39, 2, 1, 0)
     unreachable
 b6:
@@ -435,7 +464,7 @@ b6:
     %42 = ult i8 0, %40
     branch %42, b8, b7
 b7:
-    %43 = addr @probe.77
+    %43 = addr @probe.136
     call void @anti_rt_check_failed(%43, 35, 0, 0, %40)
     unreachable
 b8:
@@ -444,34 +473,34 @@ b8:
     %46 = copy ptr %45
     call void @probe.clear(%46, size_of probe.Mixed)
     store i8 1, %46
-    %48 = addr @probe.78
+    %48 = addr @probe.137
     store ptr %48, %47
     %49 = ptradd %47, offset_of str.len
     store i64 7, %49
     call void @probe.dump(%47, %46, size_of probe.Mixed)
     call void @probe.clear(%46, size_of probe.Mixed)
     store i32 1, %46
-    %51 = addr @probe.79
+    %51 = addr @probe.138
     store ptr %51, %50
     %52 = ptradd %50, offset_of str.len
     store i64 7, %52
     call void @probe.dump(%50, %46, size_of probe.Mixed)
     call void @probe.clear(%46, size_of probe.Mixed)
     store f64 1, %46
-    %54 = addr @probe.80
+    %54 = addr @probe.139
     store ptr %54, %53
     %55 = ptradd %53, offset_of str.len
     store i64 7, %55
     call void @probe.dump(%53, %46, size_of probe.Mixed)
     call void @probe.clear(%46, size_of probe.Mixed)
     store i64 1, %46
-    %57 = addr @probe.81
+    %57 = addr @probe.140
     store ptr %57, %56
     %58 = ptradd %56, offset_of str.len
     store i64 7, %58
     call void @probe.dump(%56, %46, size_of probe.Mixed)
     call void @free(%46)
-    %60 = addr @probe.15
+    %60 = addr @probe.31
     store ptr %60, %59
     %61 = ptradd %59, offset_of str.len
     store i64 5, %61
@@ -479,7 +508,7 @@ b8:
     %63 = sge i8 1, 0
     branch %63, b10, b9
 b9:
-    %64 = addr @probe.82
+    %64 = addr @probe.141
     call void @anti_rt_check_failed(%64, 39, 2, 1, 0)
     unreachable
 b10:
@@ -493,7 +522,7 @@ b10:
     %70 = ult i8 0, %68
     branch %70, b12, b11
 b11:
-    %71 = addr @probe.83
+    %71 = addr @probe.142
     call void @anti_rt_check_failed(%71, 35, 0, 0, %68)
     unreachable
 b12:
@@ -502,34 +531,34 @@ b12:
     %74 = copy ptr %73
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i32 1, %74, probe.Flags.visible
-    %76 = addr @probe.84
+    %76 = addr @probe.143
     store ptr %76, %75
     %77 = ptradd %75, offset_of str.len
     store i64 13, %77
     call void @probe.dump(%75, %74, size_of probe.Flags)
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i32 1, %74, probe.Flags.layer
-    %79 = addr @probe.85
+    %79 = addr @probe.144
     store ptr %79, %78
     %80 = ptradd %78, offset_of str.len
     store i64 11, %80
     call void @probe.dump(%78, %74, size_of probe.Flags)
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i8 1, %74, probe.Flags.level
-    %82 = addr @probe.86
+    %82 = addr @probe.145
     store ptr %82, %81
     %83 = ptradd %81, offset_of str.len
     store i64 11, %83
     call void @probe.dump(%81, %74, size_of probe.Flags)
     call void @probe.clear(%74, size_of probe.Flags)
     bitstore i16 1, %74, probe.Flags.pad
-    %85 = addr @probe.87
+    %85 = addr @probe.146
     store ptr %85, %84
     %86 = ptradd %84, offset_of str.len
     store i64 9, %86
     call void @probe.dump(%84, %74, size_of probe.Flags)
     call void @free(%74)
-    %88 = addr @probe.25
+    %88 = addr @probe.49
     store ptr %88, %87
     %89 = ptradd %87, offset_of str.len
     store i64 6, %89
@@ -537,7 +566,7 @@ b12:
     %91 = sge i8 1, 0
     branch %91, b14, b13
 b13:
-    %92 = addr @probe.88
+    %92 = addr @probe.147
     call void @anti_rt_check_failed(%92, 39, 2, 1, 0)
     unreachable
 b14:
@@ -551,7 +580,7 @@ b14:
     %98 = ult i8 0, %96
     branch %98, b16, b15
 b15:
-    %99 = addr @probe.89
+    %99 = addr @probe.148
     call void @anti_rt_check_failed(%99, 35, 0, 0, %96)
     unreachable
 b16:
@@ -560,34 +589,34 @@ b16:
     %102 = copy ptr %101
     call void @probe.clear(%102, size_of probe.Spread)
     store i8 1, %102
-    %104 = addr @probe.90
+    %104 = addr @probe.149
     store ptr %104, %103
     %105 = ptradd %103, offset_of str.len
     store i64 8, %105
     call void @probe.dump(%103, %102, size_of probe.Spread)
     call void @probe.clear(%102, size_of probe.Spread)
     bitstore i32 1, %102, probe.Spread.b
-    %107 = addr @probe.91
+    %107 = addr @probe.150
     store ptr %107, %106
     %108 = ptradd %106, offset_of str.len
     store i64 8, %108
     call void @probe.dump(%106, %102, size_of probe.Spread)
     call void @probe.clear(%102, size_of probe.Spread)
     bitstore i64 1, %102, probe.Spread.c
-    %110 = addr @probe.92
+    %110 = addr @probe.151
     store ptr %110, %109
     %111 = ptradd %109, offset_of str.len
     store i64 8, %111
     call void @probe.dump(%109, %102, size_of probe.Spread)
     call void @probe.clear(%102, size_of probe.Spread)
     bitstore i8 1, %102, probe.Spread.d
-    %113 = addr @probe.93
+    %113 = addr @probe.152
     store ptr %113, %112
     %114 = ptradd %112, offset_of str.len
     store i64 8, %114
     call void @probe.dump(%112, %102, size_of probe.Spread)
     call void @free(%102)
-    %116 = addr @probe.31
+    %116 = addr @probe.62
     store ptr %116, %115
     %117 = ptradd %115, offset_of str.len
     store i64 5, %117
@@ -595,7 +624,7 @@ b16:
     %119 = sge i8 1, 0
     branch %119, b18, b17
 b17:
-    %120 = addr @probe.94
+    %120 = addr @probe.153
     call void @anti_rt_check_failed(%120, 39, 2, 1, 0)
     unreachable
 b18:
@@ -609,7 +638,7 @@ b18:
     %126 = ult i8 0, %124
     branch %126, b20, b19
 b19:
-    %127 = addr @probe.95
+    %127 = addr @probe.154
     call void @anti_rt_check_failed(%127, 35, 0, 0, %124)
     unreachable
 b20:
@@ -618,7 +647,7 @@ b20:
     %130 = copy ptr %129
     call void @probe.clear(%130, size_of probe.Tight)
     store i8 1, %130
-    %132 = addr @probe.96
+    %132 = addr @probe.155
     store ptr %132, %131
     %133 = ptradd %131, offset_of str.len
     store i64 7, %133
@@ -626,7 +655,7 @@ b20:
     call void @probe.clear(%130, size_of probe.Tight)
     %134 = ptradd %130, offset_of probe.Tight.b
     store i32 1, %134
-    %136 = addr @probe.97
+    %136 = addr @probe.156
     store ptr %136, %135
     %137 = ptradd %135, offset_of str.len
     store i64 7, %137
@@ -634,13 +663,13 @@ b20:
     call void @probe.clear(%130, size_of probe.Tight)
     %138 = ptradd %130, offset_of probe.Tight.c
     store i16 1, %138
-    %140 = addr @probe.98
+    %140 = addr @probe.157
     store ptr %140, %139
     %141 = ptradd %139, offset_of str.len
     store i64 7, %141
     call void @probe.dump(%139, %130, size_of probe.Tight)
     call void @free(%130)
-    %143 = addr @probe.37
+    %143 = addr @probe.75
     store ptr %143, %142
     %144 = ptradd %142, offset_of str.len
     store i64 9, %144
@@ -648,7 +677,7 @@ b20:
     %146 = sge i8 1, 0
     branch %146, b22, b21
 b21:
-    %147 = addr @probe.99
+    %147 = addr @probe.158
     call void @anti_rt_check_failed(%147, 39, 2, 1, 0)
     unreachable
 b22:
@@ -662,7 +691,7 @@ b22:
     %153 = ult i8 0, %151
     branch %153, b24, b23
 b23:
-    %154 = addr @probe.100
+    %154 = addr @probe.159
     call void @anti_rt_check_failed(%154, 35, 0, 0, %151)
     unreachable
 b24:
@@ -671,20 +700,20 @@ b24:
     %157 = copy ptr %156
     call void @probe.clear(%157, size_of probe.TightBits)
     bitstore i8 1, %157, probe.TightBits.a
-    %159 = addr @probe.101
+    %159 = addr @probe.160
     store ptr %159, %158
     %160 = ptradd %158, offset_of str.len
     store i64 11, %160
     call void @probe.dump(%158, %157, size_of probe.TightBits)
     call void @probe.clear(%157, size_of probe.TightBits)
     bitstore i32 1, %157, probe.TightBits.b
-    %162 = addr @probe.102
+    %162 = addr @probe.161
     store ptr %162, %161
     %163 = ptradd %161, offset_of str.len
     store i64 11, %163
     call void @probe.dump(%161, %157, size_of probe.TightBits)
     call void @free(%157)
-    %165 = addr @probe.43
+    %165 = addr @probe.87
     store ptr %165, %164
     %166 = ptradd %164, offset_of str.len
     store i64 7, %166
@@ -692,7 +721,7 @@ b24:
     %168 = sge i8 1, 0
     branch %168, b26, b25
 b25:
-    %169 = addr @probe.103
+    %169 = addr @probe.162
     call void @anti_rt_check_failed(%169, 39, 2, 1, 0)
     unreachable
 b26:
@@ -706,7 +735,7 @@ b26:
     %175 = ult i8 0, %173
     branch %175, b28, b27
 b27:
-    %176 = addr @probe.104
+    %176 = addr @probe.163
     call void @anti_rt_check_failed(%176, 35, 0, 0, %173)
     unreachable
 b28:
@@ -715,7 +744,7 @@ b28:
     %179 = copy ptr %178
     call void @probe.clear(%179, size_of probe.Aligned)
     store i8 1, %179
-    %181 = addr @probe.105
+    %181 = addr @probe.164
     store ptr %181, %180
     %182 = ptradd %180, offset_of str.len
     store i64 9, %182
@@ -723,13 +752,13 @@ b28:
     call void @probe.clear(%179, size_of probe.Aligned)
     %183 = ptradd %179, offset_of probe.Aligned.b
     store i32 1, %183
-    %185 = addr @probe.106
+    %185 = addr @probe.165
     store ptr %185, %184
     %186 = ptradd %184, offset_of str.len
     store i64 9, %186
     call void @probe.dump(%184, %179, size_of probe.Aligned)
     call void @free(%179)
-    %188 = addr @probe.107
+    %188 = addr @probe.166
     store ptr %188, %187
     %189 = ptradd %187, offset_of str.len
     store i64 8, %189
@@ -737,7 +766,7 @@ b28:
     %191 = sge i8 1, 0
     branch %191, b30, b29
 b29:
-    %192 = addr @probe.108
+    %192 = addr @probe.167
     call void @anti_rt_check_failed(%192, 39, 2, 1, 0)
     unreachable
 b30:
@@ -751,7 +780,7 @@ b30:
     %198 = ult i8 0, %196
     branch %198, b32, b31
 b31:
-    %199 = addr @probe.109
+    %199 = addr @probe.168
     call void @anti_rt_check_failed(%199, 35, 0, 0, %196)
     unreachable
 b32:
@@ -760,20 +789,20 @@ b32:
     %202 = copy ptr %201
     call void @probe.clear(%202, size_of probe.BitUnion)
     bitstore i32 1, %202, probe.BitUnion.a
-    %204 = addr @probe.110
+    %204 = addr @probe.169
     store ptr %204, %203
     %205 = ptradd %203, offset_of str.len
     store i64 10, %205
     call void @probe.dump(%203, %202, size_of probe.BitUnion)
     call void @probe.clear(%202, size_of probe.BitUnion)
     bitstore i8 1, %202, probe.BitUnion.b
-    %207 = addr @probe.111
+    %207 = addr @probe.170
     store ptr %207, %206
     %208 = ptradd %206, offset_of str.len
     store i64 10, %208
     call void @probe.dump(%206, %202, size_of probe.BitUnion)
     call void @free(%202)
-    %210 = addr @probe.52
+    %210 = addr @probe.107
     store ptr %210, %209
     %211 = ptradd %209, offset_of str.len
     store i64 6, %211
@@ -781,7 +810,7 @@ b32:
     %213 = sge i8 1, 0
     branch %213, b34, b33
 b33:
-    %214 = addr @probe.112
+    %214 = addr @probe.171
     call void @anti_rt_check_failed(%214, 39, 2, 1, 0)
     unreachable
 b34:
@@ -795,7 +824,7 @@ b34:
     %220 = ult i8 0, %218
     branch %220, b36, b35
 b35:
-    %221 = addr @probe.113
+    %221 = addr @probe.172
     call void @anti_rt_check_failed(%221, 35, 0, 0, %218)
     unreachable
 b36:
@@ -804,28 +833,28 @@ b36:
     %224 = copy ptr %223
     call void @probe.clear(%224, size_of probe.Breaks)
     store i8 1, %224
-    %226 = addr @probe.114
+    %226 = addr @probe.173
     store ptr %226, %225
     %227 = ptradd %225, offset_of str.len
     store i64 8, %227
     call void @probe.dump(%225, %224, size_of probe.Breaks)
     call void @probe.clear(%224, size_of probe.Breaks)
     bitstore i8 1, %224, probe.Breaks.b
-    %229 = addr @probe.115
+    %229 = addr @probe.174
     store ptr %229, %228
     %230 = ptradd %228, offset_of str.len
     store i64 8, %230
     call void @probe.dump(%228, %224, size_of probe.Breaks)
     call void @probe.clear(%224, size_of probe.Breaks)
     bitstore i8 1, %224, probe.Breaks.c
-    %232 = addr @probe.116
+    %232 = addr @probe.175
     store ptr %232, %231
     %233 = ptradd %231, offset_of str.len
     store i64 8, %233
     call void @probe.dump(%231, %224, size_of probe.Breaks)
-    %234 = addr @probe.117
+    %234 = addr @probe.176
     memcopy %224, %234, probe.Breaks
-    %236 = addr @probe.118
+    %236 = addr @probe.177
     store ptr %236, %235
     %237 = ptradd %235, offset_of str.len
     store i64 28, %237
@@ -839,4 +868,194 @@ b36:
     %245 = call i32 @printf(%238, %240, %242, %244)
     call void @free(%224)
     ret i64 0
+}
+fn probe.Flags.bits:written(%0: ptr, %1: i64, %2: ptr, %3: i64) {
+b0:
+    %4 = eq i8 %1, 0
+    branch %4, b1, b2
+b1:
+    %5 = ne i8 %3, 0
+    branch %5, b3, b4
+b2:
+    %10 = eq i8 %1, 1
+    branch %10, b5, b6
+b3:
+    %6 = load i64 %2
+    %7 = trunc i32 %6
+    bitstore i32 %7, %0, probe.Flags.visible
+    ret
+b4:
+    %8 = bitload i32 %0, probe.Flags.visible
+    %9 = zext i64 %8
+    store i64 %9, %2
+    ret
+b5:
+    %11 = ne i8 %3, 0
+    branch %11, b7, b8
+b6:
+    %16 = eq i8 %1, 2
+    branch %16, b9, b10
+b7:
+    %12 = load i64 %2
+    %13 = trunc i32 %12
+    bitstore i32 %13, %0, probe.Flags.layer
+    ret
+b8:
+    %14 = bitload i32 %0, probe.Flags.layer
+    %15 = zext i64 %14
+    store i64 %15, %2
+    ret
+b9:
+    %17 = ne i8 %3, 0
+    branch %17, b11, b12
+b10:
+    %22 = eq i8 %1, 3
+    branch %22, b13, b14
+b11:
+    %18 = load i64 %2
+    %19 = trunc i8 %18
+    bitstore i8 %19, %0, probe.Flags.level
+    ret
+b12:
+    %20 = bitload i8 %0, probe.Flags.level
+    %21 = sext i64 %20
+    store i64 %21, %2
+    ret
+b13:
+    %23 = ne i8 %3, 0
+    branch %23, b15, b16
+b14:
+    ret
+b15:
+    %24 = load i64 %2
+    %25 = trunc i16 %24
+    bitstore i16 %25, %0, probe.Flags.pad
+    ret
+b16:
+    %26 = bitload i16 %0, probe.Flags.pad
+    %27 = zext i64 %26
+    store i64 %27, %2
+    ret
+}
+fn probe.Spread.bits:written(%0: ptr, %1: i64, %2: ptr, %3: i64) {
+b0:
+    %4 = eq i8 %1, 1
+    branch %4, b1, b2
+b1:
+    %5 = ne i8 %3, 0
+    branch %5, b3, b4
+b2:
+    %10 = eq i8 %1, 2
+    branch %10, b5, b6
+b3:
+    %6 = load i64 %2
+    %7 = trunc i32 %6
+    bitstore i32 %7, %0, probe.Spread.b
+    ret
+b4:
+    %8 = bitload i32 %0, probe.Spread.b
+    %9 = zext i64 %8
+    store i64 %9, %2
+    ret
+b5:
+    %11 = ne i8 %3, 0
+    branch %11, b7, b8
+b6:
+    %14 = eq i8 %1, 3
+    branch %14, b9, b10
+b7:
+    %12 = load i64 %2
+    bitstore i64 %12, %0, probe.Spread.c
+    ret
+b8:
+    %13 = bitload i64 %0, probe.Spread.c
+    store i64 %13, %2
+    ret
+b9:
+    %15 = ne i8 %3, 0
+    branch %15, b11, b12
+b10:
+    ret
+b11:
+    %16 = load i64 %2
+    %17 = trunc i8 %16
+    bitstore i8 %17, %0, probe.Spread.d
+    ret
+b12:
+    %18 = bitload i8 %0, probe.Spread.d
+    %19 = zext i64 %18
+    store i64 %19, %2
+    ret
+}
+fn probe.TightBits.bits:written(%0: ptr, %1: i64, %2: ptr, %3: i64) {
+b0:
+    %4 = eq i8 %1, 0
+    branch %4, b1, b2
+b1:
+    %5 = ne i8 %3, 0
+    branch %5, b3, b4
+b2:
+    %10 = eq i8 %1, 1
+    branch %10, b5, b6
+b3:
+    %6 = load i64 %2
+    %7 = trunc i8 %6
+    bitstore i8 %7, %0, probe.TightBits.a
+    ret
+b4:
+    %8 = bitload i8 %0, probe.TightBits.a
+    %9 = zext i64 %8
+    store i64 %9, %2
+    ret
+b5:
+    %11 = ne i8 %3, 0
+    branch %11, b7, b8
+b6:
+    ret
+b7:
+    %12 = load i64 %2
+    %13 = trunc i32 %12
+    bitstore i32 %13, %0, probe.TightBits.b
+    ret
+b8:
+    %14 = bitload i32 %0, probe.TightBits.b
+    %15 = zext i64 %14
+    store i64 %15, %2
+    ret
+}
+fn probe.Breaks.bits:written(%0: ptr, %1: i64, %2: ptr, %3: i64) {
+b0:
+    %4 = eq i8 %1, 2
+    branch %4, b1, b2
+b1:
+    %5 = ne i8 %3, 0
+    branch %5, b3, b4
+b2:
+    %10 = eq i8 %1, 4
+    branch %10, b5, b6
+b3:
+    %6 = load i64 %2
+    %7 = trunc i8 %6
+    bitstore i8 %7, %0, probe.Breaks.b
+    ret
+b4:
+    %8 = bitload i8 %0, probe.Breaks.b
+    %9 = zext i64 %8
+    store i64 %9, %2
+    ret
+b5:
+    %11 = ne i8 %3, 0
+    branch %11, b7, b8
+b6:
+    ret
+b7:
+    %12 = load i64 %2
+    %13 = trunc i8 %12
+    bitstore i8 %13, %0, probe.Breaks.c
+    ret
+b8:
+    %14 = bitload i8 %0, probe.Breaks.c
+    %15 = zext i64 %14
+    store i64 %15, %2
+    ret
 }

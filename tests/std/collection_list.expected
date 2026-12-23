@@ -24,7 +24,7 @@ sort of none: []
 growth: at most 5 moves true, whole true
 ["Ann", "say \"hi\""]
 [{"name": "Ann", "age": 41}]
-[{"name":"Ann","age":41}]["Ann","say \"hi\""][1.5][]
+[{"name": "Ann", "age": 41}]["Ann", "say \"hi\""][1.5][]
 pointers: 3 alive, top 1, first 3
 after the list: 3 alive
 after delete: 0 alive

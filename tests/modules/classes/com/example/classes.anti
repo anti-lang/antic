@@ -2,6 +2,7 @@
 //! their members, and each construct in a function, plain and generic. The
 //! client calls each function, builds the classes and inherits two of them.
 
+import anti.json;
 import anti.lang;
 import anti.text;
 
@@ -614,19 +615,19 @@ pub fn generic_generics<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Whether `said` is what the default `serialize`, which reads the field list,
+/// Whether `said` is what `json.write`, which reads the shape of the class,
 /// writes for a `Watched` whose `n` is `n`.
 fn is_watched(said: str, n: int) -> bool
 {
 	let wanted = text.Builder { };
-	wanted.add("{\"type\":\"com.example.classes.Watched\",\"n\":");
+	wanted.add("{\"$type\": \"com.example.classes.Watched\", \"n\": ");
 	wanted.add(f"{n}");
-	wanted.add(",\"tag\":\"w\"}");
+	wanted.add(", \"tag\": \"w\"}");
 	return text.equal(said, wanted.text());
 }
 
 /// Holds `type_name` of `Object` and `==` by identity through a `*Object`, and
-/// the field list that the default `serialize` reads.
+/// the text that `json.write` gives.
 pub fn lib_root(k: int) -> int
 {
 	let acc = 0;
@@ -639,7 +640,7 @@ pub fn lib_root(k: int) -> int
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "com.example.classes.Watched");
 	let out = text.Builder { };
-	one.serialize(&out);
+	json.write(&out, &first);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {
 		if flag {
@@ -662,7 +663,7 @@ pub fn generic_root<T>(k: int, extra: T) -> int
 	let differs = first.n != second.n;
 	let named = text.equal(one.type_name(), "com.example.classes.Watched");
 	let out = text.Builder { };
-	one.serialize(&out);
+	json.write(&out, &first);
 	let listed = is_watched(out.text(), k);
 	for i, flag in [same, differs, named, listed] {
 		if flag {

@@ -1,0 +1,13 @@
+# The cases of faults_json.anti: a name and the value of ANTI_FAULT, see
+# tests/CMakeLists.txt. The runtime takes the first four allocations at the
+# start of the program. The read takes the object with the fifth, the `own`
+# text with the sixth, the bytes of a text on its way into the arena with the
+# seventh, the first block of the arena with the eighth and the elements of
+# the slice with the ninth. The read that fails takes its object with the
+# tenth and the path with the eleventh.
+object_memory alloc:5:ENOMEM
+own_text_memory alloc:6:ENOMEM
+text_memory alloc:7:ENOMEM
+arena_memory alloc:8:ENOMEM
+elements_memory alloc:9:ENOMEM
+path_memory alloc:11:ENOMEM

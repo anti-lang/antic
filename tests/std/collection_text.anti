@@ -1,11 +1,12 @@
 //! The text and the JSON of the elements of a collection, for each kind of
-//! element that `to_text` and `serialize` of a `List<T>` reach through the
+//! element that `to_text` and `json.write` of a `List<T>` reach through the
 //! runtime: a pointer, a function, a slice, an array and a struct that holds
 //! them. A union and a compiled pattern have no text of their own, so a field
 //! of either is `?`.
 
 import anti.c;
 import anti.collection.{List};
+import anti.json;
 import anti.lang;
 import anti.regex;
 import anti.text;
@@ -116,7 +117,7 @@ fn slices()
 	points.push(spots[0..2]);
 	show(text.format(f"{points}"));
 	let out = text.Builder { };
-	rows.serialize(&out);
+	json.write(&out, &rows);
 	show(out.take());
 }
 
@@ -127,7 +128,7 @@ fn arrays()
 	rows.push([4, 5, 6]);
 	show(text.format(f"{rows}"));
 	let out = text.Builder { };
-	rows.serialize(&out);
+	json.write(&out, &rows);
 	show(out.take());
 }
 

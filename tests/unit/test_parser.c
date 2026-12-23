@@ -933,7 +933,7 @@ void test_parser(void)
               "\n"
               "    operator fn add(self, o: Circle) -> Circle {}\n"
               "\n"
-              "    concrete fn serialize(self) {}\n"
+              "    concrete fn destruct(self) {}\n"
               "}\n",
               "class_decl Circle\n"
               "  inherits Shape\n"
@@ -971,7 +971,7 @@ void test_parser(void)
               "    result\n"
               "      type Circle\n"
               "    block\n"
-              "  pub function serialize\n"
+              "  pub function destruct\n"
               "    concrete\n"
               "    self\n"
               "    block\n");

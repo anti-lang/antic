@@ -8,48 +8,36 @@
 # so the list holds every cell that the table requires.
 
 # Numbers, bool, char
-T-1 json
 
 # str
 
 # Arrays and slices
-T-5 json
 
 # Structs, defaults, body functions
-T-6 json
 
 # packed, align, bitfields
-T-8 json
 
 # Unions
-T-9 json
 
 # Enums with functions
-T-10 json
 
 # Tuples
-T-11 json
 
 # ?T, ?*T, narrowing, ??, let ... else
-T-12 json
 
 # Default == and hash
 
 # Iteration hooks and change count
 
 # alloc, delete, teardown
-M-5 json
 
 # own
-M-8 json
 
 # escaping-local and keep
 
 # Classes, inherits, abstract, construct, destruct
-C-1 json
 
 # Interfaces and two-word pointers
-C-13 json
 
 # as?
 
@@ -58,10 +46,8 @@ C-13 json
 # Errors
 
 # Generics and constraints
-G-1 json
 
 # A class as a type argument
-G-7 json
 
 # Module variables
 
@@ -72,19 +58,4 @@ P-8 libfile
 P-8 dev_release
 P-8 header
 
-# worker, sendable, anti.thread
-K-1 json
-
 # Format values, Sink, Text
-
-# JSON save and load
-J-1 libfile
-J-1 generic
-J-1 dev_release
-J-1 json
-
-# Handles
-LIB-2 json
-
-# List, Map, Set
-LIB-14 json

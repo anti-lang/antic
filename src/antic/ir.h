@@ -451,16 +451,11 @@ struct ir_global {
    or an aggregate of the module, so a library file maps it like the
    rest. */
 enum ir_class_flag {
-    IR_CLASS_ABSTRACT = 1,
-    /* An inline class field no default fills, or a `construct` that takes
-       parameters or may fail. */
-    IR_CLASS_REQUIRED = 2
+    IR_CLASS_ABSTRACT = 1
 };
 
 /* A class record. The descriptor, the base's descriptor and the tables
-   are globals. The table of an abstract class is IR_NO_INDEX. The init
-   function sets the tables of an object, writes the defaults and runs
-   construct. */
+   are globals. The table of an abstract class is IR_NO_INDEX. */
 struct ir_class {
     const char *module;
     const char *name;
@@ -468,7 +463,6 @@ struct ir_class {
     uint32_t descriptor;
     uint32_t base;
     uint32_t table;
-    uint32_t init;                  /* a function, or IR_NO_INDEX */
     uint32_t agg;                   /* its aggregate */
 };
 

@@ -1,8 +1,10 @@
-//! `deserialize` reads back what `serialize` writes for an object of a generic
+//! `json.read` reads back what `json.write` writes for an object of a generic
 //! class, by C-19. The two copies differ in the module of their argument alone,
-//! so the dots inside the arguments name no other class.
+//! so the dots inside the arguments name no other class. [C-19]
 
 import anti.io;
+import anti.json;
+import anti.mem;
 import anti.text;
 
 import matrix.classes_json_of_a_generic_copy_lib as lib;
@@ -18,31 +20,31 @@ class Box<T>
 	pub count: int = 0,
 }
 
-/// Write `obj` as JSON, read it back and print both.
-fn round(obj: *Object)
+/// Write `obj` as JSON, read it back as the same type and print both. The text
+/// of `other` names the other copy, which is no `T`.
+fn round<T>(obj: *T, other: str)
 {
+	let texts = mem.Arena { };
 	let b = text.Builder { };
-	obj.serialize(&b);
+	json.write(&b, obj);
 	io.println(b.text());
-	let read: ?*Object = Object.deserialize(b.text());
-	let back = read else {
-		io.println("not read");
+	let back = json.read<T>(b.text(), &texts) catch fatal;
+	let again = text.Builder { };
+	json.write(&again, back);
+	io.println(f"{again.text() == b.text()}");
+	delete(back);
+	let wrong = json.read<T>(other, &texts) catch e {
+		io.println(e.message);
 		return;
 	};
-	if let mine = back as? *Box<Spot> {
-		io.println(f"a Box<Spot> with {mine.item.x} and {mine.count}");
-	}
-	if let other = back as? *Box<lib.Spot> {
-		io.println(f"a Box<lib.Spot> with {other.item.y} and {other.count}");
-	}
-	delete(back);
+	delete(wrong);
 }
 
 fn main() -> int
 {
 	let mine = Box<Spot> { item: Spot { x: 1 }, count: 2 };
 	let other = Box<lib.Spot> { item: lib.Spot { y: 3 }, count: 4 };
-	round(&mine);
-	round(&other);
+	round(&mine, r#"{"$type": "classes_json_of_a_generic_copy.Box<matrix.classes_json_of_a_generic_copy_lib.Spot>", "item": {}}"#);
+	round(&other, r#"{"$type": "classes_json_of_a_generic_copy.Box<classes_json_of_a_generic_copy.Spot>", "item": {}}"#);
 	return 0;
 }

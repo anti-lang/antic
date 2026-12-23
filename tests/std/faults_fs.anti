@@ -9,7 +9,6 @@
 //! the build directory of the suite when it passes there.
 import anti.fs;
 import anti.io;
-import anti.json;
 import anti.lang;
 import anti.text;
 
@@ -24,7 +23,7 @@ fn failed(label: str, e: *lang.Error)
 	let b = text.Builder { };
 	b.add(label);
 	b.add(": failed ");
-	json.write_int(e.code, &b);
+	b.add(f"{e.code}");
 	b.add(" ");
 	b.add(e.message);
 	io.println(b.text());
@@ -36,7 +35,7 @@ fn number(label: str, n: int)
 	let b = text.Builder { };
 	b.add(label);
 	b.add(": ");
-	json.write_int(n, &b);
+	b.add(f"{n}");
 	io.println(b.text());
 }
 

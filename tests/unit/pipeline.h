@@ -156,8 +156,9 @@ struct interface *compilation_read(struct compilation *c,
                                    size_t error_size);
 
 /* Append the IR of m to out as ir_print does, without the lines of the
-   types the runtime declares, which start with "type anti.rt.", and
-   without the globals that hold the text of a failed check, which only
+   types the runtime declares, which start with "type anti.rt.",
+   without the shapes that anti.json reads, which test_whole.c and the
+   programs of tests/matrix/ hold, and without the globals that hold the text of a failed check, which only
    a call of anti_rt_check_failed prints. Their forms are the
    subjects of runtime_types and check_texts in test_lower.c alone, and
    every other expected text leaves them out, so a change of the

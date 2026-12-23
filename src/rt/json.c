@@ -1,6 +1,6 @@
-/* The JSON scanner that Object.deserialize and anti bind share.
+/* The JSON scanner that json.read and anti bind share.
 
-   DESIGN: the runtime holds the scanner because Object.deserialize runs
+   DESIGN: the runtime holds the scanner because json.read runs
    inside a program. anti links the same file, so one scanner reads the
    JSON of both. It reads text from outside the program in both uses. Every
    read checks at against end first. Malformed input is refused with false,
@@ -363,57 +363,4 @@ bool anti_rt_json_skip(struct anti_json *s, int depth)
                (anti_rt_json_number(s, &number, &digits_length) &&
                 anti_rt_json_valid_number(number, digits_length));
     }
-}
-
-bool anti_rt_json_value(struct anti_json *s)
-{
-    if (!anti_rt_json_skip(s, 0)) {
-        return false;
-    }
-    anti_rt_json_space(s);
-    return s->at == s->end;
-}
-
-bool anti_rt_json_member(const unsigned char *source, int64_t length,
-                         const unsigned char *name, int64_t name_length,
-                         int64_t *start, int64_t *value_length)
-{
-    struct anti_json s;
-    bool same;
-
-    if (source == NULL || length < 0 || name_length < 0 ||
-        (name == NULL && name_length > 0)) {
-        return false;
-    }
-    s.at = source;
-    s.end = source + length;
-    {
-        struct anti_json whole = s;
-        anti_rt_json_space(&whole);
-        if (whole.at >= whole.end || *whole.at != '{' ||
-            !anti_rt_json_value(&whole)) {
-            return false;
-        }
-    }
-    if (!anti_rt_json_take(&s, '{') || anti_rt_json_take(&s, '}')) {
-        return false;
-    }
-    do {
-        const unsigned char *from;
-        if (!anti_rt_json_key(&s, name, (size_t)name_length, &same) ||
-            !anti_rt_json_take(&s, ':')) {
-            return false;
-        }
-        anti_rt_json_space(&s);
-        from = s.at;
-        if (!anti_rt_json_skip(&s, 1)) {
-            return false;
-        }
-        if (same) {
-            *start = from - source;
-            *value_length = s.at - from;
-            return true;
-        }
-    } while (anti_rt_json_take(&s, ','));
-    return false;
 }

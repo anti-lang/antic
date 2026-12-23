@@ -533,13 +533,12 @@ static bool global_ok(const struct ir_module *m, uint32_t g, bool optional)
 }
 
 /* Every global, function, aggregate and field a class record names
-   exists: its descriptors, its table, its init and its aggregate. */
+   exists: its descriptors, its table and its aggregate. */
 static bool check_class(const struct ir_module *m, const struct ir_class *c,
                         struct text *errors)
 {
     bool ok = global_ok(m, c->descriptor, false) &&
               global_ok(m, c->base, false) && global_ok(m, c->table, true) &&
-              (c->init == IR_NO_INDEX || c->init < m->function_count) &&
               c->agg < m->agg_count;
 
     if (!ok) {

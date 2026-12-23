@@ -228,7 +228,7 @@ set(ANTIC_RUNTIME_SOURCES assert atomic backtrace check conf cpu
     errno fs handle hash init io json json_read json_write leaks libm license
     lock mem object
     platform_entry platform_posix platform_stdio platform_windows
-    process registry start
+    process start
     symbols sync table text threads trace trap utf)
 set(ANTIC_RUNTIME_WINDOWS_OBJECTS platform_entry platform_stdio)
 # DESIGN: the runtime library of every target comes from the cross build

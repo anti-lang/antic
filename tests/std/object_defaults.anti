@@ -1,7 +1,9 @@
 //! Every way to make an object writes the same defaults through one
-//! preparation: a literal, `T(args)` and the init that `Object.deserialize`
-//! calls, whatever the memory held before.
+//! preparation: a literal, `T(args)` and the init that `json.read` calls,
+//! whatever the memory held before.
 import anti.c;
+import anti.json;
+import anti.mem;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn malloc(size: u64) -> ?*byte;
@@ -23,6 +25,14 @@ class Plain
 	{
 		return self.f();
 	}
+}
+
+class Stored
+{
+	pub low: u8 = 5,
+	pub flag: u8 = 1,
+	pub high: u8 = 9,
+	pub n: int = 7,
 }
 
 class Made
@@ -68,11 +78,9 @@ fn main() -> int
 	let m = Made(12);
 	show("construct", m.low, m.flag, m.high, m.call());
 	dirty();
-	let o: ?*Object = Object.deserialize("{\"type\":\"object_defaults.Plain\"}");
-	let r = o as? *Plain else {
-		return 1;
-	};
-	show("deserialize", r.low, r.flag, r.high, r.call());
+	let texts = mem.Arena { };
+	let r = json.read<Stored>("{\"$type\": \"object_defaults.Stored\"}", &texts) catch fatal;
+	show("read", r.low, r.flag, r.high, r.n);
 	delete(r);
 	return 0;
 }

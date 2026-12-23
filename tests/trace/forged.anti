@@ -1,12 +1,10 @@
 //! `symbolize` takes the image of a frame from its address and never from the
-//! base or the module the frame records. A trace read back from text whose
+//! base or the module the frame records. A trace whose
 //! frames name a base where no image lies and a module that does not exist
-//! names the same functions as the trace it was written from.
+//! names the same functions as before.
 
 import anti.c;
 import anti.lang;
-import anti.regex;
-import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -36,20 +34,13 @@ fn main() -> int
 {
 	let t = outer();
 	defer delete(t);
-	let out = text.Builder { };
-	t.serialize(&out);
 	put("captured", t.symbolize());
-	let based = out.text().replace(re"\x22base\x22:\d+", "\"base\":16");
-	let forged = based.replace(re"\x22module\x22:\x22[^\x22]*\x22",
-		"\"module\":\"/nonexistent/forged\"");
-	delete(based);
-	let back: ?*Object = Object.deserialize(forged);
-	delete(forged);
-	let read = back as? *lang.StackTrace else {
-		return 1;
-	};
-	printf("forged base %d\n".ptr, (read.frames[0].base == 16) as c.int);
-	put("read back", read.symbolize());
-	delete(read);
+	let u = outer();
+	defer delete(u);
+	for i in 0..u.frames.len {
+		u.frames[i].base = 16;
+		u.frames[i].module = "/nonexistent/forged";
+	}
+	put("forged", u.symbolize());
 	return 0;
 }

@@ -56,24 +56,6 @@ static void returned_text(char *out, size_t size, const struct type *t)
     }
 }
 
-/* DESIGN: the root declares `serialize(self, out: *text.Builder)`. The
-   checker builds the root before any module and cannot name anti.text.
-   The parameter therefore has the type `*Object`, which takes a builder
-   as it takes any class. A replacement writes the parameter the
-   specification gives, a `*text.Builder`. */
-static bool root_builder(const struct item *entry)
-{
-    return entry->runtime != NULL && sema_name_is(&entry->name, "serialize");
-}
-
-static bool builder_pointer(const struct type *t)
-{
-    return t->kind == TYPE_POINTER && !t->nullable &&
-           t->element->kind == TYPE_CLASS &&
-           sema_name_is(&t->element->module, "anti.text") &&
-           sema_name_is(&t->element->name, "Builder");
-}
-
 /* Whether the function m, which a message names what, has the `keep` marks
    of the function entry, which it names at. The marks are part of the
    signature, by `M-13` of docs/v2-spec.md. The message stands at the first
@@ -156,13 +138,11 @@ static bool same_signature(struct checker *c, const struct item *m,
         const struct param *p = &m->params[i];
         const struct type *got = mine->params[i + extra];
         const struct type *want = theirs->params[i + extra];
-        bool builder = root_builder(entry);
-        if (builder ? !builder_pointer(got) : got != want) {
+        if (got != want) {
             sema_error_at(c, p->type->pos,
                           "`%.*s` of `%s` has type `%s`, and `%s` "
                           "takes `%s`", (int)p->name.length, p->name.text, fn,
-                          sema_tn(got), at,
-                          builder ? "*Builder" : sema_tn(want));
+                          sema_tn(got), at, sema_tn(want));
             return false;
         }
     }
@@ -1154,16 +1134,15 @@ void sema_check_classes(struct checker *c)
     }
 }
 
-/* DESIGN: anti.lang.Object declares four public functions whose bodies
-   live in the runtime. Every class inherits all four, so they take the
+/* DESIGN: anti.lang.Object declares three public functions whose bodies
+   live in the runtime. Every class inherits all three, so they take the
    first entries of every table. A class replaces one with a concrete
    function of the same name. The order is `enum anti_entry` of
    src/rt/object.h. */
 const struct root_fn sema_root_fns[SEMA_ROOT_COUNT] = {
-    {ROOT_TYPE_NAME, 0, TYPE_STR, false},
-    {ROOT_TO_TEXT, 1, TYPE_VOID, true},
-    {ROOT_SERIALIZE, 1, TYPE_VOID, false},
-    {ROOT_DESTRUCT, 0, TYPE_VOID, false}
+    {ROOT_TYPE_NAME, 0, TYPE_STR},
+    {ROOT_TO_TEXT, 1, TYPE_VOID},
+    {ROOT_DESTRUCT, 0, TYPE_VOID}
 };
 
 /* The parameters of the member m, `self` among them. The out pointer of

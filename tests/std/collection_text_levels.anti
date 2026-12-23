@@ -1,6 +1,6 @@
 //! The text of a collection whose element is a slice of floats, a struct with
 //! an array of two levels and a struct with an array of structs. Each float
-//! stands as `serialize` writes it, each level of an array as a list and each
+//! stands as `{}` writes it, each level of an array as a list and each
 //! struct as its fields.
 
 import anti.collection.{List};

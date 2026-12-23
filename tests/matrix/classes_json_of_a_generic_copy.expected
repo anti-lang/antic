@@ -1,5 +1,7 @@
 exit 0
-{"type":"classes_json_of_a_generic_copy.Box<classes_json_of_a_generic_copy.Spot>","item":{"x":1},"count":2}
-a Box<Spot> with 1 and 2
-{"type":"classes_json_of_a_generic_copy.Box<matrix.classes_json_of_a_generic_copy_lib.Spot>","item":{"y":3},"count":4}
-a Box<lib.Spot> with 3 and 4
+{"$type": "classes_json_of_a_generic_copy.Box<classes_json_of_a_generic_copy.Spot>", "item": {"x": 1}, "count": 2}
+true
+$type: the text names no type that fits here
+{"$type": "classes_json_of_a_generic_copy.Box<matrix.classes_json_of_a_generic_copy_lib.Spot>", "item": {"y": 3}, "count": 4}
+true
+$type: the text names no type that fits here

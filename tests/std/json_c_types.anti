@@ -1,0 +1,42 @@
+//! The fields of the C types through `json.write` and `json.read`: `c.long`,
+//! `c.ulong`, `c.wchar` and `char` come back with the value they were written
+//! with. So does a field whose name is longer than 256 bytes.
+import anti.c;
+import anti.io;
+import anti.json;
+import anti.mem;
+import anti.text;
+
+extern fn printf(fmt: ?*byte, ...) -> c.int;
+
+class Wide
+{
+	pub l: c.long = 0,
+	pub u: c.ulong = 0,
+	pub w: c.wchar = 0,
+	pub c: char = 'a',
+	pub h: i16 = 0,
+	pub field_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_name: int = 0,
+}
+
+fn show(k: *Wide)
+{
+	printf("l %ld u %lu w %d c %d h %d\n".ptr, k.l, k.u, k.w as c.int,
+		k.c as u32 as c.int, k.h as c.int);
+}
+
+fn main() -> int
+{
+	let k = alloc Wide { l: -5, u: 7, w: 66, c: 'q', h: -300, field_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_name: 9 };
+	show(k);
+	let b = text.Builder { };
+	json.write(&b, k);
+	io.println(b.text());
+	let texts = mem.Arena { };
+	let read = json.read<Wide>(b.text(), &texts) catch fatal;
+	show(read);
+	printf("long name %lld\n".ptr, read.field_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_name);
+	delete(read);
+	delete(k);
+	return 0;
+}

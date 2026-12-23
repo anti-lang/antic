@@ -1,32 +1,35 @@
 type constraint_calls.Dot = struct { n: i64 }
 type anti.lang.Object = struct { table: ptr }
 type constraint_calls.Shape = struct { super: anti.lang.Object, n: i64 }
-type [7]ptr = array 7 of ptr
+type [6]ptr = array 6 of ptr
 type [2]ptr = array 2 of ptr
-type [1]anti.rt.Field = array 1 of anti.rt.Field
 type str = struct { ptr: ptr, len: i64 }
 type interface pointer = struct { object: ptr, table: ptr }
 type [3]ptr = array 3 of ptr
+type [1]anti.rt.Field = array 1 of anti.rt.Field
+type [1]anti.rt.ShapeField = array 1 of anti.rt.ShapeField
 extern fn anti_lang_Object_type_name(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
 extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object), agg interface pointer)
-extern fn anti_lang_Object_serialize(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
 extern fn constraint_calls.fn.0(ptr nonnull deref(size_of constraint_calls.Shape)) -> i64
-global constraint_calls.Shape.table:written [7]ptr { @constraint_calls.Shape.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @anti_lang_Object_serialize, @constraint_calls.Shape.destroy, @constraint_calls.Shape.size, @constraint_calls.Shape.constraint_calls.Sized.table:written }
-global constraint_calls.Shape.descriptor:written anti.rt.Descriptor { @constraint_calls.2, i64 22, @anti_lang_Object_descriptor, size_of constraint_calls.Shape, i64 1, @constraint_calls.Shape.ancestors:written, i64 1, @constraint_calls.Shape.fields:written, i64 0, ptr 0, @constraint_calls.<module>:written }
+global constraint_calls.Shape.table:written [6]ptr { @constraint_calls.Shape.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @constraint_calls.Shape.destroy, @constraint_calls.Shape.size, @constraint_calls.Shape.constraint_calls.Sized.table:written }
+global constraint_calls.Shape.descriptor:written anti.rt.Descriptor { @constraint_calls.2, i64 22, @anti_lang_Object_descriptor, size_of constraint_calls.Shape, i64 1, @constraint_calls.Shape.ancestors:written, i64 0, ptr 0, i64 0, ptr 0 }
 global constraint_calls.2 size 23 align 1 bytes 63 6f 6e 73 74 72 61 69 6e 74 5f 63 61 6c 6c 73 2e 53 68 61 70 65 00
 global anti_lang_Object_descriptor size 0 align 1 bytes
 global constraint_calls.Shape.ancestors:written [2]ptr { @anti_lang_Object_descriptor, @constraint_calls.Shape.descriptor:written }
-global constraint_calls.4 size 2 align 1 bytes 6e 00
-global constraint_calls.Shape.fields:written [1]anti.rt.Field { anti.rt.Field { @constraint_calls.4, i64 1, offset_of constraint_calls.Shape.n, i64 6, i64 0, ptr 0 } }
-global constraint_calls.<module>:path:written size 17 align 1 bytes 63 6f 6e 73 74 72 61 69 6e 74 5f 63 61 6c 6c 73 00
-global constraint_calls.<module>:written anti.rt.Module { @constraint_calls.<module>:path:written, i64 16 }
 global constraint_calls.Shape.constraint_calls.Sized.table:written [3]ptr { @constraint_calls.Shape.destroy, @constraint_calls.Shape.descriptor:written, @constraint_calls.Shape.size }
 global constraint_calls.Sized.interface:written size 1 align 1 bytes 00
-global constraint_calls.Dot.descriptor anti.rt.Descriptor { @constraint_calls.11, i64 3, ptr 0, size_of constraint_calls.Dot, i64 0, ptr 0, i64 1, @constraint_calls.Dot.fields, i64 0, ptr 0, ptr 0 }
-global constraint_calls.11 size 4 align 1 bytes 44 6f 74 00
-global constraint_calls.Dot.fields [1]anti.rt.Field { anti.rt.Field { @constraint_calls.4, i64 1, offset_of constraint_calls.Dot.n, i64 6, i64 0, ptr 0 } }
+global constraint_calls.Dot.descriptor anti.rt.Descriptor { @constraint_calls.7, i64 3, ptr 0, size_of constraint_calls.Dot, i64 0, ptr 0, i64 1, @constraint_calls.Dot.fields, i64 0, ptr 0 }
+global constraint_calls.7 size 4 align 1 bytes 44 6f 74 00
+global constraint_calls.8 size 2 align 1 bytes 6e 00
+global constraint_calls.Dot.fields [1]anti.rt.Field { anti.rt.Field { @constraint_calls.8, i64 1, offset_of constraint_calls.Dot.n, i64 6, i64 0, ptr 0 } }
+global constraint_calls.Dot.shape:written anti.rt.Shape { i64 17, size_of constraint_calls.Dot, i64 0, i64 0, i64 0, ptr 0, i64 1, @constraint_calls.Dot.shape:written.fields, i64 0, ptr 0, @constraint_calls.11, i64 20, @constraint_calls.Dot.descriptor, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global constraint_calls.11 size 21 align 1 bytes 63 6f 6e 73 74 72 61 69 6e 74 5f 63 61 6c 6c 73 2e 44 6f 74 00
+global constraint_calls.shape.int anti.rt.Shape { i64 3, size_of i64, i64 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0, i64 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global constraint_calls.Dot.shape:written.fields [1]anti.rt.ShapeField { anti.rt.ShapeField { @constraint_calls.8, i64 1, offset_of constraint_calls.Dot.n, @constraint_calls.shape.int, i64 2, i64 0 } }
 global constraint_calls.Dot.constraint_calls.Sized.table:written [3]ptr { ptr 0, @constraint_calls.Dot.descriptor, @constraint_calls.Dot.size }
-class constraint_calls.Shape descriptor @constraint_calls.Shape.descriptor:written base @anti_lang_Object_descriptor table @constraint_calls.Shape.table:written init @constraint_calls.Shape.init:written
+global constraint_calls.Shape.shape:written anti.rt.Shape { i64 18, size_of constraint_calls.Shape, i64 0, i64 0, i64 0, ptr 0, i64 1, @constraint_calls.Shape.shape:written.fields, i64 0, ptr 0, @constraint_calls.2, i64 22, @constraint_calls.Shape.descriptor:written, ptr 0, @constraint_calls.Shape.init:written, ptr 0, ptr 0, ptr 0, ptr 0, ptr 0, i64 0 }
+global constraint_calls.Shape.shape:written.fields [1]anti.rt.ShapeField { anti.rt.ShapeField { @constraint_calls.8, i64 1, offset_of constraint_calls.Shape.n, @constraint_calls.shape.int, i64 0, i64 0 } }
+class constraint_calls.Shape descriptor @constraint_calls.Shape.descriptor:written base @anti_lang_Object_descriptor table @constraint_calls.Shape.table:written
 interface of @constraint_calls.Sized.interface:written table @constraint_calls.Shape.constraint_calls.Sized.table:written
 interface of @constraint_calls.Sized.interface:written table @constraint_calls.Dot.constraint_calls.Sized.table:written
 fn constraint_calls.Dot.size(%0: ptr nonnull deref(size_of constraint_calls.Dot)) -> i64 {
@@ -62,10 +65,10 @@ b0:
 fn constraint_calls.measure<*constraint_calls.Shape>(%0: ptr nonnull deref(size_of constraint_calls.Shape)) -> i64 {
 b0:
     %1 = load ptr %0 !table
-    %2 = mul i64 5, size_of ptr
+    %2 = mul i64 4, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @constraint_calls.fn.0(%0) table @constraint_calls.Shape.descriptor:written 5
+    %5 = call i64 %4 via @constraint_calls.fn.0(%0) table @constraint_calls.Shape.descriptor:written 4
     ret i64 %5
 }
 fn constraint_calls.Shape.destroy(%0: ptr) {

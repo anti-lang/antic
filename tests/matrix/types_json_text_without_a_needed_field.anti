@@ -1,0 +1,40 @@
+//! A text that lacks a field without a default is refused, since the object
+//! would hold a pointer to nothing. The `destruct` that reads the field does
+//! not run, for that text and for one that fails before the field came.
+
+// [J-5]
+
+import anti.io;
+import anti.json;
+import anti.mem;
+
+class Held
+{
+	pub own p: *int,
+	pub own name: str = "",
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		io.println(f"held {*self.p}");
+	}
+}
+
+fn read(s: str)
+{
+	let texts = mem.Arena { };
+	let held = json.read<Held>(s, &texts) catch e {
+		io.println(e.message);
+		return;
+	};
+	delete(held);
+}
+
+fn main() -> int
+{
+	read(r#"{"$type": "types_json_text_without_a_needed_field.Held", "name": "a", "n": 1}"#);
+	read(r#"{"$type": "types_json_text_without_a_needed_field.Held", "name": "a", "n": true}"#);
+	read(r#"{"$type": "types_json_text_without_a_needed_field.Held", "p": 4, "n": true}"#);
+	read(r#"{"$type": "types_json_text_without_a_needed_field.Held", "p": 5}"#);
+	return 0;
+}

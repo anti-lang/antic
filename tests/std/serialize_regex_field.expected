@@ -1,5 +1,0 @@
-exit 0
-{"type":"serialize_regex_field.Holder","name":1,"r":null}
-the pattern: 0
-no pattern twice: 1
-one hash: 1

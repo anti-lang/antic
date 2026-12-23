@@ -348,6 +348,7 @@ static bool is_check_text(const struct ir_module *m, uint32_t g)
 void ir_print_own(struct text *out, const struct ir_module *m)
 {
     static const char runtime_type[] = "type anti.rt.";
+    static const char shape_type[] = "anti.rt.Shape";
     struct text all = {0};
     struct text check = {0};
     const char *line;
@@ -358,7 +359,10 @@ void ir_print_own(struct text *out, const struct ir_module *m)
     while (*line != '\0') {
         const char *end = strchr(line, '\n');
         size_t length = end == NULL ? strlen(line) : (size_t)(end - line) + 1;
-        bool skip = strncmp(line, runtime_type, sizeof runtime_type - 1) == 0;
+        const char *shape = strstr(line, shape_type);
+        bool skip = strncmp(line, runtime_type, sizeof runtime_type - 1) ==
+                        0 ||
+                    (shape != NULL && shape < line + length);
 
         /* ir_print writes the globals in their order, one line each. */
         if (strncmp(line, "global ", 7) == 0 && g < m->global_count) {

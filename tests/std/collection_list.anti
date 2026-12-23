@@ -8,6 +8,7 @@
 
 import anti.c;
 import anti.collection.{List, sort, sort_by};
+import anti.json;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -216,10 +217,10 @@ fn texts()
 	floats.push(1.5);
 	let empty = List<int> { };
 	let out = text.Builder { };
-	people.serialize(&out);
-	words.serialize(&out);
-	floats.serialize(&out);
-	empty.serialize(&out);
+	json.write(&out, &people);
+	json.write(&out, &words);
+	json.write(&out, &floats);
+	json.write(&out, &empty);
 	show(out.take());
 }
 

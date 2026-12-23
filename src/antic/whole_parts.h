@@ -5,8 +5,8 @@
    share. whole.c holds the analysis: the class model of the program,
    release devirtualisation, the merge of identical copies and
    whole_program, which runs the passes. whole_tables.c writes
-   the tables the runtime reads: the registry of classes and the default of
-   the backtraces. No other file includes this one. */
+   the default of the backtraces, and whole_shapes.c the shapes. No other
+   file includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -21,18 +21,13 @@
 /* Whether the reach r of m holds a runtime function that reads the shapes. */
 bool whole_reads_shapes(const struct ir_module *m, const struct ir_reach *r);
 /* Write `anti_rt_shapes`: the types that the copies of `Place` in r reach, or
-   that every copy reaches for r NULL, and none when full is not set. A type
-   that `J-4` refuses gives its message into refusal, which may be NULL. */
+   that every copy reaches for r NULL. A type that `J-4` refuses gives its
+   message into refusal, which may be NULL. */
 void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
-                        bool full, struct text *refusal);
+                        struct text *refusal);
 
 /* whole_tables.c */
 
-/* Whether the reach r of m holds the runtime function that reads the
-   registry. */
-bool whole_reads_registry(const struct ir_module *m, const struct ir_reach *r);
-/* Write the registry of classes, which lists each class of m. */
-void whole_write_registry(struct ir_module *m);
 /* Whether the reach r of m holds a runtime function that reads the default
    of the backtraces: the one that every `fail` asks, or one of a handle. */
 bool whole_asks_backtrace(const struct ir_module *m, const struct ir_reach *r);

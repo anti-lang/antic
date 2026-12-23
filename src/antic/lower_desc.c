@@ -350,31 +350,6 @@ static struct ir_global *struct_global(struct lowerer *l,
     return g;
 }
 
-/* Whether the field list of a descriptor carries a record of the field
-   f of t. The base, the table pointer and a cache of `anti.lang` have
-   none. */
-static bool listed_field(const struct type *t, const struct struct_field *f)
-{
-    return f->form != FIELD_BASE && f->form != FIELD_TABLE &&
-           !types_is_lang_cache(t, f);
-}
-
-/* The count of fields a descriptor lists: the class's own fields, with
-   the base and the table pointer left out. Each class lists its own, and
-   the parent descriptor holds the rest of the chain. */
-size_t lower_own_fields(const struct type *t)
-{
-    size_t count = 0;
-    size_t i;
-
-    for (i = 0; i < t->field_count; i++) {
-        if (listed_field(t, &t->fields[i])) {
-            count++;
-        }
-    }
-    return count;
-}
-
 /* The type ids of enum anti_type in src/rt/object.h, in its order. The unit
    test records_type_ids pins the two together. No type of v2 has the id
    of a handle since `own fn` left, and the id keeps its place by the
@@ -406,8 +381,7 @@ static uint64_t type_id_of(const struct type *t)
     /* DESIGN: a Match holds slices of a searched text and has no `==`, so
        its type id is none. A Regex has one of its own, compared by its
        text and its mode. A pointer to an interface has two words and none
-       either, since a walk reads a pointer as one. `serialize` and `deserialize` pass over all of
-       them, since no text carries one. */
+       either, since a walk reads a pointer as one. */
     if (types_is_match(t) || types_is_interface_pointer(t)) {
         return TYPE_ID_NONE;
     }
@@ -446,7 +420,7 @@ static uint64_t type_id_of(const struct type *t)
    walk knows the size of every element. An array adds two more. The id
    of its element through every level of it stands in the third byte. The
    count of those elements stands from the fourth byte up, and is 0 where
-   a length is symbolic. `serialize` of the runtime walks the
+   a length is symbolic. The text of an element walks the
    array by the two. */
 static uint64_t type_id(const struct type *t)
 {
@@ -482,15 +456,13 @@ static const struct ir_global *tuple_descriptor(struct lowerer *l,
                                                 const struct type *t);
 static const struct ir_global *array_descriptor(struct lowerer *l,
                                                 const struct type *t);
-static const struct ir_global *enum_descriptor(struct lowerer *l,
-                                               const struct type *t);
 static struct ir_const *field_record(struct lowerer *l, const struct name *name,
                                      uint32_t agg, uint32_t index,
                                      uint64_t type, uint64_t word,
                                      const struct type *reach);
 
-/* The descriptor a field of type t carries. It is the one of its class,
-   struct or enum, or of the one that a pointer or a slice reaches.
+/* The descriptor a field of type t carries. It is the one of its class
+   or struct, or of the one that a pointer or a slice reaches.
    Every other type gives NULL, as a union does. */
 static const struct ir_global *field_descriptor(struct lowerer *l,
                                                 const struct type *t)
@@ -523,32 +495,26 @@ static const struct ir_global *field_descriptor(struct lowerer *l,
     if (t->kind == TYPE_TUPLE) {
         return tuple_descriptor(l, t);
     }
-    if (t->kind == TYPE_ENUM) {
-        return enum_descriptor(l, t);
-    }
     return t->kind == TYPE_STRUCT ? lower_struct_descriptor(l, t) : NULL;
 }
 
-/* DESIGN: the field list of a class or a struct has one record per
+/* DESIGN: the field list of a struct has one record per
    field it declares. A record holds the offset, the type id and the
    `own` bit. A field of class or struct type carries its descriptor as
    well. So does a pointer or a slice of one. A walk of the list then
-   reaches the whole object. A bitfield has type id none, since no offset
+   reaches the whole value. A bitfield has type id none, since no offset
    reaches its bits. */
-static struct ir_global *class_fields(struct lowerer *l,
-                                      const struct type *t)
+static struct ir_global *struct_fields(struct lowerer *l,
+                                       const struct type *t)
 {
-    size_t count = lower_own_fields(t);
+    size_t count = t->field_count;
     struct ir_const *value;
     struct ir_global *g;
     char *module;
     char *name;
     size_t i;
-    size_t n = 0;
 
-    g = t->kind == TYPE_CLASS
-            ? lower_class_global(l, t, "fields", &module, &name)
-            : struct_global(l, t, "fields", &module, &name);
+    g = struct_global(l, t, "fields", &module, &name);
     if (g != NULL) {
         return g;
     }
@@ -556,13 +522,10 @@ static struct ir_global *class_fields(struct lowerer *l,
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
         struct ir_const *item;
-        if (!listed_field(t, f)) {
-            continue;
-        }
         item = field_record(l, &f->name, lower_agg_of(l, t), (uint32_t)i,
                             f->bits != 0 ? TYPE_ID_NONE : type_id(f->type),
                             f->owned ? 1 : 0, f->type);
-        value->items[n++] = *item;
+        value->items[i] = *item;
     }
     g = ir_global_add_value(l->m, module, name, value);
     free(module);
@@ -741,63 +704,11 @@ static const struct ir_global *tuple_descriptor(struct lowerer *l,
     return g;
 }
 
-/* DESIGN: an enum has a descriptor of its own, with one record per value
-   it declares, in the order of the declaration. A record names the value,
-   holds the type id of the base of the enum and holds the value in its
-   word, as the checker holds it, which is the value that a load of the
-   base gives. The record of a field, an element or a part of the enum
-   carries the descriptor, so a reader of the runtime writes a value there
-   only where a record holds it, by T363 of docs/audit/tests-findings.md.
-   The type id of the enum stays its integer, so every walk keeps the size
-   it reads. No module declares the descriptor, so each module that needs
-   it writes one of its own, named after its type, as for a `?T`. */
-static const struct ir_global *enum_descriptor(struct lowerer *l,
-                                               const struct type *t)
-{
-    struct text shown = {0};
-    struct text name = {0};
-    struct text fields = {0};
-    struct token_text text;
-    struct ir_global *g;
-    struct ir_const *list;
-    size_t i;
-
-    types_name_qualified(&shown, t);
-    text_appendf(&name, "enum.%s.descriptor", text_cstr(&shown));
-    g = lower_find_global(l->m, l->module_name, text_cstr(&name));
-    if (g == NULL) {
-        text.bytes = text_cstr(&shown);
-        text.length = shown.length;
-        g = value_descriptor(l, t, l->module_name, text_cstr(&name), &text);
-        /* An enum without values has no list, and no value fits it. */
-        if (t->field_count == 0) {
-            text_free(&shown);
-            text_free(&name);
-            return g;
-        }
-        list = ir_const_agg(l->m,
-                            ir_aggregate(lower_fields_agg(l, t->field_count)),
-                            t->field_count);
-        for (i = 0; i < t->field_count; i++) {
-            list->items[i] = *field_record(l, &t->fields[i].name, IR_NO_AGG,
-                                           0, type_id(t->base),
-                                           t->fields[i].number, NULL);
-        }
-        text_appendf(&fields, "enum.%s.fields", text_cstr(&shown));
-        give_fields(l, g, l->module_name, text_cstr(&fields), list,
-                    t->field_count);
-    }
-    text_free(&shown);
-    text_free(&name);
-    text_free(&fields);
-    return g;
-}
-
 /* DESIGN: an array of more than one level has a descriptor of its own,
    with one record per level, the outermost first. The word of a record
    holds the length of its level, and the last record carries the type id
-   and the descriptor of the element. A walk then writes and reads one
-   JSON array per level. An array with a symbolic length has none, and its
+   and the descriptor of the element. A walk then writes one
+   row per level. An array with a symbolic length has none, and its
    count of 0 keeps it out of every walk. Each module that needs the
    descriptor writes one of its own, named after its type. */
 static const struct ir_global *array_descriptor(struct lowerer *l,
@@ -983,58 +894,9 @@ static struct ir_global *class_ancestors(struct lowerer *l,
     return g;
 }
 
-/* DESIGN: the descriptor of a module is a record of its own that holds
-   its path, by 1 of "Answers of 2026-11-20" in docs/decisions.md. Every
-   class descriptor points at the one of the module that declares the
-   class. A module writes it where it writes a class descriptor of the
-   module, and the copy of a generic that another module writes under the
-   path of the generic's module writes it too. It is therefore data that
-   each such module defines and the link keeps once, as the data of a
-   copy is, and its name `<module>:written` holds the `<` that
-   ir_is_copy_name reads, a name no item takes. The module anti.lang is
-   the runtime's, which defines its descriptor beside the descriptor of
-   the root. Since C-19 of docs/v2-spec.md the name in the descriptor of a
-   class holds the path itself, so `serialize` no longer reads this
-   record. */
-struct ir_global *lower_module_descriptor(struct lowerer *l,
-                                          const char *module)
-{
-    static const char name[] = "<module>" LOWER_WRITTEN;
-    struct ir_const *value;
-    struct ir_global *g;
-    struct ir_global *path;
-    uint8_t *bytes;
-    size_t length;
-
-    if (strcmp(module, LANG_MODULE) == 0) {
-        return lower_runtime_global(l, RUNTIME_LANG_MODULE);
-    }
-    g = lower_find_global(l->m, module, name);
-    if (g != NULL) {
-        return g;
-    }
-    value = ir_const_agg(l->m, ir_aggregate(rt_record_agg(l->m,
-                                                          RT_RECORD_MODULE)),
-                         RT_MODULE_ITEM_COUNT);
-    /* The path has a name of its own rather than a number, so adding it
-       moves no literal of the module. */
-    length = strlen(module);
-    bytes = arena_alloc(l->m->arena, length + 1);
-    memcpy(bytes, module, length + 1);
-    path = ir_global_add(l->m, module, "<module>:path" LOWER_WRITTEN, bytes,
-                         length + 1, 1);
-    value->items[RT_MODULE_PATH].kind = IR_CONST_ADDR;
-    value->items[RT_MODULE_PATH].scalar = IR_PTR;
-    value->items[RT_MODULE_PATH].global = path->index;
-    value->items[RT_MODULE_PATH_LENGTH].kind = IR_CONST_INT;
-    value->items[RT_MODULE_PATH_LENGTH].scalar = IR_I64;
-    value->items[RT_MODULE_PATH_LENGTH].integer = length;
-    return ir_global_add_value(l->m, module, name, value);
-}
-
 /* DESIGN: the descriptor of a class holds one text, the name with the module
    path in front, by C-19 of docs/v2-spec.md. `type_name`, `to_text`,
-   `serialize` and the traps give it as it stands, and the bare name is its
+   `json.write` and the traps give it as it stands, and the bare name is its
    end, after the path and a dot. A second text for the bare name would cost
    every class 16 bytes and its characters. The name of a copy of a generic
    carries the paths of its arguments, as its symbols do. */
@@ -1047,7 +909,8 @@ void lower_class_name(struct text *out, const struct type *t)
 /* DESIGN: the descriptor of a class is read-only data at entry 0 of its
    table. It names the class and points at the descriptor of its base. It
    holds the size of the class and its depth in the chain, and points at
-   its ancestors. */
+   its ancestors. Its field list is empty, since the shape of the class
+   holds the fields for `anti.json`, and no other walk reads them. */
 struct ir_global *lower_class_descriptor(struct lowerer *l,
                                          const struct type *t)
 {
@@ -1101,15 +964,10 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
     value->items[RT_DESCRIPTOR_ANCESTORS].global = class_ancestors(l, t)->index;
     value->items[RT_DESCRIPTOR_FIELD_COUNT].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_FIELD_COUNT].scalar = IR_I64;
-    value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = lower_own_fields(t);
+    value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = 0;
     value->items[RT_DESCRIPTOR_FIELDS].scalar = IR_PTR;
-    if (lower_own_fields(t) == 0) {
-        value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_INT;
-        value->items[RT_DESCRIPTOR_FIELDS].integer = 0;
-    } else {
-        value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
-        value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
-    }
+    value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_INT;
+    value->items[RT_DESCRIPTOR_FIELDS].integer = 0;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].scalar = IR_I64;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].integer = 0;
@@ -1121,14 +979,6 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
         value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].integer = t->generic->type_param_count;
         value->items[RT_DESCRIPTOR_TYPE_ARGS].kind = IR_CONST_ADDR;
         value->items[RT_DESCRIPTOR_TYPE_ARGS].global = class_type_args(l, t)->index;
-    }
-    {
-        char *of = lower_cstr(&t->module);
-        value->items[RT_DESCRIPTOR_MODULE].kind = IR_CONST_ADDR;
-        value->items[RT_DESCRIPTOR_MODULE].scalar = IR_PTR;
-        value->items[RT_DESCRIPTOR_MODULE].global =
-            lower_module_descriptor(l, of)->index;
-        free(of);
     }
     return g;
 }
@@ -1148,7 +998,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     struct token_text text;
     char *module;
     char *name;
-    size_t count = lower_own_fields(t);
+    size_t count = t->field_count;
     size_t k;
 
     if (t->is_union || types_is_regex(t) || types_is_match(t)) {
@@ -1181,7 +1031,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     if (count > 0) {
         value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = count;
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
-        value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
+        value->items[RT_DESCRIPTOR_FIELDS].global = struct_fields(l, t)->index;
     }
     return g;
 }
@@ -1343,24 +1193,6 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
     return g;
 }
 
-/* Whether a field of the chain of t holds a class value inline that no
-   default fills. Only a literal that names it then makes the class. */
-static bool requires_class_field(const struct type *t)
-{
-    size_t i;
-
-    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        for (i = 0; i < t->field_count; i++) {
-            const struct struct_field *f = &t->fields[i];
-            if (f->form == FIELD_PLAIN &&
-                f->type->kind == TYPE_CLASS && !lower_has_default(f)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 /* The record of a class that the module being lowered declares, for the
    passes over the whole program. */
 void lower_class_record(struct lowerer *l, const struct item *it)
@@ -1377,20 +1209,10 @@ void lower_class_record(struct lowerer *l, const struct item *it)
     module_path = lower_cstr(&t->module);
     c = ir_class_add(l->m, module_path, name);
     free(name);
-    c->flags = (it->is_abstract ? IR_CLASS_ABSTRACT : 0u) |
-               (requires_class_field(t) || sema_construct_needs_call(t)
-                    ? IR_CLASS_REQUIRED : 0u);
+    c->flags = it->is_abstract ? IR_CLASS_ABSTRACT : 0u;
     c->descriptor = lower_class_descriptor(l, t)->index;
     c->base = lower_class_descriptor(l, t->base)->index;
     c->agg = lower_agg_of(l, t);
-    if (!it->is_abstract) {
-        struct text init = {0};
-        const struct ir_function *f;
-        lower_class_part(&init, t, "init");
-        f = lower_find_function(l->m, module_path, text_cstr(&init));
-        text_free(&init);
-        c->init = f != NULL ? f->index : IR_NO_INDEX;
-    }
     if (!it->is_abstract || lower_has_destruct(t)) {
         c->table = lower_class_table(l, t)->index;
     }

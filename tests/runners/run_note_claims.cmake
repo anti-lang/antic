@@ -17,8 +17,8 @@
 cmake_minimum_required(VERSION 3.21)
 
 # The files the documents name that the tree does not hold. Each is
-# outside the repository, or gone with the native back end, the plugins or
-# the simd structs of v1, which the history of docs/decisions.md describes.
+# outside the repository, or gone with the native back end, the plugins,
+# the simd structs or the registry of v1, which the history of docs/decisions.md describes.
 set(outside
     # mimalloc, under build/deps/.
     src/libc.c
@@ -33,7 +33,9 @@ set(outside
     src/rt/loaded.c
     src/rt/plugin.c
     # The simd structs of v1.
-    lower_simd.c)
+    lower_simd.c
+    # The registry of the classes of v1.
+    src/rt/registry.c)
 
 # The functions the history of docs/decisions.md names in a file of the
 # tree that they left with a feature of v1, as file:name. An entry holds
@@ -57,7 +59,9 @@ else()
         # The allocators, which step D13 of v2 deleted.
         src/antic/rt_abi.h:MEM_ALLOC
         # The kept message of a SystemError, which step L3 of v2 deleted.
-        src/rt/text.c:anti_rt_text_kept)
+        src/rt/text.c:anti_rt_text_kept
+        # `serialize` of a class, which step L7 of v2 deleted.
+        src/rt/object.c:anti_rt_element_serialize)
 endif()
 
 set(documents "")

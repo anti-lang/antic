@@ -1172,7 +1172,7 @@ static bool has_class(const struct ir_module *program, const struct ir_class *c)
 static void read_classes(struct reader *r, struct ir_module *program,
                          struct ir_maps *maps)
 {
-    uint32_t count = antl_get_count(r, 33);
+    uint32_t count = antl_get_count(r, 29);
     uint32_t i;
 
     for (i = 0; i < count && !r->failed; i++) {
@@ -1182,14 +1182,11 @@ static void read_classes(struct reader *r, struct ir_module *program,
         uint32_t descriptor = antl_get_u32(r);
         uint32_t base = antl_get_u32(r);
         uint32_t table = antl_get_u32(r);
-        uint32_t init = antl_get_u32(r);
         uint32_t agg = antl_get_u32(r);
         struct ir_class *c;
 
         if (r->failed ||
-            flags > (IR_CLASS_ABSTRACT | IR_CLASS_REQUIRED) ||
-            module[0] == '\0' ||
-            (init != IR_NO_INDEX && init >= maps->function_count)) {
+            flags > IR_CLASS_ABSTRACT || module[0] == '\0') {
             antl_damaged(r);
             return;
         }
@@ -1198,7 +1195,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
         c->descriptor = map_global(r, maps, descriptor, false);
         c->base = map_global(r, maps, base, false);
         c->table = map_global(r, maps, table, true);
-        c->init = init == IR_NO_INDEX ? init : maps->functions[init];
         c->agg = map_agg(r, program, maps, agg);
         /* The record of a copy of a generic that the program has
            already stays behind. */

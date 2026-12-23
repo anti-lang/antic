@@ -1,5 +1,5 @@
 /* src/rt/text.c holds the reader of the text of a float, and
-   Object.deserialize reads a float field with it. A text rounds to the
+   json.read reads a float field with it. A text rounds to the
    nearest float of the width it is read at, a tie to the even one. Every
    text the writer of src/rt/text.c gives reads back as the same bits. The
    exact half-way point between two neighbours reads as the even one of

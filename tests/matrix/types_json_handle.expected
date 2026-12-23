@@ -1,0 +1,4 @@
+exit 0
+{"$type": "types_json_handle.Sprite", "lamp": {"handle": null, "name": "on"}, "raw": null, "x": 5}
+empty true x 5
+raw: the text holds a value of another kind

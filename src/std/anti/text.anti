@@ -304,8 +304,8 @@ pub struct Chars
 /// into the buffer, and `text` gives the whole of it. The buffer always keeps
 /// one byte past its length for a NUL.
 ///
-/// The runtime holds the buffer, because the default `serialize` of the root
-/// class writes an object into one. The three fields below are the `struct
+/// The runtime holds the buffer, because it writes the text of an element
+/// into one. The three fields below are the `struct
 /// anti_builder` of `src/rt/std.h`, in that order.
 pub class Builder implements lang.Sink
 {

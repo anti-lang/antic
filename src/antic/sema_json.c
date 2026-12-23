@@ -3,12 +3,13 @@
    reaches. The shape of a type carries its own reason, so the pass over the
    whole program refuses one that stands below the type of a field. */
 
+#include <stdarg.h>
 #include <string.h>
 
 #include "sema_checker.h"
 
 /* The last words of the messages about a pointer. */
-#define OR_CUSTOM "or implement `json." JSON_CUSTOM "`"
+#define OR_CUSTOM "or implement `json.Custom`"
 
 const struct type *sema_json_custom(const struct type *t)
 {
@@ -39,6 +40,19 @@ static bool is_interface(const struct type *pointer)
     return pointer->element->kind == TYPE_INTERFACE;
 }
 
+/* Write why a type is refused into out, and give true. */
+static bool refuse(struct text *out, const char *format, ...)
+    ATTRIBUTE_PRINTF(2, 3);
+static bool refuse(struct text *out, const char *format, ...)
+{
+    va_list args;
+
+    va_start(args, format);
+    text_vappendf(out, format, args);
+    va_end(args);
+    return true;
+}
+
 /* Whether an `own` slice or collection deletes an element of the type t. */
 static bool deletable(const struct type *t)
 {
@@ -57,17 +71,15 @@ static bool value_refusal(const struct type *t, bool owned, const char *place,
     switch (t->kind) {
     case TYPE_POINTER:
         if (!owned && !t->nullable) {
-            text_appendf(out, "%s %s a `%s` without `own`, write `?%s` "
+            return refuse(out, "%s %s a `%s` without `own`, write `?%s` "
                          OR_CUSTOM, place, verb, sema_tn(t), sema_tn(t));
-            return true;
         }
         return owned && !is_interface(t) &&
                value_refusal(t->element, false, place, "holds", out);
     case TYPE_FN:
         if (!t->nullable) {
-            text_appendf(out, "%s %s a function, which has no text", place,
+            return refuse(out, "%s %s a function, which has no text", place,
                          verb);
-            return true;
         }
         return false;
     case TYPE_SLICE:
@@ -91,9 +103,8 @@ static bool value_refusal(const struct type *t, bool owned, const char *place,
             const struct type *arg = t->args[i];
             if (!owned && sema_is_collection(t) &&
                 arg->kind == TYPE_POINTER) {
-                text_appendf(out, "%s %s a `%s` without `own`, write `own` "
+                return refuse(out, "%s %s a `%s` without `own`, write `own` "
                              "before it " OR_CUSTOM, place, verb, sema_tn(t));
-                return true;
             }
             if (value_refusal(arg, owned && deletable(arg), place, "holds",
                               out)) {
@@ -198,9 +209,8 @@ static bool construct_refusal(const struct type *t, struct text *out)
     if (made == NULL || made->symbol->type->param_count <= 1) {
         return false;
     }
-    text_appendf(out, "`%s` has a `construct` with parameters, which the "
+    return refuse(out, "`%s` has a `construct` with parameters, which the "
                  "reader cannot call", sema_tn(t));
-    return true;
 }
 
 /* DESIGN: `read_json` may fail half way and may leave a field alone, and
@@ -222,10 +232,9 @@ static bool custom_refusal(const struct type *t, struct text *out)
             const struct struct_field *f = &t->fields[i];
             if (sema_json_field(t, f) && f->value == NULL &&
                 f->constant == NULL && !sema_field_takes_literal(f)) {
-                text_appendf(out, "`%s.%.*s` has no default, which `json.read` "
+                return refuse(out, "`%s.%.*s` has no default, which `json.read` "
                              "needs before `read_json` runs", sema_tn(t),
                              (int)f->name.length, f->name.text);
-                return true;
             }
         }
     }
@@ -238,32 +247,28 @@ static bool type_refusal(const struct type *t, struct text *out)
     size_t i;
 
     if (types_is_regex(t) || types_is_match(t)) {
-        text_appendf(out, "`%s` holds memory of the patterns, which has no "
+        return refuse(out, "`%s` holds memory of the patterns, which has no "
                      "text", sema_tn(t));
-        return true;
     }
     if (sema_is_copy_of(t, THREAD_MODULE, THREAD_CHANNEL)) {
-        text_appendf(out, "`%s` holds values in flight between threads",
+        return refuse(out, "`%s` holds values in flight between threads",
                      sema_tn(t));
-        return true;
     }
     if (t->kind == TYPE_STRUCT && t->is_union) {
         for (i = 0; i < t->field_count; i++) {
             const struct struct_field *f = &t->fields[i];
             if (!takes_any_bytes(f->type)) {
-                text_appendf(out, "`%s.%.*s` is a `%s` in a union, whose bytes "
+                return refuse(out, "`%s.%.*s` is a `%s` in a union, whose bytes "
                              "hold integers and floats alone", sema_tn(t),
                              (int)f->name.length, f->name.text,
                              sema_tn(f->type));
-                return true;
             }
         }
         return false;
     }
     if (holds_library_memory(t)) {
-        text_appendf(out, "`%s` holds memory of the library, which has no "
+        return refuse(out, "`%s` holds memory of the library, which has no "
                      "text", sema_tn(t));
-        return true;
     }
     return false;
 }

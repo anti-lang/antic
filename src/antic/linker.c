@@ -314,7 +314,7 @@ static void macos_memcheck(struct link_command *c, enum target t,
    name a shared library shows. llvm.used holds the package header, the
    notice anti_licenses and the options hook of --memory-checks, which
    are reached by name alone. The tables the runtime reads, such as
-   anti_rt_registry, are reached by a direct reference from the code that
+   anti_rt_shapes, are reached by a direct reference from the code that
    reads them.
 
    Both Windows linkers turn /OPT:REF off under the /DEBUG every link

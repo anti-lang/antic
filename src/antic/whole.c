@@ -550,11 +550,6 @@ static void merge_copies(struct ir_module *m)
             }
         }
     }
-    for (i = 0; i < m->class_count; i++) {
-        if (m->classes[i]->init != IR_NO_INDEX) {
-            m->classes[i]->init = stands_for(rep, m->classes[i]->init);
-        }
-    }
     free(rep);
 }
 
@@ -576,11 +571,8 @@ void whole_program(struct ir_module *program,
     /* What the program reaches, as the optimizer that follows decides
        it. */
     ir_reach(program, options->entry, false, &reach);
-    if (whole_reads_registry(program, &reach) || partial) {
-        whole_write_registry(program);
-    }
     if (whole_reads_shapes(program, &reach) || partial) {
-        whole_write_shapes(program, partial ? NULL : &reach, true,
+        whole_write_shapes(program, partial ? NULL : &reach,
                            options->refusal);
     }
     backtrace = whole_asks_backtrace(program, &reach) || partial;
@@ -588,10 +580,10 @@ void whole_program(struct ir_module *program,
         whole_write_backtrace_default(program, options->release);
     }
     ir_reach_free(&reach);
-    /* DESIGN: the registry names the functions of every class, and one of
+    /* DESIGN: the shapes name the functions that make a class, and one of
        them may fail where nothing the reach above saw does. The reach is
-       taken again with the registry written, and a program that reaches
-       the reader of the default through the registry alone gets the
+       taken again with the shapes written, and a program that reaches
+       the reader of the default through the shapes alone gets the
        default as well. */
     if (!backtrace) {
         ir_reach(program, options->entry, false, &reach);

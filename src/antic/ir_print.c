@@ -459,16 +459,9 @@ static void class_record(struct text *out, const struct ir_module *m,
     text_append(out, "class ");
     ir_name_append(out, c->module, c->name);
     text_append(out, (c->flags & IR_CLASS_ABSTRACT) != 0 ? " abstract" : "");
-    text_append(out,
-                (c->flags & IR_CLASS_REQUIRED) != 0 ? " required" : "");
     global_ref(out, m, "descriptor", c->descriptor);
     global_ref(out, m, "base", c->base);
     global_ref(out, m, "table", c->table);
-    if (c->init != IR_NO_INDEX) {
-        text_append(out, " init ");
-        symbol(out, m->functions[c->init]->module,
-               m->functions[c->init]->name);
-    }
     text_append(out, "\n");
 }
 

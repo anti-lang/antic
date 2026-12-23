@@ -1,4 +1,4 @@
 exit 0
-{"type":"collection_fields.Owner","items":[{"number":0},{"number":1}],"named":{"first":{"number":12}},"seen":[{"number":22}]}
+{"$type": "collection_fields.Owner", "items": [{"number": 0}, {"number": 1}], "named": {"first": {"number": 12}}, "seen": [{"number": 22}]}
 owner: 2 4 1 1
 box: 1 true false 1 0

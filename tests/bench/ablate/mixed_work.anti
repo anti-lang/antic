@@ -8,6 +8,7 @@
 import anti.c;
 import anti.collection.{List, Map, Set, sort, sort_by};
 import anti.json;
+import anti.mem;
 import anti.random;
 import anti.regex;
 import anti.text;
@@ -140,29 +141,33 @@ fn hashing(r: *random.Random) -> int
 	return total;
 }
 
-/// Writes numbers as JSON, reads members back and parses them again.
+class Entry
+{
+	pub id: int = 0,
+	pub own name: str = "",
+	pub value: int = 0,
+	pub flag: bool = false,
+}
+
+/// Writes objects as JSON and reads them back.
 fn texts(r: *random.Random) -> int
 {
 	let total = 0;
 	let b = text.Builder { };
+	let kept = mem.Arena { };
 	for i in 0..2000 {
 		b.clear();
-		b.add("{\"id\":");
-		json.write_int(i, &b);
-		b.add(",\"name\":");
-		json.write_text("item", &b);
-		b.add(",\"value\":");
-		json.write_int(draw(r, 1000000) - 500000, &b);
-		b.add(",\"flag\":");
-		json.write_bool(i % 3 == 0, &b);
-		b.add("}");
-		let found = "";
-		if json.member(b.text(), "value", &found) {
-			total = total +% number(found);
-		}
-		if json.member(b.text(), "id", &found) {
-			total = total +% number(found);
-		}
+		let item = Entry {
+			id: i,
+			name: text.copy("item"),
+			value: draw(r, 1000000) - 500000,
+			flag: i % 3 == 0,
+		};
+		json.write(&b, &item);
+		let back = json.read<Entry>(b.text(), &kept) catch fatal;
+		total = total +% back.value;
+		total = total +% back.id;
+		delete(back);
 	}
 	let line = text.Builder { };
 	for i in 0..3000 {

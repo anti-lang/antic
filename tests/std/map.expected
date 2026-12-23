@@ -18,7 +18,7 @@ at the ends: 2 4 6 7 8 3 21
 clear: 0 false
 after clear: 5
 {2: "two", 1: "one"}
-{"Ann":41,"say \"hi\"":2}[[2,"two"],[1,"one"]]{}[]
+{"Ann": 41, "say \"hi\"": 2}[[2, "two"], [1, "one"]]{}[]
 hook key 1 first 11
 hook key 2 second 20
 removed 20, 3 alive

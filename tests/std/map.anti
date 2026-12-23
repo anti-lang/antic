@@ -9,6 +9,7 @@
 
 import anti.c;
 import anti.collection.{Map};
+import anti.json;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -140,12 +141,12 @@ fn texts()
 	numbers.set(1, "one");
 	show(text.format(f"{numbers}"));
 	let out = text.Builder { };
-	names.serialize(&out);
-	numbers.serialize(&out);
+	json.write(&out, &names);
+	json.write(&out, &numbers);
 	let empty = Map<str, int> { };
-	empty.serialize(&out);
+	json.write(&out, &empty);
 	let none_yet = Map<int, int> { };
-	none_yet.serialize(&out);
+	json.write(&out, &none_yet);
 	show(out.take());
 }
 

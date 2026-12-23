@@ -50,7 +50,8 @@ set(TEXTS_ANTIC
     "parser_error_here::1:"
     "error_at:lexer.c:3:"
     "number_error:lexer.c:4:"
-    "arm_body:parser_stmt.c:1:")
+    "arm_body:parser_stmt.c:1:"
+    "refuse:sema_json.c:1:")
 set(TEXTS_ANTI
     "say_anti::0::anti: "
     "fprintf::1:0"
@@ -63,7 +64,9 @@ set(TEXTS_ANTI
 # call spells: the file, the expression at the call and the literal.
 #   <file>|<expression>|<the literal as the source writes it>
 set(TEXTS_INDIRECT
-    "lexer.c|prefix->refused|`fr\\\"` is not a prefix, write `rf\\\"`")
+    "lexer.c|prefix->refused|`fr\\\"` is not a prefix, write `rf\\\"`"
+    # `refuse` of the file wrote the text, and its own row reads each.
+    "sema_json.c|text_cstr(&w.refusal)|%s %s a function, which has no text")
 
 # A `;`, a `[`, a `]` and a `\` are bytes a CMake list reads, so every
 # text is held with four other bytes in their place.

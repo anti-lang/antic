@@ -21,8 +21,7 @@
    of lower_lowerer.h and enum type_id of lower_desc.c, which
    records_check_kinds and records_type_ids of test_lower.c hold. The
    order of sema_root_fns is that of enum anti_entry, which
-   records_root_entries holds. whole_tables.c takes the flags of a class
-   from src/rt/registry.h itself, so those numbers stand once. antic
+   records_root_entries holds. antic
    declares anti.lang.Match, which match_layout compares with its struct.
    The modules of the standard library declare the frames of anti.lang,
    the walk, the growing bytes and the codes of anti.regex, and
@@ -52,7 +51,6 @@
 
 /* The runtime defines the descriptor of the module anti.lang beside the
    descriptor of the root, under this name. */
-#define RUNTIME_LANG_MODULE "anti_rt_lang_module"
 
 /* The most parameters a runtime function in RT_FUNCTIONS takes. */
 #define RT_PARAMS_MAX 5
@@ -204,13 +202,7 @@ const char *rt_name(enum rt_function f);
     F(RT_DESCRIPTOR_FIELD_COUNT, field_count, I64)                         \
     F(RT_DESCRIPTOR_FIELDS, fields, PTR)                                   \
     F(RT_DESCRIPTOR_TYPE_ARG_COUNT, type_arg_count, I64)                   \
-    F(RT_DESCRIPTOR_TYPE_ARGS, type_args, PTR)                             \
-    F(RT_DESCRIPTOR_MODULE, module, PTR)
-
-/* struct anti_module of src/rt/object.h, the descriptor of a module. */
-#define RT_MODULE_RECORD(F)                                                \
-    F(RT_MODULE_PATH, path, PTR)                                           \
-    F(RT_MODULE_PATH_LENGTH, path_length, I64)
+    F(RT_DESCRIPTOR_TYPE_ARGS, type_args, PTR)
 
 /* struct anti_field of src/rt/object.h, one field of a descriptor. */
 #define RT_FIELD_RECORD(F)                                                 \
@@ -220,19 +212,6 @@ const char *rt_name(enum rt_function f);
     F(RT_FIELD_TYPE, type, I64)                                            \
     F(RT_FIELD_OWNED, owned, I64)                                          \
     F(RT_FIELD_DESCRIPTOR, descriptor, PTR)
-
-/* struct anti_class of src/rt/registry.h, one class of the registry. */
-#define RT_CLASS_RECORD(F)                                                 \
-    F(RT_CLASS_DESCRIPTOR, descriptor, PTR)                                \
-    F(RT_CLASS_INIT, init, PTR)                                            \
-    F(RT_CLASS_MODULE, module, PTR)                                        \
-    F(RT_CLASS_MODULE_LENGTH, module_length, I64)                          \
-    F(RT_CLASS_FLAGS, flags, I64)
-
-/* struct anti_registry of src/rt/registry.h. */
-#define RT_REGISTRY_RECORD(F)                                              \
-    F(RT_REGISTRY_COUNT, count, I64)                                       \
-    F(RT_REGISTRY_CLASSES, classes, PTR)
 
 /* struct anti_shape_field of src/rt/shape.h, one field of a shape. */
 #define RT_SHAPE_FIELD_RECORD(F)                                           \
@@ -288,14 +267,8 @@ const char *rt_name(enum rt_function f);
 #define RT_RECORDS(R)                                                      \
     R(RT_RECORD_DESCRIPTOR, "anti.rt.Descriptor", anti_descriptor,         \
       RT_DESCRIPTOR_RECORD, RT_DESCRIPTOR_ITEM_COUNT)                      \
-    R(RT_RECORD_MODULE, "anti.rt.Module", anti_module, RT_MODULE_RECORD,   \
-      RT_MODULE_ITEM_COUNT)                                                \
     R(RT_RECORD_FIELD, "anti.rt.Field", anti_field, RT_FIELD_RECORD,       \
       RT_FIELD_ITEM_COUNT)                                                 \
-    R(RT_RECORD_CLASS, "anti.rt.Class", anti_class, RT_CLASS_RECORD,       \
-      RT_CLASS_ITEM_COUNT)                                                 \
-    R(RT_RECORD_REGISTRY, "anti.rt.Registry", anti_registry,               \
-      RT_REGISTRY_RECORD, RT_REGISTRY_ITEM_COUNT)                          \
     R(RT_RECORD_SHAPE_FIELD, "anti.rt.ShapeField", anti_shape_field,       \
       RT_SHAPE_FIELD_RECORD, RT_SHAPE_FIELD_ITEM_COUNT)                    \
     R(RT_RECORD_SHAPE, "anti.rt.Shape", anti_shape, RT_SHAPE_RECORD,       \

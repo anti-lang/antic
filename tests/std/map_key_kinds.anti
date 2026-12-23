@@ -1,12 +1,13 @@
 //! The text of a `Map` per kind of key and of value.
 //!
-//! `serialize` writes a JSON object for keys of `str` and an array of pairs for
+//! `json.write` writes a JSON object for keys of `str` and an array of pairs for
 //! every other kind: the integers of each width and sign, the floats, `char`,
 //! `bool` and a struct. The entries stand in the order they were set. `to_text`
 //! writes a struct as its fields.
 
 import anti.c;
 import anti.collection.{Map};
+import anti.json;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -76,33 +77,33 @@ fn main() -> int
 	let points = Map<Point, int> { };
 	points.set(Point { x: 1, y: 2 }, 3);
 	let out = text.Builder { };
-	names.serialize(&out);
+	json.write(&out, &names);
 	out.add("\n");
-	numbers.serialize(&out);
+	json.write(&out, &numbers);
 	out.add("\n");
-	signed.serialize(&out);
+	json.write(&out, &signed);
 	out.add("\n");
-	bytes.serialize(&out);
+	json.write(&out, &bytes);
 	out.add("\n");
-	shorts.serialize(&out);
+	json.write(&out, &shorts);
 	out.add("\n");
-	ports.serialize(&out);
+	json.write(&out, &ports);
 	out.add("\n");
-	counts.serialize(&out);
+	json.write(&out, &counts);
 	out.add("\n");
-	floats.serialize(&out);
+	json.write(&out, &floats);
 	out.add("\n");
-	chars.serialize(&out);
+	json.write(&out, &chars);
 	out.add("\n");
-	wide.serialize(&out);
+	json.write(&out, &wide);
 	out.add("\n");
-	halves.serialize(&out);
+	json.write(&out, &halves);
 	out.add("\n");
-	small.serialize(&out);
+	json.write(&out, &small);
 	out.add("\n");
-	flags.serialize(&out);
+	json.write(&out, &flags);
 	out.add("\n");
-	points.serialize(&out);
+	json.write(&out, &points);
 	show(out.take());
 	show(text.format(f"{points}"));
 	return 0;

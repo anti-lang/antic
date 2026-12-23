@@ -2,11 +2,12 @@
 //!
 //! `Owner` holds a list, a map and a set, and the generic `Box<T>` a list and a
 //! set of `T`. The teardown of each owner gives the memory of its collections
-//! back, which a run with `--memory-checks` sees, and `serialize` of the owner
+//! back, which a run with `--memory-checks` sees, and `json.write` of the owner
 //! writes them. An owner on the heap and one in a `let` both hold them.
 
 import anti.c;
 import anti.collection.{List, Map, Set};
+import anti.json;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -53,7 +54,7 @@ fn owners()
 	a.fill(2);
 	b.fill(3);
 	let out = text.Builder { };
-	a.serialize(&out);
+	json.write(&out, &a);
 	show(out.take());
 	b.items.push(Item { number: 7 });
 	show(text.format(f"owner: {a.items.len()} {b.items.len()} {b.named.len()} {b.seen.len()}"));

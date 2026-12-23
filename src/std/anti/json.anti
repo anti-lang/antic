@@ -232,20 +232,22 @@ pub class Reader
 	owned: bool = false,
 	made: ?*byte = none,
 
-	/// Read the start of an object. `more` then says whether a member follows.
+	/// Read the start of an object. `more` then says whether a member follows. It
+	/// fails where something else stands, as every function here does.
 	pub fn begin_object(self) may fail
 	{
 		try self.held(anti_rt_reader_open(self, true));
 	}
 
-	/// Read the start of an array. `more` then says whether an element follows.
+	/// Read the start of an array. `more` then says whether an element follows. It
+	/// fails where something else stands.
 	pub fn begin_array(self) may fail
 	{
 		try self.held(anti_rt_reader_open(self, false));
 	}
 
 	/// Whether the object or the array holds another member or element. One
-	/// that holds none is closed.
+	/// that holds none is closed. It fails where neither stands.
 	pub fn more(self) -> bool may fail
 	{
 		let another = false;
@@ -254,7 +256,7 @@ pub class Reader
 	}
 
 	/// The name of the member that `more` found. Its value comes next. The
-	/// bytes stay until the arena of the read goes.
+	/// bytes stay until the arena of the read goes. It fails where no name stands.
 	pub fn name(self) -> str may fail
 	{
 		let s = "";
@@ -262,7 +264,8 @@ pub class Reader
 		return s;
 	}
 
-	/// A text, whose bytes stay until the arena of the read goes.
+	/// A text, whose bytes stay until the arena of the read goes. It fails for
+	/// any other value.
 	pub fn text(self) -> str may fail
 	{
 		let s = "";
@@ -270,7 +273,7 @@ pub class Reader
 		return s;
 	}
 
-	/// An integer.
+	/// An integer. It fails for any other value and for one out of range.
 	pub fn whole(self) -> int may fail
 	{
 		let value = 0;
@@ -278,7 +281,7 @@ pub class Reader
 		return value;
 	}
 
-	/// An integer from 0 that a `u64` holds.
+	/// An integer from 0. It fails for one that no `u64` holds.
 	pub fn natural(self) -> u64 may fail
 	{
 		let value: u64 = 0;
@@ -286,7 +289,8 @@ pub class Reader
 		return value;
 	}
 
-	/// A float, or one of the texts that `Writer.real` writes.
+	/// A float, or one of the texts that `Writer.real` writes. It fails for any
+	/// other value.
 	pub fn real(self) -> f64 may fail
 	{
 		let value = 0.0;
@@ -294,7 +298,7 @@ pub class Reader
 		return value;
 	}
 
-	/// `true` or `false`.
+	/// `true` or `false`. It fails for any other value.
 	pub fn truth(self) -> bool may fail
 	{
 		let value = false;
@@ -308,7 +312,7 @@ pub class Reader
 		return anti_rt_reader_nothing(self);
 	}
 
-	/// Pass over the value that comes next.
+	/// Pass over the value that comes next. It fails where the text is no JSON.
 	pub fn skip(self) may fail
 	{
 		try self.held(anti_rt_reader_skip(self));

@@ -2,7 +2,7 @@
 //! its one message: `index`, `set_index` and `hash` that may fail, an `index`
 //! that gives nothing and a `set_index` that gives a value, two bodies of
 //! `draw` beside a constant and another function, functions named as a field
-//! and a constant of the base, and a replacement of `serialize` whose builder
+//! and a constant of the base, and a replacement of `to_text` whose sink
 //! is no `*text.Builder`.
 
 import anti.lang;
@@ -132,7 +132,7 @@ class Writes
 {
 	pub n: int = 0,
 
-	concrete fn serialize(self, out: ?*text.Builder)
+	concrete fn to_text(self, out: ?*lang.Sink)
 	{
 	}
 }
@@ -141,7 +141,7 @@ class WritesInt
 {
 	pub n: int = 0,
 
-	concrete fn serialize(self, out: *int)
+	concrete fn to_text(self, out: *int)
 	{
 	}
 }
@@ -150,7 +150,7 @@ class WritesThing
 {
 	pub n: int = 0,
 
-	concrete fn serialize(self, out: *Thing)
+	concrete fn to_text(self, out: *Thing)
 	{
 	}
 }

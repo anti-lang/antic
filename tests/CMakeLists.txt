@@ -551,18 +551,6 @@ antic_coverage(antic_unit_tests files_oom_tests alloc_oom_tests)
 # system.
 find_package(Threads REQUIRED)
 
-# M315. Object.deserialize against malformed and cut-off text, in a
-# program of its own with stand-ins for the classes and the registry. The
-# runtime of an Anti program carries no sanitizer, and this program does in
-# the sanitizer builds.
-antic_rt_sources(deserialize_sources registry object json utf text table hash
-    mem assert atomic fs platform_posix platform_windows)
-add_executable(rt_deserialize_tests unit/test_deserialize.c
-    ${deserialize_sources})
-target_link_libraries(rt_deserialize_tests PRIVATE Threads::Threads
-    ${CMAKE_DL_LIBS})
-add_test(NAME unit_deserialize COMMAND rt_deserialize_tests)
-
 # The reader and the writer of anti.json against damaged and hostile text, in
 # a program of its own with stand-ins for the shapes. The runtime of an Anti
 # program carries no sanitizer, and this program does in the sanitizer builds.
@@ -575,7 +563,7 @@ add_test(NAME unit_json_read COMMAND rt_json_read_tests)
 
 # The walks of src/rt/object.c over records that antic does not write, in
 # a program of its own.
-antic_rt_sources(object_sources object json utf text table hash mem assert
+antic_rt_sources(object_sources object utf text table hash mem assert
     atomic fs platform_posix platform_windows)
 add_executable(rt_object_tests unit/test_object.c ${object_sources})
 target_link_libraries(rt_object_tests PRIVATE Threads::Threads
@@ -713,7 +701,7 @@ target_link_libraries(rt_hash_seed_tests PRIVATE Threads::Threads
 add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # The programs of the runtime above compile its files themselves, so a
 # coverage tree measures src/rt/ through them.
-antic_coverage(rt_object_tests rt_deserialize_tests
+antic_coverage(rt_object_tests rt_json_read_tests
     rt_platform_tests rt_oom_runtime rt_oom_tests rt_lock_runtime
     rt_lock_tests rt_channels_tests rt_threads_tests rt_handles_tests
     rt_hash_seed_runtime rt_hash_seed_tests)
@@ -828,7 +816,7 @@ antic_program_test(program_pointer_operators_dev
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The pattern literals in dev mode, where the object of each module runs
 # the constructor that compiles its own literals. The link names the
-# objects of anti.lang and anti.regex, whose classes the registry holds.
+# objects of anti.lang and anti.regex.
 antic_program_test(program_pattern_literals_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/pattern_literals.anti"
     OPTIONS "--dev"
@@ -840,13 +828,6 @@ antic_program_test(program_pattern_replace_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/pattern_replace.anti"
     OPTIONS "--dev"
     DEV lang regex
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# The registry of the classes in dev mode, where the module that links
-# writes it. A dev link names the object of anti.lang on the command line.
-antic_program_test(program_deserialize_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/deserialize.anti"
-    OPTIONS "--dev"
-    DEV lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The methods of `[]byte` and `patch` in dev mode, where the byte
 # literals compile in the constructor of the program's module. The
@@ -1407,7 +1388,7 @@ add_test(NAME std_stale_files
 # The collections in dev mode. The copies of the
 # generics of anti.collection come from its library file into the module
 # of the program, and the link names an object of each module it imports.
-set(collection_dev lang text collection)
+set(collection_dev lang text collection json mem)
 # The list in dev mode, and collections that fields of the program hold.
 foreach(name IN ITEMS list fields)
     antic_program_test(std_collection_${name}_dev
@@ -1915,19 +1896,19 @@ antic_check_test(walk_changed_unplaced "was changed while"
     ON DEV lang)
 antic_check_test(list_changed "was changed while"
     "list_changed\\.anti:12: `people` was changed while `for` walked it: changed at list_changed\\.anti:14"
-    ON DEV lang text collection)
+    ON DEV lang text collection json mem)
 antic_check_test(list_bounds "index out of bounds"
     "\\.anti:[0-9]+: index out of bounds: index 5, length 4"
-    ON DEV lang text collection)
+    ON DEV lang text collection json mem)
 antic_check_test(map_changed "was changed while"
     "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
-    ON DEV lang text collection)
+    ON DEV lang text collection json mem)
 antic_check_test(delete_all_in_a_walk "was changed while"
     "delete_all_in_a_walk\\.anti:14: `ages\\.keys\\(\\)` was changed while `for` walked it: changed at delete_all_in_a_walk\\.anti:16"
-    ON DEV lang text collection)
+    ON DEV lang text collection json mem)
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
-    ON DEV lang text collection)
+    ON DEV lang text collection json mem)
 add_test(NAME checks_of_a_library
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -2169,17 +2150,6 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
             -P "${ANTIC_RUNNERS}/run_program.cmake")
     set_tests_properties(std_builder_room_memory_checks PROPERTIES TIMEOUT 120)
-    # A text that `Object.deserialize` refuses leaves no block behind.
-    add_test(NAME std_deserialize_undo_memory_checks
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/deserialize_undo.anti"
-            "-DOPTIONS=--memory-checks"
-            "-DOBJECTS="
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
-            -P "${ANTIC_RUNNERS}/run_program.cmake")
-    set_tests_properties(std_deserialize_undo_memory_checks PROPERTIES
-        TIMEOUT 120)
     # A heap text and a slice of anti.text go back once, and the teardown of
     # an Arena frees every block, or the run reports the leak. So do the
     # texts of anti.os and the names and the bytes of anti.fs.
@@ -2197,17 +2167,6 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     endforeach()
     set_tests_properties(std_os_memory_checks PROPERTIES ENVIRONMENT
         "${os_variables};XDG_CONFIG_HOME=/conf;XDG_DATA_HOME=/data;XDG_CACHE_HOME=/tmp/cache")
-    # The `own` texts of a read object go back with it, and with a refused one.
-    add_test(NAME std_deserialize_own_text_memory_checks
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/deserialize_own_text.anti"
-            "-DOPTIONS=--memory-checks"
-            "-DOBJECTS="
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
-            -P "${ANTIC_RUNNERS}/run_program.cmake")
-    set_tests_properties(std_deserialize_own_text_memory_checks PROPERTIES
-        TIMEOUT 120)
     # A pattern of Regex.compile and of ByteRegex.compile stays until exit,
     # so a program that drops one gets no leak report.
     add_test(NAME std_regex_compiled_kept_memory_checks
@@ -3169,21 +3128,21 @@ add_test(NAME classlib
         -P "${ANTIC_RUNNERS}/run_classlib.cmake")
 
 # A program of two modules holds one descriptor and one table per class,
-# so `as?`, `==`, `equals` and `Object.deserialize` agree whichever module made
+# so `as?`, `==` and `json.read` agree whichever module made
 # the object, in release mode and in dev mode
 antic_modules_test(shared_class
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/shared"
     LIBRARIES points
     PROGRAM client
-    STD lang text
+    STD lang json mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/shared")
-# Two modules declare a class of one name, and `Object.deserialize` finds it by
+# Two modules declare a class of one name, and `json.read` finds each by
 # its module path alone
 antic_modules_test(same_name
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/same_name"
     LIBRARIES left right
     PROGRAM pick
-    STD lang text
+    STD lang json mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/same-name")
 # A chain of classes over three modules, each naming its base with the
 # module it comes from
@@ -3389,7 +3348,7 @@ antic_modules_test(threads
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/threads"
     LIBRARIES threads
     PROGRAM client
-    STD lang thread
+    STD lang thread json mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/threads-modules")
 
 # The constructs of the classes area in a library module: the classes with
@@ -3401,7 +3360,7 @@ antic_modules_test(classes
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/classes"
     LIBRARIES classes
     PROGRAM client
-    STD lang text
+    STD lang text json mem
     WORK "${CMAKE_CURRENT_BINARY_DIR}/classes-modules")
 
 # A public module variable of a library module and a public constant of a
@@ -3524,7 +3483,7 @@ antic_modules_test(sync
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/sync"
     LIBRARIES queue
     PROGRAM client
-    STD lang thread
+    STD lang thread json mem text
     TIMEOUT 120
     WORK "${CMAKE_CURRENT_BINARY_DIR}/sync")
 
@@ -3968,7 +3927,7 @@ endforeach()
 # holds the function at another slot is refused as well. The later file of
 # `counter` adds a function before `Mover.bump` and one before `Source.get`.
 foreach(case
-        "modules_later_file_with_a_function_at_another_slot|moved_user|com\\.example\\.counter\\.Mover\\.bump|5|6"
+        "modules_later_file_with_a_function_at_another_slot|moved_user|com\\.example\\.counter\\.Mover\\.bump|4|5"
         "modules_later_file_with_a_function_of_an_interface_at_another_slot|reach_user|com\\.example\\.counter\\.Source\\.get|2|3")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
@@ -3990,7 +3949,7 @@ endforeach()
 # file of `counter`. The later file moves a function of `Mover` to the next
 # slot, adds one at the end of `Grower` and one before `get` of `Source`.
 foreach(case
-        "modules_later_file_with_a_function_of_a_base_at_another_slot|pusher_user|Pusher|with `com\\.example\\.counter\\.Mover\\.bump` at slot 5, and the library holds it at slot 6"
+        "modules_later_file_with_a_function_of_a_base_at_another_slot|pusher_user|Pusher|with `com\\.example\\.counter\\.Mover\\.bump` at slot 4, and the library holds it at slot 5"
         "modules_later_file_with_a_new_function_of_an_implemented_interface|filler_user|Filler|without `com\\.example\\.counter\\.Source\\.first`, and the library holds it at slot 2")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
@@ -4029,7 +3988,7 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_a_new_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 6"
+    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 5"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_a_new_function_of_a_base.s"
@@ -4056,7 +4015,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 5, and the library holds it at slot 6"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 4, and the library holds it at slot 5"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4883,7 +4842,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "format_types|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_types.s,format_types.anti"
         "format_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_no_import.s,format_no_import.anti"
         "format_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_call.s,format_call.anti"
-        "deserialize_alloc|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/deserialize_alloc.s,deserialize_alloc.anti"
         "compound_wrapping|-S,-o,${LISTINGS}/compound_wrapping.s,compound_wrapping.anti"
         "long_float|-S,-o,${LISTINGS}/long_float.s,long_float.anti"
         "allow_names|-S,-o,${LISTINGS}/allow_names.s,allow_names.anti"

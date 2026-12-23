@@ -806,8 +806,8 @@ static void go_on_when(struct lowerer *l, uint32_t condition,
    descriptors from the root down. The entry at C's depth is therefore C's
    descriptor for every class below C. An object shallower than C has no
    entry there, so the depth is compared first. The two comparisons are
-   one branch each. The runtime tests the class of an object that
-   `deserialize` makes the same way.
+   one branch each. The reader of `anti.json` tests the class that a
+   text names the same way.
 
    The depth of C comes from its descriptor and not from the type, since a
    later library file may put a class between C and its base. The module

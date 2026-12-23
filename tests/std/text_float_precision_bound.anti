@@ -2,7 +2,6 @@
 //! by item 9 of "Answers of 2026-11-19", which dropped the bound of 100000000
 //! digits.
 import anti.io;
-import anti.json;
 import anti.text;
 
 fn main() -> int
@@ -10,7 +9,7 @@ fn main() -> int
 	let b = text.Builder { };
 	b.add(f"{0.5:.200000000f}");
 	let n = text.Builder { };
-	json.write_int(b.text().len, &n);
+	n.add(f"{b.len()}");
 	io.println(n.text());
 	io.println(b.text()[0..5]);
 	return 0;

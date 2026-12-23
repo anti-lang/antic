@@ -430,7 +430,7 @@ static uint32_t write_tables(const struct shapes *s, size_t *count)
    of the program is about, and the classes that no call reaches stay out of the
    link. A dev build sees no reach of the other objects and takes every copy. */
 void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
-                        bool full, struct text *refusal)
+                        struct text *refusal)
 {
     uint32_t agg = rt_record_agg(m, RT_RECORD_SHAPES);
     struct ir_const *value =
@@ -452,14 +452,12 @@ void whole_write_shapes(struct ir_module *m, const struct ir_reach *r,
     for (i = 0; i < OWN_COUNT; i++) {
         s.walked[i] = alloc_zeroed(globals, sizeof *s.walked[i]);
     }
-    if (full) {
-        find_types(&s);
-        find_roots(&s, r);
-        for (i = 0; i < s.found_count; i++) {
-            walk_fields(&s, s.found[i]);
-        }
-        refuse(&s, refusal);
+    find_types(&s);
+    find_roots(&s, r);
+    for (i = 0; i < s.found_count; i++) {
+        walk_fields(&s, s.found[i]);
     }
+    refuse(&s, refusal);
     set_int(&value->items[RT_SHAPES_COUNT], IR_I64, s.found_count);
     set_int(&value->items[RT_SHAPES_SHAPES], IR_PTR, 0);
     if (s.found_count > 0) {

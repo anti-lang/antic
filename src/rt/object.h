@@ -1,5 +1,5 @@
-/* The root class of the object model and the descriptors that
-   `serialize` and `deserialize` walk. The compiler builds a descriptor and
+/* The root class of the object model and the descriptors of the types, which
+   the text of an element walks. The compiler builds a descriptor and
    a table for every class. It lays both out with the C rules, so these
    declarations mirror what it writes. */
 
@@ -70,10 +70,10 @@ size_t anti_rt_type_size(int64_t type);
 
 struct anti_descriptor;
 
-/* The most levels of an array a walk writes as nested JSON arrays. */
+/* The most levels of an array a walk writes as nested rows. */
 #define ANTI_ARRAY_LEVELS 16
 
-/* The shape of an array value that a walk writes as nested JSON arrays:
+/* The shape of an array value that a walk writes as nested rows:
    the length of each level, the outermost first, the count of levels,
    and the bytes, the type id and the descriptor of one element of the
    last level. */
@@ -95,9 +95,6 @@ int64_t anti_rt_array_shape(int64_t type, const struct anti_descriptor *d,
 /* Whether the type id is a signed integer, an enum over one among them. */
 int anti_rt_type_signed(int64_t type);
 
-/* Store the low bytes of value as an integer of the type id. */
-void anti_rt_store_integer(void *bytes, int64_t type, uint64_t value);
-
 struct anti_descriptor;
 
 /* Whether the two compiled patterns a and b have the same text and the
@@ -116,16 +113,10 @@ uint64_t anti_rt_pattern_hash(const void *p);
    a struct or a class element. */
 size_t anti_rt_element_size(int64_t type, const struct anti_descriptor *d);
 
-/* Whether serialize and deserialize walk the elements of a slice or the
+/* Whether a walk reads the elements of a slice or the
    value behind a pointer of the type id. A class value and a slice have
    no walk there, nor does an element without a size. */
 int anti_rt_element_walked(int64_t type, const struct anti_descriptor *d);
-
-/* Whether the integer at bytes, of the type id type, is a value that the
-   enum of the descriptor d declares. An integer whose record carries no
-   descriptor is no enum, and every value fits it. */
-int anti_rt_enum_holds(const struct anti_descriptor *d, int64_t type,
-                       const void *bytes);
 
 /* The type id of what a pointer or a slice of the type id reaches, as a
    walk reads it. An array there has the descriptor d of the array with
@@ -153,17 +144,6 @@ struct anti_field {
     const struct anti_descriptor *descriptor;
 };
 
-/* DESIGN: the descriptor of a module holds its path, by 1 of "Answers
-   of 2026-11-20" in docs/decisions.md. A program holds one per module,
-   and every class descriptor points at the one of its module, so
-   `serialize` writes `module.Class`. Since C-19 of docs/v2-spec.md the
-   name in the descriptor of a class holds the path itself, so `serialize`
-   no longer reads this record. */
-struct anti_module {
-    const unsigned char *path;
-    int64_t path_length;
-};
-
 /* The record at entry 0 of the table of a class. */
 struct anti_descriptor {
     /* The name of a class with its module path, `module.Class`, and the
@@ -181,12 +161,9 @@ struct anti_descriptor {
        class. */
     int64_t type_arg_count;
     const struct anti_field *type_args;
-    /* The descriptor of the module that declares the class. NULL for a
-       struct, a tuple and a `?T`. */
-    const struct anti_module *module;
 };
 
-/* DESIGN: the four functions of the root take the entries after the
+/* DESIGN: the three functions of the root take the entries after the
    descriptor, in this order, in the table of every class. The order is
    sema_root_fns of src/antic/sema_class.c, and the unit test
    records_root_entries pins the two together. The destruct entry of a
@@ -195,7 +172,6 @@ enum anti_entry {
     ANTI_ENTRY_DESCRIPTOR,
     ANTI_ENTRY_TYPE_NAME,
     ANTI_ENTRY_TO_TEXT,
-    ANTI_ENTRY_SERIALIZE,
     ANTI_ENTRY_DESTRUCT,
     ANTI_ENTRY_COUNT    /* the first entry of the class below the root */
 };
@@ -260,24 +236,12 @@ struct anti_sink {
 
 /* DESIGN: a generic collection reaches the type of its elements through
    the record of its type argument, which the descriptor of its copy
-   holds. The functions below write one element
-   as a walk of the fields treats a field of that type. */
+   holds. */
 
 /* The record of the type argument index of the class at depth of the
    chain of object, or NULL when it has none. */
 const struct anti_field *anti_rt_type_arg(const void *object, int64_t depth,
                                           int64_t index);
-
-/* 1 when the record arg of a type argument names `str`, and 0 for any
-   other type or no record. A map whose key is `str` writes a JSON
-   object, and the library asks here rather than read the record. */
-int anti_rt_arg_is_str(const struct anti_field *arg);
-
-/* Append the element at bytes to the anti.text.Builder out as JSON, as
-   `serialize` writes a field of its type. A class writes the
-   `serialize` of its own table. */
-void anti_rt_element_serialize(void *out, void *bytes,
-                               const struct anti_field *arg);
 
 /* Write the element at bytes into the sink at out as `to_text` of a
    collection writes it, a class through its own `to_text`. */
@@ -289,15 +253,10 @@ void anti_rt_element_text(const struct anti_sink *out, void *bytes,
 extern const struct anti_descriptor anti_lang_Object_descriptor;
 extern const struct anti_descriptor *const anti_lang_Object_ancestors[1];
 
-/* The descriptor of the module anti.lang, which the root's descriptor
-   and every class of anti.lang point at. */
-extern const struct anti_module anti_rt_lang_module;
-
-/* The four functions of anti.lang.Object. A class replaces any of them
+/* The three functions of anti.lang.Object. A class replaces any of them
    with a concrete function of the same name. */
 struct anti_text anti_lang_Object_type_name(struct anti_object *self);
 void anti_lang_Object_to_text(struct anti_object *self, struct anti_sink out);
-void anti_lang_Object_serialize(struct anti_object *self, void *out);
 void anti_lang_Object_destruct(struct anti_object *self);
 
 #endif

@@ -17,6 +17,7 @@
      structs and interfaces.
    - lower_interface.c pointers to interfaces and the tables a type has
      for the interfaces it implements.
+   - lower_shape.c the shapes of the types for `anti.json`.
    - lower_expr.c expressions and calls.
    - lower_error.c the error channel of calls and `fail`.
    - lower_stmt.c statements, loops and the exits of a block.
@@ -440,10 +441,6 @@ void lower_note_table_write(struct lowerer *l, const struct type *t,
 struct ir_operand lower_entry_offset(struct lowerer *l, size_t index);
 uint32_t lower_fields_agg(struct lowerer *l, size_t n);
 uint32_t lower_descriptor_agg(struct lowerer *l);
-/* The descriptor of module, which every module that names it writes and
-   the link keeps once. */
-struct ir_global *lower_module_descriptor(struct lowerer *l,
-                                          const char *module);
 uint32_t lower_class_depth(const struct type *t);
 
 /* The entry of the table of the class t that holds its table for the
@@ -481,7 +478,6 @@ void lower_class_part(struct text *out, const struct type *t,
 struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
                                      const char *suffix, char **module_out,
                                      char **name_out);
-size_t lower_own_fields(const struct type *t);
 struct ir_global *lower_class_descriptor(struct lowerer *l,
                                          const struct type *t);
 struct ir_global *lower_struct_descriptor(struct lowerer *l,

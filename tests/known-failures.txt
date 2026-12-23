@@ -22,7 +22,6 @@ matrix_values_patch_with_past_a_condition_with_a_class_refused T478 antic takes 
 matrix_values_patch_with_past_a_group_in_a_condition_refused T478 antic gives the group in the condition no number and takes the call.
 error_modules_member_private_struct_constant T640 antic names a private constant of a struct of another module as no function of it.
 std_graphics_second_window T921 raylib keeps highdpi and msaa of the window before, and no function of it takes them away.
-std_deserialize_without_a_required_field T822 The reader takes a text without the pointer, and the destruct of a refused object reads through none.
 matrix_ownership_object_read_after_its_teardown_dev T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_release T841 A destruct and a defer read a class local after its teardown.
 matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report names the read of a class local after its teardown.

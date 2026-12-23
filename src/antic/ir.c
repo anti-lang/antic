@@ -546,7 +546,6 @@ struct ir_class *ir_class_add(struct ir_module *m, const char *module,
     c->descriptor = IR_NO_INDEX;
     c->base = IR_NO_INDEX;
     c->table = IR_NO_INDEX;
-    c->init = IR_NO_INDEX;
     c->agg = IR_NO_AGG;
     m->classes[m->class_count++] = c;
     return c;

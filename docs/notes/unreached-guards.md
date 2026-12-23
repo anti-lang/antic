@@ -46,7 +46,6 @@ Q3 of the report of the second batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `anti_rt_array_shape` | An array of length 0, which gives no level. | An array has at least one element, so a descriptor never names the length 0. |
-| `put_value` | An array without an element size, without a level or of length 0, which it writes as `null`. | The same: every array a descriptor names has a length and a size. |
 | `show_row` | An element of size 0, which ends the row at once. | Every caller passes an element whose size is above 0. |
 | `checked_object` | A NULL descriptor, which names `Object` in the trap. | `delete` takes a class pointer, and the C header passes the descriptor. |
 
@@ -334,6 +333,7 @@ The searches of a pattern, sorted by batch 3g of the third phase.
 | `literal` | A pattern literal that does not compile at start. | antic compiled every literal with the same PCRE2 when it checked it. |
 | `anti_rt_regex_message` | An error number outside the table of PCRE2, which gives an empty text. | `anti.regex` passes the number that a compile of PCRE2 gave. |
 | `slice` | An end before the start. | A match ends at or after its start, since `\K` in a lookaround is refused. |
+| `held` | A pattern that is missing. | A `Regex` comes from a literal or a compile that did not fail, and `J-4` keeps one out of JSON. |
 | `search_again` | A search that no longer finds the match it found. | The search runs again on the same text with the same options. |
 
 ## `src/anti/repo.c`
@@ -357,7 +357,6 @@ phase.
 | `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a program whose roots hold no `anti.lang` is refused at its declaration, and its body is not checked. |
 | `refuse_field` | A missing field of a copy that a refused chain of copies left unfilled. | The copy past the limit of 256 levels has no name that a program can write. |
 | `check_type_member` | A member without a symbol. | The declaration pass gives every member a symbol. |
-| `type_namespace` | `Object` that no lookup finds. | `Object.deserialize` is checked as its own call before the namespace of a type. |
 
 ## `src/antic/sema_value.c`
 
@@ -367,19 +366,6 @@ phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `declared_align` | A type that is NULL. | Every caller passes the type of a value or of a field. |
-
-## `src/rt/registry.c`
-
-The reader of `Object.deserialize`, sorted by batch 3h of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `lend` | A size above `INT64_MAX`. | Every size comes from a type or from a count of elements that a text in memory holds. |
-| `read_elements` | A count of elements times their size that does not fit. | A text with that many elements does not fit in memory. |
-| `read_owned` | An `own` pointer to a class without a descriptor. | The compiler writes the descriptor of every class a field names. |
-| `read_array` | An array without an element type or a length. | The compiler writes both for every array field. |
-| `read_value` | A number that the scanner of JSON takes and the reader of a float refuses. | `anti_rt_json_valid_number` refuses every text without digits first. |
-| `read_value` | A tuple or a `?T` without its descriptor. | The compiler writes the descriptor of every tuple and `?T` a field holds. |
 
 ## `src/antic/header.c`
 
@@ -944,7 +930,6 @@ or drops, and fixed T304 to T308 in `src/rt/conf.c`, `src/anti/syms.c`, `src/ant
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `read_elements` of `src/rt/registry.c` | An element of a slice without the comma before it. | The scan before it counted the elements with their commas, and it fails the text without one. |
 | `syms_map_lookup` of `src/anti/syms.c` | A name of a line of the map that is blank to its start. | `cursor_blank` passed the blanks before the name, so its first byte is no blank. |
 
 Two sides of `src/anti/toml.c` are left unsorted. One is a comment that runs
@@ -1039,9 +1024,8 @@ as batches 3l and 3q sorted them, beside the code of the fixes of batch
 
 Batch 3ag of the third phase read the facts that the LLVM text gives
 opt, in `src/antic/llvm_emit_facts.c`, `src/antic/llvm_emit_nan.c` and
-`src/antic/llvm_emit_call.c`, against the rules that allow them, and
-the reader of the runtime that writes an enum, `src/rt/registry.c`. It
-fixed T363 in `src/antic/lower_desc.c` and `src/rt/registry.c`.
+`src/antic/llvm_emit_call.c`, against the rules that allow them.
+It also read the reader of the runtime that writes an enum, and fixed T363.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -1062,8 +1046,6 @@ of the module, `llvm_emit_nan_value`
 and `llvm_emit_nan_store` for a temporary past the count, and
 `llvm_emit_nan_context` for a call through a context that names a
 callee of its own and one without arguments.
-The fixes of T363 and T364 add the sides of `anti_rt_enum_holds` of
-`src/rt/object.c`, which the tests of the two reach.
 
 ## The sides of batch 3ah
 
@@ -1343,7 +1325,7 @@ the batch, at `0ff649a3`.
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
 | `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`. |
-| `requires_class_field` and `lower_class_record` of `src/antic/lower_desc.c`, lines 1999 and 2047 | A base that is no class. | The base of a class is a class, and the root ends the walk. |
+| `lower_class_record` of `src/antic/lower_desc.c`, line 2047 | A base that is no class. | The base of a class is a class, and the root ends the walk. |
 | `lower_static_descriptor` of `src/antic/lower_desc.c`, line 2111 | A type other than a class and a pointer to one. | The checker refuses `delete` of any other type, as `` `delete` needs a class pointer, found `*Point` ``, and the teardown of an owned buffer asks for a class alone. |
 
 ## The sides of batch 3aw
@@ -1648,10 +1630,9 @@ sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `checked_object` of `src/rt/object.c`, line 71 | An object without a table whose class is not named. | `src/rt/registry.c` passes no class alone for an object it prepared, whose table is set. |
+| `checked_object` of `src/rt/object.c`, line 71 | An object without a table whose class is not named. | The runtime passes no class alone for an object whose table is not set. |
 | `anti_rt_pointee_type` of `src/rt/object.c`, line 479 | An array of levels whose record carries no descriptor or one of no level. | `lower_desc.c` writes the descriptor of every array of levels, one record per level, by T338. |
 | `anti_rt_pointee_size` of `src/rt/object.c`, line 496 | An array of levels whose record carries no descriptor. | The same as line 479. |
-| `put_value` of `src/rt/object.c`, line 739 | An array whose type id holds no element. | The checker refuses an array length below 1, so the type id of every array holds a count of at least 1. |
 | `show_row` of `src/rt/object.c`, line 953 | An element of no size. | Each caller checks the size of the element first: the slice case by `anti_rt_pointee_size`, which gives the same size for any element that is no array, and the array case by `anti_rt_element_size`. |
 
 ## The sides of batch 3bm

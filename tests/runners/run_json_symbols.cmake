@@ -14,6 +14,8 @@
 
 cmake_minimum_required(VERSION 3.21)
 
+include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
+
 set(NAMES "json|anti_rt_reader_|anti_rt_writer_|anti_rt_shape|[.]shape")
 
 get_filename_component(name "${SOURCE}" NAME_WE)
@@ -21,17 +23,14 @@ string(REPLACE "," ";" options "${OPTIONS}")
 string(REPLACE "," ";" objects "${OBJECTS}")
 file(MAKE_DIRECTORY "${WORK}")
 set(exe "${WORK}/${name}")
-execute_process(COMMAND "${ANTIC}" -g --runtime "${RUNTIME}" ${options}
-                        -o "${exe}" "${SOURCE}" ${objects}
-    RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
-if(NOT status EQUAL 0)
-    message(FATAL_ERROR "antic failed with ${status}\n${out}${err}")
-endif()
+antic_build(COMMAND -g --runtime "${RUNTIME}" ${options} -o "${exe}" "${SOURCE}"
+                    ${objects})
 if(NOT EXISTS "${exe}")
     set(exe "${exe}.exe")
 endif()
 execute_process(COMMAND "${OBJDUMP}" -t "${exe}"
-    RESULT_VARIABLE status OUTPUT_VARIABLE table ERROR_VARIABLE err)
+    RESULT_VARIABLE status OUTPUT_VARIABLE table ERROR_VARIABLE err
+    ENCODING NONE)
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "llvm-objdump -t failed with ${status}\n${err}")
 endif()
