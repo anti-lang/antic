@@ -1,7 +1,7 @@
 //! The defaults of the flags and the sizes of a window, under `anti test`,
 //! whose monitor has 1920 by 1080 points. 0 or less keeps two thirds of the
 //! monitor on that axis, and a size above the monitor takes the size of the
-//! monitor. [LIB-17]
+//! monitor. [LIB-17] [LIB-26]
 import anti.graphics;
 import anti.io;
 

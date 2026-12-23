@@ -309,8 +309,8 @@ function(add_expect_test name)
                 -P "${ANTIC_RUNNERS}/run_expect.cmake")
 endfunction()
 
-# [TOOL-13]: a command line that a tool refuses with its usage: 2, nothing on the
-# standard output and the bytes of `--help` on the standard error. antic
+# [TOOL-13]: a command line that a tool refuses with its usage: 2, nothing
+# on the standard output and the bytes of `--help` on the standard error. antic
 # names an option it does not know and a second input before the usage.
 # The name of a case is its test, and the words after it are the arguments.
 function(add_usage_test tool name)
@@ -5943,8 +5943,9 @@ foreach(command build test)
         endforeach()
     endforeach()
 endforeach()
-# The target and the level of the key, the key that cannot be read and the identity of an archive that the file
-# of digests holds, for `anti build` in dev mode, cache.c.
+# The target and the level of the key, the key that cannot be read and the
+# identity of an archive that the file of digests holds, for `anti build` in
+# dev mode, cache.c.
 foreach(case target level no_key other_device other_file)
     add_test(NAME anti_reuse_build_dev_${case}
         COMMAND "${CMAKE_COMMAND}"
