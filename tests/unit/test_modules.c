@@ -6384,6 +6384,15 @@ static const char constants_source[] =
     "pub struct Pair { a: int, b: int }\n"
     "pub fn load(p: *Pair, i: int) -> int {\n"
     "    return table[i] + small[i] as int + names[i].len + p.b;\n"
+    "}\n"
+    "pub fn same(p: *Pair) -> *Pair {\n"
+    "    return p;\n"
+    "}\n"
+    "pub fn direct(p: *Pair) -> *Pair {\n"
+    "    return same(p);\n"
+    "}\n"
+    "pub fn through(f: fn(*Pair) -> *Pair, p: *Pair) -> *Pair {\n"
+    "    return f(p);\n"
     "}\n";
 
 /* The value of the global name. */
@@ -6448,27 +6457,38 @@ static void huge_alignment(struct ir_module *ir)
     fprintf(stderr, "no struct in the IR\n");
 }
 
-/* The first load of a word of `load`, which writes a temporary, with a
-   type of an aggregate or of another number. */
-static void retype_load(struct ir_module *ir, enum ir_type type)
+/* The first instruction op of the function name, or of any function when
+   name is NULL. */
+static struct ir_inst *inst_of(struct ir_module *ir, const char *name,
+                               enum ir_op op)
 {
     size_t f;
     size_t b;
     size_t i;
 
     for (f = 0; f < ir->function_count; f++) {
+        if (name != NULL && strcmp(ir->functions[f]->name, name) != 0) {
+            continue;
+        }
         for (b = 0; b < ir->functions[f]->block_count; b++) {
             struct ir_block *block = ir->functions[f]->blocks[b];
             for (i = 0; i < block->count; i++) {
-                if (block->insts[i].op == IR_LOAD) {
-                    block->insts[i].type = type;
-                    return;
+                if (block->insts[i].op == op) {
+                    return &block->insts[i];
                 }
             }
         }
     }
     check_failures++;
-    fprintf(stderr, "no load in the IR\n");
+    fprintf(stderr, "no instruction %s in the IR\n", ir_op_name(op));
+    return NULL;
+}
+
+/* The first load of a word of `load`, which writes a temporary, with a
+   type of an aggregate or of another number. */
+static void retype_load(struct ir_module *ir, enum ir_type type)
+{
+    inst_of(ir, NULL, IR_LOAD)->type = type;
 }
 
 static void load_of_an_aggregate(struct ir_module *ir)
@@ -6481,6 +6501,29 @@ static void load_of_another_number(struct ir_module *ir)
     retype_load(ir, IR_F64);
 }
 
+static void load_of_no_kind(struct ir_module *ir)
+{
+    inst_of(ir, NULL, IR_LOAD)->field = IR_ACCESS_ENTRY + 1;
+}
+
+/* A call that writes the pointer its callee gives, with the type of a call
+   that gives an aggregate. */
+static void call_of_an_aggregate(struct ir_module *ir)
+{
+    struct ir_inst *call = inst_of(ir, "direct", IR_CALL);
+
+    CHECK(call->type == IR_PTR && call->a.kind == IR_FUNC);
+    call->type = IR_AGG;
+}
+
+static void call_of_an_aggregate_through_a_pointer(struct ir_module *ir)
+{
+    struct ir_inst *call = inst_of(ir, "through", IR_CALL);
+
+    CHECK(call->type == IR_PTR && call->a.kind != IR_FUNC);
+    call->type = IR_AGG;
+}
+
 static void damaged_ir_values(void)
 {
     void (*const damages[])(struct ir_module *) = {
@@ -6491,7 +6534,10 @@ static void damaged_ir_values(void)
         address_in_a_number,
         huge_alignment,
         load_of_an_aggregate,
-        load_of_another_number};
+        load_of_another_number,
+        load_of_no_kind,
+        call_of_an_aggregate,
+        call_of_an_aggregate_through_a_pointer};
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
@@ -7198,6 +7244,42 @@ static void base_under_another_name(struct damaged *s)
     high->fields[0].name.text = "supex";
 }
 
+/* The value of `let num = n` with a symbol that names a type. */
+static void name_of_a_type(struct damaged *s)
+{
+    struct expr *num = rules_let(s, "num");
+    struct symbol *type = arena_alloc(s->arena, sizeof *type);
+
+    *type = *num->symbol;
+    type->kind = SYMBOL_STRUCT;
+    num->symbol = type;
+}
+
+/* The `n` of `let num = n` as the value that the handler of `rfail(n)`
+   yields: one record in the handler and outside it. */
+static void name_in_and_out_of_a_handler(struct damaged *s)
+{
+    rules_handler(s)->stmts[1]->as.yielded = rules_let(s, "num");
+}
+
+/* `fn(k: int) -> int` marked `may fail` beside its type, which is not. */
+static void function_that_fails_beside_its_type(struct damaged *s)
+{
+    struct item *it = rules_closure(s);
+
+    CHECK(!it->may_fail && !it->symbol->type->may_fail);
+    it->may_fail = true;
+}
+
+/* The `l` of `let (l, r) = pair` beside a symbol of another name. */
+static void binding_under_another_name(struct damaged *s)
+{
+    struct stmt *let = stmt_of(s, "kinds", STMT_LET, 9);
+
+    CHECK(let->as.let.name_count == 2);
+    let->as.let.names[0].name.text = "x";
+}
+
 /* A tree that breaks one rule alone. */
 struct rule_case {
     const char *rule;               /* the function that holds the rule */
@@ -7210,8 +7292,9 @@ struct rule_case {
 
 /* DESIGN: each function of antl_verify_types.c beside the trees that break
    its rule. A function without a row here has no test, and a new one gets
-   its row. The rows after them hold rules of the walk of antl_verify.c,
-   whose others damaged_trees and damaged_forms break. */
+   its row. The rows after them break rules of antl_verify.c.
+   damaged_trees and damaged_forms break others, and nothing here says that
+   every rule of the walk has its tree. */
 static const struct rule_case rule_cases[] = {
     BREAKS("converts", rules_source, optional_of_another_type),
     BREAKS("converts", rules_source, context_of_a_number),
@@ -7308,6 +7391,10 @@ static const struct rule_case rule_cases[] = {
     BREAKS("walk_block", rules_source, name_after_its_block),
     BREAKS("check_expr", rules_source, element_that_is_not_there),
     BREAKS("walk_at", rules_source, name_the_closure_does_not_capture),
+    BREAKS("walk_at", rules_source, name_in_and_out_of_a_handler),
+    BREAKS("stands_as", rules_source, name_of_a_type),
+    BREAKS("bindings_set", kinds_source, binding_under_another_name),
+    BREAKS("check_fn", rules_source, function_that_fails_beside_its_type),
     BREAKS("walk_fn", rules_source, closure_in_itself),
     BREAKS("field_type_fits", rules_source, base_under_another_name)
 };

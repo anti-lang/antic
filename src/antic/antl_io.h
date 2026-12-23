@@ -9,7 +9,8 @@
    the items, and antl_read_ir.c reads the IR. antl_tree.c writes and
    reads the section of the generics: their declarations and the checked
    tree of each body. antl_verify.c holds what the reader built to the
-   rules a file must meet, and antl_verify_types.c its types. No other file includes this one. */
+   rules a file must meet, and antl_verify_types.c its types. No other
+   file includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>

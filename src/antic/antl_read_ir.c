@@ -522,6 +522,20 @@ static bool result_fits(const struct ir_inst *inst,
     return inst->result < f->temp_count && f->temps[inst->result] == type;
 }
 
+/* Whether a call that gives an aggregate names a function that gives one:
+   its callee in a, or for a call through a pointer its signature in b. The
+   back end takes the layout of the result from that function. */
+static bool aggregate_given(const struct ir_inst *inst,
+                            const struct ir_module *program)
+{
+    const struct ir_operand *named =
+        inst->b.kind == IR_FUNC ? &inst->b : &inst->a;
+
+    return inst->type != IR_AGG || inst->op != IR_CALL ||
+           (named->kind == IR_FUNC &&
+            program->functions[named->as.index]->result == IR_AGG);
+}
+
 /* The targets of a jump and of a branch are blocks. read_operand has
    checked the index of each block. */
 static bool targets_blocks(const struct ir_inst *inst)
@@ -661,7 +675,8 @@ static void read_body(struct reader *r, struct ir_module *program,
             inst.a = read_operand(r, f, maps);
             inst.b = read_operand(r, f, maps);
             inst.c = read_operand(r, f, maps);
-            if (!targets_blocks(&inst)) {
+            if (!r->failed && (!targets_blocks(&inst) ||
+                               !aggregate_given(&inst, program))) {
                 antl_damaged(r);
                 break;
             }
