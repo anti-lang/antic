@@ -269,9 +269,14 @@ static bool build_changed(struct compilation *s, const char *name,
     struct interface *iface = arena_alloc(&s->arena, sizeof *iface);
     struct ir_module ir;
     struct module *module;
+    bool copies = s->compile_copies;
     bool ok;
 
+    /* The copies of the generics that the library calls stand in its file,
+       as the driver writes it, and a call of one names its function. */
+    s->compile_copies = true;
     module = compilation_check(s, name, source, &ok);
+    s->compile_copies = copies;
     /* The generics leave the module before lowering, as in the driver. */
     if (ok) {
         sema_strip_generics(module, &s->arena);
