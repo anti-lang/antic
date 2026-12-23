@@ -1223,7 +1223,7 @@ anti_message(fault_imported_object_directory_not_made
     ARGS build ${tools}
     ERR "anti: cannot make ${dev_dir}/obj/com/example")
 # T152: the library file of the module, which the link reads for its
-# module, stops part of the way, link_names of driver_search.c.
+# module, stops part of the way, driver_frameworks of driver_search.c.
 anti_message(fault_library_read_partway
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT read:28:EACCES
@@ -1562,7 +1562,7 @@ fetch_message(fault_fetch_package_directory_not_made
 # library file into its dist/ first, resolve_from_path of deps.c. The
 # build of the program then reads it for the key of each object,
 # imports_key of build.c, for the closure of the link, build_dev of
-# build.c, and in the link itself, link_names of driver_search.c and
+# build.c, and in the link itself, driver_frameworks of driver_search.c and
 # libraries_interfaces of driver.c.
 set(path_dependent "${manifest_package}\n[dependencies]\n\"com.example\" = { path = \"units/lib\" }\n")
 set(path_program "//! A program of a dependency.\n\nimport com.example;\n\nfn main() -> int\n{\n\treturn example.one() - 1;\n}\n")

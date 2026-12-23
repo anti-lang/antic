@@ -886,11 +886,13 @@ The import of `anti.raylib` changes how a Linux program is linked. A Linux progr
 
 ```anti
 //! name: display
-extern fn XOpenDisplay(name: ?*byte) -> ?*byte;
+link framework "CoreGraphics";
 
-export fn has_display() -> bool
+extern fn CGMainDisplayID() -> u32;
+
+export fn main_display() -> u32
 {
-	return XOpenDisplay(none) != none;
+	return CGMainDisplayID();
 }
 ```
 
@@ -918,15 +920,15 @@ A name with a path separator or a space is refused as well, and so is an empty n
 
 A `link` line emits no code. The call of a function of the library is the call of an `extern fn`:
 
-```llvm excerpt=display target=linux-x86_64 mode=release
-define dso_local noundef zeroext range(i8 0, 2) i8 @has_display()
+```llvm excerpt=display target=macos-arm64 mode=release
+define dso_local noundef i32 @main_display()
 b0:
-  %v0 = tail call ptr @XOpenDisplay(ptr null)
+  %v0 = tail call i32 @CGMainDisplayID()
 ...
-declare noundef ptr @XOpenDisplay(ptr noundef)
+declare noundef i32 @CGMainDisplayID()
 ```
 
-- The call passes `none` as a null pointer and receives a pointer.
+- The call passes nothing and receives a `u32`, the number of the main display.
 - The module holds a `declare` of the function and no name of its library. The library file of the module records the names of its `link` lines beside its imports.
 
 The names reach the linker. On Linux, lld links the program as a position independent executable against the glibc sysroot of the package. It names the dynamic linker, the system libraries of raylib, libm and libc. It takes the runtime that was built against the headers of glibc 2.35. On macOS, lld receives `-framework Name` and reads the framework from the SDK.

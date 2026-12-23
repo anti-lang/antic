@@ -2005,7 +2005,7 @@ A tuple above 16 bytes, such as `(int, str)`, is returned through a pointer that
 
 In dev mode a tuple local is a slot of the frame, and `t.0` is a load at the offset of the element.
 
-Where it lives: `src/antic/types.c` makes one type per distinct tuple, and `src/antic/layout.c` lays it out. `src/antic/abi.c` classifies it for each convention. `src/antic/sema_stmt.c` checks a destructuring, and `tuple_elements` of `src/antic/header.c` writes its C name.
+Where it lives: `src/antic/types.c` makes one type per distinct tuple, and `src/antic/layout.c` lays it out. `src/antic/abi.c` classifies it for each convention. `src/antic/sema_stmt.c` checks a destructuring.
 
 ### What it costs
 

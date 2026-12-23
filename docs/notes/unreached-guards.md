@@ -374,8 +374,8 @@ The C header, sorted by batch 3h of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `scalar_name` | A type with no scalar name of C. | Every caller passes a scalar. |
-| `type_names_error` and `emit_tuples` | A type that is NULL. | Every caller passes the type of a field, a parameter or a result. |
-| `element_c_name` | A slice in the name of a tuple or a `?T`. | An exported signature that holds one is refused, since C cannot represent it. |
+| `type_names_error` | A type that is NULL. | Every caller passes the type of a field, a parameter or a result. |
+| `element_c_name` | A slice in the name of a `?T`. | An exported signature that holds one is refused, since C cannot represent it. |
 | `member_signature` | A parameter without a name. | The declaration and the library file both carry the name of every parameter. |
 
 ## `src/antic/parser_decl.c`
@@ -523,7 +523,7 @@ The search of the library files, sorted by batch 3k of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `link_names`, `driver_load_libraries` | A library file whose header does not read. | The driver reads the header of every library file of the command line before, and refuses such a file there. |
+| `driver_frameworks`, `driver_load_libraries` | A library file whose header does not read. | The driver reads the header of every library file of the command line before, and refuses such a file there. |
 
 ## `src/antic/lower_eq.c`
 
@@ -1579,7 +1579,7 @@ Batch 3bi of the third phase read the scan of type arguments in
 C#, the one of `src/antic/parser_type.c` and the one of
 `src/anti/fmt.c`, and T454 in `src/anti/fmt.c`, and fixed both. The line
 numbers are those of the sources after the batch. The rows of batch 3w
-for `scan_list` and `type_level` and of batch 3k for `link_names` and
+for `scan_list` and `type_level` and of batch 3k for `driver_frameworks` and
 `driver_load_libraries` keep theirs.
 
 | Function | What it guards against | Why no input reaches it |
