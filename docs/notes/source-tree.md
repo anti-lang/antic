@@ -584,6 +584,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_anti_build_raylib.cmake` | Builds and runs a project that imports `anti.raylib` in both modes, with an empty manifest. |
 | `tests/runners/run_anti_build_rerun.cmake` | Runs and rebuilds a program in turns on a Windows host. |
 | `tests/runners/run_anti_build_resolve.cmake` | Checks the resolver and the search over more than one repository. |
+| `tests/runners/run_anti_build_and_test.cmake` | Runs `anti build`, `anti run` and `anti test` of one project in turns and at once. |
 | `tests/runners/run_anti_build_running.cmake` | Builds a changed program while the old one runs. |
 | `tests/runners/run_anti_check.cmake` | Drives `anti check` over fixture projects and the standard library. |
 | `tests/runners/run_anti_doc.cmake` | Drives `anti doc` over a fixture in its forms. |

@@ -95,6 +95,9 @@ void files_new_name(const char *path, struct text *out);
    run no more, or this one, left for path, with what they hold. */
 void files_remove_new_dirs(const char *path);
 
+/* The same for the files alone, which a write of path removes itself. */
+void files_remove_new_files(const char *path);
+
 /* Write bytes as the whole file at path, which keeps its old bytes until
    every new one is written. A path that holds the bytes already is not
    touched. Returns false when the write or the replacement fails, and

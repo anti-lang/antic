@@ -27,6 +27,9 @@ bool linked_open(struct linked *l, const char *place, enum target target,
     l->target = target;
     files_drop_links(place);
     files_remove_new_dirs(place);
+    text_appendf(&l->object, "%s%s", place,
+                 target_info(target)->object_suffix);
+    files_remove_new_files(text_cstr(&l->object));
     files_new_name(place, &l->dir);
     text_appendf(&l->program, "%s/%s", text_cstr(&l->dir),
                  files_base_name(place));
@@ -118,8 +121,6 @@ static bool object_stays(void *context, struct text *object)
                          &l->files)) {
         goto done;
     }
-    text_appendf(&l->object, "%s%s", l->place,
-                 target_info(l->target)->object_suffix);
     if (!object_name(l, text_cstr(&l->object), &name)) {
         goto done;
     }

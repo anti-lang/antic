@@ -84,7 +84,7 @@ A project is the directory that holds `anti.toml`. Four directories below it hav
 |---|---|
 | `src/` | Anti source files, one module per file, in directories that mirror the module paths |
 | `test/` | Further sources, which `anti check` and `anti fmt` read beside `src/` |
-| `build/<target>/<mode>/` | The library files of the project under `lib/`, the cached objects of dev mode under `obj/`, and the object and the link of the program |
+| `build/<target>/<mode>/` | The library files of the project under `lib/`, the cached objects of dev mode under `obj/`, and the object and the link of the program. A build with memory checks has the objects and the program below `memory-checks/` |
 | `dist/<target>/<mode>/` | The program with `NOTICE.txt`, the library for C with its header, or the `.antl` files of a library project |
 
 The mode `<mode>` is `dev` or `release`. A target directory has one of six names: `linux-x86_64`, `linux-arm64`, `macos-x86_64`, `macos-arm64`, `windows-x86_64` and `windows-arm64`. The runtime archive uses the same names under `lib/`. The directory `build/` is disposable, and `dist/` holds what a user runs or links against. The table `[layout]` in `anti.toml` overrides any of the four names.

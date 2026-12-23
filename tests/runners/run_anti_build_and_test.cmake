@@ -1,0 +1,98 @@
+# Run `anti build`, `anti run` and `anti test` in one project. Run with
+# cmake -P and these values:
+#   ANTI      the anti executable
+#   RUNTIME   the runtime archive
+#   WORK      a directory for the project
+#   CASE      turns     the second turn of the three writes no file of
+#                       build/, since the memory checks of `anti run` and
+#                       `anti test` have a directory of their own
+#             at_once   two builds beside a test and beside a run end with 0
+#                       and name no changed file, from nothing and over a
+#                       build that stands
+#             stopped   a build removes the object of `main` that a stopped
+#                       build left beside its place
+
+cmake_minimum_required(VERSION 3.21)
+
+set(here "${WORK}/app")
+set(tools --runtime "${RUNTIME}")
+file(REMOVE_RECURSE "${WORK}")
+file(WRITE "${here}/anti.toml" "[package]\nname = \"com.example.app\"\n")
+file(WRITE "${here}/src/com/example/app.anti"
+     "//! The program.\n\nimport anti.io;\nimport com.example.app.half;\n\n"
+     "fn main() -> int\n{\n\tio.println(\"ran\");\n"
+     "\treturn half.half(0);\n}\n")
+file(WRITE "${here}/src/com/example/app/half.anti"
+     "//! Halving.\n\n/// Half n.\npub fn half(n: int) -> int\n{\n"
+     "\treturn n / 2;\n}\n\n"
+     "tests\n{\n\tfn halves()\n\t{\n\t\tlet n = half(4);\n\t\tassert(n == 2);\n\t}\n}\n")
+
+function(turn)
+    foreach(command build run test)
+        execute_process(COMMAND "${ANTI}" ${command} ${tools}
+                        WORKING_DIRECTORY "${here}" RESULT_VARIABLE status
+                        OUTPUT_VARIABLE text ERROR_VARIABLE text ENCODING NONE)
+        if(NOT status EQUAL 0)
+            message(FATAL_ERROR "anti ${command}: status ${status}\n${text}")
+        endif()
+    endforeach()
+endfunction()
+
+# Each file of build/ but the work directory of `anti test`, with its time.
+function(snapshot out)
+    file(GLOB_RECURSE files "${here}/build/*")
+    list(FILTER files EXCLUDE REGEX "/build/tests/")
+    set(list "")
+    foreach(file IN LISTS files)
+        file(TIMESTAMP "${file}" time "%Y%m%d%H%M%S")
+        list(APPEND list "${file}=${time}")
+    endforeach()
+    set(${out} "${list}" PARENT_SCOPE)
+endfunction()
+
+if(CASE STREQUAL "turns")
+    turn()
+    snapshot(before)
+    # CMake reads the time in seconds.
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep 1.1)
+    turn()
+    snapshot(after)
+    list(REMOVE_ITEM after ${before})
+    if(after)
+        list(JOIN after "\n  " after)
+        message(FATAL_ERROR "the second turn wrote\n  ${after}")
+    endif()
+elseif(CASE STREQUAL "at_once")
+    foreach(round test run test run)
+        # The commands of one call run at the same time. The output of each
+        # goes to the next one, so the one that prints stands last.
+        execute_process(
+            COMMAND "${ANTI}" build ${tools}
+            COMMAND "${ANTI}" build ${tools}
+            COMMAND "${ANTI}" ${round} ${tools}
+            WORKING_DIRECTORY "${here}" RESULTS_VARIABLE statuses
+            OUTPUT_VARIABLE out ERROR_VARIABLE err ENCODING NONE)
+        if(NOT "${statuses}" STREQUAL "0;0;0" OR NOT err STREQUAL "")
+            message(FATAL_ERROR "beside ${round}: the statuses ${statuses} "
+                                "and the messages\n${err}")
+        endif()
+    endforeach()
+elseif(CASE STREQUAL "stopped")
+    turn()
+    file(GLOB_RECURSE objects "${here}/build/*/app.o" "${here}/build/*/app.obj")
+    if(NOT objects)
+        message(FATAL_ERROR "no object of `main` under build/")
+    endif()
+    # A number that no process has.
+    foreach(object IN LISTS objects)
+        file(WRITE "${object}.2000000000.new" "left")
+    endforeach()
+    file(APPEND "${here}/src/com/example/app.anti" "\nfn more()\n{\n}\n")
+    turn()
+    file(GLOB_RECURSE left "${here}/build/*.new")
+    if(left)
+        message(FATAL_ERROR "the builds left ${left}")
+    endif()
+else()
+    message(FATAL_ERROR "`${CASE}` is no case of this runner")
+endif()

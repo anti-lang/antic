@@ -195,6 +195,12 @@ endfunction()
 # the run writes them, its object and the files of `anti test`. A dev run
 # of `anti test` takes the object of `anti build` for shapes.tuning, which
 # declares no test, and its own objects for the two modules it tests.
+# The files of a dev run of `anti test` stand below the directory of the
+# memory checks, which it has by default.
+set(checks "")
+if(TOOL STREQUAL "test" AND MODE STREQUAL "dev")
+    set(checks "memory-checks/")
+endif()
 function(module_files m out)
     set(result "lib/shapes/${m}.antl")
     set(tested OFF)
@@ -207,13 +213,13 @@ function(module_files m out)
     endif()
     if(TOOL STREQUAL "test" AND MODE STREQUAL "dev" AND
        m STREQUAL "tuning")
-        list(APPEND result "obj/shapes/${m}.o")
+        list(APPEND result "${checks}obj/shapes/${m}.o")
     endif()
     if(TOOL STREQUAL "test" AND tested)
-        list(APPEND result "obj/shapes/${m}.tests.antl"
-             "obj/shapes/${m}.runner")
+        list(APPEND result "${checks}obj/shapes/${m}.tests.antl"
+             "${checks}obj/shapes/${m}.runner")
         if(MODE STREQUAL "dev")
-            list(APPEND result "obj/shapes/${m}.tests.o")
+            list(APPEND result "${checks}obj/shapes/${m}.tests.o")
         endif()
     endif()
     set(${out} "${result}" PARENT_SCOPE)
@@ -324,7 +330,7 @@ elseif(CASE STREQUAL "other_device" OR CASE STREQUAL "other_file")
     endforeach()
     file(WRITE "${digests}" "${text}")
 elseif(CASE STREQUAL "damaged")
-    set(damaged "${mode_dir}/obj/shapes/geometry.tests.antl")
+    set(damaged "${mode_dir}/${checks}obj/shapes/geometry.tests.antl")
     if(NOT EXISTS "${damaged}")
         message(FATAL_ERROR "the first run wrote no ${damaged}")
     endif()
@@ -346,8 +352,8 @@ if(CASE MATCHES "^(unchanged|unreadable|other_device|other_file)$")
     endif()
     expect_modules("${written}" OFF tuning geometry area main)
 elseif(CASE STREQUAL "damaged")
-    set(rewritten "obj/shapes/geometry.tests.antl"
-        "obj/shapes/geometry.tests.antl.key")
+    set(rewritten "${checks}obj/shapes/geometry.tests.antl"
+        "${checks}obj/shapes/geometry.tests.antl.key")
     if(NOT written STREQUAL rewritten)
         message(FATAL_ERROR "the second run wrote ${written}")
     endif()

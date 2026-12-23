@@ -341,7 +341,7 @@ elseif(CASE MATCHES "^(program|release|runner)_under_another_key$")
         set(files app app.debug app.map
             app.debug.dSYM/Contents/Resources/DWARF/app.debug)
     elseif(CASE MATCHES "^runner")
-        set(files obj/com/example/app/labels.runner)
+        set(files memory-checks/obj/com/example/app/labels.runner)
     endif()
     run_anti(status got ${command})
     file(COPY "${dir}/" DESTINATION "${WORK}/old")

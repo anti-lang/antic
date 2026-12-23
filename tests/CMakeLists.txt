@@ -7247,6 +7247,19 @@ if(ANTIC_FAULTS)
     endforeach()
 endif()
 
+# `anti build`, `anti run` and `anti test` of one project, in turns and at
+# once. The object of a build with memory checks stood at the path of the
+# one without them.
+foreach(case turns at_once stopped)
+    add_test(NAME anti_build_and_test_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-and-test/${case}"
+            "-DCASE=${case}"
+            -P "${ANTIC_RUNNERS}/run_anti_build_and_test.cmake")
+endforeach()
+
 # Both classes of `anti check`: the front end on every source of a project
 # and the form of `anti fmt`.
 add_test(NAME anti_check

@@ -390,6 +390,11 @@ void files_remove_new_dirs(const char *path)
     remove_left_behind(path, true);
 }
 
+void files_remove_new_files(const char *path)
+{
+    remove_left_behind(path, false);
+}
+
 /* DESIGN: the bytes go to a file beside path, which takes the
    permissions of the file model, unless it is NULL, and then the name
    path. A write that fails partway fills the new file alone, which is
