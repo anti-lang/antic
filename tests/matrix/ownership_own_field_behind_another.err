@@ -1,0 +1,1 @@
+ownership_own_field_behind_another.anti:16:10: error: `n.s` refers to the local `h`, which ends at line 19, `text.copy` gives a text of its own [escaping-local]

@@ -3,6 +3,7 @@
 //! `catch`, none of them may leave the block. The one way is an `=` that gives
 //! the field another value after the read, on every path.
 
+import anti.collection.{List};
 import anti.text;
 
 class Holder
@@ -16,6 +17,11 @@ class Named
 {
 	pub own s: str = "",
 	pub own next: ?*Named = none,
+}
+
+class Below inherits Named
+{
+	pub n: int = 0,
 }
 
 class Outer
@@ -123,6 +129,36 @@ fn put_before_a_failure(all: *Outer) may fail
 	all.part.next = h.next;
 	let n = try risky(1);
 	h.next = none;
+}
+
+fn by_a_pointer() -> str
+{
+	let h = Named { };
+	let p = &h;
+	return p.s;
+}
+
+fn by_a_loop() -> ?*Named
+{
+	let a = [Named { }, Named { }];
+	for h in &a {
+		return h.next;
+	}
+	return none;
+}
+
+fn by_a_base() -> str
+{
+	let b = Below { };
+	let p: *Named = &b;
+	return p.s;
+}
+
+fn shared_by_a_pointer(all: *List<str>)
+{
+	let h = Named { };
+	let p = &h;
+	all.push(p.s);
 }
 
 fn main() -> int

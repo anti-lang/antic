@@ -41,3 +41,6 @@ matrix_ownership_address_of_a_field_of_a_result_passed_on_refused T1105 antic ta
 matrix_generics_value_that_a_cast_makes_in_a_generic_refused T1110 antic takes a T that a generic makes of a place of its own by a cast, in another generic.
 matrix_ownership_loop_over_an_iter_into_its_collection_refused T1113 antic takes the element that an iter makes of a pointer into its collection out of the block of the collection.
 anti_build_and_test_lib_name T1426 The program `lib` has the path of the directory of the library files.
+matrix_ownership_own_field_behind_another_refused T1400 antic lets the value of an own field behind another own field leave the block of the object that deletes both.
+matrix_ownership_value_given_to_an_own_field_and_used_on_refused T1400 antic lets a value that an own field was given leave the block of the object that deletes it.
+matrix_ownership_element_of_an_own_slice_past_its_owner_refused T1400 antic lets an element of an own slice or collection leave the block of the object that deletes it.

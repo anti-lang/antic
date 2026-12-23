@@ -1,0 +1,24 @@
+//! [M-7] [M-12] The object of an `own` field deletes its own fields as well, so
+//! `h.next.s` ends with `h`.
+
+import anti.text;
+
+class Holder
+{
+	pub own s: str = "",
+	pub own next: ?*Holder = none,
+}
+
+fn behind() -> str
+{
+	let h = Holder { next: alloc Holder { s: text.copy("a") } };
+	if let n = h.next {
+		return n.s;
+	}
+	return "";
+}
+
+fn main() -> int
+{
+	return 0;
+}

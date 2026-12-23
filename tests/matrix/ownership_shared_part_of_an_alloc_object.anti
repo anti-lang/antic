@@ -1,0 +1,75 @@
+//! [M-19] An object of `alloc` with a `defer delete` shares the parts that it
+//! owns with a list, a camera and a pair.
+
+import anti.collection.{List};
+import anti.io;
+
+class Player
+{
+	pub x: int = 0,
+}
+
+class Game
+{
+	pub own hero: *Player,
+	pub own foe: *Player,
+	pub actors: List<*Player> = List<*Player> { },
+}
+
+class Camera
+{
+	pub target: ?*Player = none,
+
+	pub fn update(self) -> int
+	{
+		if let t = self.target {
+			return t.x;
+		}
+		return 0;
+	}
+}
+
+struct Pair
+{
+	a: *Player,
+	b: *Player,
+}
+
+fn fight(p: Pair) -> int
+{
+	return p.a.x + p.b.x;
+}
+
+fn in_a_list() -> int
+{
+	let g = alloc Game { hero: alloc Player { x: 1 }, foe: alloc Player { x: 2 } };
+	defer delete(g);
+	let all = List<*Player> { };
+	all.push(g.hero);
+	g.actors.push(g.foe);
+	return all[0].x + g.actors[0].x;
+}
+
+fn in_a_camera() -> int
+{
+	let g = alloc Game { hero: alloc Player { x: 1 }, foe: alloc Player { x: 2 } };
+	defer delete(g);
+	let c = Camera { };
+	c.target = g.hero;
+	return c.update();
+}
+
+fn in_a_pair() -> int
+{
+	let g = alloc Game { hero: alloc Player { x: 1 }, foe: alloc Player { x: 2 } };
+	defer delete(g);
+	return fight(Pair { a: g.hero, b: g.foe });
+}
+
+fn main() -> int
+{
+	io.println(f"list {in_a_list()}");
+	io.println(f"camera {in_a_camera()}");
+	io.println(f"pair {in_a_pair()}");
+	return 0;
+}

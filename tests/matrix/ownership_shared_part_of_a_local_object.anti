@@ -1,0 +1,67 @@
+//! [M-11] [M-12] [M-19] A part that a local object owns is shared with no list,
+//! camera or pair, and each message names `alloc` for the object.
+
+import anti.collection.{List};
+
+class Player
+{
+	pub x: int = 0,
+}
+
+class Game
+{
+	pub own hero: *Player,
+	pub own foe: *Player,
+	pub actors: List<*Player> = List<*Player> { },
+}
+
+class Camera
+{
+	pub target: ?*Player = none,
+
+	pub fn update(self) -> int
+	{
+		if let t = self.target {
+			return t.x;
+		}
+		return 0;
+	}
+}
+
+struct Pair
+{
+	a: *Player,
+	b: *Player,
+}
+
+fn fight(p: Pair) -> int
+{
+	return p.a.x + p.b.x;
+}
+
+fn in_a_list()
+{
+	let g = Game { hero: alloc Player { x: 1 }, foe: alloc Player { x: 2 } };
+	let all = List<*Player> { };
+	all.push(g.hero);
+	g.actors.push(g.foe);
+}
+
+fn in_a_camera() -> int
+{
+	let g = Game { hero: alloc Player { x: 1 }, foe: alloc Player { x: 2 } };
+	let c = Camera { };
+	c.target = g.hero;
+	return c.update();
+}
+
+fn in_a_pair() -> int
+{
+	let g = Game { hero: alloc Player { x: 1 }, foe: alloc Player { x: 2 } };
+	return fight(Pair { a: g.hero, b: g.foe });
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,4 @@
+ownership_shared_part_of_a_local_object.anti:46:11: error: `g.hero` refers to the local `g`, which ends at line 48, make `g` with `alloc` to share it [escaping-local]
+ownership_shared_part_of_a_local_object.anti:47:16: error: `g.foe` refers to the local `g`, which ends at line 48, make `g` with `alloc` to share it [escaping-local]
+ownership_shared_part_of_a_local_object.anti:55:9: error: `c` holds the local reference `g.hero`, make `g` with `alloc` to share it [escaping-local]
+ownership_shared_part_of_a_local_object.anti:61:15: error: `Pair { ... }` holds the local reference `g.hero`, make `g` with `alloc` to share it [escaping-local]

@@ -658,8 +658,14 @@ each, until Eddie reviews them.
   local and the fields after its name alone. Reason: the teardown deletes what the field
   holds, and `M-19` offers the field read for a pointer that the object does not own.
   `all.push(g.hero);` of a local `g` that owns `hero` is refused with it, by the letter
-  of `M-19` on `keep`. Two forms stay open. One is an `own` field behind another,
-  `h.next.s`. The other is a value given to the field and used on, `h.s = t; return t;`.
+  of `M-19` on `keep`. A struct, an array or an object that holds such a part goes to no
+  function either, `c.target = g.hero; c.update();` included. A program that shares the
+  part makes the object by `let g = alloc Game { };` with `defer delete(g);`. Three forms stay open, T1400.
+  One is an `own` field behind another, `h.next.s`. One is a value given to the field
+  and used on, `h.s = t; return t;`, by a function as in `h.set(t);` or by a swap as
+  well. The last is an element of an `own` slice or collection, as in `return h.xs[0];`,
+  `for x in h.items { seen = x; }` and `for (k, x) in h.m { return x; }`. A refusal
+  there would leave `let x = h.xs[0]; h.xs[0] = none; return x;` without a way out.
 - `[provisional]` `M-12`: a place that a pointer reaches lies outside the
   scope of every local, the memory of `alloc` in the same function included.
   Reason: the check cannot follow where that memory ends.

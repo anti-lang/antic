@@ -1,0 +1,32 @@
+//! [M-8] [M-12] An object deletes the elements of an `own` slice and of an
+//! `own` collection, so none of them may leave the block of the object.
+
+import anti.collection.{List};
+
+class Holder
+{
+	pub own s: str = "",
+	pub own next: ?*Holder = none,
+	pub own xs: []?*Holder,
+	pub own items: List<*Holder> = List<*Holder> { },
+}
+
+fn of_a_slice() -> ?*Holder
+{
+	let h = Holder { xs: alloc [1]?*Holder };
+	return h.xs[0];
+}
+
+fn of_a_list() -> ?*Holder
+{
+	let h = Holder { xs: alloc [1]?*Holder };
+	for x in h.items {
+		return x;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

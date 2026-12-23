@@ -555,6 +555,15 @@ static void read_from_an_own_field(void)
     /* A field that owns nothing, a parameter and an object of `alloc`. */
     passes("fn f() -> ?*int { let o = Owner { }; return o.lent; }");
     passes("fn f(o: *Owner) -> ?*int { return o.p; }");
+    /* A pointer that a local holds, and one to a local. */
+    passes("fn f(o: *Owner) -> ?*int { let a = [o, o]; return a[0].p; }");
+    refuses("fn f() -> ?*int { let o = Owner { }; let q = &o; return q.p; }",
+            1, 57, "`q.p` refers to the local `o`, which ends at line 21");
+    /* A part that stays with its object. */
+    refuses("fn f(keep p: *int) { let o = Owner { }; keeps(o.p ?? p); }",
+            1, 47,
+            "`o.p` refers to the local `o`, which ends at line 21, make `o` "
+            "with `alloc` to share it");
     passes("fn f() -> ?*int { let o = alloc Owner { }; return o.p; }");
 }
 

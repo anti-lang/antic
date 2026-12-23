@@ -1,0 +1,23 @@
+//! [M-9] [M-12] A value given to an `own` field belongs to the object from then
+//! on, so it may not leave the block of the object.
+
+import anti.text;
+
+class Holder
+{
+	pub own s: str = "",
+	pub own next: ?*Holder = none,
+}
+
+fn given() -> str
+{
+	let h = Holder { };
+	let t = text.copy("a");
+	h.s = t;
+	return t;
+}
+
+fn main() -> int
+{
+	return 0;
+}

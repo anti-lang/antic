@@ -1,0 +1,2 @@
+ownership_element_of_an_own_slice_past_its_owner.anti:17:9: error: `h.xs[0]` refers to the local `h`, which ends at line 18 [escaping-local]
+ownership_element_of_an_own_slice_past_its_owner.anti:24:10: error: `h.items` refers to the local `h`, which ends at line 27 [escaping-local]

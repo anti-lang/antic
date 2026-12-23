@@ -204,6 +204,7 @@ struct escape_walk {
     struct taken *taken;
     size_t taken_count;
     size_t taken_capacity;
+    struct ptr_set told;            /* the reads that a message named */
     struct arena *pass;             /* the origins of this pass */
     struct arena *kept;             /* those of the late stores */
 };
@@ -1674,10 +1675,14 @@ static bool of_caught(const struct escape_walk *w, struct origin o)
    origin. DESIGN: the teardown of the object deletes what the field holds, by
    `M-7` of docs/v2-spec.md, so the value ends with the object as an address in
    it does. That counts for a local object, for an inline part of one and for
-   the error of a `catch`. A parameter and an object of `alloc` have an end that
-   this function does not show. The elements of an `own` collection are read by
-   its functions and not from the field. What the value points at may be
-   anything, so nothing says that it holds no other pointer. */
+   the error of a `catch`. It counts through a pointer to such an object too,
+   where the class of the object fits in the local. So the `name` of a
+   `*Player` that a local list gives is none. A parameter and an object of
+   `alloc` have an end that this function does not show. The elements of an
+   `own` slice or collection end with the object as well, and no read of them is
+   followed, since an `=` to an element could not take one out, T1400. What the
+   value points at may be anything, so nothing says that it holds no other
+   pointer. */
 static struct origin owned_read(const struct escape_walk *w,
                                 const struct expr *e)
 {
@@ -1690,9 +1695,24 @@ static struct origin owned_read(const struct escape_walk *w,
         return no_origin;
     }
     if (is_view(base->type)) {
+        struct origin out = no_origin;
+        size_t i;
         o = value_of(w, base);
+        for (i = 0; i < o.count; i++) {
+            const struct reach *to = &o.reach[i];
+            const struct symbol *of =
+                to->value == NULL ? w->locals[to->local - 1].symbol : NULL;
+            if (of == NULL || to->own || (to->boxes & BOX_ITSELF) == 0 ||
+                of->kind == SYMBOL_PARAM ||
+                !points_into(sema_struct_of(base->type), of->type)) {
+                continue;
+            }
+            at.local = to->local;
+            out = join(w, out, reach_one(w, at));
+        }
         if (!of_caught(w, o)) {
-            return no_origin;
+            out.elsewhere = out.count > 0;
+            return out;
         }
         at.local = o.lent;
     } else {
@@ -1973,37 +1993,50 @@ static bool can_take(const struct escape_walk *w, const struct expr *e,
            e->symbol == w->locals[at].symbol;
 }
 
-/* What a message about the reference to adds as the way out, for a text where
-   text is true. */
-static const char *way_out(const struct escape_walk *w, const struct reach *to,
-                           bool text)
+/* Append the way out that a message about the reference to names. text is true
+   for a text, and shares where the value goes to a `keep` parameter. DESIGN: a
+   part that a list or a camera points at stays with its object, so another
+   value in the field would lose it. The object then comes from `alloc`, by
+   `M-19`. The error of a `catch` never does. A `return` and a `=` move the
+   part out. */
+static void write_way_out(struct text *out, const struct escape_walk *w,
+                          const struct reach *to, bool text, bool shares)
 {
     const char *copy = text ? copy_advice(w) : "";
+    const struct symbol *owner = w->locals[to->local - 1].symbol;
 
-    if (!to->own || !can_take(w, to->made, to->local - 1)) {
-        return copy;
+    if (to->own && shares && !owner->caught) {
+        text_appendf(out, ", make `%.*s` with `alloc` to share it",
+                     (int)owner->name.length, owner->name.text);
+    } else if (to->own && can_take(w, to->made, to->local - 1)) {
+        text_append(out, ", give the field another value after the read");
+    } else {
+        text_append(out, copy);
+        return;
     }
-    return copy[0] != '\0' ? ", give the field another value after the read, "
-                             "or `text.copy` gives a text of its own"
-                           : ", give the field another value after the read";
+    if (copy[0] != '\0') {
+        text_append(out, ", or `text.copy` gives a text of its own");
+    }
 }
 
 /* Refuse e, whose value is or holds the reference of to, which would outlive
    its local. bound says that a `let` takes e. DESIGN: a `let` for the value of
    the statement keeps it as long as that name. At a `return`, a `=`, a `yield`
    and a `keep` argument it would only turn the message into one about a
-   local, so nothing is advised there. */
+   local, so nothing is advised there. shares is that of write_way_out. One
+   read of an `own` field gives one message, wherever its value goes. */
 static void refuse_local(struct escape_walk *w, const struct expr *e,
-                         const struct reach *to, bool bound)
+                         const struct reach *to, bool bound, bool shares)
 {
     const struct escape_local *r;
     const struct name *n;
     const char *kind;
     const struct type *t = under_none(e->type);
-    const char *way = way_out(w, to, t != NULL && t->kind == TYPE_STR);
+    size_t given = w->c->diags->count;
     struct text made = {0};
+    struct text way = {0};
 
-    if (w->quiet) {
+    if (w->quiet || (to->own && ptr_set_has(&w->told, to->made))) {
         return;
     }
     if (to->value != NULL) {
@@ -2018,11 +2051,12 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
     n = &r->symbol->name;
     kind = r->symbol->kind == SYMBOL_PARAM ? "parameter" : "local";
     write_reference(&made, to);
+    write_way_out(&way, w, to, t != NULL && t->kind == TYPE_STR, shares);
     if (to->leave == LEAVE_NONE) {
         sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
                       "`%s` refers to the %s `%.*s`, which ends at line %d%s",
                       text_cstr(&made), kind, (int)n->length, n->text,
-                      r->ends, way);
+                      r->ends, text_cstr(&way));
     } else {
         struct text named = {0};
         write_value(&named, e);
@@ -2030,9 +2064,14 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
                       "`%s` may hold `%s`, which a call was given, and the %s "
                       "`%.*s` ends at line %d%s",
                       text_cstr(&named), text_cstr(&made), kind,
-                      (int)n->length, n->text, r->ends, way);
+                      (int)n->length, n->text, r->ends,
+                      text_cstr(&way));
         text_free(&named);
     }
+    if (to->own && w->c->diags->count > given) {
+        ptr_set_add(&w->told, to->made);
+    }
+    text_free(&way);
     text_free(&made);
 }
 
@@ -2532,7 +2571,7 @@ static bool refuse_kept(struct escape_walk *w, const struct expr *value,
     }
     held = deepest(w, o);
     if (held != NULL) {
-        refuse_local(w, value, held, false);
+        refuse_local(w, value, held, false, by != NULL);
     } else if (o.lent > 0) {
         refuse_lent(w, value->pos, o, by);
     }
@@ -2556,7 +2595,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
         return;
     }
     if (first != NULL && depth < reach_depth(w, first)) {
-        refuse_local(w, value, first, false);
+        refuse_local(w, value, first, false, false);
         return;
     }
     if (o.lent > 0 && depth < depth_of(w, o.lent)) {
@@ -2760,6 +2799,15 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
                               "so it is no argument but a receiver%s",
                               text_cstr(&named), text_cstr(&made),
                               held->bytes ? copy_advice(w) : "");
+            } else if (held->own &&
+                       !w->locals[held->local - 1].symbol->caught) {
+                const struct name *n =
+                    &w->locals[held->local - 1].symbol->name;
+                sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
+                              "`%s` holds the local reference `%s`, make "
+                              "`%.*s` with `alloc` to share it",
+                              text_cstr(&named), text_cstr(&made),
+                              (int)n->length, n->text);
             } else {
                 sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
                               "`%s` holds the local reference `%s`, pass it "
@@ -2967,7 +3015,7 @@ static void check_bound(struct escape_walk *w, size_t at,
     const struct reach *held = deepest(w, r->value);
 
     if (held != NULL && held->value != NULL && held->depth > r->depth) {
-        refuse_local(w, value, held, true);
+        refuse_local(w, value, held, true, false);
         forget_parts(r);
         r->value = no_origin;
     }
@@ -3308,7 +3356,7 @@ static void walk_leaving(struct escape_walk *w, const struct expr *e,
         held = deepest(w, o);
     }
     if (held != NULL) {
-        refuse_local(w, e, held, false);
+        refuse_local(w, e, held, false, false);
     } else if (o.count > 0) {
         return;
     } else if (of_caught(w, o) && !(fails && e->kind == EXPR_NAME &&
@@ -3333,7 +3381,8 @@ static void walk_yield(struct escape_walk *w, const struct stmt *s)
         return;
     }
     if (held != NULL && reach_depth(w, held) >= w->handler) {
-        refuse_local(w, s->as.yielded, held, false);
+        refuse_local(w, s->as.yielded, held, false,
+                     false);
     } else if (of_caught(w, o) && depth_of(w, o.lent) >= w->handler) {
         refuse_lent(w, s->as.yielded->pos, o, NULL);
     }
@@ -3573,6 +3622,7 @@ void sema_check_escapes(struct checker *c, const struct item *it,
     free(w.around);
     free(w.taken);
     ptr_set_free(&w.deferred);
+    ptr_set_free(&w.told);
     arena_free(&pass);
     arena_free(&kept);
     free(w.locals);

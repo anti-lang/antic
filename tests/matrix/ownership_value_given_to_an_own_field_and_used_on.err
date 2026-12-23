@@ -1,0 +1,1 @@
+ownership_value_given_to_an_own_field_and_used_on.anti:17:9: error: `h.s` refers to the local `h`, which ends at line 18, give the field another value after the read, or `text.copy` gives a text of its own [escaping-local]
