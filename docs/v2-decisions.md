@@ -637,11 +637,11 @@ each, until Eddie reviews them.
   alone, and this is the order the compiler had.
 - `[provisional]` `M-7`: a call in the `destruct` of a base reaches the
   functions of that base, on `self`, through a pointer and through an
-  interface. `as?` and `type_name()` see the base there as well. A
-  class below that replaces no function and has no field to tear down changes
-  none of this, and `type_name()` gives its name. Reason: the fields of the
-  class below are gone, and a function of that class would read deleted
-  memory. An object without either pays for no store.
+  interface pointer that the `destruct` makes. `as?` and `type_name()` see the
+  base there as well. An interface pointer made before the teardown carries the
+  table of the class below, by `C-15`, and still reaches its functions. Reason:
+  the fields of the class below are gone, and a function of that class would
+  read deleted memory. It costs one store for each base with a `destruct`.
 - `[provisional]` `M-7`: an abstract function that the `destruct` of its own
   class reaches ends the program with "abstract function called:
   `Shape.area` has no body", in every mode. Reason: the function has no body,

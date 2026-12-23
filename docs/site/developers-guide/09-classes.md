@@ -398,7 +398,7 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 4. the same three steps for each base, up the chain,
 5. the memory of the object.
 
-A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first four. The `destruct` of a base runs after the fields of the class below it are gone, so a call there reaches the functions of the base. Where the class below overrides a function or has a field to tear down, `as?` and `type_name()` see the base as well. A call that reaches an abstract function of the base ends the program with the name of the function. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
+A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first four. The `destruct` of a base runs after the fields of the class below it are gone, so a call there reaches the functions of the base. `as?` and `type_name()` see the base as well. An interface pointer that the program made before the `delete` still leads to the functions of the class below, so a `destruct` calls nothing through a kept one. A call that reaches an abstract function of the base ends the program with the name of the function. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
 
 ```anti
 //! name: build
@@ -678,7 +678,7 @@ b0:
 - The two `destruct` calls are the chain, both direct. The one of the class comes first, and the one of the base after the fields of the class are gone.
 - The `own` field `buffer` goes through `anti_rt_delete`, which tears the `Part` down and frees its memory.
 - The inline field `part` is torn down in place by the `destroy` function of its class.
-- Before the `destruct` of the base the object gets the table of `Base`, so a call there reaches the functions of `Base`. A base without a `destruct` gets no such store, and neither does a class that overrides no function and has no field to tear down.
+- Before the `destruct` of the base the object gets the table of `Base`, so a call there reaches the functions of `Base`. A base without a `destruct` gets no such store.
 
 The same function serves a local. At the end of the block of `scoped`, the compiler calls the teardown of `n` with no free at the end.
 
@@ -694,7 +694,7 @@ Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the cha
 | `delete(p)` | one `anti_rt_delete`, one indirect call of the class teardown, one direct call per `destruct` of the chain, one `free` | the same |
 | Each `own` pointer field | one `anti_rt_delete` | the same |
 | Each inline class field | one direct call of its teardown | the same |
-| Each base with a `destruct`, where the class below overrides a function or has a field to tear down | one store of a table, and one per interface | the same |
+| Each base with a `destruct` | one store of a table | the same |
 | The end of a block with a class local that owns something | the teardown without the `free` | the same |
 | Heap allocations of a class value | 0 | 0 |
 | Checks inserted | `anti_rt_delete` ends the program on a zero table, in both modes | the same |

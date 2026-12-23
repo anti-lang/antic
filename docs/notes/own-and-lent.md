@@ -32,8 +32,9 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
   mixed [C-11].
 - `level_tables` gives the object the tables of a base before the `destruct` of
   that base runs, so a call there reaches no function that reads a field that
-  is gone. It writes nothing for a base without a `destruct`, and nothing where
-  the classes below have no field to tear down and replace no function. An
+  is gone. It writes nothing for a base without a `destruct`. An interface
+  pointer made before the teardown keeps the table of the class below [C-15],
+  so a call through it reads fields that are gone, T982. An
   abstract class with a `destruct` has tables for it. Their abstract entries
   hold a function that calls `anti_rt_abstract_called`.
 - An `own` slice deletes each element that `delete` takes, last to first, and

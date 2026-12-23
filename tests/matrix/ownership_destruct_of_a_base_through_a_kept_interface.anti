@@ -1,0 +1,44 @@
+//! An interface pointer that a field of an object kept before the teardown
+//! carries the table of the class it was made from, by `C-15`. So a call
+//! through it in the `destruct` of a base reaches the class below, T982. One
+//! that the `destruct` makes reaches the base. [C-15]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Nm
+{
+	fn nm(self) -> int;
+}
+
+class Base implements Nm
+{
+	pub me: ?*Nm = none,
+
+	pub fn nm(self) -> int { return 1; }
+
+	fn destruct(self)
+	{
+		let made: *Nm = self;
+		printf("made %d\n".ptr, made.nm() as c.int);
+		if let m = self.me {
+			printf("kept %d\n".ptr, m.nm() as c.int);
+		}
+	}
+}
+
+class Low inherits Base
+{
+	pub d: int = 2,
+
+	concrete fn nm(self) -> int { return self.d; }
+}
+
+fn main() -> int
+{
+	let l = alloc Low { };
+	l.me = l;
+	delete(l);
+	return 0;
+}

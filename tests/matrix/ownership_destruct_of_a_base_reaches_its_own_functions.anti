@@ -4,7 +4,7 @@
 //! `type_name` see the base as well. The replaced functions read an `own` text,
 //! an inline class field and an `own` list, which would be gone. The same holds
 //! after a `construct` that fails, for a base with an abstract function and for
-//! one in a library file.
+//! one in a library file. [M-7]
 
 import anti.c;
 import anti.collection.{List};
