@@ -13,6 +13,20 @@
 #include "sema_checker.h"
 #include "text.h"
 
+/* DESIGN: the leave that a value has by the call on a local that gave it. See
+   call_value. LEAVE_PART and LEAVE_RESULT say the same of two types: a tuple
+   that holds what the call gave is refused as an argument, and its part is
+   not. */
+enum leave {
+    LEAVE_NONE,
+    /* It is read out of an object of the call and stands as a receiver. */
+    LEAVE_RECEIVER,
+    /* It holds what the call gave, which a part of it is. */
+    LEAVE_PART,
+    /* It is what the call gave, and may be passed on. */
+    LEAVE_RESULT
+};
+
 /* One local that a value reaches. */
 struct reach {
     size_t local;                   /* the index of the local plus 1 */
@@ -30,10 +44,9 @@ struct reach {
        elsewhere. What is read out of the value holds the local where its own
        type says so. A cast may give the place another type than the local. */
     const struct type *place;
-    /* The value is the pointer that such a call gave and may be passed on.
-       What is read out of it is not marked, and neither is an origin of many
-       locals. See call_value. */
-    bool given;
+    /* What the program may do with the value, though it may hold the local.
+       An origin of many locals has no such leave. */
+    enum leave leave;
 };
 
 /* DESIGN: an object of `alloc` may hold another, so one bit does not say how
@@ -191,10 +204,10 @@ static struct origin reach_one(const struct escape_walk *w, struct reach r)
     return o;
 }
 
-/* o with each reach behind one pointer more. given is true for the pointer
-   that a call on a local gave, and place is the place of that local. */
+/* o with each reach behind one pointer more, for a value with that leave.
+   place is the place of the local that a call was given, or NULL. */
 static struct origin with_box(const struct escape_walk *w, struct origin o,
-                              bool given, const struct type *place)
+                              enum leave leave, const struct type *place)
 {
     struct reach *list;
     size_t i;
@@ -211,10 +224,54 @@ static struct origin with_box(const struct escape_walk *w, struct origin o,
         if (list[i].boxed < BOXED_MAX) {
             list[i].boxed++;
         }
-        list[i].given = given;
+        list[i].leave = leave;
     }
     o.reach = list;
     return o;
+}
+
+/* o with the leave to[l] in place of each leave l. */
+static struct origin with_leaves(const struct escape_walk *w, struct origin o,
+                                 const enum leave to[LEAVE_RESULT + 1])
+{
+    struct reach *list;
+    size_t i;
+
+    for (i = 0; i < o.count; i++) {
+        if (to[o.reach[i].leave] != o.reach[i].leave) {
+            break;
+        }
+    }
+    if (i == o.count) {
+        return o;
+    }
+    list = arena_alloc(w->pass, o.count * sizeof *list);
+    for (i = 0; i < o.count; i++) {
+        list[i] = o.reach[i];
+        list[i].leave = to[list[i].leave];
+    }
+    o.reach = list;
+    return o;
+}
+
+/* The origin of a value that holds one of origin o. */
+static struct origin wrapped(const struct escape_walk *w, struct origin o)
+{
+    static const enum leave to[] = {LEAVE_NONE, LEAVE_NONE, LEAVE_PART,
+                                    LEAVE_PART};
+
+    return with_leaves(w, o, to);
+}
+
+/* The origin of what a call or an operator gives for an argument of origin
+   o. */
+static struct origin without_leave(const struct escape_walk *w,
+                                   struct origin o)
+{
+    static const enum leave to[] = {LEAVE_NONE, LEAVE_NONE, LEAVE_NONE,
+                                    LEAVE_NONE};
+
+    return with_leaves(w, o, to);
 }
 
 /* The record of sym, or NULL for a symbol the walk did not declare. The
@@ -330,7 +387,7 @@ static bool holds_reach(const struct reach *list, size_t count,
 
     for (i = 0; i < count; i++) {
         if (list[i].local == r->local && list[i].boxed == r->boxed &&
-            list[i].place == r->place && list[i].given == r->given) {
+            list[i].place == r->place && list[i].leave == r->leave) {
             return true;
         }
     }
@@ -373,7 +430,7 @@ static struct origin join(const struct escape_walk *w, struct origin a,
         one = *deepest(w, all);
         /* It stands for the others too, which a mark would clear as well. */
         one.place = NULL;
-        one.given = false;
+        one.leave = LEAVE_NONE;
         out.reach = reach_one(w, one).reach;
         out.count = 1;
         out.many = true;
@@ -504,6 +561,30 @@ static const struct type *under_none(const struct type *t)
     return t != NULL && t->kind == TYPE_OPTIONAL ? t->element : t;
 }
 
+/* The leave of a value of type t that is all or a part of what a call on a
+   local gave. */
+static enum leave leave_of(const struct type *t)
+{
+    t = under_none(t);
+    return is_view(t)                                ? LEAVE_RESULT
+           : t != NULL && t->kind == TYPE_TUPLE ? LEAVE_PART
+                                                     : LEAVE_NONE;
+}
+
+/* The origin of a part of type t of a value of origin o, or of an element of
+   a slice: `w.all()[0]` and `w.pair().0` are what the call gave. An object
+   that lies in the slice is read from there. */
+static struct origin part_from(const struct escape_walk *w, struct origin o,
+                               const struct type *t)
+{
+    enum leave part = leave_of(t);
+    enum leave to[] = {LEAVE_NONE, LEAVE_RECEIVER, LEAVE_NONE, LEAVE_NONE};
+
+    to[LEAVE_PART] = part != LEAVE_NONE ? part : LEAVE_RECEIVER;
+    to[LEAVE_RESULT] = to[LEAVE_PART];
+    return with_leaves(w, o, to);
+}
+
 /* The origin o of the value of r or of a part of it, as a statement reads it.
    DESIGN: a function that has the address of a local may put any pointer
    into it, and no `=` of this body shows it. The address may have been
@@ -539,10 +620,13 @@ static struct origin part_of_whole(const struct escape_walk *w,
 }
 
 /* The origin of a value of type t read from the memory that a value of
-   origin o points at. */
+   origin o points at. element is true for an element of a slice. */
 static struct origin read_through(const struct escape_walk *w,
-                                  struct origin o, const struct type *t)
+                                  struct origin o, const struct type *t,
+                                  bool element)
 {
+    static const enum leave to[] = {LEAVE_NONE, LEAVE_RECEIVER, LEAVE_NONE,
+                                    LEAVE_RECEIVER};
     struct origin out = no_origin;
     size_t i;
 
@@ -556,13 +640,17 @@ static struct origin read_through(const struct escape_walk *w,
         return out;
     }
     out.elsewhere = o.elsewhere;
+    o = element ? part_from(w, o, t) : with_leaves(w, o, to);
     for (i = 0; i < o.count; i++) {
         struct reach r = o.reach[i];
         if (r.boxed > 0) {
             r.boxed -= r.boxed < BOXED_MAX ? 1 : 0;
-            r.given = false;
             if (r.place == NULL || may_hold(w, t, &r)) {
-                r.place = r.boxed > 0 ? r.place : NULL;
+                /* The value may be the reference to the local itself. */
+                if (r.boxed == 0) {
+                    r.place = NULL;
+                    r.leave = LEAVE_NONE;
+                }
                 out = join(w, out, reach_one(w, r));
             }
             out.elsewhere = true;
@@ -608,7 +696,7 @@ static struct origin place_of(const struct escape_walk *w,
     case EXPR_NAME:
         r = find(w, e->symbol);
         if (r != NULL) {
-            struct reach at = {index_of(w, r), e, true, 0, NULL, false};
+            struct reach at = {index_of(w, r), e, true, 0, NULL, LEAVE_NONE};
             return reach_one(w, at);
         }
         return other_place();
@@ -625,7 +713,7 @@ static struct origin place_of(const struct escape_walk *w,
     default:
         /* The value of a call or a literal lies in a place of its own, as
            the `self` of `f().g()` does. */
-        return with_box(w, value_of(w, e), false, NULL);
+        return with_box(w, value_of(w, e), LEAVE_NONE, NULL);
     }
 }
 
@@ -643,7 +731,8 @@ static struct origin part_value(const struct escape_walk *w,
         const struct escape_part *part = find_part(r, &key);
         return held_in(r, part != NULL ? part->value : no_origin);
     }
-    return r != NULL ? part_of_whole(w, r) : value_of(w, base);
+    return part_from(w, r != NULL ? part_of_whole(w, r) : value_of(w, base),
+                     e->type);
 }
 
 /* The function that the call e names, or NULL for a call through a
@@ -1155,10 +1244,12 @@ static bool lends_receiver_alone(const struct symbol *sym,
    DESIGN: `w.player()` of a local `w` may give an object that holds `w`, by
    its type, and is most often a getter that gives another one. Where the
    receiver is the only local reference of the call, the pointer it gives may
-   be passed on, as in `w.player().move()`, and proven leaves it out there.
-   A pointer read out of it may not where its own type says that it holds `w`,
-   by may_hold: `w.player().sprite.draw()` passes for a `Sprite` that leads
-   to no `World`. */
+   be passed on, as in `w.player().move()`, and proven leaves it out there. An
+   element of a slice and a part of a tuple that it gives are such a pointer
+   too. What is read out of the object behind one may stand as a receiver, as
+   in `w.player().stats.bump()`, and be no other argument where its own type
+   says that it holds `w`, by may_hold. What a call gives for any other
+   argument has no such leave. */
 static struct origin call_value(const struct escape_walk *w,
                                 const struct expr *e)
 {
@@ -1169,26 +1260,29 @@ static struct origin call_value(const struct escape_walk *w,
                   (sym == NULL || !gives_heap_text(w, sym));
     size_t count = passes ? e->as.call.arg_count : 0;
     struct origin *given = arena_alloc(w->pass, (count + 1) * sizeof *given);
-    bool getter;
+    enum leave leave = LEAVE_NONE;
     size_t i;
 
     for (i = 0; i < count; i++) {
         given[i] = sema_keeps(sym, i) ? no_origin : passed_on(w, e, sym, i);
         given[i].lent = 0;
     }
-    getter = is_view(under_none(e->type)) &&
-             lends_receiver_alone(sym, given, count);
+    if (lends_receiver_alone(sym, given, count)) {
+        leave = leave_of(e->type);
+    }
     for (i = 0; i < count; i++) {
         struct origin o = given[i];
         unsigned boxes = o.count > 0 ? boxes_of(w, e, sym, i) : 1;
         const struct type *arg = under_none(e->as.call.args[i]->type);
         const struct type *place =
-            getter && arg != NULL ? place_type(w, arg) : NULL;
+            leave != LEAVE_NONE && arg != NULL ? place_type(w, arg) : NULL;
+        const enum leave to[] = {LEAVE_NONE, leave, leave, leave};
+        o = with_leaves(w, o, to);
         for (; boxes != 0; boxes >>= 1) {
             if ((boxes & 1) != 0) {
                 y.value = join(w, y.value, o);
             }
-            o = with_box(w, o, getter, place);
+            o = with_box(w, o, leave, place);
         }
     }
     y.value.elsewhere = true;
@@ -1252,7 +1346,7 @@ static struct origin list_value(const struct escape_walk *w,
     for (i = 0; i < count; i++) {
         o = join(w, o, value_of(w, list[i]));
     }
-    return o;
+    return wrapped(w, o);
 }
 
 /* The origin of the value e. A value whose type holds no pointer has
@@ -1276,7 +1370,8 @@ static struct origin value_of(const struct escape_walk *w,
         return no_origin;
     case EXPR_UNARY:
         if (e->as.unary.op == TOKEN_STAR) {
-            return read_through(w, value_of(w, e->as.unary.operand), e->type);
+            return read_through(w, value_of(w, e->as.unary.operand), e->type,
+                                false);
         }
         return e->as.unary.op == TOKEN_AMP ? place_of(w, e->as.unary.operand)
                                            : other_place();
@@ -1307,7 +1402,7 @@ static struct origin value_of(const struct escape_walk *w,
             return read_through(w, value_of(w, e->kind == EXPR_FIELD
                                                    ? e->as.field.base
                                                    : e->as.index.base),
-                                e->type);
+                                e->type, e->kind == EXPR_INDEX);
         }
         return part_value(w, e);
     case EXPR_BINARY:
@@ -1317,6 +1412,7 @@ static struct origin value_of(const struct escape_walk *w,
         o = join(w, value_of(w, e->as.binary.left),
                  value_of(w, e->as.binary.right));
         if (e->as.binary.op != TOKEN_QUESTION_QUESTION) {
+            o = without_leave(w, o);
             o.lent = 0;
             o.elsewhere = true;
         }
@@ -1326,22 +1422,22 @@ static struct origin value_of(const struct escape_walk *w,
     case EXPR_ARRAY_LIT:
         return list_value(w, e->as.array_lit.elements, e->as.array_lit.count);
     case EXPR_ARRAY_REPEAT:
-        return value_of(w, e->as.array_repeat.value);
+        return wrapped(w, value_of(w, e->as.array_repeat.value));
     case EXPR_STRUCT_LIT:
         for (i = 0; i < e->as.struct_lit.field_count; i++) {
             o = join(w, o, value_of(w, e->as.struct_lit.fields[i].value));
         }
         o.elsewhere = o.elsewhere || constructed(e->type, false) != NULL;
-        return o;
+        return wrapped(w, o);
     case EXPR_SLICE_LIT:
         for (i = 0; i < e->as.slice_lit.field_count; i++) {
             o = join(w, o, value_of(w, e->as.slice_lit.fields[i].value));
         }
-        return o;
+        return wrapped(w, o);
     case EXPR_ALLOC:
         /* DESIGN: an object of `alloc T { }` holds what the literal gives
            its fields, so its pointer has the origin of the literal. */
-        o = with_box(w, value_of(w, e->as.alloc.value), false, NULL);
+        o = with_box(w, value_of(w, e->as.alloc.value), LEAVE_NONE, NULL);
         o.elsewhere = true;
         return o;
     case EXPR_CALL:
@@ -1631,7 +1727,7 @@ static void join_store(struct escape_walk *w, size_t at,
     if (o.count == 0 && o.lent == 0 && !o.elsewhere) {
         return;
     }
-    r->value = join(w, r->value, o);
+    r->value = join(w, r->value, key != NULL ? wrapped(w, o) : o);
     if (!r->parted) {
         return;
     }
@@ -1742,11 +1838,11 @@ static void store_into_part(struct escape_walk *w, size_t at,
     bool exact;
 
     if (store_part(w, target, &key, &exact) != held) {
-        store_late(w, at, NULL, o);
+        store_late(w, at, NULL, wrapped(w, o));
         return;
     }
     if (exact && held->depth == w->depth && !held->loose && held->parted) {
-        held->value = join(w, held->value, o);
+        held->value = join(w, held->value, wrapped(w, o));
         set_part(held, &key, o);
         return;
     }
@@ -1833,8 +1929,10 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     }
 }
 
-/* o without the reaches of a pointer that a call on a local gave. */
-static struct origin proven(const struct escape_walk *w, struct origin o)
+/* o without the reaches that may be passed on, to a receiver where receiver
+   is true. */
+static struct origin proven(const struct escape_walk *w, struct origin o,
+                            bool receiver)
 {
     struct origin out = o;
     struct reach *list;
@@ -1846,7 +1944,9 @@ static struct origin proven(const struct escape_walk *w, struct origin o)
     list = arena_alloc(w->pass, o.count * sizeof *list);
     out.count = 0;
     for (i = 0; i < o.count; i++) {
-        if (!o.reach[i].given) {
+        enum leave leave = o.reach[i].leave;
+        if (leave != LEAVE_RESULT &&
+            !(receiver && leave == LEAVE_RECEIVER)) {
             list[out.count++] = o.reach[i];
         }
     }
@@ -1858,10 +1958,11 @@ static struct origin proven(const struct escape_walk *w, struct origin o)
    it points at, by the last part of `M-11`. shown is the expression that a
    message names. */
 static struct origin held_by(const struct escape_walk *w,
-                             const struct expr *e, const struct expr **shown)
+                             const struct expr *e, bool receiver,
+                             const struct expr **shown)
 {
     const struct type *t = under_none(e->type);
-    struct origin o = proven(w, value_of(w, e));
+    struct origin o = proven(w, value_of(w, e), receiver);
     size_t i;
 
     *shown = e;
@@ -1890,7 +1991,7 @@ static struct origin held_by(const struct escape_walk *w,
         *shown = e->as.unary.operand;
         return value_of(w, e->as.unary.operand);
     }
-    return read_through(w, o, t->element);
+    return read_through(w, o, t->element, false);
 }
 
 /* Refuse e, an object of the class t that `T(args)` or `T { }` makes in
@@ -1943,6 +2044,8 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
     const struct symbol *sym = called(e);
     size_t first = e->as.call.builds != NULL ? 1 : 0;
     bool hook = sym != NULL && sym->item != NULL && sym->item->is_operator;
+    bool takes_self = first == 0 && sym != NULL && sym->item != NULL &&
+                      sym->item->has_self;
     size_t i;
 
     for (i = 0; i < e->as.call.arg_count; i++) {
@@ -1954,7 +2057,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
             refuse_kept(w, arg, sym);
             continue;
         }
-        o = hook ? no_origin : held_by(w, arg, &shown);
+        o = hook ? no_origin : held_by(w, arg, takes_self && i == 0, &shown);
         held = deepest(w, o);
         if (held != NULL && !w->quiet && !stays_in_arena(w, e, sym, o)) {
             struct text named = {0};
@@ -2207,7 +2310,8 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
         if (part != value) {
             take_value(w, at, part);
         } else {
-            w->locals[at].value = taken_part(w, value, i);
+            w->locals[at].value = part_from(w, taken_part(w, value, i),
+                                            s->as.let.names[i].symbol->type);
         }
         settle(w, at);
     }
@@ -2275,13 +2379,13 @@ static struct origin element_of(const struct escape_walk *w,
     }
     o = value_of(w, over);
     if (is_view(over->type)) {
-        return read_through(w, o, over->type->element);
+        return read_through(w, o, over->type->element, true);
     }
     /* An element is a part of the array, as part_of_whole says. */
     if (over->kind == EXPR_NAME && find(w, over->symbol) != NULL) {
-        return part_of_whole(w, find(w, over->symbol));
+        o = part_of_whole(w, find(w, over->symbol));
     }
-    return o;
+    return part_from(w, o, over->type != NULL ? over->type->element : NULL);
 }
 
 static void walk_for(struct escape_walk *w, const struct stmt *s)
@@ -2303,10 +2407,11 @@ static void walk_for(struct escape_walk *w, const struct stmt *s)
     o = element_of(w, s);
     for (i = 0; body != NULL && i < s->as.for_loop.name_count; i++) {
         const struct symbol *name = s->as.for_loop.names[i].symbol;
+        bool takes = s->as.for_loop.name_count > 1;
         if (name != NULL) {
             size_t at = declare(w, name, w->depth + 1, body->end.line);
             if (sema_holds_pointer(name->type)) {
-                w->locals[at].value = o;
+                w->locals[at].value = takes ? part_from(w, o, name->type) : o;
             }
             settle(w, at);
         }

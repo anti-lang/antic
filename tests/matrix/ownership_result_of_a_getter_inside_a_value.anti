@@ -21,6 +21,11 @@ class Counter
 	{
 		return alloc Inner { p: &self.n };
 	}
+
+	pub fn pair(self) -> (*Inner, int)
+	{
+		return (alloc Inner { p: &self.n }, 1);
+	}
 }
 
 let seen: ?*int = none;
@@ -59,5 +64,7 @@ fn main() -> int
 	stash_slice(list[0..1]);
 	stash_object(alloc Pair { a: c.inner(), n: 1 });
 	stash_object(wrap(c.inner()));
+	stash_tuple(c.pair());
+	stash_tuple((c.pair().0, 1));
 	return 0;
 }

@@ -1,6 +1,8 @@
 exit 0
 player 14
 sprite 3
+hits 2
+moved 21
 found 72
 nodes 2 2
 chain 6

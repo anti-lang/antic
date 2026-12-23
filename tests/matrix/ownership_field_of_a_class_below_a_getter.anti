@@ -1,0 +1,35 @@
+//! [M-11] An `abstract fn` gives a `T`, and the class below puts a pointer to
+//! its own field in it. The class above has no field that the pointer may lead
+//! to, so its type does not show that the result holds the object.
+
+struct Holder
+{
+	p: *int,
+}
+
+abstract class Source<T>
+{
+	pub abstract fn get(self) -> T;
+}
+
+class Below inherits Source<*Holder>
+{
+	pub n: int = 0,
+
+	pub concrete fn get(self) -> *Holder
+	{
+		return alloc Holder { p: &self.n };
+	}
+}
+
+fn read_out() -> *int
+{
+	let b = Below { };
+	let s: *Source<*Holder> = &b;
+	return s.get().p;
+}
+
+fn main() -> int
+{
+	return 0;
+}

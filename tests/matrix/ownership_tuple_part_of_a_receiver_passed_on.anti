@@ -1,0 +1,33 @@
+//! [M-11] A function of a local object gives a tuple with a new object that
+//! holds a part of the local, and the caller passes that part of the tuple to a
+//! function that stores the reference. The rule for getters lets the argument
+//! pass.
+
+struct Holder
+{
+	p: *int,
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn pair(self) -> (*Holder, int)
+	{
+		return (alloc Holder { p: &self.n }, 1);
+	}
+}
+
+let seen: ?*int = none;
+
+fn stash(h: *Holder)
+{
+	seen = h.p;
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	stash(c.pair().0);
+	return 0;
+}

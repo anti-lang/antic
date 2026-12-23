@@ -1,0 +1,1 @@
+ownership_element_of_a_receiver_passed_on.anti:36:8: error: `Counter.all(...)[0]` holds the local reference `&c`, pass it alone [escaping-local]

@@ -525,14 +525,16 @@ each, until Eddie reviews them.
   the result, T1106.
 - `[provisional]` `M-11`: where the receiver is the only local reference of a call,
   the pointer it gives may be passed on, as an argument or as the next receiver,
-  whatever its type may hold: `w.player().move()`. A pointer read out of it is a
-  reference to `w` where its own type leads back to a `World`, and it gets no such
-  leave: `w.player().sprite.draw()` passes and `w.player().stats.draw()` does not for
-  a `Stats` with a `world: ?*World`. Neither does an element of a slice that the call
-  gives, a value that holds the pointer, or a call with a local reference in another
-  argument. Reason: a getter of a local object is the commonest form of a program with
-  objects. An address gets out where a function hides a part of its `self` in a new
-  object and the caller passes that to a function that stores the part, T1105.
+  whatever its type may hold: `w.player().move()`. An element of a slice, the value of
+  a `?T` and a part of a tuple that the call gives count as that pointer, so
+  `for p in w.all() { hit(p); }` passes. A pointer read out of the object behind it, at
+  any depth, may be a receiver: `w.player().stats.bump()`. Where its own type leads
+  back to a `World` it is no other argument, no result and no value of a store. A
+  value that holds the pointer gets no such leave, and neither does what a call gives
+  for a local reference in another argument. Reason: these are the commonest forms of
+  a program with objects. An address gets out where a function hides a part of its
+  `self` in a new object and a function that stores the part gets it in one of these
+  forms, T1105.
 - `[provisional]` `M-11`: heap text of the functions that `M-10` lists,
   `fs.list` among them, and that of `take` until step L2, is no local
   reference. The check knows them by name. Reason: `return text.copy(b.text());` of a local

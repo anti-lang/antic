@@ -1,0 +1,34 @@
+//! [M-11] A function of a local object gives a `?*T` whose object holds a part
+//! of the local, and the caller passes its value to a function that stores the
+//! part. The rule for getters lets the argument pass.
+
+struct Holder
+{
+	p: *int,
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn found(self) -> ?*Holder
+	{
+		return alloc Holder { p: &self.n };
+	}
+}
+
+let seen: ?*int = none;
+
+fn stash(h: *Holder)
+{
+	seen = h.p;
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	if let h = c.found() {
+		stash(h);
+	}
+	return 0;
+}

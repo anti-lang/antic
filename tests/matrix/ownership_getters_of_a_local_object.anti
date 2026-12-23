@@ -14,10 +14,21 @@ class World
 {
 	pub own hero: *Player,
 	pub own others: Map<int, *Player>,
+	pub row: [2]?*Player = [none, none],
 
 	pub fn player(self) -> *Player
 	{
 		return self.hero;
+	}
+
+	pub fn all(self) -> []?*Player
+	{
+		return self.row[0..2];
+	}
+
+	pub fn first(self) -> (*Player, int)
+	{
+		return (self.hero, 1);
 	}
 
 	pub fn find(self, id: int) -> ?*Player
@@ -30,6 +41,7 @@ class Player
 {
 	pub x: int = 0,
 	pub own sprite: *Sprite,
+	pub own stats: *Stats,
 	pub world: ?*World = none,
 
 	pub fn move(self, by: int)
@@ -64,6 +76,18 @@ class Query
 	{
 		self.n += k;
 		return self;
+	}
+}
+
+class Stats
+{
+	pub hits: int = 0,
+	pub world: ?*World = none,
+	pub next: ?*Stats = none,
+
+	pub fn hit(self)
+	{
+		self.hits += 1;
 	}
 }
 
@@ -112,8 +136,8 @@ fn end(h: *Hero) -> int
 
 fn main() -> int
 {
-	let w = World { hero: alloc Player { sprite: alloc Sprite { } } };
-	w.others.set(7, alloc Player { x: 70, sprite: alloc Sprite { } });
+	let w = World { hero: alloc Player { sprite: alloc Sprite { }, stats: alloc Stats { } } };
+	w.others.set(7, alloc Player { x: 70, sprite: alloc Sprite { }, stats: alloc Stats { } });
 	w.player().move(3);
 	push(w.player());
 	let p = w.player();
@@ -122,6 +146,26 @@ fn main() -> int
 	w.player().sprite.turn();
 	turn_twice(p.sprite);
 	printf("sprite %lld\n".ptr, w.hero.sprite.n);
+	w.player().stats.hit();
+	let stats = p.stats;
+	stats.hit();
+	printf("hits %lld\n".ptr, w.hero.stats.hits);
+	w.row[0] = w.hero;
+	for some in w.all() {
+		if let q = some {
+			q.move(1);
+			push(q);
+		}
+	}
+	if let q = w.all()[0] {
+		push(q);
+	}
+	w.first().0.move(1);
+	push(w.first().0);
+	let (hero, step) = w.first();
+	hero.move(step);
+	push(hero);
+	printf("moved %lld\n".ptr, w.hero.x);
 	if let other = w.find(7) {
 		other.move(1);
 		push(other);

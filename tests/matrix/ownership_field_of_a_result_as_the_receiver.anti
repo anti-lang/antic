@@ -1,0 +1,37 @@
+//! [M-11] A function of a local object gives an object two pointers above a
+//! part of the local, and a pointer read out of it is the receiver of a
+//! function that stores the part. The rule for getters lets the receiver pass.
+
+let seen: ?*int = none;
+
+class Inner
+{
+	pub p: *int,
+
+	pub fn show(self)
+	{
+		seen = self.p;
+	}
+}
+
+struct Holder
+{
+	q: *Inner,
+}
+
+class Counter
+{
+	pub n: int = 0,
+
+	pub fn held(self) -> *Holder
+	{
+		return alloc Holder { q: alloc Inner { p: &self.n } };
+	}
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	c.held().q.show();
+	return 0;
+}

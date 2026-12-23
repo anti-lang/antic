@@ -1,7 +1,7 @@
 //! [M-11] A function of a local object gives an object two pointers above a
-//! part of the local. The caller may pass that object on, and no pointer that
-//! it reads out of it, since the function that takes the pointer may store the
-//! part.
+//! part of the local. The caller may pass that object on. A pointer read out of
+//! it, by the caller or by another function, is no argument, no result and no
+//! value of a module variable, since it leads to the local.
 
 struct Inner
 {
@@ -13,11 +13,6 @@ struct Holder
 	q: *Inner,
 }
 
-struct Row
-{
-	items: [1]*Inner,
-}
-
 class Counter
 {
 	pub n: int = 0,
@@ -26,15 +21,15 @@ class Counter
 	{
 		return alloc Holder { q: alloc Inner { p: &self.n } };
 	}
-
-	pub fn all(self) -> []*Inner
-	{
-		let made = alloc Row { items: [alloc Inner { p: &self.n }] };
-		return made.items[0..1];
-	}
 }
 
 let seen: ?*int = none;
+let kept: ?*Inner = none;
+
+fn inner_of(h: *Holder) -> *Inner
+{
+	return h.q;
+}
 
 fn stash(i: *Inner)
 {
@@ -61,10 +56,23 @@ fn from_a_tuple()
 	stash(t.0.q);
 }
 
-fn from_a_slice()
+fn given_back()
 {
 	let c = Counter { };
-	stash(c.all()[0]);
+	let h = c.held();
+	stash(inner_of(h));
+}
+
+fn stored()
+{
+	let c = Counter { };
+	kept = c.held().q;
+}
+
+fn returned() -> *Inner
+{
+	let c = Counter { };
+	return c.held().q;
 }
 
 fn main() -> int
@@ -72,6 +80,8 @@ fn main() -> int
 	direct();
 	from_a_local();
 	from_a_tuple();
-	from_a_slice();
+	given_back();
+	stored();
+	returned();
 	return 0;
 }

@@ -1,0 +1,1 @@
+ownership_field_of_a_class_below_a_getter.anti:29:9: error: `&b` refers to the local `b`, which ends at line 30 [escaping-local]
