@@ -788,6 +788,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_rt_channels.cmake` | Runs each case of `test_channels.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_extensions.cmake` | Refuses a compiler extension in the runtime outside the files that exist to hold one. |
 | `tests/runners/run_rt_format.cmake` | Compiles every file of the runtime with the warning of a missing format attribute and refuses a warning. |
+| `tests/runners/run_open_at_exit.cmake` | Runs the cases of `tests/traps/open_at_exit.anti` in three builds: the handles of the library that are open at exit, and a leak beside them. |
 | `tests/runners/run_rt_handles.cmake` | Runs each case of `test_handle.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_headers.cmake` | Checks that each header of the runtime with one interface opens with its purpose and alone declares what its file defines. |
 | `tests/runners/run_rt_lock.cmake` | Runs each case of `test_lock.c` and compares the whole report. |

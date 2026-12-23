@@ -1,5 +1,5 @@
 //! A read of a closed file ends the program, also through a copy of its handle,
-//! by LIB-2.
+//! [LIB-2]
 import anti.fs;
 import anti.io;
 

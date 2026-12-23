@@ -1,0 +1,6 @@
+exit 0
+literal true true
+repeat true true true
+alloc true true
+plain 6 5
+made 7

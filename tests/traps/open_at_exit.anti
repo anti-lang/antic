@@ -1,0 +1,48 @@
+//! A window, a texture, a font, a sound, music, a file and a job that are open
+//! at exit. `tests/runners/run_open_at_exit.cmake` holds what each build
+//! writes, by LIB-3. The program runs as under `anti test`, so no window and no
+//! device opens. The arguments are the case, a sound file and the file to
+//! write.
+
+import anti.audio;
+import anti.c;
+import anti.fs;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+import anti.thread;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+worker fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+/// Lose a block, which the memory checks report.
+fn lose()
+{
+	let block = alloc [16]byte;
+	block[0] = 1;
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	let name = "handles";
+	anti_rt_test_running(name.ptr, name.len);
+	graphics.open("Open") catch fatal;
+	graphics.Texture.load("sprite.png") catch fatal;
+	graphics.Font.load("font.ttf", 32) catch fatal;
+	audio.tone(880.0, 0.08);
+	audio.music(args[2]) catch fatal;
+	if args[1] != "quiet" {
+		fs.open(args[3], fs.Mode.Write) catch fatal;
+		thread.start(twice, 4);
+	}
+	if args[1] == "leak" {
+		lose();
+	}
+	io.println("end");
+	return 0;
+}

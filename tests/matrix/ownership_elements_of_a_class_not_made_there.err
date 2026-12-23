@@ -1,0 +1,6 @@
+ownership_elements_of_a_class_not_made_there.anti:29:11: error: a class value cannot be copied, pass `&x`
+ownership_elements_of_a_class_not_made_there.anti:30:11: error: a class value cannot be copied, pass `&x`
+ownership_elements_of_a_class_not_made_there.anti:31:10: error: `Counter` has no default, write `alloc [n]?*Counter`
+ownership_elements_of_a_class_not_made_there.anti:32:10: error: `Bare` has no default, write `alloc [n]?*Bare`
+ownership_elements_of_a_class_not_made_there.anti:33:11: error: `Counter.construct` takes 1 argument, found 0
+ownership_elements_of_a_class_not_made_there.anti:34:11: error: the literal of `Bare` misses the field `n`

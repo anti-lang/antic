@@ -82,7 +82,7 @@ endforeach()
 stops(closed "" "trap: `send` on a closed channel\n${frames}")
 ends(closed "" "`send` on a closed channel")
 
-# [K-5]. A second join, the handle of a job of another result and the empty
+# [K-5] [LIB-2]. A second join, the handle of a job of another result and the empty
 # handle.
 foreach(case joined_twice other_result empty)
     set(out "")
@@ -103,7 +103,7 @@ endforeach()
 program_expect("release orders" COMMAND "${WORK}/release" orders STATUS 3
                OUT "orders\nend\n")
 
-# [K-10] and LIB-3. The program ends while a worker waits for good, and a dev
+# [K-10] [LIB-3]. The program ends while a worker waits for good, and a dev
 # build reports the job.
 program_expect("release never_joined" COMMAND "${WORK}/release" never_joined
                STATUS 3 OUT "never_joined\n")

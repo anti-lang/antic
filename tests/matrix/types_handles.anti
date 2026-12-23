@@ -1,7 +1,7 @@
 //! Handles over a library file, in a generic, in a field, an array and a module
 //! variable. An entry that closed opens again under another handle, and the
 //! lamps that are open at exit close there, the newest first, before the memory
-//! checks look for leaks.
+//! checks look for leaks. [LIB-2] [LIB-3]
 // done: LIB-2 libfile generic
 
 import anti.c;

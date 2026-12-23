@@ -1,4 +1,4 @@
-# A call on a handle of anti.audio that names nothing open, by LIB-2.
+# A call on a handle of anti.audio that names nothing open. [LIB-2]
 # tests/std/audio_stale.anti runs the case its argument names, and the
 # program ends at the call with the name of the function. Run with cmake -P
 # and these values:

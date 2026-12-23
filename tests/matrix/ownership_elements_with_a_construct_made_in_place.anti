@@ -1,0 +1,55 @@
+//! An array literal and a repeat of `T()` and an `alloc [n]T` run `construct`
+//! of each element once, on the element itself: the address that `construct`
+//! sees is the address of the element afterwards. A `T { }` is an object of its
+//! own. [M-3]
+
+import anti.io;
+
+/// The address of a field as a number, which holds no reference.
+union Address
+{
+	pointer: *int,
+	number: int,
+}
+
+let places: [8]int = [0; 8];
+let made: int = 0;
+
+class Node
+{
+	pub n: int,
+
+	fn construct(self)
+	{
+		self.n = made;
+		places[made] = Address { pointer: &self.n }.number;
+		made += 1;
+	}
+
+	/// Whether the object was made as number `i`, where it stands now.
+	fn is_made(self, i: int) -> bool
+	{
+		return self.n == i && places[i] == Address { pointer: &self.n }.number;
+	}
+}
+
+class Plain
+{
+	pub n: int = 5,
+}
+
+fn main() -> int
+{
+	let a = [Node(), Node()];
+	io.println(f"literal {a[0].is_made(0)} {a[1].is_made(1)}");
+	let b = [Node(); 3];
+	io.println(f"repeat {b[0].is_made(2)} {b[1].is_made(3)} {b[2].is_made(4)}");
+	let c = alloc [2]Node;
+	io.println(f"alloc {c[0].is_made(5)} {c[1].is_made(6)}");
+	delete(c);
+	let d = [Plain { }, Plain { }];
+	d[0].n = 6;
+	io.println(f"plain {d[0].n} {d[1].n}");
+	io.println(f"made {made}");
+	return 0;
+}

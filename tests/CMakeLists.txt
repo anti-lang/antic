@@ -1454,8 +1454,8 @@ foreach(name IN ITEMS random time)
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
 
-# A file that is open at exit: a dev build reports it, by LIB-3, and a
-# release build closes it without a word.
+# A file that is open at exit: a dev build reports it, and a release build
+# closes it without a word. [LIB-3]
 antic_dev_imports(open_modules "${CMAKE_CURRENT_SOURCE_DIR}/std/fs_open.anti")
 foreach(module IN LISTS open_modules)
     antic_dev_object(${module})
@@ -2454,6 +2454,26 @@ add_test(NAME thread_checks
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/thread-checks"
         -P "${ANTIC_RUNNERS}/run_thread_checks.cmake")
 set_tests_properties(thread_checks PROPERTIES
+    FIXTURES_REQUIRED "${std_fixtures}")
+
+# The handles of the library that are open at exit, in the same three builds.
+antic_dev_imports(open_modules
+    "${CMAKE_CURRENT_SOURCE_DIR}/traps/open_at_exit.anti")
+foreach(module IN LISTS open_modules)
+    antic_dev_object(${module})
+endforeach()
+antic_dev_inputs(std_objects std_fixtures ${open_modules})
+list(JOIN std_objects "," std_objects)
+add_test(NAME handles_open_at_exit
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/open_at_exit.anti"
+        "-DMUSIC=${antic_sound_files}/target.ogg"
+        "-DSTD_OBJECTS=${std_objects}"
+        "-DMEMORY=${handles_memory}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/handles-open-at-exit"
+        -P "${ANTIC_RUNNERS}/run_open_at_exit.cmake")
+set_tests_properties(handles_open_at_exit PROPERTIES
     FIXTURES_REQUIRED "${std_fixtures}")
 
 # Stack traces and the origin of an error. A trace holds addresses that

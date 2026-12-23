@@ -1,0 +1,36 @@
+//! The elements of an array of a class are made where they stand, so a class
+//! value that exists already is none, and `alloc [n]T` makes each by the
+//! default of `T`, which its class must have. [M-3] [T-15]
+
+class Counter
+{
+	pub n: int,
+
+	fn construct(self, n: int)
+	{
+		self.n = n;
+	}
+}
+
+class Bare
+{
+	pub n: int,
+}
+
+class Plain
+{
+	pub n: int = 1,
+}
+
+fn main() -> int
+{
+	let one = Plain { };
+	let p = &one;
+	let a = [one, Plain { }];
+	let b = [*p; 2];
+	let c = alloc [2]Counter;
+	let d = alloc [2]Bare;
+	let e = [Counter(); 2];
+	let f = [Bare { }; 2];
+	return 0;
+}
