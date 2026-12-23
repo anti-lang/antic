@@ -19,7 +19,7 @@ pub class Monster implements Speaker
 {
 	name: str,
 
-	fn construct(self, keep name: str)
+	pub fn construct(self, keep name: str)
 	{
 		self.name = name;
 		alive += 1;
