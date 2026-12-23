@@ -836,12 +836,13 @@ static void member_signature(struct text *out, const struct item *m,
 }
 
 /* The symbol of the function m of the exported type owner, which the
-   library holds, `T_f`. */
+   library holds, `T_f`. The type takes no `_` of c_name here, since the
+   symbol has none. */
 static void direct_name(struct text *out, const struct type *owner,
                         const struct item *m)
 {
-    c_type_name(out, owner);
-    text_appendf(out, "_%.*s", (int)m->name.length, m->name.text);
+    text_appendf(out, "%.*s_%.*s", (int)owner->name.length, owner->name.text,
+                 (int)m->name.length, m->name.text);
 }
 
 static void constant(struct text *out, const struct symbol *sym)

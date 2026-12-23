@@ -10,6 +10,7 @@
 #   CASE      static, shared, exports, two, loader, header,
 #             failing, names,
 #             optional, forms, views, members_shared,
+#             keyword_members, keyword_members_shared,
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names,
@@ -444,6 +445,22 @@ elseif(CASE STREQUAL "members_shared")
     program("${dir}/members${EXE}" OPTIONS -std=c11 -I "${dir}"
             SOURCES "${SOURCES}/members.c" INPUTS "${library_link}")
     expect_output("${dir}/members${EXE}" "${SOURCES}/members.expected")
+elseif(CASE MATCHES "^keyword_members")
+    # A function in the body of a type named after a keyword has one name in
+    # the header and in the library, static and shared. [P-11]
+    if(CASE STREQUAL "keyword_members_shared")
+        library(keyword_members shared "${dir}")
+        set(inputs "${library_link}")
+    else()
+        library(keyword_members static "${dir}")
+        string(STRIP "${tool_stdout}" line)
+        string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
+        set(inputs "${library_file}" "${runtime_library}")
+    endif()
+    program("${dir}/keyword_members${EXE}" OPTIONS -std=c11 -I "${dir}"
+            SOURCES "${SOURCES}/keyword_members.c" INPUTS ${inputs})
+    expect_output("${dir}/keyword_members${EXE}"
+                  "${SOURCES}/keyword_members.expected")
 elseif(CASE STREQUAL "shared")
     library(geo shared "${dir}")
     program("${dir}/roundtrip${EXE}" OPTIONS -I "${dir}"

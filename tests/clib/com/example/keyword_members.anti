@@ -1,0 +1,27 @@
+//! Exported types named after keywords of C and C++, with functions in their
+//! bodies. The type gets a trailing `_` in C. The function is the name of the
+//! type, `_` and its own name, which is no keyword and gets none. [P-11]
+
+import anti.c;
+
+/// A count.
+export struct signed
+{
+	register: c.int,
+
+	/// The count, times a factor.
+	pub fn scaled(self, short: c.int) -> c.int
+	{
+		return self.register * short;
+	}
+}
+
+/// Where a name stands.
+export enum namespace: u8
+{
+	LOW,
+	HIGH,
+
+	/// Ten times the place of the value.
+	pub fn rank(self) -> c.int { return (*self as c.int + 1) * 10; }
+}
