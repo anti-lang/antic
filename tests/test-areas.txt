@@ -217,11 +217,10 @@ src/rt/platform_entry.c programs rt-start
 src/rt/platform_posix.c programs rt-handle rt-platform rt-start std-fs core
 src/rt/platform_stdio.c programs rt-platform text
 src/rt/platform_windows.c programs rt-handle rt-platform rt-start
+src/rt/process.c programs std-os rt-start
 src/rt/regex.* programs std-regex patterns
 src/rt/registry.* programs rt-object
 src/rt/rt.h programs core
-src/rt/signal.c programs std-os rt-start
-src/rt/signals.h programs std-os rt-start
 src/rt/start.c programs rt-start core
 src/rt/std.h programs core
 src/rt/str.h programs core
@@ -449,7 +448,7 @@ test program_(index|optional|nullable|inline) values
 
 # The programs of tests/std/ and what checks a module of the library.
 test std_args std-args
-test std_(faults_start|runtime_edges|signals) rt-start std-os
+test std_(faults_start|runtime_edges) rt-start std-os
 test std_(collection|set|map|faults_collection) std-collection
 test handles_ rt-handle
 test thread_ threads rt-handle
@@ -458,7 +457,7 @@ test std_(regex|faults_regex) std-regex patterns
 test std_arena std-mem
 test std_(text|builder|float|format|faults_text) std-text text
 test std_(fs|faults_fs) std-fs
-test std_(faults_os|userdirs) std-os rt-platform
+test std_os std-os rt-platform
 test std_audio std-audio
 test audio_signatures std-audio
 test std_(graphics|raylib) std-graphics
@@ -467,7 +466,7 @@ test std_json std-json
 test std_license std-license
 test std_math std-math
 test std_random std-random
-test std_time std-time
+test std_(time|faults_time) std-time rt-platform
 test std_(error|fatal) std-error std-lang
 test std_(backtrace|trace|faults_trace) rt-trace std-lang
 test std_(lang|direct|delete) std-lang

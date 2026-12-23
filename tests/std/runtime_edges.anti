@@ -1,20 +1,13 @@
 //! Calls of the standard library at the edges the runtime checks itself: a path
 //! that holds a NUL byte, which every function of `anti.fs` refuses with
-//! `EINVAL`, a signal number outside the table, which `os.on_signal` passes
-//! over, and a sleep of no time, which returns at once.
+//! `EINVAL`, and a sleep of no time, which returns at once.
 import anti.c;
 import anti.fs;
 import anti.lang;
-import anti.os;
 import anti.text;
 import anti.time;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-
-fn heard(sig: int)
-{
-	printf("signal %d\n".ptr, sig as c.int);
-}
 
 /// Print `label` and the code of `e`.
 fn failed(label: str, e: *lang.Error)
@@ -29,7 +22,7 @@ fn opened(path: str)
 		failed("open", e);
 		return;
 	};
-	fs.close(f) catch fatal;
+	f.close();
 }
 
 fn main() -> int
@@ -59,12 +52,9 @@ fn main() -> int
 	fs.rename("edges.txt", path) catch e {
 		failed("rename to", e);
 	};
-	os.on_signal(0, heard);
-	os.on_signal(100000, heard);
-	printf("pending %d\n".ptr, os.signal_pending() as c.int);
 	let before = time.now();
-	time.sleep(time.nanoseconds(0));
-	time.sleep(time.nanoseconds(-5));
+	time.sleep(time.Duration.nanoseconds(0));
+	time.sleep(time.Duration.nanoseconds(-5));
 	printf("slept %d\n".ptr, (time.now() - before < 1000000000) as c.int);
 	return read.len as int + names.len as int;
 }

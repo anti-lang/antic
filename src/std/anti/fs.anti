@@ -1,16 +1,20 @@
 //! Files and directories.
 //!
-//! `open` gives a `File`, which `read`, `write`, `flush` and `size` take and
-//! `close` ends. `read_file` and `write_file` take a whole file in one call.
-//! `list` gives the names of a directory, and `remove` and `rename` change what
-//! a directory holds. Every function of the module may fail, and the error is a
-//! `SystemError` with the number the system gave. A path goes to the system as
-//! the program wrote it, and Windows takes `/` as well as `\`.
+//! `open` gives a `File`, a handle that is a `lang.Sink` as well, so an
+//! `f"..."` goes into it as it goes into a `text.Builder`. `read_file` and
+//! `write_file` take a whole file in one call. `list` gives the names of a
+//! directory, and `remove` and `rename` change what a directory holds.
+//!
+//! A failure is an `os.SystemError` with the number of the system, whose
+//! message names the path. A path goes to the system as the program wrote it,
+//! and Windows takes `/` as well as `\`.
 
 import anti.c;
-import anti.error;
 import anti.lang;
+import anti.os;
+import anti.text;
 
+extern fn anti_rt_errno() -> c.int;
 extern fn anti_rt_fs_open(path: ?*byte, len: int, mode: c.int) -> ?*byte;
 extern fn anti_rt_fs_size(file: ?*byte) -> int;
 extern fn anti_rt_fs_list(path: ?*byte, len: int, count: ?*int) -> ?*str;
@@ -35,176 +39,224 @@ extern fn fclose(file: ?*byte) -> c.int;
 /// `ANTI_FILE_WRITE` and `ANTI_FILE_APPEND` of `src/rt/platform.h`.
 pub enum Mode: u8 { Read, Write, Append }
 
-/// An open file, which `open` gives and `close` frees.
-///
-/// Every mode is binary, so no byte is translated on Windows.
-pub struct File
+/// What the entry of a `File` holds while it is open.
+class Open
 {
 	/// The C stream of the file.
-	handle: ?*byte,
+	stream: ?*byte = none,
+	/// The path that `open` took, for the message of a failure.
+	path: str = "",
+	mode: Mode = Mode.Read,
+	/// The number of the first write that failed, or `none`.
+	failed: ?int = none,
+
+	fn construct(self, keep stream: ?*byte, path: str, mode: Mode)
+	{
+		self.stream = stream;
+		self.path = text.copy(path);
+		self.mode = mode;
+	}
+
+	/// Record the failure of a write, whose number `errno` holds, unless one
+	/// failed before it.
+	fn fail_write(self)
+	{
+		if self.failed == none {
+			self.failed = anti_rt_errno() as int;
+		}
+	}
+
+	/* DESIGN: the bytes that a program never flushed are stored here or lost
+	   without a word, since LIB-8 gives `close` no failure. A program that
+	   writes calls `flush` first. */
+	fn destruct(self)
+	{
+		fclose(self.stream);
+		delete(self.path);
+	}
+}
+
+/// The kind of the handle of a `File`.
+let files: lang.HandleKind = lang.HandleKind {
+	report: "a `File` was never closed",
+};
+
+/// Ends the file at `value`, which the exit of the program found open.
+fn close_file(value: ?*byte)
+{
+	delete(value as ?*Open);
+}
+
+/// An open file, which `open` gives and `close` ends.
+///
+/// It is a handle, so a copy names the same file. Every mode is binary, so no
+/// byte is translated on Windows.
+pub struct File implements lang.Sink
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// Read up to `buf.len` bytes into `buf`, and give their count.
+	///
+	/// The count is below `buf.len` only at the end of the file, and it is 0
+	/// once nothing is left. It fails when the system refuses the read.
+	pub fn read(self, buf: []byte) -> int may fail
+	{
+		let f = files.get(self.handle, "File.read") as *Open;
+		let count = fread(buf.ptr, 1 as c.size_t, buf.len as c.size_t,
+			f.stream) as int;
+		if count < buf.len && ferror(f.stream) != 0 {
+			fail os.SystemError.from_errno(f.path);
+		}
+		return count;
+	}
+
+	/// Write every byte of `b`.
+	///
+	/// A write gives no failure. The file records the first one, and `flush`
+	/// reports it.
+	pub fn write(self, b: []byte)
+	{
+		let f = files.get(self.handle, "File.write") as *Open;
+		let count = fwrite(b.ptr, 1 as c.size_t, b.len as c.size_t,
+			f.stream) as int;
+		if count < b.len {
+			f.fail_write();
+		}
+	}
+
+	/// Hand every byte written so far to the system.
+	///
+	/// It fails with the first write that failed since the file opened, and
+	/// again on every later call, since the file lacks those bytes for good.
+	/// `close` reports nothing, so a program that writes calls `flush` before
+	/// it.
+	pub fn flush(self) may fail
+	{
+		let f = files.get(self.handle, "File.flush") as *Open;
+		/* The C library refuses the flush of a stream opened for reading, which
+		   holds no bytes to store. */
+		if f.mode != Mode.Read && fflush(f.stream) != 0 {
+			f.fail_write();
+		}
+		if let code = f.failed {
+			fail alloc os.SystemError(code, f.path);
+		}
+	}
+
+	/// The size of the file in bytes, with every byte written to it so far.
+	///
+	/// It fails for a stream without an end, such as a pipe.
+	pub fn size(self) -> int may fail
+	{
+		let f = files.get(self.handle, "File.size") as *Open;
+		let n = anti_rt_fs_size(f.stream);
+		if n < 0 {
+			let e = os.SystemError.from_errno(f.path);
+			/* The size stores the bytes that wait, and they may be what the
+			   system refused. */
+			if f.mode != Mode.Read && ferror(f.stream) != 0 && f.failed == none {
+				f.failed = e.code;
+			}
+			fail e;
+		}
+		return n;
+	}
+
+	/// Close the file. Every copy of the handle is stale from then on.
+	pub fn close(self)
+	{
+		delete(files.take(self.handle, "File.close") as *Open);
+	}
 }
 
 /// Open the file at `path` in `mode`, which reads when the call leaves it out.
 ///
-/// The caller ends the file with `close`. A file that will not open fails with
-/// the `SystemError` of the number the system gave.
-pub fn open(path: str, mode: Mode = Mode.Read) -> *File may fail
+/// The caller ends the file with `close`. A dev build reports a file that is
+/// open at exit. It fails when the system does not open the file.
+pub fn open(path: str, mode: Mode = Mode.Read) -> File may fail
 {
-	let handle = anti_rt_fs_open(path.ptr, path.len, mode as c.int);
-	if handle == none {
-		fail error.SystemError.from_errno();
+	let stream = anti_rt_fs_open(path.ptr, path.len, mode as c.int);
+	if stream == none {
+		fail os.SystemError.from_errno(path);
 	}
-	return alloc File { handle: handle };
+	let made = alloc Open(stream, path, mode);
+	return File { handle: files.open(made as *byte, close_file) };
 }
 
-/// Read up to `into.len` bytes of `f` into `into`, and give their count.
+/// The names of the entries of the directory `dir`.
 ///
-/// The count is below `into.len` only at the end of the file, and it is 0 once
-/// nothing is left. A read that the system refuses fails with the `SystemError`
-/// of the number it gave.
-pub fn read(f: *File, into: []byte) -> int may fail
+/// The names leave out `.` and `..` and come in the order the system gives. A
+/// name keeps the bytes the system holds, so it opens its entry, also where it
+/// is no UTF-8. Each name is heap text, which the caller deletes, and so is the
+/// slice. It fails when the system does not open or read the directory.
+pub fn list(dir: str) -> []str may fail
 {
-	let count = fread(into.ptr, 1 as c.size_t, into.len as c.size_t,
-		f.handle) as int;
-	if count < into.len && ferror(f.handle) != 0 {
-		fail error.SystemError.from_errno();
+	let count = 0;
+	let block = anti_rt_fs_list(dir.ptr, dir.len, &count) else {
+		fail os.SystemError.from_errno(dir);
+	};
+	let names = alloc [count]str;
+	for i in 0..count {
+		names[i] = text.copy(block[i]);
 	}
-	return count;
+	/* The runtime lays the texts and their bytes out in one block. */
+	delete(block as *byte);
+	return names;
 }
 
-/// Write every byte of `bytes` to `f`.
-///
-/// The bytes may wait in a buffer until `close`, which is where a failure to
-/// store them shows.
-pub fn write(f: *File, bytes: []byte) may fail
-{
-	let count = fwrite(bytes.ptr, 1 as c.size_t, bytes.len as c.size_t,
-		f.handle) as int;
-	if count < bytes.len {
-		fail error.SystemError.from_errno();
-	}
-}
-
-/// Hand every byte written to `f` so far to the system.
-///
-/// `write` keeps bytes in a buffer, and `flush` is where a failure to store
-/// them shows before `close`.
-pub fn flush(f: *File) may fail
-{
-	if fflush(f.handle) != 0 {
-		fail error.SystemError.from_errno();
-	}
-}
-
-/// The size of `f` in bytes, with every byte written to it so far.
-///
-/// It fails for a stream without an end, such as a pipe.
-pub fn size(f: *File) -> int may fail
-{
-	let n = anti_rt_fs_size(f.handle);
-	if n < 0 {
-		fail error.SystemError.from_errno();
-	}
-	return n;
-}
-
-/// Close `f` and free it.
-///
-/// It fails when the bytes written to `f` could not all be stored. `f` is
-/// closed and freed either way, and must not be used again.
-pub fn close(f: *File) may fail
-{
-	if fclose(f.handle) != 0 {
-		let e = error.SystemError.from_errno();
-		delete(f);
-		fail e;
-	}
-	delete(f);
-}
-
-/// How many names a directory gave.
-struct Found
-{
-	count: int,
-}
-
-/// The names of the entries of the directory `path`.
-///
-/// The names leave out `.` and `..` and come in the order the system gives. The
-/// slice and its names are one block, which the caller frees with
-/// `delete(names)`. A name keeps the bytes the system holds, so it opens its
-/// entry, also where it is no UTF-8. A directory that will not open fails with
-/// the `SystemError` of the number the system gave.
-pub fn list(path: str) -> []str may fail
-{
-	/* DESIGN: the result of a call is a local reference when an argument is
-	   one, by M-11 of docs/v2-spec.md, and the names leave the function. The
-	   runtime therefore writes their count into a record of the heap. */
-	let found = alloc Found { count: 0 };
-	defer delete(found);
-	let names = anti_rt_fs_list(path.ptr, path.len, &found.count);
-	if names == none {
-		fail error.SystemError.from_errno();
-	}
-	return []str { ptr: names, len: found.count };
-}
-
-/// Remove the file at `path`.
-///
-/// A file the system does not remove fails with the `SystemError` of the number
-/// it gave.
+/// Remove the file at `path`, which fails when the system refuses it.
 pub fn remove(path: str) may fail
 {
 	if anti_rt_fs_remove(path.ptr, path.len) != 0 {
-		fail error.SystemError.from_errno();
+		fail os.SystemError.from_errno(path);
 	}
 }
 
 /// Give the file at `from` the path `to`.
 ///
 /// This is `rename` of the C library. A file already at `to` is replaced on
-/// Linux and macOS, and Windows refuses the call. A refused call fails with the
-/// `SystemError` of the number the system gave.
+/// Linux and macOS, and Windows refuses the call. The message of a failure
+/// names both paths.
 pub fn rename(from: str, to: str) may fail
 {
 	if anti_rt_fs_rename(from.ptr, from.len, to.ptr, to.len) != 0 {
-		fail error.SystemError.from_errno();
+		let code = anti_rt_errno() as int;
+		let both = text.format(f"{from} to {to}");
+		let e = alloc os.SystemError(code, both);
+		delete(both);
+		fail e;
 	}
 }
 
-/// The bytes of the whole file at `path`.
+/// The bytes of the whole file at `path`, in heap memory.
 ///
 /// The caller frees them with `delete(bytes)`. An empty file gives a slice of
-/// no bytes, whose `ptr` is `none`. A file that will not open or read fails
-/// with the `SystemError` of the number the system gave, and a stream without
-/// an end, such as a pipe, fails as `size` does.
+/// no bytes, whose `ptr` is `none`. A stream without an end, such as a pipe,
+/// fails as `File.size` does.
 pub fn read_file(path: str) -> []byte may fail
 {
-	let f = try open(path, Mode.Read);
-	defer close(f) catch ignored { };
-	let n = try size(f);
+	let f = try open(path);
+	defer f.close();
+	let n = try f.size();
 	if n <= 0 {
 		return []byte { ptr: none, len: 0 };
 	}
 	let room = alloc [n]byte;
-	let got = read(f, room) catch e {
+	let got = f.read(room) catch e {
 		delete(room);
 		fail e;
 	};
 	return room[0..got];
 }
 
-/// Write `bytes` as the whole file at `path`, which it creates or empties
-/// first.
+/// Write `data` as the whole file at `path`, which it creates or empties first.
 ///
-/// A file that will not open, or whose bytes could not all be stored, fails
-/// with the `SystemError` of the number the system gave.
-pub fn write_file(path: str, bytes: []byte) may fail
+/// It fails when the file will not open and when the system does not take every
+/// byte.
+pub fn write_file(path: str, data: []byte) may fail
 {
 	let f = try open(path, Mode.Write);
-	write(f, bytes) catch e {
-		close(f) catch ignored { };
-		fail e;
-	};
-	try close(f);
+	defer f.close();
+	f.write(data);
+	try f.flush();
 }

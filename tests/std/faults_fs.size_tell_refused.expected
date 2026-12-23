@@ -1,5 +1,5 @@
 exit 0
-read: failed 22 Invalid argument
+read: failed 22 faults-fs-first.txt: Invalid argument
 read: 0
+remove the first: failed 2 faults-fs-first.txt: No such file or directory
 list: found
-remove the first: failed 2 No such file or directory

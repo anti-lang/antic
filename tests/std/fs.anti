@@ -1,188 +1,181 @@
-//! Files and directories. A file is written, read back four bytes at a time,
-//! measured, found in the listing of its directory, renamed and removed. A file
-//! opened to append keeps what it held, and a flush shows the bytes to a second
-//! reader. Every function of `anti.fs` may fail, and the calls that must fail
-//! read a `SystemError` with the number of a missing file, which is 2 on every
-//! system.
+//! Files and directories. A `File` is a handle that `read`, `size`, `write`,
+//! `flush` and `close` take, and a sink beside a builder and the two streams. A
+//! write that fails is recorded, and every `flush` after it reports the first
+//! one. `read_file`, `write_file`, `list`, `remove` and `rename` take a path,
+//! and each failure is an `os.SystemError` whose message names it. [LIB-8]
 //!
 //! The test runs in the build directory of the suite and leaves nothing there
 //! when it passes.
-import anti.error;
+// [W-4]
 import anti.fs;
 import anti.io;
-import anti.json;
 import anti.lang;
+import anti.os;
 import anti.text;
 
 const FIRST: str = "fs-test-first.txt";
 const SECOND: str = "fs-test-second.txt";
-const GROWING: str = "fs-test-growing.txt";
 const MISSING: str = "fs-test-missing.txt";
 const APPENDED: str = "fs-test-appended.txt";
-const TEXT: str = "hello, file\n";
-
-/// Print `label` and `n` on one line.
-fn number(label: str, n: int)
-{
-	let b = text.Builder { };
-	b.add(label);
-	b.add(" ");
-	json.write_int(n, &b);
-	io.println(b.text());
-}
-
-/// The bytes of `s`, which share its memory.
-fn bytes_of(s: str) -> []byte
-{
-	return []byte { ptr: s.ptr, len: s.len };
-}
-
-/// Whether `names` holds `name`.
-fn holds(names: []str, name: str) -> bool
-{
-	for n in names {
-		if text.equal(n, name) {
-			return true;
-		}
-	}
-	return false;
-}
+const EMPTY: str = "fs-test-empty.txt";
 
 /// Whether the working directory holds an entry named `name`.
+///
+/// Every name of a listing is heap text, and so is the slice.
 fn listed(name: str) -> bool may fail
 {
 	let names = try fs.list(".");
-	let found = holds(names, name);
+	let found = false;
+	for n in names {
+		if n == name { found = true; }
+		if n == "." || n == ".." { io.println("a dot entry"); }
+		delete(n);
+	}
 	delete(names);
 	return found;
 }
 
-/// Write `what` to a new file at `path`.
-fn write_file(path: str, what: str) may fail
+/// Write one line into any sink.
+fn line(out: *lang.Sink, f: lang.Format)
 {
-	let f = try fs.open(path, fs.Mode.Write);
-	defer fs.close(f) catch fatal;
-	try fs.write(f, bytes_of(what));
+	f.write(out);
+	out.write(b"\n");
 }
 
 /// Print the file at `path`, read four bytes at a time.
 fn print_file(path: str) may fail
 {
 	let f = try fs.open(path);
-	defer fs.close(f) catch fatal;
+	defer f.close();
 	let room: [4]byte = [0; 4];
 	let seen = text.Builder { };
-	let count = try fs.read(f, room[0..4]);
+	let count = try f.read(room[0..4]);
 	while count > 0 do {
 		seen.write(room[0..count]);
-		count = try fs.read(f, room[0..4]);
+		count = try f.read(room[0..4]);
 	}
-	io.print(seen.text());
+	let again = try f.read(room[0..4]);
+	io.print(f"{path}: {seen.text()}");
+	io.println(f"then {again}");
 }
 
-/// Print the number of `e` when it is a `SystemError`.
-fn system_number(what: str, e: *lang.Error)
+/// Print `e`, which names the number and the path when the system gave it.
+fn say(what: str, e: *lang.Error)
 {
-	if e as? *error.SystemError != none {
-		number(what, e.code);
-	} else {
-		io.println("not a system error");
+	let system = e as? *os.SystemError;
+	io.println(f"{what}: {e.code} {e.message}, of the system {system != none}");
+}
+
+/// A file as a sink beside a builder and the two streams.
+fn sinks() may fail
+{
+	let n = 3;
+	let b = text.Builder { };
+	line(&b, f"{n} sinks");
+	let f = try fs.open(FIRST, fs.Mode.Write);
+	line(&f, f"{n} sinks");
+	let same = f;
+	same.write(b"and bytes\n");
+	let size = try f.size();
+	try f.flush();
+	f.close();
+	line(io.out(), f"{n} sinks, {b.len()} in a builder, size {size}");
+	line(io.err(), f"{n} sinks");
+	try print_file(FIRST);
+}
+
+/// Appending writes after the end, and a flush shows the bytes to a reader.
+fn appending() may fail
+{
+	for word in ["one ", "two "] {
+		let f = try fs.open(APPENDED, fs.Mode.Append);
+		f.write(text.to_bytes(word));
+		try f.flush();
+		let reader = try fs.open(APPENDED, fs.Mode.Read);
+		let size = try reader.size();
+		reader.close();
+		f.close();
+		io.println(f"appended, size {size}");
 	}
+	try print_file(APPENDED);
+	try fs.remove(APPENDED);
+}
+
+/// A file opened for reading takes no write, and one opened for writing gives
+/// no read.
+fn refused() may fail
+{
+	let f = try fs.open(FIRST);
+	try f.flush();
+	f.write(b"lost");
+	f.write(b"lost as well");
+	f.flush() catch e { say("flush", e); };
+	f.flush() catch e { say("flush again", e); };
+	f.close();
+	let g = try fs.open(SECOND, fs.Mode.Write);
+	let room: [4]byte = [0; 4];
+	let n = g.read(room[0..4]) catch e {
+		say("read", e);
+		yield -1;
+	};
+	g.close();
+	try fs.remove(SECOND);
+	io.println(f"read {n}");
+}
+
+fn whole_files() may fail
+{
+	try fs.write_file(EMPTY, b"");
+	let none_at_all = try fs.read_file(EMPTY);
+	try fs.write_file(EMPTY, b"whole\0bytes");
+	let bytes = try fs.read_file(EMPTY);
+	io.println(f"{none_at_all.len} and {bytes.len} bytes, {bytes[5]} inside");
+	delete(none_at_all);
+	delete(bytes);
+	try fs.remove(EMPTY);
+}
+
+fn directory() may fail
+{
+	let before = try listed(FIRST);
+	try fs.rename(FIRST, SECOND);
+	let first = try listed(FIRST);
+	let second = try listed(SECOND);
+	try fs.remove(SECOND);
+	let gone = try listed(SECOND);
+	io.println(f"listed {before}, renamed {!first && second}, removed {!gone}");
+}
+
+fn missing()
+{
+	let f = fs.open(MISSING) catch e {
+		say("open", e);
+		yield fs.File { };
+	};
+	let bytes = fs.read_file(MISSING) catch e {
+		say("read_file", e);
+		yield b"";
+	};
+	let names = fs.list("fs-test-missing.dir") catch e {
+		say("list", e);
+		yield []str { ptr: none, len: 0 };
+	};
+	fs.write_file("fs-test-missing.dir/a.txt", b"a") catch e {
+		say("write_file", e);
+	};
+	fs.remove(MISSING) catch e { say("remove", e); };
+	fs.rename(MISSING, SECOND) catch e { say("rename", e); };
+	io.println(f"{f.handle.generation} {bytes.len} {names.len}");
 }
 
 fn run() may fail
 {
-	try write_file(FIRST, TEXT);
-	try print_file(FIRST);
-
-	let f = try fs.open(FIRST, fs.Mode.Read);
-	let size = try fs.size(f);
-	try fs.close(f);
-	number("size", size);
-
-	/* The size counts what was written and not yet flushed. */
-	let g = try fs.open(GROWING, fs.Mode.Write);
-	try fs.write(g, bytes_of("abc"));
-	let growing = try fs.size(g);
-	number("size while writing", growing);
-	let room: [4]byte = [0; 4];
-	let wrong = true;
-	fs.read(g, room[0..4]) catch e {
-		wrong = false;
-		yield 0;
-	};
-	if wrong {
-		fail "a file opened for writing was read";
-	}
-	try fs.close(g);
-	try fs.remove(GROWING);
-
-	/* Append creates the file, and a second open writes after its end. */
-	let one = try fs.open(APPENDED, fs.Mode.Append);
-	try fs.write(one, bytes_of("one "));
-	try fs.close(one);
-	let two = try fs.open(APPENDED, fs.Mode.Append);
-	try fs.write(two, bytes_of("two\n"));
-	try fs.flush(two);
-	let reader = try fs.open(APPENDED, fs.Mode.Read);
-	let flushed = try fs.size(reader);
-	try fs.close(reader);
-	try fs.close(two);
-	number("size after a flush", flushed);
-	try print_file(APPENDED);
-	try fs.remove(APPENDED);
-
-	let names = try fs.list(".");
-	if holds(names, FIRST) {
-		io.println("listed");
-	}
-	if !holds(names, ".") && !holds(names, "..") {
-		io.println("no dot entries");
-	}
-	delete(names);
-
-	try fs.rename(FIRST, SECOND);
-	let first = try listed(FIRST);
-	let second = try listed(SECOND);
-	if !first && second {
-		io.println("renamed");
-	}
-	try print_file(SECOND);
-
-	let h = try fs.open(SECOND, fs.Mode.Read);
-	let refused = false;
-	fs.write(h, bytes_of("more")) catch e {
-		refused = true;
-	};
-	try fs.close(h);
-	if refused {
-		io.println("a file opened for reading takes no write");
-	}
-
-	try fs.remove(SECOND);
-	let gone = try listed(SECOND);
-	if !gone {
-		io.println("removed");
-	}
-
-	let m: ?*fs.File = fs.open(MISSING, fs.Mode.Read) catch e {
-		system_number("open", e);
-		yield none;
-	};
-	if m != none {
-		fail "a missing file opened";
-	}
-	fs.remove(MISSING) catch e {
-		system_number("remove", e);
-	};
-	fs.rename(MISSING, SECOND) catch e {
-		system_number("rename", e);
-	};
-	let absent = fs.list("fs-test-missing.dir") catch e {
-		system_number("list", e);
-		yield []str { ptr: none, len: 0 };
-	};
-	number("entries of a missing directory", absent.len);
+	try sinks();
+	try appending();
+	try refused();
+	try whole_files();
+	try directory();
+	missing();
 }
 
 fn main() -> int

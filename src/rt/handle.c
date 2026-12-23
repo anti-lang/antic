@@ -59,8 +59,8 @@ static bool exiting;            /* whether close_all ever began */
    DESIGN: the table holds it and no thread-local variable does. The first
    access of one takes a block of the heap where the system keeps them
    there, and the leak check would report the block of a thread that is
-   neither the one of main nor a worker of the pool, such as the one that
-   runs the functions of the signals. Two threads that exit at once run
+   neither the one of main nor a worker of the pool, such as one that a C
+   library starts. Two threads that exit at once run
    close_all one after the other, since it registers again at its end
    alone. The later one is then the thread that closes, and the earlier
    one may wait, as the process ends with the later one. */

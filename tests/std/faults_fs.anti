@@ -1,7 +1,8 @@
 //! Files and directories when the system refuses a call. A file is written,
-//! read back whole, found in the listing of its directory, renamed and removed,
-//! and each step prints what it got. A run of the suite refuses no call, and a
-//! case of `faults_fs.faults` refuses one, through the variable `ANTI_FAULT` of
+//! read back whole and renamed, its old name is removed, which is no longer
+//! there, and the new one is found in the listing of the directory and removed.
+//! Each step prints what it got. A run of the suite refuses no call, and a case
+//! of `faults_fs.faults` refuses one, through the variable `ANTI_FAULT` of
 //! `src/rt/fault.h`, and holds what each step prints then.
 //!
 //! The program runs in a directory of its own in a case, and leaves nothing in
@@ -51,7 +52,7 @@ fn holds(names: []str, name: str) -> bool
 
 fn main() -> int
 {
-	fs.write_file(FIRST, []byte { ptr: TEXT.ptr, len: TEXT.len }) catch e {
+	fs.write_file(FIRST, text.to_bytes(TEXT)) catch e {
 		failed("write", e);
 	};
 	let bytes = fs.read_file(FIRST) catch e {
@@ -60,22 +61,23 @@ fn main() -> int
 	};
 	number("read", bytes.len);
 	delete(bytes);
+	fs.rename(FIRST, SECOND) catch e {
+		failed("rename", e);
+	};
+	fs.remove(FIRST) catch e {
+		failed("remove the first", e);
+	};
 	let names = fs.list(".") catch e {
 		failed("list", e);
 		yield []str { ptr: none, len: 0 };
 	};
-	if holds(names, FIRST) {
+	if holds(names, SECOND) {
 		io.println("list: found");
 	}
+	for n in names { delete(n); }
 	delete(names);
-	fs.rename(FIRST, SECOND) catch e {
-		failed("rename", e);
-	};
 	fs.remove(SECOND) catch e {
 		failed("remove", e);
-	};
-	fs.remove(FIRST) catch e {
-		failed("remove the first", e);
 	};
 	return 0;
 }

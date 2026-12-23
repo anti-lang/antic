@@ -1,55 +1,13 @@
 //! The conveniences of the error convention.
 //!
 //! `Error` and the convention itself live in `anti.lang`, the root of the
-//! standard library. `anti.error` adds `SystemError`, the error of a failing
-//! system call, `on_fatal`, which registers the function that runs before
-//! `fatal` ends the program, and `check`.
+//! standard library. `anti.error` adds `on_fatal`, which registers the function
+//! that runs before `fatal` ends the program, and `check`. The error of a
+//! failing system call is `os.SystemError`.
 
-import anti.c;
 import anti.lang;
 
 extern fn anti_rt_atomic_store(address: ?*byte, width: int, value: int);
-extern fn anti_rt_errno() -> c.int;
-extern fn anti_rt_errno_text(code: c.int) -> ?*byte;
-extern fn anti_rt_last_error() -> c.int;
-extern fn anti_rt_last_error_text(code: c.int) -> ?*byte;
-extern fn anti_rt_text_kept(bytes: ?*byte) -> str;
-
-/// The error of a failing system call, with the number the system gave.
-pub class SystemError inherits lang.Error
-{
-	/// The number of the failure: `errno`, or the Win32 error code. The code of
-	/// the error holds it as well.
-	pub errno: int = 0,
-
-	/// The error of the last failing C call, from `errno`.
-	///
-	/// The message is the text of the system, which stays as it is until the
-	/// program ends.
-	pub fn from_errno() -> *SystemError
-	{
-		let number = anti_rt_errno() as int;
-		let e = alloc SystemError { errno: number };
-		e.code = number;
-		e.message = anti_rt_text_kept(anti_rt_errno_text(number as c.int));
-		return e;
-	}
-
-	/// The error of the last failing Win32 call.
-	///
-	/// Every other system gives an error with code 0 and an empty message,
-	/// because it has no Win32 to ask. The message stays as it is until the
-	/// program ends.
-	pub fn from_win32() -> *SystemError
-	{
-		let number = anti_rt_last_error() as int;
-		let e = alloc SystemError { errno: number };
-		e.code = number;
-		e.message =
-			anti_rt_text_kept(anti_rt_last_error_text(number as c.int));
-		return e;
-	}
-}
 
 /// Register the function that runs before `fatal` ends the program.
 ///

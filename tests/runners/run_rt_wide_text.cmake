@@ -2,8 +2,8 @@
 # platform_windows.c converts to and from the UTF-8 of a `str`. An ANSI
 # entry point of Windows, a name that ends in A, reads and writes the code
 # page of the user's language instead, which is no UTF-8 on a French or a
-# German Windows. M32 of the second audit: FormatMessageA gave the message
-# of `SystemError.from_win32` in it. Run with cmake -P and ROOT, the root
+# German Windows. M32 of the second audit: FormatMessageA once gave a
+# message in it. Run with cmake -P and ROOT, the root
 # of the repository.
 
 cmake_minimum_required(VERSION 3.21)

@@ -1,69 +1,95 @@
-//! The operating system around the program.
+//! The process of the program and the user it runs for.
 //!
-//! `on_signal` registers the function that runs when a signal arrives, and
-//! `signal_pending` reads the signal that arrived since the last call. A
-//! handler of the operating system runs on a stack the program knows nothing
-//! about, so the runtime writes the signal into a pipe and a thread of its own
-//! calls the function.
+//! `args` gives the arguments of the command line and `env` a variable of the
+//! environment. `program_dir` gives the directory of the executable, where a
+//! program finds the files it ships with.
 //!
 //! `user_config_dir`, `user_data_dir` and `user_cache_dir` give the per-user
 //! directories of the platform. They are the directories an install of Anti
 //! itself uses, and nothing outside the user's profile is among them. Each of
 //! them may fail, when the environment names no home, and the message names the
 //! variable that is absent.
+//!
+//! `SystemError` is the error of a call that the system refuses.
 
+import anti.c;
 import anti.lang;
 import anti.text;
 
-extern fn anti_rt_on_signal(sig: int, f: fn(int));
-extern fn anti_rt_signal_pending() -> int;
+extern fn anti_rt_arguments() -> []str;
+extern fn anti_rt_program_dir() -> str;
+extern fn anti_rt_errno() -> c.int;
+extern fn anti_rt_errno_text(code: c.int) -> ?*byte;
 extern fn anti_rt_is_windows() -> int;
 extern fn getenv(name: ?*byte) -> ?*byte;
 
-/// The interrupt a console sends, which is `Ctrl-C`.
-pub const INTERRUPT: int = 2;
-
-/// The break a console sends.
-pub const BREAK: int = 21;
-
-/// The termination request of the system.
-pub const TERMINATE: int = 15;
-
-/// Register the function that runs when `sig` arrives.
-///
-/// One function per signal, and a later call replaces the one before it. The
-/// function runs on a thread of the runtime, not inside the handler, so it may
-/// do anything an ordinary function does.
-pub fn on_signal(sig: int, keep f: fn(int))
+/// The error of a call that the system refused, whose `code` is the number of
+/// the system, as `errno` holds it.
+pub class SystemError inherits lang.Error
 {
-	anti_rt_on_signal(sig, f);
+	/// The bytes of `message`, which `destruct` frees.
+	own said: ?*byte = none,
+
+	/// The error of the number `code`.
+	///
+	/// The message is the text of the system for the number, after `subject`
+	/// and a colon unless `subject` is empty.
+	fn construct(self, code: int, subject: str)
+	{
+		let why = text.from_c(anti_rt_errno_text(code as c.int));
+		let whole = "";
+		if subject.len > 0 {
+			whole = text.format(f"{subject}: {why}");
+		} else {
+			whole = text.copy(why);
+		}
+		self.code = code;
+		self.message = whole;
+		self.said = whole.ptr;
+	}
+
+	/// The error of the last failing C call, from `errno`.
+	///
+	/// `subject` names what the call was about, such as the path of a file.
+	pub fn from_errno(subject: str = "") -> *SystemError
+	{
+		let code = anti_rt_errno() as int;
+		return alloc SystemError(code, subject);
+	}
 }
 
-/// The signal that arrived since the last call, or 0.
+/// The arguments of the command line, with the program first, as `main` gets
+/// them.
 ///
-/// The call clears it, so a loop reads each signal once.
-pub fn signal_pending() -> int
+/// They stay until the program ends, which frees none of them. A library that a
+/// C program loads has none.
+pub fn args() -> []str
 {
-	return anti_rt_signal_pending();
+	return anti_rt_arguments();
 }
 
-/// The value of the environment variable `name`, or `""`.
+/// The value of the environment variable `name`, or `none` when it is not set.
 ///
-/// `getenv` reads a C string. A `str` that is a slice of a longer text has no
-/// NUL after its last byte, so the name goes to it as a copy, which ends in
-/// one. The copy is heap memory, since the result of a call is a local
-/// reference when an argument is one, by M-11 of docs/v2-spec.md.
-fn variable(name: str) -> str
+/// It is a view of the environment, and a C call that changes the variable ends
+/// it.
+pub fn env(name: str) -> ?str
 {
-	let named = text.Builder { };
-	named.append(name);
-	let copy = named.take();
-	defer delete(copy);
-	let value = getenv(copy.ptr);
+	let named = text.to_c(name);
+	let value = getenv(named.ptr);
+	delete(named);
 	if value == none {
-		return "";
+		return none;
 	}
 	return text.from_c(value);
+}
+
+/// The directory that holds the executable of the program, as an absolute path
+/// in heap text.
+///
+/// It is empty where the system names no file for the program.
+pub fn program_dir() -> str
+{
+	return anti_rt_program_dir();
 }
 
 /// Whether this program follows the conventions of Windows.
@@ -76,88 +102,57 @@ fn windows() -> bool
 	return anti_rt_is_windows() != 0;
 }
 
-/// An XDG root counts only when it holds an absolute path.
-///
-/// A relative value would resolve against the working directory of whoever
-/// started the program, which is no directory of the user.
-fn xdg(name: str) -> str
-{
-	let value = variable(name);
-	if value.len == 0 {
-		return "";
-	}
-	let first = value.ptr else {
-		return "";
-	};
-	if first[0] != 47 {
-		return "";
-	}
-	return value;
-}
-
 /// `<root>/<app>` under the XDG root `name`, or `$HOME/<fallback>/<app>`.
 ///
-/// Fails when neither the XDG root nor `HOME` names a directory.
+/// An XDG root counts only when it holds an absolute path. A relative value
+/// would resolve against the working directory of whoever started the program,
+/// which is no directory of the user. It fails when neither the XDG root nor
+/// `HOME` names a directory.
 fn unix_dir(name: str, fallback: str, app: str) -> str may fail
 {
-	let b = text.Builder { };
-	let root = xdg(name);
-	if root.len > 0 {
-		b.append(root);
-	} else {
-		let home = variable("HOME");
-		if home.len == 0 {
-			fail lang.Error.new(1, "the environment names no HOME");
-		}
-		b.append(home);
-		b.append("/");
-		b.append(fallback);
+	let root = env(name) ?? "";
+	if text.starts_with(root, "/") {
+		return text.format(f"{root}/{app}");
 	}
-	b.append("/");
-	b.append(app);
-	return b.take();
+	let home = env("HOME") ?? "";
+	if home.len == 0 {
+		fail lang.Error.new(1, "the environment names no HOME");
+	}
+	return text.format(f"{home}/{fallback}/{app}");
 }
 
-/// `%LOCALAPPDATA%\<app>` with `tail` below it, which may be empty.
+/// `%LOCALAPPDATA%\<app>` with `tail` after it.
 ///
-/// Fails when `LOCALAPPDATA` names no directory.
+/// It fails when `LOCALAPPDATA` names no directory.
 fn windows_dir(app: str, tail: str) -> str may fail
 {
-	let b = text.Builder { };
-	let local = variable("LOCALAPPDATA");
+	let local = env("LOCALAPPDATA") ?? "";
 	if local.len == 0 {
 		fail lang.Error.new(1, "the environment names no LOCALAPPDATA");
 	}
-	b.append(local);
-	b.append("\\");
-	b.append(app);
-	if tail.len > 0 {
-		b.append("\\");
-		b.append(tail);
-	}
-	return b.take();
+	return text.format(f"{local}\\{app}{tail}");
 }
 
-/// The per-user configuration directory of `app`.
+/// The per-user configuration directory of `app`, as heap text.
 ///
 /// `$XDG_CONFIG_HOME/<app>` on Linux and macOS, which falls back to
 /// `~/.config/<app>`, and `config\` of `%LOCALAPPDATA%\<app>` on Windows. It
 /// fails when the environment names no home, and the message names the variable
-/// that is absent. The text holds memory of its own from the C library, which
-/// the caller frees with `delete(dir)`.
+/// that is absent.
 pub fn user_config_dir(app: str) -> str may fail
 {
 	if windows() {
-		return try windows_dir(app, "config");
+		return try windows_dir(app, "\\config");
 	}
 	return try unix_dir("XDG_CONFIG_HOME", ".config", app);
 }
 
-/// The per-user data directory of `app`, which holds what it installs.
+/// The per-user data directory of `app`, which holds what it installs, as heap
+/// text.
 ///
 /// `$XDG_DATA_HOME/<app>` on Linux and macOS, which falls back to
 /// `~/.local/share/<app>`, and `%LOCALAPPDATA%\<app>` on Windows. It fails as
-/// `user_config_dir` does, and the caller frees the text as it frees that one.
+/// `user_config_dir` does.
 pub fn user_data_dir(app: str) -> str may fail
 {
 	if windows() {
@@ -166,16 +161,16 @@ pub fn user_data_dir(app: str) -> str may fail
 	return try unix_dir("XDG_DATA_HOME", ".local/share", app);
 }
 
-/// The per-user cache directory of `app`, which it may lose at any time.
+/// The per-user cache directory of `app`, which it may lose at any time, as
+/// heap text.
 ///
 /// `$XDG_CACHE_HOME/<app>` on Linux and macOS, which falls back to
 /// `~/.cache/<app>`, and `cache\` of `%LOCALAPPDATA%\<app>` on Windows. It
-/// fails as `user_config_dir` does, and the caller frees the text as it frees
-/// that one.
+/// fails as `user_config_dir` does.
 pub fn user_cache_dir(app: str) -> str may fail
 {
 	if windows() {
-		return try windows_dir(app, "cache");
+		return try windows_dir(app, "\\cache");
 	}
 	return try unix_dir("XDG_CACHE_HOME", ".cache", app);
 }

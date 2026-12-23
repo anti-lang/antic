@@ -3,7 +3,7 @@
 import anti.collection;
 import anti.random;
 import anti.text as m;
-import anti.error.{SystemError};
+import anti.os.{SystemError};
 
 /// Write nothing to `to`.
 pub fn note(to: *random.Random)

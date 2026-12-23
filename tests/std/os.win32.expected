@@ -1,0 +1,16 @@
+exit 0
+3 arguments, the same true
+[one]
+[two words]
+ANTI_TEST_SET [a value]
+ANTI_TEST_EMPTY []
+ANTI_TEST_ABSENT is not set
+ANTI_TEST_SET [a value]
+beside the program true
+C:\Users\Test\AppData\Local\anti\config
+C:\Users\Test\AppData\Local\anti
+C:\Users\Test\AppData\Local\anti\cache
+C:\Users\Test\AppData\Local\anti-x86_64
+C:\Users\Test\AppData\Local\anti-try\config
+2 a.txt: No such file or directory, of the system true
+2 No such file or directory, of the system true

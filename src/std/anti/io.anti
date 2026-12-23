@@ -7,8 +7,8 @@
 //! goes through the same C streams as `printf`.
 
 import anti.c;
-import anti.error;
 import anti.lang;
+import anti.os;
 
 extern fn anti_rt_write(stream: c.int, bytes: ?*byte, count: c.size_t);
 extern fn anti_rt_exit(status: c.int) -> never;
@@ -138,14 +138,14 @@ struct Got
 ///
 /// The line comes without its line end, `\n` or `\r\n`, as heap text that the
 /// program deletes. The last line needs no line end. A read that the system
-/// refuses fails with the `SystemError` of the number it gave.
+/// refuses fails with the `os.SystemError` of the number it gave.
 pub fn read_line() -> ?str may fail
 {
 	let got = alloc Got { length: 0 };
 	defer delete(got);
 	let bytes = anti_rt_read_line(&got.length);
 	if got.length < 0 {
-		fail error.SystemError.from_errno();
+		fail os.SystemError.from_errno();
 	}
 	if bytes == none {
 		return none;
@@ -162,7 +162,7 @@ pub fn read_all() -> []byte may fail
 	defer delete(got);
 	let bytes = anti_rt_read_all(&got.length);
 	if got.length < 0 {
-		fail error.SystemError.from_errno();
+		fail os.SystemError.from_errno();
 	}
 	return []byte { ptr: bytes, len: got.length };
 }

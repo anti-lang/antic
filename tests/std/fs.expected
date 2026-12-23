@@ -1,17 +1,21 @@
 exit 0
-hello, file
-size 12
-size while writing 3
-size after a flush 8
-one two
-listed
-no dot entries
-renamed
-hello, file
-a file opened for reading takes no write
-removed
-open 2
-remove 2
-rename 2
-list 2
-entries of a missing directory 0
+3 sinks, 8 in a builder, size 18
+fs-test-first.txt: 3 sinks
+and bytes
+then 0
+appended, size 4
+appended, size 8
+fs-test-appended.txt: one two then 0
+flush: 9 fs-test-first.txt: Bad file descriptor, of the system true
+flush again: 9 fs-test-first.txt: Bad file descriptor, of the system true
+read: 9 fs-test-second.txt: Bad file descriptor, of the system true
+read -1
+0 and 11 bytes, 0 inside
+listed true, renamed true, removed true
+open: 2 fs-test-missing.txt: No such file or directory, of the system true
+read_file: 2 fs-test-missing.txt: No such file or directory, of the system true
+list: 2 fs-test-missing.dir: No such file or directory, of the system true
+write_file: 2 fs-test-missing.dir/a.txt: No such file or directory, of the system true
+remove: 2 fs-test-missing.txt: No such file or directory, of the system true
+rename: 2 fs-test-missing.txt to fs-test-second.txt: No such file or directory, of the system true
+0 0 0

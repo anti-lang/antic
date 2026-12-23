@@ -547,15 +547,9 @@ add_test(NAME unit_alloc_oom
 
 antic_coverage(antic_unit_tests files_oom_tests alloc_oom_tests)
 
-# The signal table of the runtime, in a program of its own. The test
-# starts threads, and so does the reader of the platform layer.
+# The C tests of the runtime that start threads link the threads of the
+# system.
 find_package(Threads REQUIRED)
-antic_rt_sources(signal_sources signal assert atomic utf platform_posix
-    platform_windows)
-add_executable(rt_signal_tests unit/test_signal.c ${signal_sources})
-target_link_libraries(rt_signal_tests PRIVATE Threads::Threads
-    ${CMAKE_DL_LIBS})
-add_test(NAME unit_signal COMMAND rt_signal_tests)
 
 # M315. Object.deserialize against malformed and cut-off text, in a
 # program of its own with stand-ins for the classes and the registry. The
@@ -709,7 +703,7 @@ target_link_libraries(rt_hash_seed_tests PRIVATE Threads::Threads
 add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # The programs of the runtime above compile its files themselves, so a
 # coverage tree measures src/rt/ through them.
-antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
+antic_coverage(rt_object_tests rt_deserialize_tests
     rt_platform_tests rt_oom_runtime rt_oom_tests rt_lock_runtime
     rt_lock_tests rt_channels_tests rt_threads_tests rt_handles_tests
     rt_hash_seed_runtime rt_hash_seed_tests)
@@ -1394,22 +1388,39 @@ endforeach()
 # environment names no home, and the message names the variable that is
 # absent. The same program runs a second time without those variables,
 # and reads the failure rather than a directory.
-set(no_home "${CMAKE_CURRENT_SOURCE_DIR}/std/userdirs-no-home.expected")
+set(no_home "${CMAKE_CURRENT_SOURCE_DIR}/std/os-no-home.expected")
 if(ANTIC_HOST_OS STREQUAL "windows")
-    set(no_home "${CMAKE_CURRENT_SOURCE_DIR}/std/userdirs-no-home.win32.expected")
+    set(no_home "${CMAKE_CURRENT_SOURCE_DIR}/std/os-no-home.win32.expected")
 endif()
-antic_program_test(std_userdirs_no_home
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/userdirs.anti"
+antic_program_test(std_os_no_home
+    "${CMAKE_CURRENT_SOURCE_DIR}/std/os.anti"
     EXPECTED "${no_home}"
     UNSET "HOME,LOCALAPPDATA,XDG_CONFIG_HOME,XDG_DATA_HOME,XDG_CACHE_HOME"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-no-home")
 
-# The roots that tests/std/userdirs.anti reads. The environment of the
+# The variables that tests/std/os.anti reads. The environment of the
 # test holds them, so one expected output stands on every machine. A
 # Windows host reads LOCALAPPDATA alone and no XDG variable, and the two
 # expected files differ by that.
-set_tests_properties(std_userdirs PROPERTIES ENVIRONMENT
-    "XDG_CONFIG_HOME=/conf;XDG_DATA_HOME=/data;XDG_CACHE_HOME=/tmp/cache;LOCALAPPDATA=C:\\Users\\Test\\AppData\\Local")
+set(os_variables "ANTI_TEST_SET=a value;ANTI_TEST_EMPTY=")
+set_tests_properties(std_os PROPERTIES ENVIRONMENT
+    "${os_variables};XDG_CONFIG_HOME=/conf;XDG_DATA_HOME=/data;XDG_CACHE_HOME=/tmp/cache;LOCALAPPDATA=C:\\Users\\Test\\AppData\\Local")
+set_tests_properties(std_os_no_home PROPERTIES ENVIRONMENT
+    "${os_variables}")
+
+# A file that is open at exit: a dev build reports it, by LIB-3, and a
+# release build closes it without a word.
+antic_dev_imports(open_modules "${CMAKE_CURRENT_SOURCE_DIR}/std/fs_open.anti")
+foreach(module IN LISTS open_modules)
+    antic_dev_object(${module})
+endforeach()
+antic_program_test(std_fs_open_dev
+    "${CMAKE_CURRENT_SOURCE_DIR}/std/fs_open.anti"
+    OPTIONS "--dev"
+    DEV ${open_modules}
+    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/std/fs_open.expected"
+    ERRORS "${CMAKE_CURRENT_SOURCE_DIR}/std/fs_open.dev.err"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 
 # Struct passing checked against C: the functions of tests/abi/structs.c,
 # compiled by the C compiler of the build, take and return structs by value.
@@ -1919,6 +1930,7 @@ add_test(NAME trap_table
 # of "Decisions of 2026-10-11".
 # room_error_kept: the copy of a text of the largest `int` stops the
 # program as memory that runs out, finding S316.
+# file_closed: a read of a closed file, whose handle is stale.
 foreach(name IN ITEMS alloc_literal alloc_construct
         alloc_past_the_address_space
         pattern_limit pattern_limit_without_its_text
@@ -1929,7 +1941,7 @@ foreach(name IN ITEMS alloc_literal alloc_construct
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
         error_text_refused
-        trace_names_refused room_error_kept)
+        trace_names_refused room_error_kept file_closed)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -2050,9 +2062,10 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     set_tests_properties(std_deserialize_undo_memory_checks PROPERTIES
         TIMEOUT 120)
     # A heap text and a slice of anti.text go back once, and the teardown of
-    # an Arena frees every block, or the run reports the leak.
+    # an Arena frees every block, or the run reports the leak. So do the
+    # texts of anti.os and the names and the bytes of anti.fs.
     # text_allocations runs here alone, as graphics_allocations below does.
-    foreach(name text_functions text_allocations arena)
+    foreach(name text_functions text_allocations arena os fs)
         add_test(NAME std_${name}_memory_checks
             COMMAND "${CMAKE_COMMAND}"
                 ${ANTIC_AND_RUNTIME}
@@ -2063,6 +2076,8 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
                 -P "${ANTIC_RUNNERS}/run_program.cmake")
         set_tests_properties(std_${name}_memory_checks PROPERTIES TIMEOUT 120)
     endforeach()
+    set_tests_properties(std_os_memory_checks PROPERTIES ENVIRONMENT
+        "${os_variables};XDG_CONFIG_HOME=/conf;XDG_DATA_HOME=/data;XDG_CACHE_HOME=/tmp/cache")
     # A pattern of Regex.compile and of ByteRegex.compile stays until exit,
     # so a program that drops one gets no leak report.
     add_test(NAME std_regex_compiled_kept_memory_checks

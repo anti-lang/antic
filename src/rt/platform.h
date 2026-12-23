@@ -41,19 +41,6 @@ _Noreturn void anti_rt_windows_start(int (*program)(int, char **));
    call. */
 const unsigned char *anti_rt_errno_text(int32_t code);
 
-/* DESIGN: Win32 keeps its own error apart from errno, and the message
-   for it comes from FormatMessageW. Every other system has no Win32 to
-   ask, so the code is 0 and the message is empty. That keeps
-   `SystemError.from_win32` one function with one meaning everywhere. */
-
-/* The code of the last failing Win32 call. */
-int32_t anti_rt_last_error(void);
-
-/* The message of a Win32 error code, as NUL-terminated UTF-8 that the
-   caller does not free. It stays valid on its thread until the next
-   call. */
-const unsigned char *anti_rt_last_error_text(int32_t code);
-
 /* Nanoseconds from a clock that never moves backwards, whose zero has no
    meaning of its own. */
 int64_t anti_rt_monotonic(void);
@@ -174,7 +161,6 @@ struct anti_rt_monitor;
    initializer of the system, so it is ready before main, and the storage
    stands in the platform file. A new one is a new name here. */
 enum anti_rt_lock {
-    ANTI_RT_LOCK_SIGNALS,       /* the functions of src/rt/signal.c */
     ANTI_RT_LOCK_POOL,          /* the pool and its jobs, src/rt/threads.c */
     ANTI_RT_LOCK_ORDERS,        /* the orders of the locks, src/rt/lock.c */
     ANTI_RT_LOCK_TRACE_TEXTS,   /* the kept texts of src/rt/trace.c */
@@ -279,7 +265,7 @@ int anti_rt_getenv(const char *name, char **value);
 
 /* DESIGN: a path in the calls of files below is UTF-8 ended by a NUL.
    Each call reports a failure through errno alone, so anti.fs builds
-   every error with SystemError.from_errno on every system. Windows takes
+   every error with os.SystemError.from_errno on every system. Windows takes
    its paths as UTF-16, through the wide functions of the C runtime,
    which set errno as well. The Win32 calls set an error of their own and
    are not used. A path that is no valid UTF-8 fails there with EINVAL. */
@@ -395,24 +381,10 @@ struct anti_rt_debug_answer {
 void anti_rt_debug_lookup(uint64_t address, uint64_t base,
                           struct anti_rt_debug_answer *out);
 
-/* DESIGN: a signal handler runs on a stack the program knows nothing
-   about, so it does the least it can. On macOS and Linux it writes one
-   byte into a pipe of the runtime's own, and a thread of the runtime
-   reads the pipe and calls deliver. That self-pipe is what makes the
-   function of the program an ordinary function. Anything else would run
-   Anti code inside a handler, where a call of malloc or of the runtime
-   is undefined. Windows has no signals of that kind. Its console control
-   handler runs on a thread of its own, and the C runtime calls a handler
-   of raise on the thread that raised. Both call deliver directly.
-   deliver returns 1 when the program has a function for the signal. */
-
-/* Start the route of signals to deliver, once. The caller holds
-   ANTI_RT_LOCK_SIGNALS. Returns 0, or -1 when the system gave no pipe or
-   no thread, and a later call then tries again. */
-int anti_rt_signal_route(int (*deliver)(int64_t sig));
-
-/* Send the signal sig through the route from now on. */
-void anti_rt_signal_catch(int64_t sig);
+/* Write the absolute path of the executable of the process to out, which
+   has room for ANTI_RT_PATH_ROOM bytes, with a NUL after it. A path that
+   is longer, or that the system does not name, is empty. */
+void anti_rt_program_path(char *out);
 
 /* Fill the count bytes at out from the random source of the system:
    arc4random on macOS, getrandom on Linux and rand_s on Windows. Returns

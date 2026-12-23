@@ -1,7 +1,7 @@
 exit 0
-write: failed 13 Permission denied
-read: failed 2 No such file or directory
+write: failed 13 faults-fs-first.txt: Permission denied
+read: failed 2 faults-fs-first.txt: No such file or directory
 read: 0
-rename: failed 2 No such file or directory
-remove: failed 2 No such file or directory
-remove the first: failed 2 No such file or directory
+rename: failed 2 faults-fs-first.txt to faults-fs-second.txt: No such file or directory
+remove the first: failed 2 faults-fs-first.txt: No such file or directory
+remove: failed 2 faults-fs-second.txt: No such file or directory

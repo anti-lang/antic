@@ -55,7 +55,9 @@ else()
         # The moves, which step D12b of v2 deleted.
         src/antic/sema_value.c:moves_at_call
         # The allocators, which step D13 of v2 deleted.
-        src/antic/rt_abi.h:MEM_ALLOC)
+        src/antic/rt_abi.h:MEM_ALLOC
+        # The kept message of a SystemError, which step L3 of v2 deleted.
+        src/rt/text.c:anti_rt_text_kept)
 endif()
 
 set(documents "")

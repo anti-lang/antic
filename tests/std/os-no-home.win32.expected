@@ -1,0 +1,16 @@
+exit 0
+3 arguments, the same true
+[one]
+[two words]
+ANTI_TEST_SET [a value]
+ANTI_TEST_EMPTY []
+ANTI_TEST_ABSENT is not set
+ANTI_TEST_SET [a value]
+beside the program true
+failed: the environment names no LOCALAPPDATA
+failed: the environment names no LOCALAPPDATA
+failed: the environment names no LOCALAPPDATA
+failed: the environment names no LOCALAPPDATA
+failed: the environment names no LOCALAPPDATA
+2 a.txt: No such file or directory, of the system true
+2 No such file or directory, of the system true

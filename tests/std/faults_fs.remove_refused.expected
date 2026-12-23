@@ -1,5 +1,4 @@
 exit 0
 read: 12
+remove the first: failed 13 faults-fs-first.txt: Permission denied
 list: found
-remove: failed 13 Permission denied
-remove the first: failed 2 No such file or directory

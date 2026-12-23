@@ -16,7 +16,6 @@
 #include <malloc.h>
 #include <math.h>
 #include <share.h>
-#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,7 +29,6 @@
 #include "fail.h"
 #include "fault.h"
 #include "platform.h"
-#include "signals.h"
 #include "utf.h"
 
 /* See the DESIGN comment of the same function in platform_posix.c. */
@@ -49,43 +47,6 @@ const unsigned char *anti_rt_errno_text(int32_t code)
     if (strerror_s(text, sizeof text, (int)code) != 0) {
         text[0] = '\0';
     }
-    return (const unsigned char *)text;
-}
-
-int32_t anti_rt_last_error(void)
-{
-    return (int32_t)GetLastError();
-}
-
-/* The most UTF-16 units of the message of a Win32 error. One unit gives
-   at most 3 bytes of UTF-8, and a surrogate pair of two units gives 4. */
-enum { MESSAGE_UNITS = 512 };
-
-/* DESIGN: FormatMessageW writes the message in UTF-16, in the language
-   of the user, and the conversion of the rest of this file makes the
-   UTF-8 of a str of it. FormatMessageA would write the ANSI code page,
-   which is no UTF-8 on a French or a German Windows, M32 of the second
-   audit. A message that does not fit, or that is no valid UTF-16, is
-   empty, as one of an unknown code is. */
-const unsigned char *anti_rt_last_error_text(int32_t code)
-{
-    static _Thread_local wchar_t wide[MESSAGE_UNITS];
-    static _Thread_local char text[MESSAGE_UNITS * 3 + 1];
-    DWORD units = FormatMessageW(
-        FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL,
-        (DWORD)code, 0, wide, MESSAGE_UNITS, NULL);
-    int bytes = 0;
-
-    while (units > 0 &&
-           (wide[units - 1] == L'\n' || wide[units - 1] == L'\r')) {
-        units--;
-    }
-    if (units > 0) {
-        bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide,
-                                    (int)units, text, (int)sizeof text - 1,
-                                    NULL, NULL);
-    }
-    text[bytes > 0 ? bytes : 0] = '\0';
     return (const unsigned char *)text;
 }
 
@@ -846,42 +807,12 @@ void anti_rt_debug_lookup(uint64_t address, uint64_t base,
     anti_rt_lock_release(ANTI_RT_LOCK_DEBUG);
 }
 
-/* The function both handlers below call. It is set once, under
-   ANTI_RT_LOCK_SIGNALS and before either handler is installed. */
-static int (*deliver_signal)(int64_t sig);
-
-/* The console control handler runs on a thread Windows makes, so it
-   calls the function of the program without a pipe. */
-static BOOL WINAPI on_console(DWORD event)
+void anti_rt_program_path(char *out)
 {
-    int64_t sig = event == CTRL_BREAK_EVENT ? ANTI_SIGBREAK : ANTI_SIGINT;
+    wchar_t name[1024];
+    DWORD n = GetModuleFileNameW(NULL, name, 1024);
 
-    return deliver_signal(sig) ? TRUE : FALSE;
-}
-
-/* The C runtime of Windows answers raise from a table of its own. Its
-   default ends the program with code 3, and the console handler above
-   never sees a raised signal. The C runtime resets the handler before it
-   calls it, so the handler installs itself again. */
-static void __cdecl on_raise(int sig)
-{
-    signal(sig, on_raise);
-    deliver_signal((int64_t)sig);
-}
-
-int anti_rt_signal_route(int (*deliver)(int64_t sig))
-{
-    if (deliver_signal != NULL) {
-        return 0;
-    }
-    deliver_signal = deliver;
-    SetConsoleCtrlHandler(on_console, TRUE);
-    return 0;
-}
-
-void anti_rt_signal_catch(int64_t sig)
-{
-    signal((int)sig, on_raise);
+    name_of(name, n < 1024 ? n : 0, out, ANTI_RT_PATH_ROOM);
 }
 
 int anti_rt_entropy(void *out, size_t count)

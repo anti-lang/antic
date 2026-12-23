@@ -327,13 +327,12 @@ reads as well says so in its row.
 | `src/rt/platform_posix.c` | The platform layer on macOS and Linux. |
 | `src/rt/platform_stdio.c` | The printf and scanf families and `atexit` of a Windows target, weak and never bitcode. |
 | `src/rt/platform_windows.c` | The platform layer on Windows, and the static part of the C runtime. |
+| `src/rt/process.c` | The arguments of the program and the directory of its executable, for `anti.os`. |
 | `src/rt/regex.c` | The compile of a text and a byte pattern with PCRE2, the rewrite of a byte pattern, and the groups and template pieces. |
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the groups, the template pieces, the literals, the layouts of `Match` and of `anti.regex` and the codes of a search, each group under the file that defines it. |
 | `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
 | `src/rt/registry.h` | The records of the registry and its two calls. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
-| `src/rt/signal.c` | The functions a program registers for signals, and their delivery. |
-| `src/rt/signals.h` | The two console signals and the two calls of `signal.c`. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |
 | `src/rt/std.h` | The C functions behind `anti.io`, `anti.text`, `anti.license` and `anti.fs`, with `struct anti_text` and the value of `errno`. |
 | `src/rt/str.h` | The layout of a `str` as a function of the runtime takes and gives it: the bytes and their count. |
@@ -362,7 +361,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/args.anti` | A command line declared once, parsed and read by name. |
 | `src/std/anti/audio.anti` | Sounds and music over raylib: the device, the tones, the files, the update of the music and the record of the plays under `anti test`. |
 | `src/std/anti/collection.anti` | `List<T>`, `Map<K, V>` and `Set<T>`, whose set stands on the table of the map, their walks, and the stable `sort` and `sort_by` over a slice. |
-| `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
+| `src/std/anti/error.anti` | `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the textures, the fonts and the record of a frame under `anti test`. |
 | `src/std/anti/io.anti` | Console output, the standard streams as sinks, the reading of the standard input and the exit of a program. |
@@ -540,7 +539,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_rt_oom.c` | A program that runs the text builder, the copy of an object, the copy of an owned buffer and the message of an allocation of elements out of memory, for `run_rt_oom.cmake`. |
 | `tests/unit/test_sema.c` | What the checker accepts, refuses and warns of. |
 | `tests/unit/test_sha256.c` | The SHA-256 of `src/rt/digest.c` over inputs given in pieces, and the digest of a file. |
-| `tests/unit/test_signal.c` | The signal table of the runtime under threads that register at once. |
 | `tests/unit/test_symbols.c` | The readers of `src/rt/symbols.c`: the names of COFF, the sections and line tables of ELF and the symbols of Mach-O. |
 | `tests/unit/test_syms.c` | `anti symbols` over archives and programs that name nothing. |
 | `tests/unit/test_target.c` | The mangled names, the C names and the block labels of `target.c`, and the target of the host. |

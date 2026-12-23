@@ -6,18 +6,18 @@
 import anti.c;
 import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
 import anti.collection.{List, Map, Set};
-import anti.error.{SystemError};
+import anti.error.{check};
 import anti.fs.{File};
 import anti.io.{println};
 import anti.json.{write_int};
 import anti.lang.{Error};
 import anti.license;
 import anti.math.{sqrt};
-import anti.os.{INTERRUPT};
+import anti.os.{SystemError};
 import anti.random.{Random};
 import anti.regex.{BadPattern};
 import anti.text.{equal};
-import anti.time.{as_seconds, seconds};
+import anti.time.{Duration};
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -27,7 +27,7 @@ fn main() -> int
 	let e = Error.new(3, "three");
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
-	printf("time %d\n".ptr, (as_seconds(seconds(2)) == 2) as c.int);
+	printf("time %d\n".ptr, (Duration.seconds(2.0).as_seconds() == 2.0) as c.int);
 	printf("args %d\n".ptr, (UNKNOWN_OPTION != MISSING_VALUE) as c.int);
 	let numbers = List<int> { };
 	numbers.push(4);

@@ -3,7 +3,7 @@
    C streams themselves, which the module calls directly.
 
    DESIGN: every function reports a failure through errno and nothing
-   else, so the module builds each error with SystemError.from_errno on
+   else, so the module builds each error with os.SystemError.from_errno on
    every system. The calls of the system stand in the platform layer,
    which takes a path in UTF-8 on every system. Memory that runs out is
    no such failure: it stops the program through anti_rt_out_of_memory,
@@ -194,8 +194,8 @@ static int is_dot_entry(const unsigned char *name, size_t len)
 }
 
 /* DESIGN: the listing is one block, the array of str first and the
-   bytes of the names after it. The program frees all of it with one free
-   of the slice's pointer. The runtime lays the array out, so the IR
+   bytes of the names after it. anti.fs copies each name out and frees all
+   of it with one free. The runtime lays the array out, so the IR
    carries no size of a str. */
 static struct anti_text *finish(struct names *n, int64_t *count)
 {

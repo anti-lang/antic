@@ -1,0 +1,14 @@
+//! A sleep that a signal cuts short sleeps the rest. The case of
+//! `faults_time.faults` cuts it, through the variable `ANTI_FAULT` of
+//! `src/rt/fault.h`.
+import anti.io;
+import anti.time;
+
+fn main() -> int
+{
+	let before = time.now();
+	time.sleep(time.Duration.milliseconds(1));
+	let slept = time.Duration.between(before, time.now());
+	io.println(f"slept {slept.as_milliseconds() >= 1}");
+	return 0;
+}

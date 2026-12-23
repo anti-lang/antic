@@ -2,11 +2,12 @@
 //! every call of one handles the error. `catch` handles it at the call, and
 //! `try` hands it to the caller. `fail "text";` builds an `Error` with code 0.
 //!
-//! `Error` lives in `anti.lang`. `anti.error` adds `SystemError`, the error of
-//! a failing system call, and `check` for a hand-written result.
+//! `Error` lives in `anti.lang`. `anti.error` adds `check` for a hand-written
+//! result, and `anti.os` has `SystemError`, the error of a failing system call.
 import anti.error;
 import anti.io;
 import anti.lang;
+import anti.os;
 import anti.text;
 
 extern fn fopen(path: ?*byte, mode: ?*byte) -> ?*byte;
@@ -14,7 +15,7 @@ extern fn fopen(path: ?*byte, mode: ?*byte) -> ?*byte;
 fn open_missing(path: str) may fail
 {
 	if fopen(path.ptr, "r".ptr) == none {
-		fail error.SystemError.from_errno();
+		fail os.SystemError.from_errno();
 	}
 }
 
@@ -93,7 +94,7 @@ fn main() -> int
 	}
 
 	read_config() catch e {
-		if e as? *error.SystemError == none {
+		if e as? *os.SystemError == none {
 			return 9;
 		}
 		e.print();
@@ -103,24 +104,6 @@ fn main() -> int
 		io.println("statement caught");
 	};
 
-	/* Windows gives the Win32 error of the fopen that failed last, a
-	   path that does not exist, and every other system gives none. The
-	   two expected files hold the two lines. */
-	if fopen("/nonexistent/anti/win32".ptr, "r".ptr) != none {
-		return 5;
-	}
-	let v = error.SystemError.from_win32();
-	if v.errno != v.code {
-		return 12;
-	}
-	if v.code == 0 && v.message.len == 0 {
-		io.println("no win32 error");
-	} else if v.code == 3 && v.message.len > 0 {
-		io.println("win32 error 3");
-	} else {
-		return 4;
-	}
-	delete(v);
 	io.println("done");
 	return 0;
 }

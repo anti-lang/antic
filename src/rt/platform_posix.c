@@ -15,7 +15,6 @@
 #include <dlfcn.h>
 #include <errno.h>
 #include <pthread.h>
-#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -24,6 +23,7 @@
 #include <unistd.h>
 #if defined(__APPLE__)
 #include <crt_externs.h>
+#include <libproc.h>
 #include <os/lock.h>
 #include <sys/sysctl.h>
 #else
@@ -55,18 +55,6 @@ const unsigned char *anti_rt_errno_text(int32_t code)
     return (const unsigned char *)strerror((int)code);
 }
 
-/* See the DESIGN comment of the declaration in platform.h. */
-int32_t anti_rt_last_error(void)
-{
-    return 0;
-}
-
-const unsigned char *anti_rt_last_error_text(int32_t code)
-{
-    (void)code;
-    return (const unsigned char *)"";
-}
-
 struct anti_rt_monitor {
     pthread_mutex_t lock;
     pthread_cond_t conditions[2];
@@ -78,7 +66,7 @@ struct anti_rt_monitor {
 
 static struct anti_rt_monitor monitors[] = {
     MONITOR_INIT, MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
-    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
+    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
 };
 
 _Static_assert(sizeof monitors / sizeof monitors[0] == ANTI_RT_LOCK_COUNT,
@@ -591,61 +579,19 @@ void anti_rt_debug_lookup(uint64_t address, uint64_t base,
     out->line = 0;
 }
 
-/* The function the reader calls with each signal of the pipe. It is set
-   once, under ANTI_RT_LOCK_SIGNALS and before the reader starts. A signal
-   number of C fits the byte the handler writes. */
-static int (*deliver_signal)(int64_t sig);
-
-/* Written once, under ANTI_RT_LOCK_SIGNALS and before any handler that
-   reads the write end is installed. */
-static int pipe_ends[2] = {-1, -1};
-
-/* The handler writes one byte and nothing else. Every function it could
-   call beside write is undefined in a handler. */
-static void on_raise(int sig)
+/* DESIGN: the kernel names the file of the process by its own path. The
+   path that the loader keeps is the one the command line spelled, which no
+   longer names the file once the program changes its working directory. */
+void anti_rt_program_path(char *out)
 {
-    unsigned char byte = (unsigned char)sig;
-    ssize_t written = write(pipe_ends[1], &byte, 1);
+#if defined(__APPLE__)
+    int n = proc_pidpath(getpid(), out, ANTI_RT_PATH_ROOM);
 
-    /* A write that fails loses the signal, and a handler can do nothing
-       else about it. */
-    (void)written;
-}
-
-static void signal_reader(void)
-{
-    unsigned char byte;
-
-    while (read(pipe_ends[0], &byte, 1) == 1) {
-        deliver_signal((int64_t)byte);
-    }
-}
-
-/* A pipe whose reader did not start is closed, so a later call starts
-   afresh. */
-int anti_rt_signal_route(int (*deliver)(int64_t sig))
-{
-    if (deliver_signal != NULL) {
-        return 0;
-    }
-    if (ANTI_FAULT(RUN, -1, pipe(pipe_ends)) != 0) {
-        return -1;
-    }
-    deliver_signal = deliver;
-    if (anti_rt_thread_start(signal_reader) != 0) {
-        deliver_signal = NULL;
-        close(pipe_ends[0]);
-        close(pipe_ends[1]);
-        pipe_ends[0] = -1;
-        pipe_ends[1] = -1;
-        return -1;
-    }
-    return 0;
-}
-
-void anti_rt_signal_catch(int64_t sig)
-{
-    signal((int)sig, on_raise);
+    out[n > 0 && n < ANTI_RT_PATH_ROOM ? n : 0] = '\0';
+#else
+    pthread_once(&program_once, read_program_path);
+    memcpy(out, program_path, sizeof program_path);
+#endif
 }
 
 int anti_rt_entropy(void *out, size_t count)

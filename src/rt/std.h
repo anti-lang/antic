@@ -1,5 +1,5 @@
-/* The C functions behind the modules anti.io, anti.text, anti.license
-   and anti.fs of the standard library, with the layout of a
+/* The C functions behind the modules anti.io, anti.text, anti.license,
+   anti.os and anti.fs of the standard library, with the layout of a
    Builder and the value of errno for an `extern fn`. */
 
 #ifndef ANTI_RT_STD_H
@@ -27,11 +27,6 @@ _Noreturn void anti_rt_exit(int32_t status);
 
 /* The str of a NUL-terminated C string, without the NUL. */
 struct anti_text anti_rt_text_from_c(const unsigned char *bytes);
-
-/* The str of a copy of a NUL-terminated C string that the runtime keeps
-   until the program ends, one copy per distinct text. A SystemError keeps
-   its message in one. In src/rt/text.c. */
-struct anti_text anti_rt_text_kept(const unsigned char *bytes);
 
 /* The str of the len bytes at bytes, which it neither copies nor checks.
    The str lives as long as the bytes do. */
@@ -112,6 +107,20 @@ int anti_rt_read_float(const unsigned char *bytes, int64_t length,
 /* The lines of anti_licenses between its markers. */
 struct anti_text anti_rt_license_text(void);
 
+/* Keep the arguments of `main` for anti_rt_arguments, once, from the C
+   main. In src/rt/process.c with the two below. */
+void anti_rt_arguments_keep(struct anti_slice args);
+
+/* The arguments that `main` gets, without the options of the runtime. They
+   stay until exit, and the program frees none of them. The list is empty in
+   a library for C. */
+struct anti_slice anti_rt_arguments(void);
+
+/* The directory of the executable, in memory from malloc with a NUL after
+   it. It is empty where the system names no file. Memory that runs out ends
+   the program. */
+struct anti_text anti_rt_program_dir(void);
+
 /* The value of errno, which is a macro and therefore not an Anti
    extern. */
 int32_t anti_rt_errno(void);
@@ -136,7 +145,7 @@ void *anti_rt_alloc_aligned(int64_t count, int64_t size, int64_t align,
 
 /* The C stream of the file, opened in mode, or NULL. The modes are those
    of anti_rt_file_open, which `Mode` of anti.fs numbers in the same
-   order. The caller closes it with fclose, which `close` of anti.fs
+   order. The caller closes it with fclose, which `close` of a `File`
    calls. */
 void *anti_rt_fs_open(const unsigned char *path, int64_t len, int32_t mode);
 

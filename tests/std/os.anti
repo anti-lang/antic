@@ -1,0 +1,90 @@
+//! The arguments of the command line as `main` gets them, a variable of the
+//! environment or `none`, the directory of the executable, and the three user
+//! directories, which are the ones an install of Anti uses. The error of the
+//! system holds its number in `code`. The suite sets the variables this program
+//! reads. The test std_os_no_home unsets those of the user directories, and
+//! their failure names the variable that is absent. [LIB-10]
+import anti.io;
+import anti.lang;
+import anti.os;
+import anti.text;
+
+/// Print `dir` and delete it, or do nothing when the call that gave it failed.
+fn show(dir: str)
+{
+	if dir.len == 0 {
+		return;
+	}
+	io.println(dir);
+	delete(dir);
+}
+
+/// Print the message of `e` and give the empty text.
+fn failed(e: *lang.Error) -> str
+{
+	io.println(f"failed: {e.message}");
+	return "";
+}
+
+/// The configuration directory of `app`, whose error goes to the caller.
+fn forwarded(app: str) -> str may fail
+{
+	return try os.user_config_dir(app);
+}
+
+fn variable(name: str)
+{
+	if let value = os.env(name) {
+		io.println(f"{name} [{value}]");
+	} else {
+		io.println(f"{name} is not set");
+	}
+}
+
+/// Fail with the error of the number 2, about `subject`.
+fn refused(subject: str) may fail
+{
+	fail alloc os.SystemError(2, subject);
+}
+
+fn system_error(subject: str)
+{
+	refused(subject) catch e {
+		let system = e as? *os.SystemError;
+		io.println(f"{e.code} {e.message}, of the system {system != none}");
+	};
+}
+
+fn main(args: []str) -> int
+{
+	let given = os.args();
+	io.println(f"{given.len} arguments, the same {given.ptr == args.ptr}");
+	for i in 1..given.len {
+		io.println(f"[{given[i]}]");
+	}
+	variable("ANTI_TEST_SET");
+	variable("ANTI_TEST_EMPTY");
+	variable("ANTI_TEST_ABSENT");
+	let longer = "ANTI_TEST_SET and more";
+	variable(text.slice(longer, 0, 13));
+
+	/* The suite runs the program by its whole path. */
+	let dir = os.program_dir();
+	io.println(f"beside the program {dir.len > 1 && text.starts_with(given[0], dir)}");
+	delete(dir);
+
+	let config = os.user_config_dir("anti") catch e { yield failed(e); };
+	show(config);
+	let data = os.user_data_dir("anti") catch e { yield failed(e); };
+	show(data);
+	let cache = os.user_cache_dir("anti") catch e { yield failed(e); };
+	show(cache);
+	let other = os.user_data_dir("anti-x86_64") catch e { yield failed(e); };
+	show(other);
+	let through = forwarded("anti-try") catch e { yield failed(e); };
+	show(through);
+
+	system_error("a.txt");
+	system_error("");
+	return 0;
+}

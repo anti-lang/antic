@@ -227,7 +227,7 @@ set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 set(ANTIC_RUNTIME_SOURCES assert atomic backtrace check conf cpu
     errno fs handle hash init io json leaks libm license lock mem object
     platform_entry platform_posix platform_stdio platform_windows
-    registry signal start
+    process registry start
     symbols sync table text threads trace trap utf)
 set(ANTIC_RUNTIME_WINDOWS_OBJECTS platform_entry platform_stdio)
 # DESIGN: the runtime library of every target comes from the cross build
@@ -745,7 +745,7 @@ add_custom_target(llvm_tools ALL
 
 # The standard library in src/std/, written as library files into std/ of the
 # runtime archive, where antic finds the modules under anti. without -I.
-set(ANTIC_STD_MODULES lang mem error io text license regex time os fs random collection args json math thread)
+set(ANTIC_STD_MODULES lang mem error text os io license regex time fs random collection args json math thread)
 set(ANTIC_STD_SOURCE_DIR "${PROJECT_SOURCE_DIR}/src/std/anti")
 include(tools/std-modules.cmake)
 set(std_files "")

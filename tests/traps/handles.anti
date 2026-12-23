@@ -6,28 +6,27 @@
 
 import anti.c;
 import anti.io;
-import anti.os;
 import anti.thread;
 import matrix.types_handles_lib;
 
-extern fn raise(sig: c.int) -> c.int;
+extern fn anti_rt_thread_start(body: fn()) -> c.int;
 
 extern fn usleep(us: c.uint) -> c.int;
 
 let opened: ?*thread.Channel<int> = none;
 
-/// Ends the program on the thread of the signals.
-fn exit_on_a_signal(sig: int)
+/// Ends the program on a thread that is not one of the library.
+fn exit_on_a_thread()
 {
-	io.exit(sig + 1);
+	io.exit(3);
 }
 
 /// Uses a lamp of its own until the exit closes it.
-fn turn_on_a_signal(sig: int)
+fn turn_on_a_thread()
 {
 	let desk = types_handles_lib.lamp("desk");
 	if let o = opened {
-		o.send(sig);
+		o.send(1);
 	}
 	while true do {
 		desk.turn();
@@ -61,18 +60,17 @@ fn main(args: []str) -> int
 	} else if what == "joined_twice" {
 		task.join();
 		task.join();
-	} else if what == "exit_in_a_handler" || what == "used_in_a_handler" {
+	} else if what == "exit_on_a_thread" || what == "used_on_a_thread" {
 		reel.close();
 		task.join();
 		let desks = alloc thread.Channel<int>(1);
 		opened = desks;
-		if what == "used_in_a_handler" {
-			os.on_signal(os.INTERRUPT, turn_on_a_signal);
+		if what == "used_on_a_thread" {
+			anti_rt_thread_start(turn_on_a_thread);
 		} else {
-			os.on_signal(os.INTERRUPT, exit_on_a_signal);
+			anti_rt_thread_start(exit_on_a_thread);
 		}
-		raise(os.INTERRUPT as c.int);
-		if what == "used_in_a_handler" {
+		if what == "used_on_a_thread" {
 			desks.recv();
 		} else {
 			while true do {

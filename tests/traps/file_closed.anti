@@ -1,0 +1,15 @@
+//! A read of a closed file ends the program, also through a copy of its handle,
+//! by LIB-2.
+import anti.fs;
+import anti.io;
+
+fn main() -> int
+{
+	let f = fs.open(".") catch fatal;
+	let same = f;
+	f.close();
+	let room: [4]byte = [0; 4];
+	let n = same.read(room[0..4]) catch fatal;
+	io.println(f"read {n}");
+	return 0;
+}

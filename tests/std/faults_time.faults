@@ -1,0 +1,3 @@
+# The case of faults_time.anti: a name and the value of ANTI_FAULT, see
+# tests/CMakeLists.txt.
+sleep_cut sleep:1:EINTR

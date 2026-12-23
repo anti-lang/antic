@@ -13,14 +13,8 @@
 #include "fail.h"
 #include "platform.h"
 #include "rt.h"
+#include "std.h"
 #include "str.h"
-
-/* The layout of Anti's []str, whose str is struct anti_text of
-   str.h. */
-struct anti_slice {
-    struct anti_text *ptr;
-    int64_t len;
-};
 
 /* DESIGN: the entry always passes args and env. All six calling
    conventions pass both slices, or pointers to them, in registers. A main
@@ -111,6 +105,7 @@ int main(int argc, char **argv)
     args = slice_of(list, count);
     kept(args);
     runtime_options(&args);
+    anti_rt_arguments_keep(args);
     list = anti_rt_process_environment(&count);
     env = slice_of(list, count);
     kept(env);

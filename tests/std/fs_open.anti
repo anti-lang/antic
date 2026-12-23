@@ -1,0 +1,16 @@
+//! A file that is open at exit closes there with the bytes written to it. The
+//! dev build reports it, and the release build does not.
+import anti.fs;
+import anti.io;
+import anti.text;
+
+const NAME: str = "fs-open-at-exit.txt";
+
+fn main() -> int
+{
+	let f = fs.open(NAME, fs.Mode.Write) catch fatal;
+	f.write(text.to_bytes("kept"));
+	fs.remove(NAME) catch fatal;
+	io.println("end");
+	return 0;
+}
