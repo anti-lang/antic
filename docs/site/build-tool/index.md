@@ -10,21 +10,17 @@ tags: [compilers, programming-languages]
 keywords: [build tool, package manifest, lock file, dependency resolution, package repository, incremental build, code formatter, licence notice]
 ---
 
-## Previously
-
-[Chapter 23, The runtime archive]({{% relref "/programming/writing-a-compiler/23-runtime-archive" %}}), describes what antic reads beside its own executable. The chapter covers the runtime library that the build compiles for every target and the archive that llvm-ar writes. Beside those stand the sysroot of each target and the licence notice of a program. The native libraries and the generated shims are named there as the work of later chapters.
-
 ## Tool scope
 
 The command `anti` is the user-facing tool of Anti, and antic stays the bare compiler. The command `anti build` resolves the dependencies of a project, fetches their library files and compiles the project. The compiler antic keeps working without a manifest, with every library file on its command line or under a search root. Nothing is fetched in that mode.
 
 The tool is declarative. It reads the manifest `anti.toml` and runs the steps that the file describes. Scripting, custom build steps and plugins have no place in it, and anything outside the manifest is not a build concern of `anti`.
 
-The tool links the driver of antic and calls it in its own process. It calls it once per module in dev mode and once for the whole program in release mode. It starts no second compiler. The formatter and the documentation generator read the tokens and the syntax tree that antic reads, so neither can disagree with the language. The licence of `anti` is MIT. This chapter describes what `anti` does and shows none of its code.
+The tool links the driver of antic and calls it in its own process. It calls it once per module in dev mode and once for the whole program in release mode. It starts no second compiler. The formatter and the documentation generator read the tokens and the syntax tree that antic reads, so neither can disagree with the language. The licence of `anti` is MIT. [Chapter 18]({{% relref "/developers-guide/18-the-tool" %}}) of the guide teaches the tool with a project, and this page holds every command and every rule.
 
 ## Commands
 
-The table holds every command that `anti --help` lists, and the test `build_tool_page` compares the two.
+The table holds every command that `anti --help` lists.
 
 | Command | Effect |
 |---|---|
@@ -33,7 +29,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti build --lib static` | Static library and header, then print the link line |
 | `anti build --lib shared` | Shared library and header, with an import library on Windows |
 | `anti run [--release] [--no-memory-checks] [-- <argument>...]` | Build for the host, with the memory checks in dev mode, then run the program with the arguments after `--` |
-| `anti test [--release] [--no-memory-checks] <file.anti>...` | Compile each module with its `tests` block, write a runner and run it |
+| `anti test [--release] [--no-memory-checks] [<file.anti>...]` | Run the `tests` blocks of the project, or of the files named |
 | `anti check [--targets all]` | Front end and formatting |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
 | `anti doc [--markdown] [<file.antl>...]` | Write the documentation pages |
@@ -60,11 +56,11 @@ A project is the directory that holds `anti.toml`. Four directories below it hav
 
 The mode `<mode>` is `dev` or `release`. A target directory has one of six names: `linux-x86_64`, `linux-arm64`, `macos-x86_64`, `macos-arm64`, `windows-x86_64` and `windows-arm64`. The runtime archive uses the same names under `lib/`. The directory `build/` is disposable, and `dist/` holds what a user runs or links against. The table `[layout]` in `anti.toml` overrides any of the four names.
 
-The command `anti new com.example.hello` writes `anti.toml`, `src/com/example/hello.anti` with a `main` that prints `hello`, and an empty `test/`, in the directory `hello`.
+The command `anti new com.example.hello` writes `anti.toml` and `src/com/example/hello.anti` with a `main` that prints `hello`, in the directory `hello`.
 
 ## Manifest
 
-The manifest `anti.toml` is a TOML file, a format in which a hash symbol starts a comment[^1]. The tool reads it with the TOML parser of the runtime: tables, strings, integers, booleans, arrays and inline tables.
+The manifest `anti.toml` is a TOML file, a format in which a hash symbol starts a comment[^1]. The tool reads tables, strings, integers, booleans, arrays and inline tables.
 
 ```toml
 [package]
@@ -134,7 +130,7 @@ The command `anti build` writes the file `anti.lock` next to `anti.toml`. It rec
 
 ## Repositories
 
-A repository is a URL prefix that serves static files, and it needs no server code. A Hugo site can serve one from its `static/` directory. The URL starts with `https://` or `file://`. The scheme `http://` is refused except for `127.0.0.1`, `localhost` and `[::1]`, where the resolver tests run against a local server without certificates.
+A repository is a URL prefix that serves static files, and it needs no server code. A Hugo site can serve one from its `static/` directory. The URL starts with `https://` or `file://`. The scheme `http://` is refused except for `127.0.0.1`, `localhost` and `[::1]`.
 
 ```text
 <prefix>/<name>/index.toml
@@ -209,14 +205,14 @@ Dev mode is the default of `anti build`, `anti run` and `anti test`. It compiles
 
 - The tool compiles every module of the project into its library file under `lib/`, and every module the program reaches into its object under `obj/`. That covers the modules of the project, of the dependencies and of the standard library below them. The module with `main` is compiled from its source and linked in the same call.
 - Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies and the digest of every library file the input reaches through its imports.
-- A build compiles an output again when it is missing or its key differs from the one the build would write. The module with `main` is the one module every build compiles again, and its compile carries the link.
+- A build compiles an output again when it is missing or its key differs from the one the build would write. After no change it compiles and links nothing.
 - A call into another module is a reference to its mangled symbol, and no function is inlined across modules.
 
 The key of an object is over the library file and not over the source. A comment added to a source writes the library file again with the same bytes, and the object stays.
 
 ### Release mode
 
-The option `--release` of `anti build`, `anti run` and `anti test` selects it. The build writes the library file of each module of the project, cached by its key as in dev mode, and then compiles the whole program in one call of the driver. That call loads every library file and optimises the whole program, as [chapter 10]({{% relref "/programming/writing-a-compiler/10-optimizer" %}}) describes. It caches no object. The link runs through full link-time optimisation, and `--lto none` links objects.
+The option `--release` of `anti build`, `anti run` and `anti test` selects it. The build writes the library file of each module of the project, cached by its key as in dev mode, and then compiles the whole program in one call of the driver. That call loads every library file and optimises the whole program. It caches no object. The link runs through full link-time optimisation, and `--lto none` links objects.
 
 Release mode compiles without `-g`, with the checks of dev mode off and without the memory checks. `--release` with `--memory-checks` is refused. The program of `dist/` carries no symbol data. Beside it stands `<program>-symbols.zip`, which holds the same link with its debug sections kept and the map of the functions of the program. The command `anti symbols` reads it.
 
@@ -234,7 +230,7 @@ Each module of a project compiles into its own `.antl` file. The file holds thes
 4. The public interface: its types, its items with the `///` text of each, and the checked tree of every generic.
 5. The lowered, unoptimised IR of every function body.
 
-A library file never stores an ordinary comment. [Chapter 9]({{% relref "/programming/writing-a-compiler/09-modules-and-library-files" %}}) describes the format. The tool hands the fields of the manifest to the driver. The table names the option of antic with the same effect.
+A library file never stores an ordinary comment. The tool hands the fields of the manifest to the driver. The table names the option of antic with the same effect.
 
 | Manifest | Option of antic |
 |---|---|
@@ -257,7 +253,7 @@ The command `anti fmt --check` remains for a pre-commit hook that checks only th
 
 ## Formatter
 
-The command `anti fmt` rewrites the files it is given, or every `.anti` file under `src/` and `test/`, into one canonical form and prints the path of each file it changed. The command `anti fmt --check` writes nothing, lists the files that differ and exits with 1 when one does. Every Anti listing of this book uses that form.
+The command `anti fmt` rewrites the files it is given, or every `.anti` file under `src/` and `test/`, into one canonical form and prints the path of each file it changed. The command `anti fmt --check` writes nothing, lists the files that differ and exits with 1 when one does.
 
 - Indentation is one tab per level. A wrapped line gets one tab more, and nothing is aligned past the indentation.
 - The brace of an item body stands on its own line.
@@ -279,7 +275,7 @@ Comments run from `//` to the end of the line or from `/*` to `*/`, and block co
 | `///` | `/** */` | The next item or field |
 | `//!` | `/*! */` | The module |
 
-Visibility decides the audience of `///`. On a `pub` item it documents the contract for the user of the library, and on a private item it documents the item for its developer. The `//!` text is the guide to the module. An ordinary comment records an implementation detail, such as the invariant of a struct or the reason for an algorithm. [Chapter 4]({{% relref "/programming/writing-a-compiler/04-lexer" %}}) defines both forms in the lexer.
+Visibility decides the audience of `///`. On a `pub` item it documents the contract for the user of the library, and on a private item it documents the item for its developer. The `//!` text is the guide to the module. An ordinary comment records an implementation detail, such as the invariant of a struct or the reason for an algorithm.
 
 A block of one line holds its text between the opener and `*/`. Over more than one line the text starts on the line after the opener and ends on the line before `*/`. Text on a delimiter line is a lexical error. A fenced code block inside a block comment must not contain `*/`, so such an item takes the line form.
 
@@ -303,7 +299,7 @@ The output is one HTML page per module with an index page, or Markdown with `--m
 
 ## Bindings
 
-The command `anti bind` writes an ordinary `.anti` module from a C API description. The command `anti bind <api>.json` reads a JSON description in the format of raylib's rlparser. The command `anti bind --clang <header>` runs clang with `-fsyntax-only -Xclang -ast-dump=json` on the header and reads the JSON that clang writes. More headers after the first are read after it in one translation unit, and their declarations go into the same module. It uses the pinned clang in a development tree and otherwise the first clang on `PATH`, and it refuses a clang whose major version differs from the pinned one. The package ships no clang, so a user needs one for `--clang` alone, and a binding is generated once and committed.
+The command `anti bind` writes an ordinary `.anti` module from a C API description. The command `anti bind <api>.json` reads a JSON description in the format of raylib's rlparser. The command `anti bind --clang <header>` runs clang with `-fsyntax-only -Xclang -ast-dump=json` on the header and reads the JSON that clang writes. More headers after the first are read after it in one translation unit, and their declarations go into the same module. It uses the first clang on `PATH`, and it refuses a clang whose major version differs from the pinned one. The package ships no clang, so a user needs one for `--clang` alone, and a binding is generated once and committed.
 
 The module is `anti.<name of the first file>` unless `--module <path>` names another, and it goes to `<dir>/<last segment>.anti` under the directory of `-o`. The options `-I` and `-D` reach clang and the shim. The layout of a bound struct is computed by antic, as for every struct, and never read from clang.
 
@@ -339,7 +335,7 @@ dist/macos-arm64/dev/libgeo.dylib:
 	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 ```
 
-Chapter 25, Libraries for C, shows how antic builds these outputs.
+[Chapter 17]({{% relref "/developers-guide/17-c-interop" %}}) shows how antic builds these outputs.
 
 ## Licences
 
@@ -426,7 +422,7 @@ The notice of a binary names the runtime, the standard library, musl, mimalloc a
 
 ### Licence choices
 
-The runtime in `src/rt/` and the standard library in `src/std/` are 0BSD. The common case of a program therefore embeds one short notice and owes nothing. The compiler antic and the tool `anti` are MIT. The site decides the licence of the book text separately.
+The runtime in `src/rt/` and the standard library in `src/std/` are 0BSD. The common case of a program therefore embeds one short notice and owes nothing. The compiler antic and the tool `anti` are MIT.
 
 ## Symbols command
 
@@ -441,10 +437,6 @@ Every binary is known by the build id its notice carries, and an archive belongs
 ## SDK command
 
 A program for macOS that names a framework with `link framework "Name";` links against the stubs of Apple's SDK, which no package carries. The command `anti sdk export` packs the `.tbd` stubs and the version of the SDK into `apple-sdk-<version>.tar.xz` on a Mac, from the SDK of `--sdk <MacOSX.sdk>` into the directory of `-o`. The command `anti sdk import <bundle>` unpacks that bundle into the sysroot of Anti on any host, or into the directory of `--sysroot <dir>`. Apple's licence governs where the bundle may be used.
-
-## Next
-
-Chapter 25, Libraries for C, builds static and shared libraries from Anti code. It covers the export marker, the signature rule and the generated header. It also covers the runtime in both forms, symbol visibility, memory and threads across the boundary, versioning, and the tests that check them.
 
 ## References
 
