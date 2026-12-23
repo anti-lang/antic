@@ -3026,7 +3026,8 @@ endif()
 # writes the programs of the seeds 1 to 20, builds each in dev mode, in
 # release mode and with --memory-checks, and compares the three runs. A
 # find is saved under its work directory. fuzz_reduce shrinks a find of
-# the kind `refused` to the line that shows it.
+# the kind `refused` to the line that shows it, and fuzz_reduce_differs one
+# whose dev build stops at a check, with an object beside it.
 # DESIGN: twenty seeds take about 15 s on the development Mac with ten at
 # once, and the task of the fuzzer asks for under a minute. The limit of
 # ctest stands above that for the sanitizer trees, whose antic is slower.
@@ -3039,8 +3040,13 @@ add_test(NAME fuzz_smoke
 set_tests_properties(fuzz_smoke PROPERTIES TIMEOUT 300)
 add_test(NAME fuzz_reduce
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
-        ${ANTIC_AND_RUNTIME}
+        ${ANTIC_AND_RUNTIME} -DCASE=refused
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/fuzz/reduce"
+        -P "${ANTIC_RUNNERS}/run_fuzz_reduce.cmake")
+add_test(NAME fuzz_reduce_differs
+    COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
+        ${ANTIC_AND_RUNTIME} -DCASE=differs
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/fuzz/reduce-differs"
         -P "${ANTIC_RUNNERS}/run_fuzz_reduce.cmake")
 # The dev object of anti.lang that the fuzzer keeps is written again for
 # another antic or another library file, and kept for the same.

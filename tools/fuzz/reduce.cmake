@@ -10,8 +10,10 @@
 # its kind and its detail. A candidate shows the find when the check of
 # tools/fuzz/common.cmake gives the same kind. A refusal must give the
 # same messages, and a crash or a failure of the back end the same first
-# line, each without its position, so the reduction does not drift to
-# another defect. docs/notes/fuzz.md describes the steps.
+# line, each without its position. A difference, a report of
+# --memory-checks and a status must end each mode as the find does, with the
+# same assertion or line of a sanitizer. docs/notes/fuzz.md describes the
+# steps.
 #
 # DESIGN: the reducer removes whole units of lines, a statement, an item
 # or a block with everything inside it, as delta debugging does: halves of
@@ -19,6 +21,14 @@
 # depth, until a whole pass removes nothing. The generator writes one
 # statement per line and a block from the line that opens it to the line
 # that closes it, so a unit stays well formed after the others go.
+#
+# DESIGN: a program that runs must stay one that the generator could have
+# written, or the reducer makes a fault of its own and keeps it. A call
+# that ends a value, and one that writes it as JSON, goes with the `let` of
+# the value and never alone. A block that calls `agree` goes whole, and so do
+# the functions it compares, since a line less makes two values differ that
+# were equal. A refusal and a crash of antic run no program, so every line
+# of theirs may go.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -95,10 +105,13 @@ endwhile()
 
 # The braces each line opens and closes, whether it starts a unit, a line
 # that does not start with `}` and is not blank, and whether it is the
-# header of an item, whose body opens on the line after it.
+# header of an item, whose body opens on the line after it. A brace of a
+# text is none of them, `f"{{"` among them.
 foreach(i RANGE 1 ${LINE_COUNT})
-    string(REGEX MATCHALL "{" opens "${line_${i}}")
-    string(REGEX MATCHALL "}" closes "${line_${i}}")
+    string(REGEX REPLACE "\"([^\"\\]|\\\\.)*\"" "" code "${line_${i}}")
+    string(REGEX REPLACE "[^{}]" "" braces_${i} "${code}")
+    string(REGEX MATCHALL "{" opens "${braces_${i}}")
+    string(REGEX MATCHALL "}" closes "${braces_${i}}")
     list(LENGTH opens opens)
     list(LENGTH closes closes)
     math(EXPR net_${i} "${opens} - ${closes}")
@@ -113,6 +126,135 @@ foreach(i RANGE 1 ${LINE_COUNT})
         endif()
     endif()
 endforeach()
+
+# The line that each line goes with, with_<i>, and the lines that go when
+# line <i> goes, bound_<i>, for a find whose program runs.
+set(RUNS FALSE)
+if(KIND MATCHES "^(differs|memory|status)$")
+    set(RUNS TRUE)
+endif()
+set(depth 0)
+set(item 1)
+set(whole 0)
+set(open_0 1)
+set(checked "")
+foreach(i RANGE 1 ${LINE_COUNT})
+    set(line "${line_${i}}")
+    set(with_${i} 0)
+    set(bound_${i} "")
+    if(NOT RUNS)
+        continue()
+    endif()
+    if(depth EQUAL 0 AND starts_${i} AND NOT line STREQUAL "{")
+        set(item ${i})
+        set(whole 0)
+        if(line MATCHES "^fn (agree|shown|listed|digest)[<(]")
+            set(whole ${i})
+        endif()
+    endif()
+    if(line MATCHES "let ([a-z]+[0-9]*)[ :]")
+        set(let_${CMAKE_MATCH_1} ${i})
+    endif()
+    set(ended "")
+    foreach(call "delete\\(" "delete_all\\(&" "consume_[A-Za-z0-9]+\\("
+                 "json\\.write\\(&")
+        if(line MATCHES "${call}([A-Za-z0-9_.]+)[,)]")
+            set(ended "${CMAKE_MATCH_1}")
+        endif()
+    endforeach()
+    if(whole)
+        set(with_${i} ${whole})
+    elseif(NOT ended STREQUAL "")
+        # The object of a field, or of a parameter, goes with the item.
+        set(with_${i} ${item})
+        if(DEFINED let_${ended} AND let_${ended} GREATER item)
+            set(with_${i} ${let_${ended}})
+            list(APPEND bound_${let_${ended}} ${i})
+        endif()
+    endif()
+    # The block that a call of agree stands in, from the line that opens it.
+    if(line MATCHES "^\t+agree\\(")
+        list(APPEND checked ${open_${depth}})
+    endif()
+    set(braces "${braces_${i}}")
+    string(LENGTH "${braces}" count)
+    while(count GREATER 0)
+        string(SUBSTRING "${braces}" 0 1 brace)
+        string(SUBSTRING "${braces}" 1 -1 braces)
+        math(EXPR count "${count} - 1")
+        if(brace STREQUAL "{")
+            math(EXPR depth "${depth} + 1")
+            set(open_${depth} ${i})
+        else()
+            set(close_${open_${depth}} ${i})
+            math(EXPR depth "${depth} - 1")
+        endif()
+    endwhile()
+endforeach()
+foreach(first IN LISTS checked)
+    foreach(i RANGE ${first} ${close_${first}})
+        if(NOT i EQUAL first)
+            set(with_${i} ${first})
+        endif()
+    endforeach()
+endforeach()
+
+# Set <out> to the lines that go with the units <units>: their alive lines
+# but for a unit with a line that must stay, and the lines bound to them.
+# <gone> gets the units taken.
+function(fuzz_taken out gone units)
+    set(units_left "${units}")
+    set(again TRUE)
+    while(again)
+        set(again FALSE)
+        set(taken "")
+        foreach(unit IN LISTS units_left)
+            string(REPLACE ":" ";" ends "${unit}")
+            list(GET ends 0 first)
+            list(GET ends 1 last)
+            foreach(i RANGE ${first} ${last})
+                set(in_${i} 0)
+                if(alive_${i})
+                    list(APPEND taken ${i})
+                    set(in_${i} 1)
+                endif()
+            endforeach()
+        endforeach()
+        set(kept "")
+        foreach(unit IN LISTS units_left)
+            string(REPLACE ":" ";" ends "${unit}")
+            list(GET ends 0 first)
+            list(GET ends 1 last)
+            set(stays FALSE)
+            foreach(i RANGE ${first} ${last})
+                if(alive_${i} AND with_${i} AND NOT in_${with_${i}}
+                   AND alive_${with_${i}})
+                    set(stays TRUE)
+                    break()
+                endif()
+            endforeach()
+            if(stays)
+                set(again TRUE)
+                foreach(i RANGE ${first} ${last})
+                    set(in_${i} 0)
+                endforeach()
+            else()
+                list(APPEND kept "${unit}")
+            endif()
+        endforeach()
+        set(units_left "${kept}")
+    endwhile()
+    foreach(i IN LISTS taken)
+        foreach(other IN LISTS bound_${i})
+            if(alive_${other} AND NOT in_${other})
+                list(APPEND taken ${other})
+                set(in_${other} 1)
+            endif()
+        endforeach()
+    endforeach()
+    set(${out} "${taken}" PARENT_SCOPE)
+    set(${gone} "${units_left}" PARENT_SCOPE)
+endfunction()
 
 # Set <out> to the text of the alive lines, with one blank line where
 # the program held several in a row.
@@ -196,6 +338,12 @@ function(fuzz_shows out)
             return()
         endif()
     endif()
+    if(RUNS AND NOT found_ends STREQUAL ENDS)
+        return()
+    endif()
+    if(KIND STREQUAL "differs" AND NOT found STREQUAL DIFFERENCE)
+        return()
+    endif()
     set(${out} TRUE PARENT_SCOPE)
 endfunction()
 
@@ -211,6 +359,8 @@ if(NOT kind STREQUAL KIND)
                         "in mode ${MODES}, so there is nothing to keep")
 endif()
 fuzz_signature(SIGNATURE "${WORK}/check")
+set(ENDS "${found_ends}")
+set(DIFFERENCE "${found}")
 
 # Remove the units of one depth in chunks, halving the chunk down to one
 # unit, and go through the depths until a whole pass removes nothing.
@@ -230,28 +380,24 @@ while(changed)
                 if(end GREATER_EQUAL count)
                     math(EXPR end "${count} - 1")
                 endif()
-                set(removed "")
-                foreach(u RANGE ${at} ${end})
-                    list(GET units ${u} unit)
-                    string(REPLACE ":" ";" unit "${unit}")
-                    list(GET unit 0 first)
-                    list(GET unit 1 last)
-                    foreach(i RANGE ${first} ${last})
-                        if(alive_${i})
-                            set(alive_${i} 0)
-                            list(APPEND removed ${i})
-                        endif()
-                    endforeach()
+                math(EXPR length "${end} - ${at} + 1")
+                list(SUBLIST units ${at} ${length} some)
+                fuzz_taken(removed gone "${some}")
+                foreach(i IN LISTS removed)
+                    set(alive_${i} 0)
                 endforeach()
-                fuzz_shows(shows)
+                set(shows FALSE)
+                if(NOT removed STREQUAL "")
+                    fuzz_shows(shows)
+                endif()
                 if(shows)
                     set(changed TRUE)
                     fuzz_text(text)
                     file(WRITE "${FIND}/${FUZZ_REDUCED_NAME}" "${text}")
-                    foreach(u RANGE ${at} ${end})
-                        list(REMOVE_AT units ${at})
-                    endforeach()
-                    math(EXPR count "${count} - (${end} - ${at} + 1)")
+                    list(REMOVE_ITEM units ${gone})
+                    list(LENGTH gone length)
+                    math(EXPR count "${count} - ${length}")
+                    math(EXPR at "${end} + 1 - ${length}")
                 else()
                     foreach(i IN LISTS removed)
                         set(alive_${i} 1)

@@ -203,10 +203,17 @@ nothing.
 
 A candidate shows the find when its check gives the same kind. A refusal
 must give the same messages without their positions. A crash or a failure
-of the back end must give the same first line. The reduction then cannot
-drift to another defect. A refusal, a crash and a failure of the back end
-build in the one mode that showed them. A report of `--memory-checks`
+of the back end must give the same first line. A find of a program that runs
+must end each mode as the original does. It must give the same line of an
+assertion or a sanitizer as well, without its numbers. Two defects that end
+alike look the same to the reducer, so read the reduced program beside the
+original. A refusal, a crash and a failure of the back end build in the one mode that showed them. A report of `--memory-checks`
 builds in that mode, and a difference builds all three.
+
+A program that runs keeps the rules of the generator while it shrinks. A `delete`, a
+`delete_all`, a call that deletes its argument and a `json.write` go with the `let` of
+their value and never alone. A block that calls `agree` goes whole, and so do the
+functions that it compares. A line less there would make a fault of the reducer's own.
 
 ## The tests
 
@@ -217,7 +224,10 @@ builds in that mode, and a difference builds all three.
 - `fuzz_reduce` writes the program of seed 7 with two functions, adds a
   line the checker refuses and saves the two as a find. The reducer must
   shrink it to at most 10 lines that keep the line and give its one
-  message. `tests/runners/run_fuzz_reduce.cmake` holds it.
+  message.
+- `fuzz_reduce_differs` saves a program whose dev build stops at a failed `agree`,
+  beside an object with its `delete`. The reducer must keep the call with its block and
+  take the object whole. `tests/runners/run_fuzz_reduce.cmake` holds both.
 - `fuzz_lang_object_without_key`, `fuzz_lang_object_other_key` and
   `fuzz_lang_object_same_key` put a file in the place of the dev object
   of `anti.lang`. The fuzzer must write it again when no key or another

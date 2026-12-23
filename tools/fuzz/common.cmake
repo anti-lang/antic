@@ -124,6 +124,22 @@ function(fuzz_antic_kind out status log source)
     endif()
 endfunction()
 
+# Set <out> to the line of the standard error <file> of a program that names
+# what stopped it, without its position and with N for each number: the
+# summary of a sanitizer, or else the first line, which a failed check of a
+# dev build writes. The summary names a function and no place in it.
+function(fuzz_report_line out file)
+    file(STRINGS "${file}" lines REGEX "^SUMMARY: " LIMIT_COUNT 1)
+    if(lines STREQUAL "")
+        file(STRINGS "${file}" lines LIMIT_COUNT 1)
+    endif()
+    string(REPLACE ";" "," line "${lines}")
+    string(REGEX REPLACE "^[^ ]*\\.anti:[0-9:]+ " "" line "${line}")
+    string(REGEX REPLACE "0x[0-9a-f]+|-?[0-9]+" "N" line "${line}")
+    string(REGEX REPLACE " [^ ]+\\.anti:[N:]+" "" line "${line}")
+    set(${out} "${line}" PARENT_SCOPE)
+endfunction()
+
 # Check <source> in each mode in <work>: build it with antic, run it, and
 # compare the three outputs and exit statuses. Set <kind> to the empty
 # text when the three builds succeed, the three programs exit with 0 and
@@ -139,12 +155,15 @@ endfunction()
 # and <detail> to a text of a few lines that names the mode and the
 # output files. STD_OBJECTS names the dev objects for the dev link. ONLY
 # optionally names the modes to build, for a reducer whose find shows in
-# them alone.
+# them alone. When every program ran, <detail>_ends holds how each mode
+# ended, for the reducer: `<mode> <status>` and what it reported.
 function(fuzz_check kind detail source work)
     cmake_parse_arguments(PARSE_ARGV 4 arg "" "" "STD_OBJECTS;ONLY")
     file(MAKE_DIRECTORY "${work}")
     set(${kind} "" PARENT_SCOPE)
     set(${detail} "" PARENT_SCOPE)
+    set(${detail}_ends "" PARENT_SCOPE)
+    set(ends "")
     set(modes ${FUZZ_MODES})
     if(arg_ONLY)
         set(modes ${arg_ONLY})
@@ -190,7 +209,10 @@ function(fuzz_check kind detail source work)
             return()
         endif()
         set(status_${mode} "${run_status}")
+        fuzz_report_line(line "${work}/${mode}.err")
+        list(APPEND ends "${mode} ${run_status} ${line}")
     endforeach()
+    set(${detail}_ends "${ends}" PARENT_SCOPE)
     list(GET modes 0 first)
     foreach(mode IN LISTS modes)
         if(NOT status_${mode} STREQUAL status_${first})
