@@ -1,0 +1,45 @@
+//! [M-11] An object that holds a reference to a local behind a second object
+//! gives its other parts away. The reference itself goes to a function alone,
+//! as one behind a single object does.
+
+struct Inner
+{
+	p: *int,
+	n: int,
+}
+
+struct Middle
+{
+	q: *Inner,
+	n: int,
+}
+
+fn number() -> int
+{
+	let x = 20;
+	let o = alloc Middle { q: alloc Inner { p: &x, n: 1 }, n: 2 };
+	let sum = *o.q.p + o.q.n + o.n;
+	delete(o.q);
+	delete(o);
+	return sum;
+}
+
+fn doubled(p: *int) -> int
+{
+	return *p * 2;
+}
+
+fn passed() -> int
+{
+	let x = 20;
+	let o = alloc Middle { q: alloc Inner { p: &x, n: 1 }, n: 2 };
+	let twice = doubled(o.q.p);
+	delete(o.q);
+	delete(o);
+	return twice;
+}
+
+fn main() -> int
+{
+	return number() + passed();
+}

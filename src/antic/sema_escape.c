@@ -20,10 +20,19 @@ struct reach {
        `&` before it when address is set. */
     const struct expr *made;
     bool address;
-    /* The value is a pointer to what holds the reference, an object of
-       `alloc` or the value of a call, and not the reference itself. */
-    bool boxed;
+    /* How many reads through a pointer lead from the value to the reference.
+       0 is the reference itself, and 1 a pointer to what holds it, an object
+       of `alloc` or the value of a call. BOXED_MAX stands for any number from
+       there on, and no read makes it less. */
+    int boxed;
 };
+
+/* DESIGN: an object of `alloc` may hold another, so one bit does not say how
+   deep a reference lies: a read takes one level away and not all of them. The
+   bound keeps the origins of a loop that builds a list finite. A value past
+   it counts as holding the reference after every read, so it is refused where
+   a shorter chain could pass. */
+enum { BOXED_MAX = 4 };
 
 /* DESIGN: a value has an origin. Its local half names every local whose
    reference the value is or holds, by `M-11`, since `if c { p = &b; }` leaves
@@ -171,9 +180,8 @@ static struct origin reach_one(const struct escape_walk *w, struct reach r)
     return o;
 }
 
-/* o with each reach boxed or not. */
-static struct origin with_box(const struct escape_walk *w, struct origin o,
-                              bool boxed)
+/* o with each reach behind one pointer more. */
+static struct origin with_box(const struct escape_walk *w, struct origin o)
 {
     struct reach *list;
     size_t i;
@@ -184,7 +192,9 @@ static struct origin with_box(const struct escape_walk *w, struct origin o,
     list = arena_alloc(w->pass, o.count * sizeof *list);
     for (i = 0; i < o.count; i++) {
         list[i] = o.reach[i];
-        list[i].boxed = boxed;
+        if (list[i].boxed < BOXED_MAX) {
+            list[i].boxed++;
+        }
     }
     o.reach = list;
     return o;
@@ -519,7 +529,7 @@ static struct origin read_through(const struct escape_walk *w,
         return other_place();
     }
     if (o.many) {
-        out = with_box(w, o, false);
+        out = o;
         out.lent = 0;
         out.elsewhere = true;
         return out;
@@ -527,8 +537,8 @@ static struct origin read_through(const struct escape_walk *w,
     out.elsewhere = o.elsewhere;
     for (i = 0; i < o.count; i++) {
         struct reach r = o.reach[i];
-        if (r.boxed) {
-            r.boxed = false;
+        if (r.boxed > 0) {
+            r.boxed -= r.boxed < BOXED_MAX ? 1 : 0;
             out = join(w, out, reach_one(w, r));
             out.elsewhere = true;
         } else {
@@ -573,7 +583,7 @@ static struct origin place_of(const struct escape_walk *w,
     case EXPR_NAME:
         r = find(w, e->symbol);
         if (r != NULL) {
-            struct reach at = {index_of(w, r), e, true, false};
+            struct reach at = {index_of(w, r), e, true, 0};
             return reach_one(w, at);
         }
         return other_place();
@@ -590,7 +600,7 @@ static struct origin place_of(const struct escape_walk *w,
     default:
         /* The value of a call or a literal lies in a place of its own, as
            the `self` of `f().g()` does. */
-        return with_box(w, value_of(w, e), true);
+        return with_box(w, value_of(w, e));
     }
 }
 
@@ -894,7 +904,7 @@ static struct origin passed_on(const struct escape_walk *w,
             arg->as.slice.base->type->kind == TYPE_ARRAY) {
             o = value_of(w, arg->as.slice.base);
             if (o.lent == 0 && !o.many) {
-                return with_box(w, o, true);
+                return with_box(w, o);
             }
         }
     }
@@ -1073,7 +1083,7 @@ static struct origin value_of(const struct escape_walk *w,
     case EXPR_ALLOC:
         /* DESIGN: an object of `alloc T { }` holds what the literal gives
            its fields, so its pointer has the origin of the literal. */
-        o = with_box(w, value_of(w, e->as.alloc.value), true);
+        o = with_box(w, value_of(w, e->as.alloc.value));
         o.elsewhere = true;
         return o;
     case EXPR_CALL:
@@ -1314,7 +1324,7 @@ static int holder_depth(const struct escape_walk *w, struct origin to)
     }
     for (i = 0; i < to.count; i++) {
         int d = depth_of(w, to.reach[i].local);
-        if (to.reach[i].boxed) {
+        if (to.reach[i].boxed > 0) {
             return -1;
         }
         depth = i == 0 || d < depth ? d : depth;
@@ -1552,7 +1562,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
     }
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
-        if (to.reach[i].boxed) {
+        if (to.reach[i].boxed > 0) {
             continue;
         }
         if (target->kind != EXPR_NAME) {
@@ -1585,7 +1595,7 @@ static struct origin held_by(const struct escape_walk *w,
         return o;
     }
     for (i = 0; i < o.count; i++) {
-        if (o.reach[i].boxed) {
+        if (o.reach[i].boxed > 0) {
             return reach_one(w, o.reach[i]);
         }
     }
@@ -1638,7 +1648,7 @@ static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
         return false;
     }
     for (i = 0; i < held.count; i++) {
-        if (held.reach[i].boxed || held.reach[i].local != to.reach[0].local) {
+        if (held.reach[i].boxed > 0 || held.reach[i].local != to.reach[0].local) {
             return false;
         }
     }
@@ -1696,7 +1706,7 @@ static bool copies_for_arena(const struct item *it)
 static void ends_with_body(struct escape_walk *w, size_t at)
 {
     struct expr *made = arena_alloc(w->pass, sizeof *made);
-    struct reach r = {at + 1, made, false, false};
+    struct reach r = {at + 1, made, false, 0};
 
     made->kind = EXPR_NAME;
     made->as.name = w->locals[at].symbol->name;

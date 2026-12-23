@@ -1,0 +1,137 @@
+//! [M-11] A reference to a local stays one behind every object of `alloc`
+//! around it. Each function reads it out of two objects or three, one kind of
+//! holder each, and gives it to its caller.
+
+struct Inner
+{
+	p: *int,
+}
+
+struct Middle
+{
+	q: *Inner,
+}
+
+struct Outer
+{
+	r: *Middle,
+}
+
+class Box
+{
+	pub held: *Inner,
+}
+
+struct Pair
+{
+	both: (*Inner, int),
+}
+
+struct Node
+{
+	next: ?*Node,
+	p: *int,
+}
+
+struct Row
+{
+	items: []Inner,
+}
+
+fn two() -> *int
+{
+	let x = 1;
+	let o = alloc Middle { q: alloc Inner { p: &x } };
+	return o.q.p;
+}
+
+fn three() -> *int
+{
+	let x = 1;
+	let o = alloc Outer { r: alloc Middle { q: alloc Inner { p: &x } } };
+	return o.r.q.p;
+}
+
+fn middle_of_three() -> *Middle
+{
+	let x = 1;
+	let o = alloc Outer { r: alloc Middle { q: alloc Inner { p: &x } } };
+	return o.r;
+}
+
+fn through_a_class() -> *int
+{
+	let x = 1;
+	let o = alloc Box { held: alloc Inner { p: &x } };
+	return o.held.p;
+}
+
+fn through_a_slice() -> *int
+{
+	let x = 1;
+	let o = alloc Row { items: []Inner { ptr: alloc Inner { p: &x }, len: 1 } };
+	return o.items[0].p;
+}
+
+fn through_a_tuple() -> *int
+{
+	let x = 1;
+	let o = alloc Pair { both: (alloc Inner { p: &x }, 2) };
+	return o.both.0.p;
+}
+
+fn through_a_star() -> *int
+{
+	let x = 1;
+	let o = alloc Middle { q: alloc Inner { p: &x } };
+	let inner = *(*o).q;
+	return inner.p;
+}
+
+fn local_between() -> *int
+{
+	let x = 1;
+	let inner = alloc Inner { p: &x };
+	let middle = Middle { q: inner };
+	let o = alloc Outer { r: &middle };
+	return o.r.q.p;
+}
+
+fn read_in_steps() -> *int
+{
+	let x = 1;
+	let o = alloc Middle { q: alloc Inner { p: &x } };
+	let q = o.q;
+	let p = q.p;
+	return p;
+}
+
+fn in_a_loop(n: int) -> *int
+{
+	let x = 1;
+	let o = alloc Middle { q: alloc Inner { p: &x } };
+	let p = o.q.p;
+	for i in 0..n {
+		p = o.q.p;
+	}
+	return p;
+}
+
+fn last_of_a_list(n: int) -> *int
+{
+	let x = 1;
+	let first = alloc Node { next: none, p: &x };
+	for i in 0..n {
+		first = alloc Node { next: first, p: &x };
+	}
+	let at = first;
+	for i in 0..n {
+		at = at.next ?? at;
+	}
+	return at.p;
+}
+
+fn main() -> int
+{
+	return 0;
+}
