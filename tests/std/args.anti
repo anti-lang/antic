@@ -1,7 +1,9 @@
 //! A declared command line reads a flag, a value in three forms and the
 //! arguments that are no option, and writes its own help text. An unknown
 //! option and an option without its value each fail with their code, and `try`
-//! forwards the error of `parse`. The help text goes into any sink. [LIB-15]
+//! forwards the error of `parse`. An option that the command line leaves out
+//! has its fallback, as a text and as an `int`. The help text goes into any
+//! sink. [LIB-15]
 import anti.args;
 import anti.io;
 import anti.lang;
@@ -64,6 +66,11 @@ fn main(argv: []str, env: []str) -> int
 	}
 	let r = args.Parser("pin", "");
 	r.value("output", 0x6F, "the file to write", "a.out");
+	r.value("jobs", 0x6A, "how many jobs run at once", "5");
+	let jobs = r.int_of("jobs", 0);
+	let left_out = r.given("output") || r.given("jobs");
+	io.println(r.text_of("output") ?? "none");
+	io.println(f"{jobs} jobs, given {left_out}");
 	let bare: [2]str = ["pin", "-o"];
 	if refused(&r, bare[0..2]) != args.MISSING_VALUE {
 		return 6;

@@ -96,7 +96,7 @@ fn main(args: []str) -> int
 	for frame in 0..100 {
 		ping.play();
 		audio.update();
-		time.sleep(time.milliseconds(2));
+		time.sleep(time.Duration.milliseconds(2));
 	}
 	line(f"allocated by play and update: {count_made - before}");
 	// One between two others goes, and the next update visits the rest.

@@ -72,11 +72,11 @@ fn listen(s: audio.Sound) -> int
 	s.play();
 	let turns = 0;
 	while s.playing() && turns < 2000 do {
-		time.sleep(time.milliseconds(1));
+		time.sleep(time.Duration.milliseconds(1));
 		turns += 1;
 	}
 	// The mix of the last frames reaches the program after the sound ended.
-	time.sleep(time.milliseconds(60));
+	time.sleep(time.Duration.milliseconds(60));
 	return count_heard;
 }
 

@@ -2,7 +2,7 @@
 //! of the Mac alone. The program draws each text once through `anti.graphics`
 //! and once as one piece through raylib, with no space between two lines, and
 //! compares the pixels. The argument names the font of `text_ex`.
-// [LIB-22] [LIB-24]
+// [LIB-22] [LIB-24] [W-4]
 import anti.c;
 import anti.graphics.{xy};
 import anti.io;

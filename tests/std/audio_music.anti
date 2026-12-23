@@ -61,7 +61,7 @@ fn hears(wanted: int, updates: bool, turns: int = 2000) -> bool
 		if count_heard - from >= wanted {
 			return true;
 		}
-		time.sleep(time.milliseconds(5));
+		time.sleep(time.Duration.milliseconds(5));
 	}
 	return false;
 }
@@ -69,11 +69,11 @@ fn hears(wanted: int, updates: bool, turns: int = 2000) -> bool
 // Let what the device mixes now pass, and tell whether more comes after it.
 fn silent() -> bool
 {
-	time.sleep(time.milliseconds(60));
+	time.sleep(time.Duration.milliseconds(60));
 	let from = count_heard;
 	for turn in 0..12 {
 		audio.update();
-		time.sleep(time.milliseconds(5));
+		time.sleep(time.Duration.milliseconds(5));
 	}
 	return count_heard == from;
 }
