@@ -18,8 +18,9 @@ global bitfields.Flags.shape:written.fields [4]anti.rt.ShapeField { anti.rt.Shap
 global bitfields.13 size 63 align 1 bytes 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 34 20 62 69 74 73 20 6f 66 20 6c 61 79 65 72 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 32 3a 32 00
 global bitfields.14 size 35 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2d 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 31 32 00
 global bitfields.15 size 63 align 1 bytes 76 61 6c 75 65 20 6f 75 74 20 6f 66 20 72 61 6e 67 65 20 66 6f 72 20 74 68 65 20 33 20 62 69 74 73 20 6f 66 20 6c 65 76 65 6c 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 33 3a 32 00
-global bitfields.16 size 33 align 1 bytes 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 20 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00
+global bitfields.16 size 35 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 32 38 00
 global bitfields.17 size 34 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2b 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 39 00
+global bitfields.18 size 35 align 1 bytes 6f 76 65 72 66 6c 6f 77 20 69 6e 20 2a 00 62 69 74 66 69 65 6c 64 73 2e 61 6e 74 69 3a 31 34 3a 35 30 00
 fn bitfields.main() -> i64 {
 b0:
     %0 = slot bitfields.Flags
@@ -67,7 +68,7 @@ b6:
     branchov %19, b7, b8
 b7:
     %20 = addr @bitfields.16
-    call void @anti_rt_check_failed(%20, 32, 1, %18, 10)
+    call void @anti_rt_check_failed(%20, 34, 1, %18, 10)
     unreachable
 b8:
     %21 = addov nsw i64 %16, %19
@@ -82,8 +83,8 @@ b10:
     %25 = mulov nsw i64 %24, 100
     branchov %25, b11, b12
 b11:
-    %26 = addr @bitfields.16
-    call void @anti_rt_check_failed(%26, 32, 1, %24, 100)
+    %26 = addr @bitfields.18
+    call void @anti_rt_check_failed(%26, 34, 1, %24, 100)
     unreachable
 b12:
     %27 = addov nsw i64 %21, %25
