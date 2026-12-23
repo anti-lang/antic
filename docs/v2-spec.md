@@ -44,7 +44,7 @@ comment is refused: "a character outside ASCII stands in a literal or a
 comment alone".
 
 `L-2`. An identifier is ASCII letters, digits and `_`, and does not start
-with a digit. A reserved word of `L-9` is no identifier.
+with a digit. A reserved word of `L-10` is no identifier.
 
 `L-3`. Comments are `//` to the end of the line and `/* */`, which do not
 nest. `///` and `/** */` document the next item, and `//!` and `/*! */` the
