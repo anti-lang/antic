@@ -1,7 +1,8 @@
 //! `Duration` counts nanoseconds in an `i64`, and its functions make one, add
-//! two and give the milliseconds and the seconds of one. `now` starts near 0
-//! when the program starts and never runs back, `wall` counts from 1970, and
-//! `sleep` waits. [LIB-11]
+//! two and give the milliseconds and the seconds of one. A span out of its
+//! range is the longest one, and NaN seconds are none. `now` starts near 0 when
+//! the program starts and never runs back, `wall` counts from 1970, and `sleep`
+//! waits. [LIB-11]
 
 import anti.io;
 import anti.time;
@@ -11,6 +12,36 @@ const MINUTE: int = 60_000_000_000;
 
 /// The nanoseconds from 1970 to 2026-01-01.
 const YEAR_2026: int = 1_767_225_600_000_000_000;
+
+/// Print the nanoseconds of `s` seconds.
+fn count(s: f64)
+{
+	io.println(f"{time.Duration.seconds(s).count}");
+}
+
+/// The spans where rounding and the range of the count end: around 2^52
+/// nanoseconds, from where on an `f64` has no fraction, and around 2^63.
+fn limits()
+{
+	count(4503599.627370495);
+	count(4503599.6273704955);
+	count(4503599.627370496);
+	count(4503599.627370497);
+	count(-4503599.627370497);
+	count(0.0000000004999999999999999);
+	count(9223372036.854774);
+	count(9223372036.854776);
+	count(-9223372036.854774);
+	count(-9223372036.854776);
+	count(1.0e10);
+	count(-1.0e10);
+	count(1.0e300);
+	let endless = 1.0e300;
+	endless *= endless;
+	count(endless);
+	count(-endless);
+	count(endless - endless);
+}
 
 fn main() -> int
 {
@@ -22,9 +53,7 @@ fn main() -> int
 	io.println(f"{back.count} {back.as_milliseconds()} {back.as_seconds()}");
 	let near = time.Duration.seconds(1.005);
 	io.println(f"{near.count}");
-	/* From 2^52 nanoseconds on a sum with a half is no `f64` any more. */
-	let long = time.Duration.seconds(4503599.627370497);
-	io.println(f"{long.count}");
+	limits();
 	let short = time.Duration.nanoseconds(-1_999_999);
 	io.println(f"{short.as_milliseconds()} {size_of(time.Duration)}");
 	let ahead = time.Duration.between(1000, 4000);

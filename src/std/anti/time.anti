@@ -11,6 +11,12 @@ extern fn anti_rt_sleep(nanoseconds: int);
 /// The nanoseconds of a second.
 const NANOSECONDS: f64 = 1_000_000_000.0;
 
+/// 2^63, the first count of nanoseconds that an `i64` does not hold.
+const RANGE: f64 = 9_223_372_036_854_775_808.0;
+
+/// The nanoseconds of the longest span.
+const LONGEST: i64 = 9_223_372_036_854_775_807;
+
 /// A span of time in nanoseconds.
 pub struct Duration
 {
@@ -30,9 +36,24 @@ pub struct Duration
 	}
 
 	/// A span of `s` seconds, to the nearest nanosecond.
+	///
+	/// Seconds past the range of the count give the longest span of their sign,
+	/// and NaN gives none.
 	pub fn seconds(s: f64) -> Duration
 	{
 		let exact = s * NANOSECONDS;
+		if exact != exact {
+			return Duration { count: 0 };
+		}
+		/* DESIGN: the comparison comes first and not the conversion, which
+		   stops a dev build at a value that does not fit. */
+		if exact >= RANGE {
+			return Duration { count: LONGEST };
+		}
+		if exact <= -RANGE {
+			return Duration { count: -LONGEST - 1 };
+		}
+		/* A sum with a half would round itself. From 2^52 on `rest` is 0. */
 		let whole = exact as i64;
 		let rest = exact - whole as f64;
 		if rest >= 0.5 {
