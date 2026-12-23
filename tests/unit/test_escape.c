@@ -285,7 +285,7 @@ static void put_by_a_call(void)
     /* The object of a field, and that of the class above. */
     refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
                    "  fn construct(self) { self.h = gh; } }\n"
-                   "class E { pub k: K = K(), }",
+                   "class E { pub k: K, }",
                    "let m = E { };", "m.k.h"), 8, 28, X_ENDS("28"));
     refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
                    "  fn construct(self) { self.h = gh; } }\n"
@@ -420,7 +420,7 @@ static void other_exits(void)
             "`D.construct` keeps `self`, so `alloc` makes the object");
     refuses("class D { pub n: int = 0,\n"
             "  fn construct(keep self) { seen = &self.n; } }\n"
-            "class O { pub d: D = D(), }\nfn f() { let o = O { }; }", 4, 18,
+            "class O { pub d: D, }\nfn f() { let o = O { }; }", 4, 18,
             "`D.construct` keeps `self`, so `alloc` makes the object");
     passes("class D { pub n: int = 0,\n"
            "  fn construct(keep self, n: int) { seen = &self.n; } }\n"
@@ -428,7 +428,7 @@ static void other_exits(void)
     /* The object of a field lies in the memory of `alloc` as well. */
     passes("class D { pub n: int = 0,\n"
            "  fn construct(keep self) { seen = &self.n; } }\n"
-           "class O { pub d: D = D(), }\n"
+           "class O { pub d: D, }\n"
            "fn f() -> *O { return alloc O { d: D() }; }");
     refuses("class D { pub n: int = 0,\n"
             "  fn destruct(keep self) { seen = &self.n; } }", 2, 6,

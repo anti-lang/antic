@@ -84,7 +84,7 @@ class Counted<T>
 {
 	pub v: T,
 
-	fn construct(self, v: T)
+	fn construct(self, keep v: T)
 	{
 		self.v = v;
 		made += 1;

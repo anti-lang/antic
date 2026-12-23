@@ -1,6 +1,6 @@
-//! `T()` runs `construct`, which calls the one of its base first, and a local of a class
-//! that owns memory or declares `destruct` is torn down at the end of its
-//! block.
+//! `T()` runs `construct`, which calls the one of its base first, and a local
+//! of a class that owns memory or declares `destruct` is torn down at the end
+//! of its block.
 
 import anti.c;
 

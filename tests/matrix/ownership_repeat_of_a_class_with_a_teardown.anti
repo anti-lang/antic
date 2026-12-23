@@ -78,7 +78,7 @@ fn draw() -> int
 
 class Wing
 {
-	pub parts: [2]Part = [Part(); 2],
+	pub parts: [2]Part,
 }
 
 fn main() -> int
@@ -98,7 +98,7 @@ fn main() -> int
 		let tickets = [Ticket { n: draw() }; 3];
 		printf("drawn %d first %d\n".ptr, drawn as c.int, tickets[0].n as c.int);
 	}
-	let wing = alloc Wing { };
+	let wing = alloc Wing { parts: [Part(); 2] };
 	printf("wing %d\n".ptr, wing.parts[1].n as c.int);
 	delete(wing);
 	return 0;

@@ -16,7 +16,7 @@ class Node
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 
-	fn construct(self, n: int, leaf: ?*Leaf = none)
+	fn construct(self, n: int, keep leaf: ?*Leaf = none)
 	{
 		self.n = n;
 		self.leaf = leaf;
