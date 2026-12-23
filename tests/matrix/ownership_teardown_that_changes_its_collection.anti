@@ -1,0 +1,148 @@
+//! The teardown of an element that changes the collection that is deleting it,
+//! through `delete_all` and through the end of an `own` field. An element
+//! leaves the collection before its teardown runs, so the teardown finds the
+//! others alone, and what it adds goes as well.
+
+// [LIB-14]
+
+import anti.collection.{List, Map, Set, delete_all};
+import anti.io;
+
+/// What the teardown of a `Node` does to its list.
+enum Act
+{
+	LOOK,
+	ADD,
+	TAKE,
+	EMPTY,
+}
+
+class Node
+{
+	pub id: int = 0,
+	pub act: Act = Act.LOOK,
+	pub home: ?*List<*Node> = none,
+
+	fn destruct(self)
+	{
+		let home = self.home else { return; };
+		io.print(f" {self.id}/{home.len()}");
+		switch self.act {
+			Act.LOOK => { },
+			Act.ADD => {
+				for i in 0..20 {
+					home.push(alloc Node { id: 100 + i });
+				}
+			},
+			Act.TAKE => {
+				if let other = home.pop() {
+					delete(other);
+				}
+			},
+			Act.EMPTY => { delete_all(home); },
+		}
+	}
+}
+
+class Loose
+{
+	pub nodes: List<*Node> = List<*Node> { },
+}
+
+class Holder
+{
+	pub own nodes: List<*Node> = List<*Node> { },
+}
+
+fn fill(keep l: *List<*Node>, act: Act)
+{
+	for i in 0..4 {
+		l.push(alloc Node { id: i, home: l });
+	}
+	l[2].act = act;
+}
+
+/// An element of a map and of a set, whose teardown adds to both or empties
+/// them.
+class Leaf
+{
+	pub id: int = 0,
+	pub grow: int = 0,
+	pub empty: bool = false,
+	pub map: ?*Map<int, *Leaf> = none,
+	pub set: ?*Set<*Leaf> = none,
+
+	fn destruct(self)
+	{
+		if let m = self.map {
+			io.print(f" {self.id}/{m.len()}");
+			for i in 0..self.grow {
+				m.set(1000 + i, alloc Leaf { id: i });
+			}
+			if self.empty {
+				delete_all(m);
+			}
+		}
+		if let s = self.set {
+			io.print(f" {self.id}/{s.len()}");
+			for i in 0..self.grow {
+				s.add(alloc Leaf { id: i });
+			}
+			if self.empty {
+				delete_all(s);
+			}
+		}
+	}
+}
+
+class Tree
+{
+	pub own leaves: Map<int, *Leaf> = Map<int, *Leaf> { },
+	pub own others: Set<*Leaf> = Set<*Leaf> { },
+}
+
+fn plant(keep t: *Tree, grow: int, empty: bool)
+{
+	for i in 0..4 {
+		let leaf = alloc Leaf { id: i, map: &t.leaves };
+		let other = alloc Leaf { id: i, set: &t.others };
+		if i == 2 {
+			leaf.grow = grow;
+			leaf.empty = empty;
+			other.grow = grow;
+			other.empty = empty;
+		}
+		t.leaves.set(i, leaf);
+		t.others.add(other);
+	}
+}
+
+fn main() -> int
+{
+	for act in [Act.LOOK, Act.ADD, Act.TAKE, Act.EMPTY] {
+		let free = alloc Loose { };
+		fill(&free.nodes, act);
+		io.print("delete_all:");
+		delete_all(&free.nodes);
+		io.print(f" left {free.nodes.len()}\nown:");
+		delete(free);
+		let h = alloc Holder { };
+		fill(&h.nodes, act);
+		delete(h);
+		io.println("");
+	}
+	for step in [(0, false), (20, false), (0, true)] {
+		let t = alloc Tree { };
+		plant(t, step.0, step.1);
+		io.print("map:");
+		delete_all(&t.leaves);
+		io.print(f" left {t.leaves.len()}\nset:");
+		delete_all(&t.others);
+		io.println(f" left {t.others.len()}");
+		plant(t, step.0, step.1);
+		io.print("own:");
+		delete(t);
+		io.println("");
+	}
+	return 0;
+}

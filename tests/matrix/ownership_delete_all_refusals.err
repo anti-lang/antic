@@ -1,0 +1,5 @@
+ownership_delete_all_refusals.anti:15:13: error: expected `*Collection`, found `List<int>`
+ownership_delete_all_refusals.anti:17:13: error: expected `*Collection`, found `*[2]int`
+ownership_delete_all_refusals.anti:18:13: error: expected `*Collection`, found `[]int`
+ownership_delete_all_refusals.anti:20:13: error: expected `*Collection`, found `*Enemy`
+ownership_delete_all_refusals.anti:21:20: error: `List<T>` copies `T` in `push`, so `Enemy` is no type argument of it, write `List<*Enemy>`

@@ -224,6 +224,24 @@ fn fill(all: *List<*int>)
 }
 ```
 
+`delete_all(&l)` deletes the objects and empties the list, which stays in use. It takes a map and a set as well, and of a map it deletes each value and each key. An element is deleted when its type is a pointer, a pointer to an interface, a slice or a `str`, and any other element leaves. The elements go last to first, and each one leaves the collection before its teardown runs.
+
+```anti
+import anti.collection.{List, delete_all};
+
+class Key
+{
+	pub tag: int = 0,
+}
+
+fn drop_all(l: *List<*Key>)
+{
+	delete_all(l);
+}
+```
+
+Two elements that point at one object are deleted twice. The memory checks of `anti run` report it.
+
 `serialize` writes the elements as a JSON array, `[1,2]`. `deserialize` of a collection is not built.
 
 ### How antic builds it
@@ -1311,5 +1329,6 @@ The table holds every collection of `anti.collection`. A count that holds on ave
 |---|---|---|
 | `len` | one load | none |
 | `clear` | a list: two stores. A map and a set: the buckets are zeroed | none. The room stays |
+| `delete_all` | one `delete` per element that `delete` takes, then `clear` | none. The room stays |
 | `to_text`, `serialize` | a walk and one call of the runtime per element | the text of one element, freed when it is written. The growth of the text for `serialize` |
 | `==` | one compare of two addresses | none |

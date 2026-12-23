@@ -122,7 +122,7 @@ A collection keeps its elements in the order they came in. It is walked with `fo
 | `has(v)`, `remove(v) -> bool` | whether it is there, and takes it out |
 | `len()`, `clear()` | the count, and empties the set |
 
-`remove` and `clear` give back the room of an element and nothing that it points at. A program that keeps pointers or heap text in a collection deletes them itself, or keeps the collection in an `own` field, whose teardown deletes them.
+`remove` and `clear` give back the room of an element and nothing that it points at. A program that keeps pointers or heap text in a collection empties it with `delete_all(&c)`, which deletes them, or keeps the collection in an `own` field, whose teardown deletes them.
 
 `sort(xs)` sorts a slice from the smallest up, and `sort_by(xs, less)` by a function of two elements. Both keep the order of equal elements.
 

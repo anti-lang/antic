@@ -1,0 +1,20 @@
+//! `delete_all` in the body of a `for` over the collection it empties. It
+//! counts a change at the line of the call, and the loop of a dev build stops
+//! at the next turn and names the walk, the loop and the call.
+
+// [LIB-14]
+
+import anti.collection.{Map, delete_all};
+
+fn main() -> int
+{
+	let ages = Map<int, []int> { };
+	ages.set(1, alloc [2]int);
+	ages.set(2, alloc [2]int);
+	for k in ages.keys() {
+		if k == 1 {
+			delete_all(&ages);
+		}
+	}
+	return 7;
+}

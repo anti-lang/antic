@@ -1,0 +1,165 @@
+//! `sort` and `sort_by` at the lengths around the runs they merge, and with a
+//! function that is no order: every index stays inside the slice, the sort
+//! ends, and the slice holds the elements it held.
+
+// [LIB-14]
+
+import anti.collection.{List, sort, sort_by};
+import anti.io;
+
+struct Card
+{
+	rank: int,
+	place: int,
+
+	operator fn lt(self, o: Card) -> bool
+	{
+		return self.rank < o.rank;
+	}
+}
+
+/// The state of the numbers that decide without an order.
+let state: int = 1;
+
+fn next_random() -> int
+{
+	state = (state * 1103515245 + 12345) % 2147483648;
+	return state / 65536;
+}
+
+/// 1 for a fault and 0 without one.
+fn fault(wrong: bool) -> int
+{
+	if wrong {
+		return 1;
+	}
+	return 0;
+}
+
+/// Whether `s` holds each number from 0 up to its length once.
+fn whole(s: []int) -> bool
+{
+	let seen = List<bool> { };
+	for i in 0..s.len {
+		seen.push(false);
+	}
+	for x in s {
+		if x < 0 || x >= s.len || seen[x] {
+			return false;
+		}
+		seen[x] = true;
+	}
+	return true;
+}
+
+fn numbered(l: *List<int>, n: int)
+{
+	l.clear();
+	for i in 0..n {
+		l.push(i);
+	}
+}
+
+/// Sort `n` cards by `sort` and tell whether equal ranks kept their order.
+fn stable(n: int, ranks: int) -> bool
+{
+	let l = List<Card> { };
+	for i in 0..n {
+		l.push(Card { rank: next_random() % ranks, place: i });
+	}
+	sort(l.items());
+	for i in 1..n {
+		let a = l[i - 1];
+		let b = l[i];
+		if b.rank < a.rank || (a.rank == b.rank && b.place < a.place) {
+			return false;
+		}
+	}
+	return l.len() == n;
+}
+
+fn lengths()
+{
+	let wrong = 0;
+	for n in [0, 1, 2, 3, 19, 20, 21, 39, 40, 41, 59, 60, 61, 79, 80, 81, 500] {
+		for ranks in [1, 2, 7, 1000] {
+			if !stable(n, ranks) {
+				wrong += 1;
+			}
+		}
+	}
+	io.println(f"lengths: {wrong} wrong");
+}
+
+fn no_order()
+{
+	let l = List<int> { };
+	let lost = 0;
+	let moved = 0;
+	for n in [0, 1, 2, 3, 20, 21, 40, 41, 61, 100, 333] {
+		numbered(&l, n);
+		sort_by(l.items(), fn(a, b) {
+			return true;
+		});
+		lost += fault(!whole(l.items()));
+		numbered(&l, n);
+		sort_by(l.items(), fn(a, b) {
+			return a <= b;
+		});
+		lost += fault(!whole(l.items()));
+		numbered(&l, n);
+		sort_by(l.items(), fn(a, b) {
+			return false;
+		});
+		for i, x in l.items() {
+			moved += fault(x != i);
+		}
+		for round in 0..20 {
+			numbered(&l, n);
+			sort_by(l.items(), fn(a, b) {
+				return next_random() % 2 == 0;
+			});
+			lost += fault(!whole(l.items()));
+		}
+	}
+	io.println(f"no order: {lost} lost, {moved} moved");
+}
+
+/// `<` over a NaN is no order, since a NaN is before nothing and after nothing.
+fn nans()
+{
+	let zero = 0.0;
+	let l = List<f64> { };
+	for i in 0..100 {
+		if i % 7 == 3 {
+			l.push(zero / zero);
+		} else {
+			l.push((i * 37 % 100) as f64);
+		}
+	}
+	sort(l.items());
+	let count = 0;
+	let total = 0.0;
+	for x in l {
+		if x != x {
+			count += 1;
+		} else {
+			total += x;
+		}
+	}
+	let want = 0.0;
+	for i in 0..100 {
+		if i % 7 != 3 {
+			want += (i * 37 % 100) as f64;
+		}
+	}
+	io.println(f"nan: {count} of 14, the others {total == want}");
+}
+
+fn main() -> int
+{
+	lengths();
+	no_order();
+	nans();
+	return 0;
+}

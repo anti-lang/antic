@@ -31,12 +31,25 @@ collections".
 
 ## The module `anti.collection`
 
-- `List<T>`, `Map<K, V>` and `Set<T>` are three classes without a base of
-  their own. The base `Collection<T>` of v1, `Indexed<T>`, `EntryTable<E>` and
+- `List<T>`, `Map<K, V>` and `Set<T>` inherit the private class `Collection`,
+  which has no field and one abstract function, `drain`. `delete_all` takes a
+  `*Collection`, so one function serves the three. The base `Collection<T>` of v1, `Indexed<T>`, `EntryTable<E>` and
   the interfaces of walking are gone, by `LIB-14` of `docs/v2-spec.md`.
 - A collection copies a value in and out as bytes [M-1] and tears nothing
   down but its own room. A `List<*Node>` holds pointers, and the program
-  deletes the objects before the list goes.
+  deletes the objects before the list goes, by `delete_all` or by hand.
+- `drain` serves `delete_all` and, through `delete_elements`, the teardown of
+  an `own` field. It takes an element out before it deletes it. A `destruct`
+  that reads, grows, shrinks or empties the collection therefore meets no
+  element that is gone. The drain of a table keeps its position between two
+  entries, and starts at the end again after a teardown that changed the table.
+- `drain` ends when the collection is empty. A `destruct` that adds an element
+  each time it runs never lets it end.
+- `name_pointer_form` of `sema_generic.c` ends the refusal of `List<Enemy>`
+  with `List<*Enemy>`. It does so for a generic type alone, and only where a
+  pointer meets the constraints of the parameter.
+- A sort whose `less` is no order ends, stays inside the slice and keeps every
+  element. Its order then says nothing.
 - `room_for` gives the memory of `n` elements and ends the program when there
   is none. `List.grow` doubles the room and carries the elements as bytes.
 - `Table<E>` is the struct behind `Map` and `Set`, and the `DESIGN` comment
@@ -53,3 +66,6 @@ collections".
   further than that.
 - The tests: `std_collection_list`, `std_map` and `std_set` with their siblings
   of `tests/std/`, and `check_list_changed` with its siblings for the watch.
+  `matrix_ownership_delete_all_*`, `matrix_ownership_teardown_that_changes_*`,
+  `matrix_generics_sort_at_its_limits` and `memory_checks_shared_element` hold
+  `delete_all` and the limits.

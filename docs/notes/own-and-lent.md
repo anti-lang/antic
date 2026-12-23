@@ -46,7 +46,8 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
   then its memory. The delete of an element is a plain one, so a slice of
   slices of pointers leaves the innermost objects.
 - An `own` collection has the private function `delete_elements`, which the
-  teardown calls before the teardown of the collection itself. Its body calls
+  teardown calls before the teardown of the collection itself. It drains the
+  collection as `delete_all` does, by `docs/notes/collections.md`. The drain calls
   `delete` on a value of a type parameter. The checker takes that in
   `anti.collection` alone, and lowering writes nothing for a type that `delete`
   does not take.

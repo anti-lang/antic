@@ -1,0 +1,174 @@
+//! `delete_all` of a list, a map and a set: it deletes each element whose type
+//! `delete` takes, last to first, and leaves the collection empty and in use.
+//!
+//! Each line prints the names the teardowns print between `[` and `]`, then the
+//! objects alive and the length.
+
+// [LIB-14]
+
+// done: LIB-14 libfile generic dev_release
+
+import anti.collection.{List, Map, Set, delete_all};
+import anti.io;
+import anti.text;
+import matrix.ownership_delete_all_of_the_collections_lib as lib;
+
+struct Spot
+{
+	x: int,
+	y: int,
+}
+
+/// A class below a list.
+class Pack inherits List<*lib.Monster>
+{
+	pub calls: int = 0,
+
+	pub fn count(self)
+	{
+		self.calls += 1;
+	}
+}
+
+fn close(label: str, n: int)
+{
+	io.println(f" ] {label}: alive {lib.alive}, len {n}");
+}
+
+fn lists()
+{
+	let l = List<*lib.Monster> { };
+	l.push(alloc lib.Monster("a"));
+	l.push(alloc lib.Monster("b"));
+	io.print("[");
+	delete_all(&l);
+	close("list", l.len());
+	io.print("[");
+	delete_all(&l);
+	close("list again", l.len());
+	l.push(alloc lib.Monster("c"));
+	io.print("[");
+	delete_all(&l);
+	close("list in use", l.len());
+	let never = List<*lib.Monster> { };
+	delete_all(&never);
+	let speakers = List<*lib.Speaker> { };
+	speakers.push(alloc lib.Monster("d"));
+	speakers.push(alloc lib.Monster("e"));
+	io.print("[");
+	delete_all(&speakers);
+	close("interface pointers", speakers.len() + never.len());
+	let spots = List<?*Spot> { };
+	spots.push(alloc Spot { x: 1, y: 2 });
+	spots.push(none);
+	delete_all(&spots);
+	let slices = List<[]int> { };
+	slices.push(alloc [3]int);
+	slices.push(alloc [0]int);
+	delete_all(&slices);
+	let texts = List<str> { };
+	texts.push(text.copy("heap"));
+	texts.push("");
+	delete_all(&texts);
+	let numbers = List<int> { };
+	numbers.push(1);
+	delete_all(&numbers);
+	numbers.push(2);
+	let values = List<Spot> { };
+	values.push(Spot { x: 1, y: 2 });
+	delete_all(&values);
+	io.println(f"other elements: {spots.len()} {slices.len()} {texts.len()} {numbers} {values.len()}");
+}
+
+fn maps()
+{
+	let m = Map<str, *lib.Monster> { };
+	let key = text.copy("g");
+	m.set(text.copy("f"), alloc lib.Monster("f"));
+	m.set(key, alloc lib.Monster("g"));
+	for name in ["h", "i"] {
+		m.set(text.copy(name), alloc lib.Monster(name));
+	}
+	let gone = m.remove("g") else { return; };
+	delete(key);
+	for k in ["f", "h"] {
+		if !m.has(k) {
+			return;
+		}
+	}
+	io.print("[");
+	delete_all(&m);
+	close("map", m.len());
+	io.print("[");
+	delete(gone);
+	close("removed value", m.len());
+	let has = m.has("f");
+	m.set(text.copy("f"), alloc lib.Monster("j"));
+	io.print("[");
+	delete_all(&m);
+	close("map in use", m.len());
+	io.println(f"found after delete_all: {has}");
+	let keys = Map<*lib.Monster, int> { };
+	keys.set(alloc lib.Monster("k"), 1);
+	keys.set(alloc lib.Monster("l"), 2);
+	io.print("[");
+	delete_all(&keys);
+	close("keys alone", keys.len());
+}
+
+fn sets()
+{
+	let s = Set<str> { };
+	for word in ["one", "two", "three"] {
+		s.add(text.copy(word));
+	}
+	delete_all(&s);
+	let had = s.has("one");
+	let fresh = s.add(text.copy("one"));
+	io.println(f"set: {had} {fresh} {s}");
+	delete_all(&s);
+	let objects = Set<*lib.Monster> { };
+	objects.add(alloc lib.Monster("m"));
+	objects.add(alloc lib.Monster("n"));
+	io.print("[");
+	delete_all(&objects);
+	close("set", objects.len());
+}
+
+/// The teardown of an `own` collection finds what `delete_all` left.
+fn owned()
+{
+	let c = lib.Cave { };
+	c.monsters.push(alloc lib.Monster("o"));
+	io.print("[");
+	delete_all(&c.monsters);
+	close("own", c.monsters.len());
+	c.monsters.push(alloc lib.Monster("p"));
+	let full = alloc lib.Cave { };
+	full.monsters.push(alloc lib.Monster("q"));
+	delete_all(&full.monsters);
+	io.print(" [");
+	delete(full);
+	io.print(" ]");
+}
+
+fn main() -> int
+{
+	lists();
+	maps();
+	sets();
+	owned();
+	close("after own", 0);
+	let l = List<*lib.Monster> { };
+	l.push(alloc lib.Monster("r"));
+	io.print("[");
+	let n = lib.drained(&l);
+	close("generic", n);
+	let p = Pack { };
+	p.push(alloc lib.Monster("s"));
+	io.print("[");
+	delete_all(&p);
+	p.count();
+	close("class below", p.len() + p.calls);
+	return 0;
+}

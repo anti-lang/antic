@@ -87,7 +87,4 @@ J-1 json
 LIB-2 json
 
 # List, Map, Set
-LIB-14 libfile
-LIB-14 generic
-LIB-14 dev_release
 LIB-14 json

@@ -1,0 +1,23 @@
+//! What `delete_all` does not take: a collection without `&`, an array, a slice
+//! and a pointer to another class. A list of a class refuses the class and
+//! names the list of pointers.
+
+import anti.collection.{List, delete_all};
+
+class Enemy
+{
+	pub hp: int = 1,
+}
+
+fn main() -> int
+{
+	let l = List<int> { };
+	delete_all(l);
+	let a = [1, 2];
+	delete_all(&a);
+	delete_all(l.items());
+	let e = Enemy { };
+	delete_all(&e);
+	let enemies = List<Enemy> { };
+	return 0;
+}

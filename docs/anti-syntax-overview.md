@@ -1559,6 +1559,23 @@ let known = seen.has("Ann");
 
 A collection is a class without `eq` and without `hash`, so `==` on two of them is their identity.
 
+`delete_all` of `anti.collection` empties a collection. It first deletes each element whose type is a pointer, a pointer to an interface, a slice or a `str`, last to first. Of a map it deletes each value and each key of such a type. The collection stays in use, and an `own` collection that `delete_all` emptied has nothing left for its teardown.
+
+```anti
+import anti.collection.{List, delete_all};
+
+class Enemy
+{
+	pub hp: int = 3,
+}
+
+let enemies = List<*Enemy> { };
+enemies.push(alloc Enemy { });
+delete_all(&enemies);
+```
+
+A class is no element, since a collection copies its elements. `List<Enemy>` is refused, and the message names `List<*Enemy>`.
+
 ## Standard library
 
 The modules under `anti.` ship with the compiler, and a program imports them without `-I`. `anti.lang` is the root and imports nothing.

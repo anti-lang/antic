@@ -1,0 +1,19 @@
+//! Two elements of a list that point at one object. `delete_all` deletes the
+//! object twice, which the memory checks report. T475.
+
+import anti.collection.{List, delete_all};
+
+class Node
+{
+	pub id: int = 0,
+}
+
+fn main() -> int
+{
+	let l = List<*Node> { };
+	let n = alloc Node { id: 1 };
+	l.push(n);
+	l.push(n);
+	delete_all(&l);
+	return 7;
+}

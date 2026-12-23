@@ -1873,6 +1873,9 @@ antic_check_test(list_bounds "index out of bounds"
 antic_check_test(map_changed "was changed while"
     "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
     ON DEV lang text collection)
+antic_check_test(delete_all_in_a_walk "was changed while"
+    "delete_all_in_a_walk\\.anti:14: `ages\\.keys\\(\\)` was changed while `for` walked it: changed at delete_all_in_a_walk\\.anti:16"
+    ON DEV lang text collection)
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
     ON DEV lang text collection)
@@ -2076,10 +2079,12 @@ add_test(NAME memory_checks_bitfield
 set_tests_properties(memory_checks_bitfield PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "SKIP: ")
 # [B-7]: --memory-checks finds a second `delete` of an object, a node that two
-# `own` fields hold and a deleted object or slice that the runtime reads.
+# `own` fields hold, an object that `delete_all` deletes twice and a deleted
+# object or slice that the runtime reads.
 # Each case names the function of the runtime that reads and its frame.
 foreach(row "second_delete anti_rt_delete 0"
         "two_owners anti_rt_delete 0"
+        "shared_element anti_rt_delete 0"
         "freed_type_name anti_lang_Object_type_name 0"
         "freed_text anti_lang_Object_to_text 0"
         "freed_list anti_rt_type_arg 0"
@@ -3554,6 +3559,15 @@ antic_modules_test(generic_base
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-base-modules")
 
+# T1300: a private class below which a library file has a public class and a
+# public generic one. The second library file holds both, and its reader finds
+# the private base among the types the first file declares.
+antic_modules_test(private_base
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/private_base"
+    LIBRARIES tools box
+    PROGRAM client
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/private-base-modules")
+
 # A chain of generic classes over three library files: the base, a class
 # that replaces its function that may fail, and the copies of the client.
 # The generic struct of the base takes a type parameter that no field holds.
@@ -3568,15 +3582,6 @@ antic_modules_test(generic_chain
 # that the library declares after it.
 antic_modules_test(later_class_default
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/later_class_default"
-# T1300: a private class below which a library file has a public class and a
-# public generic one. The second library file holds both, and its reader finds
-# the private base among the types the first file declares.
-antic_modules_test(private_base
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/private_base"
-    LIBRARIES tools box
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/private-base-modules")
-
     LIBRARIES later
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/later-class-default-modules")

@@ -1,0 +1,17 @@
+exit 0
+[ b a ] list: alive 0, len 0
+[ ] list again: alive 0, len 0
+[ c ] list in use: alive 0, len 0
+[ e d ] interface pointers: alive 0, len 0
+other elements: 0 0 0 [2] 0
+[ i h f ] map: alive 1, len 0
+[ g ] removed value: alive 0, len 0
+[ j ] map in use: alive 0, len 0
+found after delete_all: false
+[ l k ] keys alone: alive 0, len 0
+set: false true ["one"]
+[ n m ] set: alive 0, len 0
+[ o ] own: alive 0, len 0
+ q [ ] p ] after own: alive 0, len 0
+[ r ] generic: alive 0, len 1
+[ s ] class below: alive 0, len 1

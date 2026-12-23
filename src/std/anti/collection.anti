@@ -11,9 +11,10 @@
 //! pointers holds the addresses and never deletes what they point at. An `own`
 //! field of a class is the one place that does: its teardown deletes each
 //! element that is a pointer, a slice or a `str`, last to first, and then frees
-//! the storage. Of a map it deletes each key and each value. `List<int> { }`
-//! makes an empty list. A collection is a class value, so it lives in a `let`
-//! or in a field and passes as `&l`. The end of its block frees its memory.
+//! the storage. Of a map it deletes each key and each value. `delete_all(&l)`
+//! does the same for any collection and leaves it empty. `List<int> { }` makes
+//! an empty list. A collection is a class value, so it lives in a `let` or in a
+//! field and passes as `&l`. The end of its block frees its memory.
 //!
 //! Each collection counts its changes. A `for` over one that changed stops a
 //! dev build, which names the line of the change.
@@ -35,7 +36,7 @@ extern fn anti_rt_arg_is_str(arg: ?*byte) -> c.int;
 const FIRST_CAPACITY: int = 8;
 
 /// The depth of a collection in its chain of descriptors, the root at 0.
-const TYPE_DEPTH: int = 1;
+const TYPE_DEPTH: int = 2;
 
 /// The changes of a collection that nothing changed yet.
 const UNCHANGED: lang.Changes = lang.Changes {
@@ -77,12 +78,42 @@ fn watch_of(changes: *lang.Changes) -> lang.Watch
 	return lang.Watch { changes: changes, count: changes.count };
 }
 
+/// The base of the three collections, which is what `delete_all` takes.
+///
+/// DESIGN: `delete_all` is one function over `List`, `Map` and `Set`, and a
+/// call of a function of the base finds the right one. The base has no field,
+/// so a collection has the layout it had without one, and no public member, so
+/// a program sees the functions of `LIB-14` alone.
+abstract class Collection
+{
+	/// Take each element out, last to first, and delete it if `delete` takes
+	/// its type. The change is counted at `at`.
+	///
+	/// DESIGN: an element leaves the collection before its teardown runs. The
+	/// teardown may read or change the collection, and it finds no element that
+	/// is deleted already. What it adds is deleted too.
+	abstract fn drain(self, keep at: lang.SourceLocation);
+}
+
+/// Delete each element of the collection `c`, last to first, and leave it
+/// empty.
+///
+/// It deletes an element whose type is a pointer, a pointer to an interface, a
+/// slice or a `str`, and of a map each value and each key of such a type. Any
+/// other element leaves. Two elements that share memory are deleted twice,
+/// which the memory checks report, so a collection given to `delete_all` holds
+/// each object once. The collection keeps its memory for the next elements.
+pub fn delete_all(c: *Collection, keep at: lang.SourceLocation = here)
+{
+	c.drain(at);
+}
+
 /// A sequence of elements of type `T` in one contiguous buffer.
 ///
 /// `l[i]` gives a copy of an element and `l[i] = x` replaces it. An index
 /// outside the list traps in a dev build, as it does for an array, and `get`
 /// gives `none` there instead.
-pub class List<T>
+pub class List<T> inherits Collection
 {
 	/// The buffer, room for `room` elements, or `none` before the first.
 	data: ?*T = none,
@@ -273,16 +304,21 @@ pub class List<T>
 		self.room = room;
 	}
 
-	/// Delete each element that `delete` takes, last to first. The teardown of
-	/// an `own` field calls it before the `destruct`.
+	concrete fn drain(self, keep at: lang.SourceLocation)
+	{
+		while self.used > 0 do {
+			let last = self.all()[self.used - 1];
+			self.used -= 1;
+			note_change(&self.changes, at);
+			delete(last);
+		}
+	}
+
+	/// Delete the elements. The teardown of an `own` field calls it before the
+	/// `destruct`.
 	fn delete_elements(self)
 	{
-		let data = self.items();
-		let i = data.len;
-		while i > 0 do {
-			i -= 1;
-			delete(data[i]);
-		}
+		self.drain(UNCHANGED.at);
 	}
 
 	fn destruct(self)
@@ -635,6 +671,18 @@ struct Table<E>
 		};
 	}
 
+	/// Where a drain that took the entry at `found` goes on, when the changes
+	/// stood at `count` before the teardown of the entry. A teardown that
+	/// changed the table may have added an entry or moved them all, so the
+	/// drain starts at the end again.
+	fn resume(self, found: int, count: int) -> int
+	{
+		if self.changes.count != count {
+			return self.used;
+		}
+		return found;
+	}
+
 	/// The position of the last entry before `at`, or -1.
 	fn before(self, at: int) -> int
 	{
@@ -760,7 +808,7 @@ struct Entries<E>
 /// their keys were first added, which a removal and a replaced value leave as
 /// it was, on every run and every machine. A key removed and added again goes
 /// to the end. The key type needs `==` and `hash`.
-pub class Map<K: eq + hash, V>
+pub class Map<K: eq + hash, V> inherits Collection
 {
 	entries: Table<(K, V)> = Table<(K, V)> { },
 
@@ -910,17 +958,27 @@ pub class Map<K: eq + hash, V>
 		});
 	}
 
-	/// Delete each value and each key that `delete` takes, as `delete_elements`
-	/// of a list.
-	fn delete_elements(self)
+	concrete fn drain(self, keep at: lang.SourceLocation)
 	{
-		let i = self.entries.before(self.entries.used);
-		while i >= 0 do {
-			let e = self.entries.entry(i);
+		let end = self.entries.used;
+		while true do {
+			let found = self.entries.before(end);
+			if found < 0 {
+				break;
+			}
+			let e = self.entries.take(found, at);
+			let count = self.entries.changes.count;
 			delete(e.1);
 			delete(e.0);
-			i = self.entries.before(i);
+			end = self.entries.resume(found, count);
 		}
+		self.entries.clear(at);
+	}
+
+	/// Delete each value and each key, as `delete_elements` of a list.
+	fn delete_elements(self)
+	{
+		self.drain(UNCHANGED.at);
 	}
 
 	fn destruct(self)
@@ -979,7 +1037,7 @@ pub struct MapValues<K, V>
 /// Lookup takes constant time on average. A walk gives the elements in the
 /// order they were first added, which a removal leaves as it was, on every run
 /// and every machine. The element type needs `==` and `hash`.
-pub class Set<T: eq + hash>
+pub class Set<T: eq + hash> inherits Collection
 {
 	entries: Table<T> = Table<T> { },
 
@@ -1078,14 +1136,26 @@ pub class Set<T: eq + hash>
 		});
 	}
 
-	/// Delete each element that `delete` takes, as `delete_elements` of a list.
+	concrete fn drain(self, keep at: lang.SourceLocation)
+	{
+		let end = self.entries.used;
+		while true do {
+			let found = self.entries.before(end);
+			if found < 0 {
+				break;
+			}
+			let e = self.entries.take(found, at);
+			let count = self.entries.changes.count;
+			delete(e);
+			end = self.entries.resume(found, count);
+		}
+		self.entries.clear(at);
+	}
+
+	/// Delete the elements, as `delete_elements` of a list.
 	fn delete_elements(self)
 	{
-		let i = self.entries.before(self.entries.used);
-		while i >= 0 do {
-			delete(*self.entries.entry(i));
-			i = self.entries.before(i);
-		}
+		self.drain(UNCHANGED.at);
 	}
 
 	fn destruct(self)

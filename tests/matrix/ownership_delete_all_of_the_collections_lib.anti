@@ -1,0 +1,52 @@
+//! The library file of `ownership_delete_all_of_the_collections`: an element
+//! that counts the ones alive, a class with an `own` collection and a generic
+//! that empties a list.
+
+import anti.collection.{List, delete_all};
+import anti.io;
+
+/// The monsters alive.
+pub let alive: int = 0;
+
+/// What a list of interface pointers holds.
+pub interface Speaker
+{
+	fn speak(self) -> str;
+}
+
+/// An element whose teardown prints its name.
+pub class Monster implements Speaker
+{
+	name: str,
+
+	fn construct(self, keep name: str)
+	{
+		self.name = name;
+		alive += 1;
+	}
+
+	pub fn speak(self) -> str
+	{
+		return self.name;
+	}
+
+	fn destruct(self)
+	{
+		alive -= 1;
+		io.print(f" {self.name}");
+	}
+}
+
+/// A class that owns its monsters.
+pub class Cave
+{
+	pub own monsters: List<*Monster> = List<*Monster> { },
+}
+
+/// Empty `l` and give the number of elements it had.
+pub fn drained<T>(l: *List<T>) -> int
+{
+	let n = l.len();
+	delete_all(l);
+	return n;
+}

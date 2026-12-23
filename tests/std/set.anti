@@ -3,6 +3,8 @@
 //! A set keeps its elements in insertion order, which removals and the growth
 //! of the room leave as it was. A struct with hooks of its own is an element.
 
+// [LIB-14]
+
 import anti.c;
 import anti.collection.{Set};
 import anti.text;

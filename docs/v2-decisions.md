@@ -588,10 +588,6 @@ each, until Eddie reviews them.
   outlives its `catch`", and `delete` of either with "the handler deletes `e`
   itself". Reason: the rule names `fail e;`, and the handler deletes the object
   at every other exit.
-- `[provisional]` `LIB-14`: the collections have no `delete_all` until step
-  L4. An `own` field of a `List`, `Map` or `Set` deletes its elements by `M-8`.
-  The elements of any other collection are deleted by the program, one by one.
-  Reason: the value model needs no `delete_all`.
 - `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
   test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
   needs. Reason: the literal reads the variable where its frame stands, and the
@@ -939,6 +935,19 @@ each, until Eddie reviews them.
   of the table. A function of its name in a class here takes one of its own. Reason:
   `C-4` hides the private one. A new private function of a library would otherwise refuse
   or change a class below it.
+- `[provisional]` `LIB-14`: `delete_all` takes a pointer to `Collection`, the private
+  base of `List`, `Map` and `Set`, which adds no field and no public name. Reason: one
+  function takes the three, and Anti has no two functions of one name.
+- `[provisional]` `LIB-14`, `M-8`: `delete_all` and the teardown of an `own` collection
+  take each element out before they delete it, last to first, and of a map the value
+  before the key. Reason: a `destruct` may read or change the collection, and it then
+  meets no element that is gone.
+- `[provisional]` `LIB-14`: the types that `iter`, `refs`, `keys` and `values` give, such
+  as `ListWalk<T>`, stay public with private fields. Reason: a program that keeps a walk
+  in a field needs the name of its type.
+- `[provisional]` `LIB-14`: `sort_by` with a function that is no order ends and keeps
+  every element of the slice, in an order that nothing promises. Reason: a check of the
+  function costs more than the sort.
 - `[provisional]` `G-7`: the message for a generic type ends with the form that holds
   pointers, "write `List<*Enemy>`", where `*Enemy` meets the constraints. Reason:
   `List<Enemy>` is the first form a reader tries.
