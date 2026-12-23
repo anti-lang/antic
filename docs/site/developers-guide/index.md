@@ -595,16 +595,17 @@ Three habits help from the first day.
 
 ## How a chapter is built
 
-Every feature section has five parts, in this order.
+Every feature section has these parts, in this order. The first is for a reader who meets the feature, and the others hold the detail.
 
+- In short: what the feature is for in plain words, one small program with its output, and what it costs.
 - What you know: how Java, C and C++ handle the subject, as far as it bears on the difference.
 - The feature: every form, every rule the checker applies, the edge cases and the refusals, with examples that run and examples the checker refuses. A reader who has read it needs no other page to use the feature.
 - How antic builds it: what happens when the program runs, first as a model in plain words. Where the value lives: on the stack, in a register, inline in its owner or on the heap. What is copied and what is passed by address. Which indirections a use goes through, and which calls into the runtime it makes. Then the layout in memory, what dev mode adds and what a release build removes. An excerpt of the LLVM IR or the machine code antic produces for an example proves the model. The prose explains the excerpt line by line. A line "Where it lives:" names the source files and functions.
 - What it costs: in dev and in release, the bytes per value shown by `size_of`, the heap allocations and the calls into the runtime. The atomic operations and the locks. The checks inserted in each mode, with the option that turns each off and what that gives up. The copies of code a use makes. A time comes only from `tests/bench`, beside its C twin. The part closes with the choice: the other forms of Anti that do the same job, and when each is the better one.
 - Pitfalls: where the feature behaves other than a programmer of each of the three languages expects.
 
-A chapter about modules of the standard library has the part "How it works" in place of the third. antic builds a library as it builds any code.
+A chapter about modules of the standard library has the part "How it works" in place of "How antic builds it". antic builds a library as it builds any code.
 
-[Chapter 2]({{% relref "02-how-antic-works" %}}) explains the passes of antic, the model the third part builds on and how to read an excerpt.
+[Chapter 2]({{% relref "02-how-antic-works" %}}) explains the passes of antic, the model that part builds on and how to read an excerpt.
 
 Every `anti` block of a page compiles, every program prints what its output block shows, and every excerpt stands in the code antic writes. The test `guide_examples` of the suite checks each page. The overview, `docs/anti-syntax-overview.md` of the repository, shows every form of the language on one page.

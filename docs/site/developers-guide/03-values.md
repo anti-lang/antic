@@ -3,18 +3,62 @@ title: "Values"
 description: "The types and literals of Anti, variables and constants, integers that wrap, overflow checks, floats, text and bytes, patterns, tuples and inference."
 summary: "Types, literals, variables and constants, integers with `+%` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, pattern literals, tuples and type inference, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-23T22:00:00+01:00
 draft: true
 weight: 30
 tags: [compilers, programming-languages]
 keywords: [types, literals, integer overflow, wrapping arithmetic, strings, regular expressions, tuples, type inference]
 ---
 
-A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, pattern literals and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
+Every program works with values: numbers, texts, answers of yes or no. This chapter describes the ones that are built into Anti, how to name them and how to compute with them.
 
-The examples declare small functions. `fn add(a: int, b: int) -> int { return a + b; }` has two parameters and gives an `int`. [Chapter 5]({{% relref "05-functions" %}}) describes functions.
+Each section opens with "In short": what the feature is for, a small program and its cost. Read those nine parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+
+| You want to | Section |
+|---|---|
+| choose a type for a number, or convert one | [Types and literals](#types-and-literals) |
+| name a value | [Variables and constants](#variables-and-constants) |
+| compare, or combine tests | [Operators](#operators) |
+| count, divide or work with bits | [Integers](#integers) |
+| compute with fractions | [Floats](#floats) |
+| cut, search or build a text | [Text and bytes](#text-and-bytes) |
+| find a shape in a text | [Pattern literals](#pattern-literals) |
+| give two results from a function | [Tuples](#tuples) |
+| know when to write a type | [Type inference](#type-inference) |
+
+Three rules hold in the whole chapter. A type has the same size on every machine. No number converts to another type without `as`. A dev build stops where a signed result does not fit its type, and a release build wraps.
+
+The examples declare small functions. `fn add(a: int, b: int) -> int { return a + b; }` has two parameters and gives an `int`, and [chapter 5]({{% relref "05-functions" %}}) describes functions. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
 
 ## Types and literals
+
+### In short
+
+Every value has a type, which says what it holds and how many bytes it takes. `int` is a whole number and `f64` a number with a fraction. `bool` is `true` or `false`, and `char` is one character. A number never turns into another type by itself. You write the conversion with `as`.
+
+```anti
+//! name: fruit
+import anti.io;
+
+fn main() -> int
+{
+	let apples = 5;
+	let price = 1.25;
+	let grade = 'A';
+	let fresh = true;
+	let total = apples as f64 * price;
+	io.println(f"{apples} apples of grade {grade} cost {total}, fresh: {fresh}");
+	return 0;
+}
+```
+
+```text output
+5 apples of grade A cost 6.25, fresh: true
+```
+
+`apples` is an `int` and `price` an `f64`, so the multiplication needs `apples as f64`. Without it the compiler refuses the line and names both types.
+
+Cost: a value takes the bytes of its type, 8 for an `int` and 1 for a `bool`. A conversion takes one instruction or a few and allocates nothing.
 
 ### What you know
 
@@ -293,6 +337,37 @@ For a C++ programmer:
 
 ## Variables and constants
 
+### In short
+
+`let` makes a variable, which you may change. `const` names a value that is known when the program is compiled and never changes. A variable always has a value from its first line, so no program reads one that was never set.
+
+```anti
+//! name: countdown
+import anti.io;
+
+const LIVES: int = 3;
+
+fn main() -> int
+{
+	let lives = LIVES;
+	while lives > 0 do {
+		io.println(f"{lives} of {LIVES} left");
+		lives -= 1;
+	}
+	return 0;
+}
+```
+
+```text output
+3 of 3 left
+2 of 3 left
+1 of 3 left
+```
+
+Use a `const` for a number that has a meaning, such as a limit or a size, and a `let` for everything that a program works out.
+
+Cost: a variable lives in a register or in a few bytes of the stack. A number in a `const` takes no memory, since the compiler writes it into each line that uses it.
+
 ### What you know
 
 Java refuses to read a local before it is assigned, and `final` makes a local single-assignment. C and C++ leave a local without an initialiser indeterminate. A `const` object of C has storage and an address, and `constexpr` of C++ is a value the compiler computes.
@@ -506,6 +581,36 @@ For a C++ programmer:
 - A function call is no constant expression, so no `constexpr` function exists.
 
 ## Operators
+
+### In short
+
+Operators compute with numbers, compare values and combine tests. They bind as in C, so `2 + 3 * 4` is 14. `&&` means and, `||` means or, and `!` means not. A condition is always a `bool`, so a number does not count as true or false.
+
+```anti
+//! name: shop
+import anti.io;
+
+fn is_open(hour: int, holiday: bool) -> bool
+{
+	return hour >= 9 && hour < 17 && !holiday;
+}
+
+fn main() -> int
+{
+	io.println(f"at 12: {is_open(12, false)}, at 20: {is_open(20, false)}");
+	io.println(f"on a holiday: {is_open(12, true)}");
+	return 0;
+}
+```
+
+```text output
+at 12: true, at 20: false
+on a holiday: false
+```
+
+`&&` stops at the first part that is false. At 20 o'clock the test of `holiday` never runs.
+
+Cost: one instruction for most operators. A test with `&&` or `||` may add a branch.
 
 ### What you know
 
@@ -727,6 +832,37 @@ For a C++ programmer:
 - The arguments of a call run from left to right, which C++ leaves open.
 
 ## Integers
+
+### In short
+
+An integer has a fixed number of bits, so it has a largest value. `+`, `-` and `*` are for ordinary counting. A dev build stops when a signed result does not fit, and tells you where. `+%`, `-%` and `*%` are for arithmetic that is meant to wrap around, as in a hash or a clock.
+
+```anti
+//! name: clock
+import anti.io;
+
+fn main() -> int
+{
+	let seconds = 3725;
+	let hours = seconds / 3600;
+	let minutes = seconds % 3600 / 60;
+	io.println(f"{hours} h {minutes} min {seconds % 60} s");
+	let last: u8 = 255;
+	io.println(f"after {last} comes {last +% 1}");
+	return 0;
+}
+```
+
+```text output
+1 h 2 min 5 s
+after 255 comes 0
+```
+
+`/` of two integers gives a whole number, and `%` gives what is left. A `u8` holds 0 to 255, so one more than 255 wraps to 0.
+
+Take an `int` unless you have a reason for another type. Reasons are a file format, a C library or a large array that has to be small.
+
+Cost: one instruction in a release build for `+`, `-` and `*`. A dev build adds a test and a branch to each signed one. Division takes a few more, since a release build gives 0 for a division by zero.
 
 ### What you know
 
@@ -976,6 +1112,37 @@ For a C++ programmer:
 
 ## Floats
 
+### In short
+
+A float holds a number with a fraction, such as a price per litre or a position on a screen. It keeps about 16 digits as an `f64` and about 7 as an `f32`. Most fractions of ten have no exact float, so a result may be off in its last digit.
+
+```anti
+//! name: fuel
+import anti.io;
+
+fn main() -> int
+{
+	let litres = 42.5;
+	let price = 1.849;
+	io.println(f"to pay {litres * price:.2}");
+	let sum = 0.1 + 0.2;
+	io.println(f"0.1 + 0.2 is {sum}");
+	let near = sum - 0.3 < 0.000001;
+	io.println(f"close enough to 0.3: {near}");
+	return 0;
+}
+```
+
+```text output
+to pay 78.58
+0.1 + 0.2 is 0.30000000000000004
+close enough to 0.3: true
+```
+
+`{x:.2}` writes two digits after the point. Compare two computed floats by their distance and not with `==`. Keep an amount of money as an `int` of cents.
+
+Cost: 8 bytes for an `f64` and 4 for an `f32`. Each operator is one instruction, and no build checks it.
+
 ### What you know
 
 `float` and `double` of Java, C and C++ are the IEEE 754 binary types of 32 and 64 bits. C and C++ convert between them and from integers implicitly, and a compiler may contract `a * b + c` into one fused instruction.
@@ -1136,6 +1303,42 @@ For a C programmer:
 - `a * b + c` is never contracted, whatever the processor level.
 
 ## Text and bytes
+
+### In short
+
+A `str` is a text. It does not hold the characters itself: it says where they are and how many bytes they take. So passing a text or taking a part of one copies no characters. `f"..."` builds a text from values, and the module `anti.text` searches, cuts and joins.
+
+```anti
+//! name: contact
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let line = "  ann@example.com ";
+	let mail = text.trim(line);
+	let at = text.find(mail, "@") else { return 1; };
+	let name = mail[0..at];
+	let host = mail[at + 1..mail.len];
+	io.println(f"{name} at {host}, {mail.len} bytes");
+
+	let kept = text.format(f"Dear {name},");
+	defer delete(kept);
+	io.println(kept);
+	return 0;
+}
+```
+
+```text output
+ann at example.com, 15 bytes
+Dear ann,
+```
+
+`mail`, `name` and `host` all point into the bytes of `line`. `text.format` makes a new text that the program keeps, so the program deletes it.
+
+A `str` counts bytes. A letter such as `é` takes two, and `text.chars` walks the characters.
+
+Cost: a `str` is 16 bytes, whatever its length. An `f"..."` that is printed allocates nothing. `text.format` allocates one block.
 
 ### What you know
 
@@ -1526,6 +1729,37 @@ For a C++ programmer:
 
 ## Pattern literals
 
+### In short
+
+A pattern describes the shape of a text, such as four digits, a dash and two digits. Other languages call it a regular expression. The compiler reads every pattern you write as `re"..."`, so a mistake in one is an error at compile time and never at run time.
+
+```anti
+//! name: dates
+import anti.io;
+
+fn main() -> int
+{
+	let line = "paid 2026-12-23, sent 2026-12-28";
+	for m in re"(\d{4})-(\d\d)-(\d\d)".find_all(line) {
+		let month = m.group(2) ?? "";
+		let day = m.group(3) ?? "";
+		io.println(f"{m.text}: day {day} of month {month}");
+	}
+	return 0;
+}
+```
+
+```text output
+2026-12-23: day 23 of month 12
+2026-12-28: day 28 of month 12
+```
+
+Parentheses make a group, and `group(2)` gives the text of the second one. A group may have taken no part in the match, so the result is a `?str`.
+
+Use `text.find` or `==` for a fixed text and a pattern for a shape.
+
+Cost: a search takes two blocks of the heap and frees them again. Reading a group searches the match once more. The first pattern of a program adds about 370 KB to its file, for the library that searches.
+
 ### What you know
 
 Java compiles a regular expression with `Pattern.compile` at run time, and a malformed one throws `PatternSyntaxException` when that line runs. `String.matches` requires the whole text to match. C has `regcomp` and `regexec` of POSIX, whose compiled pattern the program frees with `regfree`. C++ has `std::regex`, compiled at run time from the ECMAScript grammar by default. In all three a pattern is a string until the program runs.
@@ -1778,6 +2012,35 @@ For a C++ programmer:
 
 ## Tuples
 
+### In short
+
+A tuple groups two values or more without a name for the group. It is the short way for a function to give two results. `let (a, b) = ...` takes it apart.
+
+```anti
+//! name: packing
+import anti.io;
+
+fn pack(eggs: int, box: int) -> (int, int)
+{
+	return (eggs / box, eggs % box);
+}
+
+fn main() -> int
+{
+	let (boxes, loose) = pack(20, 6);
+	io.println(f"{boxes} boxes and {loose} loose eggs");
+	return 0;
+}
+```
+
+```text output
+3 boxes and 2 loose eggs
+```
+
+Use a struct when the parts need names, or when the group goes through more than a function or two. `score.points` says more than `score.1`.
+
+Cost: the bytes of its parts, as in a struct. A small tuple comes back in two registers, and none allocates.
+
 ### What you know
 
 Java has no tuple, and a method that returns two values returns an object, such as a record. C returns a struct declared for the purpose, or writes through pointer parameters. C++ has `std::pair` and `std::tuple` with `std::get<0>` and structured bindings.
@@ -1943,6 +2206,40 @@ For a C++ programmer:
 - A tuple has no `<`. Sorting by two keys needs a struct with `operator fn lt`.
 
 ## Type inference
+
+### In short
+
+You seldom write the type of a variable. The compiler takes it from the value, and it stays the type of that variable. You write a type where you want another one than the value gives, and at every parameter and result of a named function.
+
+```anti
+//! name: guessed
+import anti.io;
+
+fn main() -> int
+{
+	let count = 3;
+	let prices = [2.5, 4.0, 1.5];
+	let small: u8 = 200;
+	let total = 0.0;
+	for p in prices {
+		total += p;
+	}
+	io.println(f"{count} prices, together {total}");
+	io.println(f"bytes: count {size_of(int)}, small {size_of(u8)}, prices {size_of([3]f64)}");
+	io.println(f"small wraps to {small + 100}");
+	return 0;
+}
+```
+
+```text output
+3 prices, together 8
+bytes: count 8, small 1, prices 24
+small wraps to 44
+```
+
+`count` is an `int` and `prices` an array of three `f64`. `small` would be an `int` without its type, and then `small + 100` would be 300.
+
+Cost: none. The program is the same as with every type written out.
 
 ### What you know
 
