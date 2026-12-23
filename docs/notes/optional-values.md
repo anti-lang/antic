@@ -29,6 +29,12 @@ The choices of the passes for `?T` of any type but a class. "Optional values" in
   or `!=` the same `to_optional`, so lowering compares two values of the
   `?T`. The type of the operand stays T, and `lower_equals` and the reader of
   a library file take `to_optional` where it is there.
+- The reader of a library file refuses an expression with a `to_optional` of
+  a `?T`, but for the places that walk it with the role `AS_GIVEN` of
+  `src/antic/antl_verify.c`. These are an argument for a parameter, a
+  `return`, a `yield`, the value of a `let` without `else`, of a `const` and
+  of a plain `=`, the field of a struct literal, an element of an array or a
+  tuple, the default `==` and the right side of a `??`.
 - The constant of a `?T` is the constant of its T or `CONST_NULL`. `holders` of
   a `CONST_NULL` counts the optionals around the `none` that hold a value, from
   outside. `sema_eval_const` adds to it where an expression carries

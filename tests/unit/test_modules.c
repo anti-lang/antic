@@ -8121,6 +8121,258 @@ static void default_of_a_wrapped_pointer(struct damaged *s)
     let_stmt(s, "wraps", "there")->as.let.symbol->type = there->type;
 }
 
+/* T1442: an expression that carries the conversion to a `?T` in each place
+   that reads the value of its own type. */
+static const char places_source[] =
+    "import anti.lang;\n"
+    "pub extern fn printf(format: ?*byte, ...) -> i32;\n"
+    "pub interface PI { fn size(self) -> int; }\n"
+    "pub class PBox {\n"
+    "    pub n: int = 1,\n"
+    "    fn construct(self, n: int) may fail {\n"
+    "        if n > 9 { fail \"big\"; }\n"
+    "        self.n = n;\n"
+    "    }\n"
+    "}\n"
+    "pub struct PP { a: int }\n"
+    "pub struct PIt {\n"
+    "    n: int,\n"
+    "    operator fn next(self) -> ?int { return none; }\n"
+    "}\n"
+    "fn phelp(n: int) -> int { return n; }\n"
+    "fn pshow(f: lang.Format) { }\n"
+    "pub fn places<T>(x: T, a: int, ok: bool, xs: []int, ys: [3]int, p: *int, point: PP, maybe: ?int, i: *PI, f: fn(int) -> int, err: *lang.Error, box: *PBox, it: PIt, np: ?*int) -> int may fail {\n"
+    "    let w_int: ?int = a;\n"
+    "    let w_bool: ?bool = ok;\n"
+    "    let w_slice: ?[]int = xs;\n"
+    "    let w_array: ?[3]int = ys;\n"
+    "    let w_pointer: ??*int = p;\n"
+    "    let w_point: ?PP = point;\n"
+    "    let w_maybe: ??int = maybe;\n"
+    "    let w_iface: ??*PI = i;\n"
+    "    let w_error: ??*lang.Error = err;\n"
+    "    let w_box: ??*PBox = box;\n"
+    "    let w_it: ?PIt = it;\n"
+    "    let w_text: ?str = \"t\";\n"
+    "    let g: ?fn(int) -> int = phelp;\n"
+    "    let w_fn: ??fn(int) -> int = g;\n"
+    "    let total = 0;\n"
+    "    let negated = !ok;\n"
+    "    let minus = -a;\n"
+    "    let inverted = ~a;\n"
+    "    let read = *p;\n"
+    "    let cast = a as i32;\n"
+    "    let item = xs[a];\n"
+    "    let part = xs[a..a];\n"
+    "    let parts = ys[0..1];\n"
+    "    let many = alloc [a]int;\n"
+    "    let one = alloc PP { a: 1 };\n"
+    "    let field = point.a;\n"
+    "    let called = f(a);\n"
+    "    let size = i.size();\n"
+    "    let made = []int { ptr: np, len: a };\n"
+    "    let fill = [a; 3];\n"
+    "    let taken = maybe else { return 0; };\n"
+    "    let there = np else { return 0; };\n"
+    "    let built = alloc PBox(a) catch e {\n"
+    "        yield box;\n"
+    "    };\n"
+    "    if ok { total = 1; }\n"
+    "    while ok do { break; }\n"
+    "    assert(ok);\n"
+    "    switch a {\n"
+    "        1 => total = 2,\n"
+    "        else => total = 3,\n"
+    "    }\n"
+    "    for k in 0..a { total = k; }\n"
+    "    for k in xs { total = k; }\n"
+    "    for k in ys { total = k; }\n"
+    "    for k in it { total = k; }\n"
+    "    total = a;\n"
+    "    total += a;\n"
+    "    printf(\"%d\".ptr, a);\n"
+    "    phelp(a);\n"
+    "    pshow(f\"{a}\");\n"
+    "    delete(many);\n"
+    "    delete(one);\n"
+    "    if a > 8 { fail \"text\"; }\n"
+    "    if a > 7 { fail err; }\n"
+    "    return total;\n"
+    "}\n";
+
+/* Each place that takes a `T` for a `?T`, with one or two of them. */
+static const char stores_source[] =
+    "import anti.lang;\n"
+    "pub struct HS { a: ?int, b: ??int }\n"
+    "pub class HC {\n"
+    "    pub v: ?int = none,\n"
+    "    fn construct(self, v: ?int) { self.v = v; }\n"
+    "}\n"
+    "fn hfail(n: int) -> ?int may fail {\n"
+    "    if n > 3 { fail \"big\"; }\n"
+    "    return n;\n"
+    "}\n"
+    "fn htake(v: ?int, w: ?int = 3) -> bool { return v == w; }\n"
+    "pub fn stores<T>(x: T, a: int, m: ?int) -> ?int {\n"
+    "    const FIVE: ?int = 5;\n"
+    "    let kept: ?int = a;\n"
+    "    kept = a;\n"
+    "    let deep: ??int = m;\n"
+    "    let pair: (?int, ?T) = (a, x);\n"
+    "    let list: [2]?int = [a, a];\n"
+    "    let fill: [2]?int = [a; 2];\n"
+    "    let made = HS { a: a, b: m };\n"
+    "    let object = HC(a);\n"
+    "    let other = alloc HC(a);\n"
+    "    delete(other);\n"
+    "    let asked = htake(a);\n"
+    "    let equal = m == a;\n"
+    "    let again = a == m;\n"
+    "    let nested = deep ?? a;\n"
+    "    let caught = hfail(a) catch e {\n"
+    "        yield a;\n"
+    "    };\n"
+    "    let once: ?int = nested;\n"
+    "    if asked && equal && again {\n"
+    "        return caught;\n"
+    "    }\n"
+    "    return a;\n"
+    "}\n";
+
+static struct expr *places_let(struct damaged *s, const char *name)
+{
+    return let_stmt(s, "places", name)->as.let.value;
+}
+
+static struct stmt *places_stmt(struct damaged *s, enum stmt_kind kind,
+                                size_t nth)
+{
+    return stmt_of(s, "places", kind, nth);
+}
+
+/* The body of the `f"{a}"` of `places`. */
+static struct expr *places_format(struct damaged *s)
+{
+    const struct expr *call = places_stmt(s, STMT_EXPR, 2)->as.expr;
+    const struct item *fn = call->as.call.args[0]->as.format.closure->as.fn;
+
+    return fn->body->stmts[0]->as.expr;
+}
+
+/* The place e takes a copy of its expression that becomes the `?T` of
+   `let name`. */
+static void wrap_in(struct damaged *s, struct expr **e, const char *name)
+{
+    struct type *to = places_let(s, name)->to_optional;
+
+    CHECK(to != NULL && to->kind == TYPE_OPTIONAL);
+    *e = fresh(s, *e);
+    (*e)->to_optional = to;
+}
+
+#define WRAPS(name, place, as)                                               \
+    static void wrapped_##name(struct damaged *s)                            \
+    {                                                                        \
+        wrap_in(s, &(place), as);                                            \
+    }
+
+WRAPS(not, places_let(s, "negated")->as.unary.operand, "w_bool")
+WRAPS(minus, places_let(s, "minus")->as.unary.operand, "w_int")
+WRAPS(complement, places_let(s, "inverted")->as.unary.operand, "w_int")
+WRAPS(dereference, places_let(s, "read")->as.unary.operand, "w_pointer")
+WRAPS(cast, places_let(s, "cast")->as.cast.operand, "w_int")
+WRAPS(index, places_let(s, "item")->as.index.index, "w_int")
+WRAPS(index_base, places_let(s, "item")->as.index.base, "w_slice")
+WRAPS(slice_low, places_let(s, "part")->as.slice.low, "w_int")
+WRAPS(slice_high, places_let(s, "part")->as.slice.high, "w_int")
+WRAPS(slice_base, places_let(s, "parts")->as.slice.base, "w_array")
+WRAPS(alloc_count, places_let(s, "many")->as.alloc.count, "w_int")
+WRAPS(alloc_value, places_let(s, "one")->as.alloc.value, "w_point")
+WRAPS(field_base, places_let(s, "field")->as.field.base, "w_point")
+WRAPS(object, places_let(s, "size")->as.call.args[0], "w_iface")
+WRAPS(slice_pointer,
+      places_let(s, "made")->as.slice_lit.fields[0].value,
+      "w_pointer")
+WRAPS(slice_length,
+      places_let(s, "made")->as.slice_lit.fields[1].value,
+      "w_int")
+WRAPS(repeat_count, places_let(s, "fill")->as.array_repeat.count, "w_int")
+WRAPS(let_else, let_stmt(s, "places", "taken")->as.let.value, "w_maybe")
+WRAPS(let_else_pointer,
+      let_stmt(s, "places", "there")->as.let.value,
+      "w_pointer")
+WRAPS(yield_of_a_build,
+      places_let(s, "built")->as.alloc.value->as.call.handler.body
+          ->stmts[0]->as.yielded,
+      "w_box")
+WRAPS(if, places_stmt(s, STMT_IF, 0)->as.if_chain.branches[0].cond, "w_bool")
+WRAPS(while, places_stmt(s, STMT_WHILE, 0)->as.loop.cond, "w_bool")
+WRAPS(assert, places_stmt(s, STMT_ASSERT, 0)->as.assertion.cond, "w_bool")
+WRAPS(switch, places_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.value, "w_int")
+WRAPS(arm_value,
+      places_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].values[0],
+      "w_int")
+WRAPS(range_low, places_stmt(s, STMT_FOR, 0)->as.for_loop.low, "w_int")
+WRAPS(range_high, places_stmt(s, STMT_FOR, 0)->as.for_loop.high, "w_int")
+WRAPS(walked_slice, places_stmt(s, STMT_FOR, 1)->as.for_loop.over, "w_slice")
+WRAPS(walked_array, places_stmt(s, STMT_FOR, 2)->as.for_loop.over, "w_array")
+WRAPS(iterator, places_stmt(s, STMT_FOR, 3)->as.for_loop.hooks.start, "w_it")
+WRAPS(next, places_stmt(s, STMT_FOR, 3)->as.for_loop.hooks.step, "w_maybe")
+WRAPS(target, places_stmt(s, STMT_ASSIGN, 0)->as.assign.target, "w_int")
+WRAPS(compound_value,
+      places_stmt(s, STMT_ASSIGN, 1)->as.assign.value,
+      "w_int")
+WRAPS(variadic_argument,
+      places_stmt(s, STMT_EXPR, 0)->as.expr->as.call.args[1],
+      "w_int")
+WRAPS(statement, places_stmt(s, STMT_EXPR, 1)->as.expr, "w_int")
+WRAPS(format_value, places_format(s)->as.format.parts[0].value, "w_int")
+WRAPS(format_call, places_format(s)->as.format.parts[0].value_call, "w_int")
+WRAPS(delete,
+      places_stmt(s, STMT_EXPR, 3)->as.expr->as.delete_operand,
+      "w_slice")
+WRAPS(delete_pointer,
+      places_stmt(s, STMT_EXPR, 4)->as.expr->as.delete_operand,
+      "w_pointer")
+WRAPS(fail_text,
+      places_stmt(s, STMT_IF, 1)->as.if_chain.branches[0].body->stmts[0]
+          ->as.fail.value,
+      "w_text")
+WRAPS(fail_error,
+      places_stmt(s, STMT_IF, 2)->as.if_chain.branches[0].body->stmts[0]
+          ->as.fail.value,
+      "w_error")
+
+WRAPS(callee, places_let(s, "called")->as.call.callee, "w_fn")
+
+/* The value of `let w_bool`, which may be wrapped, is the operand as well.
+   The walk reaches that place second. */
+static void wrapped_value_in_two_places(struct damaged *s)
+{
+    places_let(s, "negated")->as.unary.operand = places_let(s, "w_bool");
+}
+
+static bool count_wrapped(void *data, const struct expr *e)
+{
+    size_t *count = data;
+
+    if (e->to_optional != NULL && e->to_optional->kind == TYPE_OPTIONAL) {
+        (*count)++;
+    }
+    return true;
+}
+
+/* The tree of `stores` as it is, which holds the wrapped values it names. */
+static void stores_wrapped(struct damaged *s)
+{
+    struct ast_visitor v = {count_wrapped, NULL, NULL, NULL};
+    size_t count = 0;
+
+    v.data = &count;
+    ast_walk_block(&v, generic_of(s->written, "stores")->body);
+    CHECK(count == 19);
+}
+
 /* A tree that breaks one rule alone. */
 struct rule_case {
     const char *rule;               /* the function that holds the rule */
@@ -8147,20 +8399,63 @@ static const struct rule_case rule_cases[] = {
     BREAKS("equality_types", kinds_source, equals_on_numbers),
     BREAKS("equality_types", kinds_source, structs_without_equals),
     BREAKS("binary_types", rules_source, sum_with_a_float),
-    BREAKS("binary_types", wraps_source, wrapped_int_against_none),
-    BREAKS("binary_types", wraps_source, none_against_a_wrapped_int),
-    BREAKS("binary_types", wraps_source, wrapped_optional_against_none),
-    BREAKS("binary_types", wraps_source, less_with_a_wrapped_left),
-    BREAKS("binary_types", wraps_source, less_with_a_wrapped_right),
-    BREAKS("binary_types", wraps_source, less_with_two_wrapped),
-    BREAKS("binary_types", wraps_source, equal_with_two_wrapped),
-    BREAKS("binary_types", wraps_source, and_with_a_wrapped_left),
-    BREAKS("binary_types", wraps_source, or_with_a_wrapped_right),
-    BREAKS("binary_types", wraps_source, sum_with_a_wrapped_right),
-    BREAKS("binary_types", wraps_source, remainder_with_a_wrapped_left),
-    BREAKS("binary_types", wraps_source, shift_with_a_wrapped_right),
-    BREAKS("binary_types", wraps_source, default_of_a_wrapped_optional),
-    BREAKS("binary_types", wraps_source, default_of_a_wrapped_pointer),
+    BREAKS("stands_as", wraps_source, wrapped_int_against_none),
+    BREAKS("stands_as", wraps_source, none_against_a_wrapped_int),
+    BREAKS("stands_as", wraps_source, wrapped_optional_against_none),
+    BREAKS("stands_as", wraps_source, less_with_a_wrapped_left),
+    BREAKS("stands_as", wraps_source, less_with_a_wrapped_right),
+    BREAKS("stands_as", wraps_source, less_with_two_wrapped),
+    BREAKS("stands_as", wraps_source, equal_with_two_wrapped),
+    BREAKS("stands_as", wraps_source, and_with_a_wrapped_left),
+    BREAKS("stands_as", wraps_source, or_with_a_wrapped_right),
+    BREAKS("stands_as", wraps_source, sum_with_a_wrapped_right),
+    BREAKS("stands_as", wraps_source, remainder_with_a_wrapped_left),
+    BREAKS("stands_as", wraps_source, shift_with_a_wrapped_right),
+    BREAKS("stands_as", wraps_source, default_of_a_wrapped_optional),
+    BREAKS("stands_as", wraps_source, default_of_a_wrapped_pointer),
+    BREAKS("stands_as", places_source, wrapped_not),
+    BREAKS("stands_as", places_source, wrapped_value_in_two_places),
+    BREAKS("stands_as", places_source, wrapped_minus),
+    BREAKS("stands_as", places_source, wrapped_complement),
+    BREAKS("stands_as", places_source, wrapped_dereference),
+    BREAKS("stands_as", places_source, wrapped_cast),
+    BREAKS("stands_as", places_source, wrapped_index),
+    BREAKS("stands_as", places_source, wrapped_index_base),
+    BREAKS("stands_as", places_source, wrapped_slice_low),
+    BREAKS("stands_as", places_source, wrapped_slice_high),
+    BREAKS("stands_as", places_source, wrapped_slice_base),
+    BREAKS("stands_as", places_source, wrapped_alloc_count),
+    BREAKS("stands_as", places_source, wrapped_alloc_value),
+    BREAKS("stands_as", places_source, wrapped_callee),
+    BREAKS("stands_as", places_source, wrapped_field_base),
+    BREAKS("stands_as", places_source, wrapped_object),
+    BREAKS("stands_as", places_source, wrapped_slice_pointer),
+    BREAKS("stands_as", places_source, wrapped_slice_length),
+    BREAKS("stands_as", places_source, wrapped_repeat_count),
+    BREAKS("stands_as", places_source, wrapped_let_else),
+    BREAKS("stands_as", places_source, wrapped_let_else_pointer),
+    BREAKS("stands_as", places_source, wrapped_yield_of_a_build),
+    BREAKS("stands_as", places_source, wrapped_if),
+    BREAKS("stands_as", places_source, wrapped_while),
+    BREAKS("stands_as", places_source, wrapped_assert),
+    BREAKS("stands_as", places_source, wrapped_switch),
+    BREAKS("stands_as", places_source, wrapped_arm_value),
+    BREAKS("stands_as", places_source, wrapped_range_low),
+    BREAKS("stands_as", places_source, wrapped_range_high),
+    BREAKS("stands_as", places_source, wrapped_walked_slice),
+    BREAKS("stands_as", places_source, wrapped_walked_array),
+    BREAKS("stands_as", places_source, wrapped_iterator),
+    BREAKS("stands_as", places_source, wrapped_next),
+    BREAKS("stands_as", places_source, wrapped_target),
+    BREAKS("stands_as", places_source, wrapped_compound_value),
+    BREAKS("stands_as", places_source, wrapped_variadic_argument),
+    BREAKS("stands_as", places_source, wrapped_statement),
+    BREAKS("stands_as", places_source, wrapped_format_value),
+    BREAKS("stands_as", places_source, wrapped_format_call),
+    BREAKS("stands_as", places_source, wrapped_delete),
+    BREAKS("stands_as", places_source, wrapped_delete_pointer),
+    BREAKS("stands_as", places_source, wrapped_fail_text),
+    BREAKS("stands_as", places_source, wrapped_fail_error),
     BREAKS("cast_types", rules_source, cast_to_a_struct),
     BREAKS("cast_types", kinds_source, cast_to_no_interface_of_it),
     BREAKS("handler_types", rules_source, handler_without_its_block),
@@ -8339,7 +8634,9 @@ static void damaged_rules(void)
         {"", kinds_source, NULL, "kinds_source"},
         {"", rules_source, NULL, "rules_source"},
         {"", calls_source, NULL, "calls_source"},
-        {"", wraps_source, NULL, "wraps_source"}};
+        {"", wraps_source, NULL, "wraps_source"},
+        {"", places_source, NULL, "places_source"},
+        {"", stores_source, stores_wrapped, "stores_source"}};
     struct compilation s;
     struct text lang = {0};
     char error[160];

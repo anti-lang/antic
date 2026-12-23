@@ -85,8 +85,17 @@ enum { MARK_NEW, MARK_BUSY, MARK_DONE };
    nowhere else, since the copy of `alloc T()` is a call. The object of a
    call through an interface is the one place whose value may be of a type
    parameter under the type of the interface, since constraint_call of
-   sema_copies.c gives it the type of the argument there and nowhere else. */
-enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE, AS_MADE, AS_OBJECT };
+   sema_copies.c gives it the type of the argument there and nowhere else.
+
+   DESIGN: AS_GIVEN is a value that a place of another type takes, and the
+   one role in which a `T` may become the `?T` that holds it. Every other
+   role reads the value by its own type, where lowering would hand on the
+   address of the `?T` in its stead, by T1442 of
+   docs/audit/tests-findings.md. So a place that takes such a value says so
+   here, and a new kind of expression refuses one until it does. */
+enum role {
+    AS_VALUE, AS_GIVEN, AS_CALLEE, AS_TARGET, AS_TYPE, AS_MADE, AS_OBJECT
+};
 
 /* Whether sym has a value or an address, which a type and a module lack. */
 static bool names_value(const struct symbol *sym)
@@ -96,9 +105,19 @@ static bool names_value(const struct symbol *sym)
            sym->kind == SYMBOL_FN || sym->kind == SYMBOL_EXTERN_FN;
 }
 
+/* Whether lowering wraps the value of e into a `?T`. In a copy of a generic
+   a pointer may carry the conversion to its `?*T`, which changes nothing. */
+static bool wrapped(const struct expr *e)
+{
+    return e->to_optional != NULL && e->to_optional->kind == TYPE_OPTIONAL;
+}
+
 /* Whether e, at role, has the type and the symbol that lowering reads. */
 static bool stands_as(const struct expr *e, enum role role)
 {
+    if (wrapped(e) && role != AS_GIVEN) {
+        return false;
+    }
     if (role == AS_TYPE) {
         return e->kind == EXPR_NAME || e->kind == EXPR_FIELD;
     }
@@ -780,25 +799,25 @@ static struct seen walk_expr(struct verify *v, const struct expr *e,
 }
 
 static struct seen walk_list(struct verify *v, struct expr *const *list,
-                             size_t count, uint32_t depth)
+                             size_t count, uint32_t depth, enum role role)
 {
     struct seen s = {0, false, false};
     size_t i;
 
     for (i = 0; i < count; i++) {
-        join(&s, walk_expr(v, list[i], depth));
+        join(&s, walk_at(v, list[i], depth, role));
     }
     return s;
 }
 
 static struct seen walk_inits(struct verify *v, const struct field_init *list,
-                              size_t count, uint32_t depth)
+                              size_t count, uint32_t depth, enum role role)
 {
     struct seen s = {0, false, false};
     size_t i;
 
     for (i = 0; i < count; i++) {
-        join(&s, walk_expr(v, list[i].value, depth));
+        join(&s, walk_at(v, list[i].value, depth, role));
     }
     return s;
 }
@@ -824,7 +843,8 @@ static struct seen walk_arms(struct verify *v, const struct switch_arm *arms,
     size_t i;
 
     for (i = 0; i < count; i++) {
-        join(&s, walk_list(v, arms[i].values, arms[i].value_count, depth));
+        join(&s, walk_list(v, arms[i].values, arms[i].value_count, depth,
+                           AS_VALUE));
         join(&s, walk_stmt(v, arms[i].body, depth));
     }
     return s;
@@ -903,6 +923,20 @@ static const struct expr *interface_object(const struct expr *e)
                : NULL;
 }
 
+/* The role of argument i of the call e. C takes an argument past the
+   parameters by its own type. */
+static enum role argument_role(const struct expr *e, size_t i)
+{
+    const struct symbol *named = e->as.call.callee->symbol;
+
+    if (i == 0 && interface_object(e) != NULL) {
+        return AS_OBJECT;
+    }
+    return named != NULL && named->variadic && i >= named->type->param_count
+               ? AS_VALUE
+               : AS_GIVEN;
+}
+
 /* An expression may stand in more than one place. The copy pass keeps it
    shared through its map. */
 static struct seen walk_at(struct verify *v, const struct expr *e,
@@ -948,10 +982,17 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_expr(v, e->as.unary.operand, d));
         break;
     case EXPR_BINARY:
-        join(&s, walk_expr(v, e->as.binary.left, d));
-        join(&s, walk_expr(v, e->as.binary.right, d));
+        /* The default `==` compares two values of one `?T`, and the right side
+           of a `??` stands for the whole. */
+        join(&s, walk_at(v, e->as.binary.left, d,
+                         e->as.binary.equals ? AS_GIVEN : AS_VALUE));
+        join(&s, walk_at(v, e->as.binary.right, d,
+                         e->as.binary.equals ||
+                                 e->as.binary.op == TOKEN_QUESTION_QUESTION
+                             ? AS_GIVEN
+                             : AS_VALUE));
         join(&s, walk_list(v, e->as.binary.eq_calls, e->as.binary.eq_count,
-                           d));
+                           d, AS_VALUE));
         break;
     case EXPR_CAST:
         cast = v->cast;
@@ -967,7 +1008,7 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         v->object = NULL;
         for (i = 0; i < e->as.call.arg_count; i++) {
             join(&s, walk_at(v, e->as.call.args[i], d,
-                             i == 0 && object != NULL ? AS_OBJECT : AS_VALUE));
+                             v->failed ? AS_VALUE : argument_role(e, i)));
         }
         join(&s, walk_handler(v, e, d));
         /* The call that writes its result through itself names itself
@@ -976,7 +1017,7 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
             join(&s, walk_expr(v, e->as.call.out, d));
         }
         join(&s, walk_list(v, e->as.call.hash_calls, e->as.call.hash_count,
-                           d));
+                           d, AS_VALUE));
         break;
     case EXPR_INDEX:
         join(&s, walk_expr(v, e->as.index.base, d));
@@ -998,22 +1039,23 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         break;
     case EXPR_STRUCT_LIT:
         join(&s, walk_inits(v, e->as.struct_lit.fields,
-                            e->as.struct_lit.field_count, d));
+                            e->as.struct_lit.field_count, d, AS_GIVEN));
         break;
     case EXPR_TUPLE:
-        join(&s, walk_list(v, e->as.tuple.elements, e->as.tuple.count, d));
+        join(&s, walk_list(v, e->as.tuple.elements, e->as.tuple.count, d,
+                           AS_GIVEN));
         break;
     case EXPR_SLICE_LIT:
         join(&s, walk_typex(v, e->as.slice_lit.element, d));
         join(&s, walk_inits(v, e->as.slice_lit.fields,
-                            e->as.slice_lit.field_count, d));
+                            e->as.slice_lit.field_count, d, AS_VALUE));
         break;
     case EXPR_ARRAY_LIT:
         join(&s, walk_list(v, e->as.array_lit.elements, e->as.array_lit.count,
-                           d));
+                           d, AS_GIVEN));
         break;
     case EXPR_ARRAY_REPEAT:
-        join(&s, walk_expr(v, e->as.array_repeat.value, d));
+        join(&s, walk_at(v, e->as.array_repeat.value, d, AS_GIVEN));
         join(&s, walk_expr(v, e->as.array_repeat.count, d));
         break;
     case EXPR_ALLOC:
@@ -1089,7 +1131,13 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         bind(v, s->as.let.symbol);
         bind_list(v, s->as.let.names, s->as.let.name_count);
         join(&r, walk_typex(v, s->as.let.type, d));
-        join(&r, walk_expr(v, s->as.let.value, d));
+        /* An `else` tests the value itself and a list of names takes it
+           apart. */
+        join(&r, walk_at(v, s->as.let.value, d,
+                         s->as.let.otherwise == NULL &&
+                                 s->as.let.name_count == 0
+                             ? AS_GIVEN
+                             : AS_VALUE));
         join(&r, walk_block(v, s->as.let.otherwise, d));
         need(v, s->as.let.otherwise == NULL ||
                     block_ends(v, s->as.let.otherwise));
@@ -1103,7 +1151,9 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
     }
     case STMT_ASSIGN:
         join(&r, walk_at(v, s->as.assign.target, d, AS_TARGET));
-        join(&r, walk_expr(v, s->as.assign.value, d));
+        join(&r, walk_at(v, s->as.assign.value, d,
+                         s->as.assign.op == TOKEN_ASSIGN ? AS_GIVEN
+                                                         : AS_VALUE));
         break;
     case STMT_IF:
         for (i = 0; i < s->as.if_chain.count; i++) {
@@ -1153,14 +1203,19 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_RETURN:
         need(v, !v->deferred);
-        join(&r, walk_expr(v, s->as.return_value, d));
+        join(&r, walk_at(v, s->as.return_value, d, AS_GIVEN));
         break;
     case STMT_YIELD:
         need(v, v->handled != NULL &&
                     ((s->as.yielded == NULL && v->drops) ||
                      antl_verify_yield_types(s->as.yielded, v->handled,
                                              v->place)));
-        join(&r, walk_expr(v, s->as.yielded, d));
+        /* A `yield` in the place of a `T(args)` gives the object itself. */
+        join(&r, walk_at(v, s->as.yielded, d,
+                         v->handled != NULL &&
+                                 v->handled->as.call.builds == NULL
+                             ? AS_GIVEN
+                             : AS_VALUE));
         break;
     case STMT_BLOCK:
         join(&r, walk_block(v, s->as.block, d));

@@ -248,28 +248,11 @@ static bool equality_types(const struct expr *e)
             left->kind == TYPE_STR || left->kind == TYPE_POINTER);
 }
 
-/* Whether lowering wraps the value of e into a `?T`. In a copy of a generic
-   a pointer may carry the conversion to its `?*T`, which changes nothing. */
-static bool wrapped(const struct expr *e)
-{
-    return is_kind(e->to_optional, TYPE_OPTIONAL);
-}
-
-/* DESIGN: the default `==` and the right side of a `??` alone take a `T`
-   that becomes a `?T`. Every other operator reads its operands by their own
-   types, and lowering would hand it the address of the `?T` in place of the
-   value, by T1440 of docs/audit/tests-findings.md. The checker writes no
-   such operand, so a file that holds one is damaged. */
 static bool binary_types(const struct expr *e)
 {
     const struct expr *left = e->as.binary.left;
     const struct expr *right = e->as.binary.right;
 
-    if (!e->as.binary.equals &&
-        (wrapped(left) ||
-         (wrapped(right) && e->as.binary.op != TOKEN_QUESTION_QUESTION))) {
-        return false;
-    }
     if (e->as.binary.equals && e->as.binary.op != TOKEN_EQ &&
         e->as.binary.op != TOKEN_NE) {
         return false;
