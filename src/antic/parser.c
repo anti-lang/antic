@@ -496,6 +496,24 @@ void parser_sync_statement(struct parser *p, size_t from)
     }
 }
 
+/* DESIGN: whether the `fn` at the current token starts the type of a
+   function and no item. A name follows the `fn` of an item. A `fn` without
+   one after the `}` or the `;` of an item is an item that lacks its name,
+   and gets its own message. Any other is the type of a parameter or of a
+   result in a signature that had its message, which gets no second one, by
+   T501 of docs/audit/tests-findings.md. */
+static bool at_function_type(const struct parser *p)
+{
+    enum token_kind last;
+
+    if (!parser_check(p, TOKEN_FN) || p->pos == 0 ||
+        parser_peek_at(p, 1)->kind != TOKEN_LPAREN) {
+        return false;
+    }
+    last = p->tokens[p->pos - 1].kind;
+    return last != TOKEN_RBRACE && last != TOKEN_SEMICOLON;
+}
+
 /* Skip to the next item at the outermost brace level. */
 static void sync_item(struct parser *p)
 {
@@ -517,6 +535,11 @@ static void sync_item(struct parser *p)
             }
             break;
         case TOKEN_FN:
+            if (depth == 0 && !at_function_type(p)) {
+                p->panic = false;
+                return;
+            }
+            break;
         case TOKEN_STRUCT:
         case TOKEN_UNION:
         case TOKEN_EXTERN:

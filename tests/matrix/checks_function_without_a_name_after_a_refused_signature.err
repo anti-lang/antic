@@ -1,0 +1,2 @@
+checks_function_without_a_name_after_a_refused_signature.anti:4:12: error: expected `:`
+checks_function_without_a_name_after_a_refused_signature.anti:8:3: error: expected identifier

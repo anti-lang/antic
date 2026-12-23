@@ -1,0 +1,12 @@
+//! Two words in the parameters of a function that gives a function value get
+//! one message. The `fn` of the result starts no item.
+
+fn make(a b: int) -> fn(int) -> int
+{
+	return fn(n: int) -> int { return n; };
+}
+
+fn main() -> int
+{
+	return 0;
+}

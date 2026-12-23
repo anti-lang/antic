@@ -1,0 +1,15 @@
+//! A function without a name after a refused signature is a mistake of its own.
+//! The recovery stops at its `fn`, which follows the `}` of a body.
+
+fn first(a b: int)
+{
+}
+
+fn(n: int)
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}
