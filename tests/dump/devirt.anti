@@ -7,7 +7,7 @@
 //! calls `Only.value`, `Base.same` and `Dog.speak` directly, because every
 //! table a pointer of their class may point at holds one function there.
 //! `Base.value` stays a call through the table, since `Derived` replaces it.
-//! Dev mode keeps every call through a table.
+//! Dev mode keeps every call through a table. [B-10]
 
 class Only
 {
