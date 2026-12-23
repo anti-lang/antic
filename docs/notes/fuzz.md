@@ -40,7 +40,7 @@ seed.
 
 ## What a program holds
 
-A program imports `anti.lang`, `anti.text`, `anti.collection`, `anti.json`, `anti.mem` and `anti.thread`. It declares the same frame each time:
+A program imports `anti.lang`, `anti.text`, `anti.collection`, `anti.json`, `anti.mem`, `anti.regex` and `anti.thread`. It declares the same frame each time:
 a module variable `sink_total`, one to three structs of scalar
 fields and an array, the generic `Cell<T>`, an abstract
 class `Shape` with a chain of classes below it, the interface
@@ -116,6 +116,10 @@ The statements of `statements.cmake` add these, by their kinds:
 - `json`: an object with a field of most kinds of `J-3`, written, read back and written
   again. The same with an object of a class below, and a read of a text that holds the
   `$type` alone. A read of a text cut short and one of another class fail
+- `rack`: a class whose literal leaves out an array of a class and one of numbers. It
+  stands in a local, on the heap and in place in a generic
+- `pattern`: a pattern literal with `find`, `find_all`, `split` and `replace`, the same
+  pattern through `regex.compile`, and a pattern that does not compile
 - `list`, `map`, `set`: `List`, `Map` and `Set` with `sort` and `sort_by`
 - `steps`, `many`, `cast`, `bits`, `float`, `shared`, `check`: an iterator of
   the program, `alloc [n]T` and an array of class values, `as?`, bitfields,
