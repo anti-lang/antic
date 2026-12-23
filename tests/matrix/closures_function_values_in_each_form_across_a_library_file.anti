@@ -1,0 +1,99 @@
+//! [F-5] [F-7] [K-9] A generic of a library file calls a function value and
+//! passes it on as each form gives it: a field, an element, a tuple, a call, a
+//! pointer and `??` with a stored function beside a parameter. Its literals
+//! capture a local, a parameter, a function parameter and what the literal
+//! around them captured. Its workers run through `thread.start` and
+//! `thread.parallel`, and a node of a list keeps another.
+
+import anti.c;
+import matrix.closures_function_values_in_each_form_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn one(n: int) -> int
+{
+	return n + 1;
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn whole(x: f64) -> int
+{
+	return x as int;
+}
+
+fn tenfold(x: f64) -> int
+{
+	return (x * 10.0) as int;
+}
+
+fn length(s: str) -> int
+{
+	return s.len;
+}
+
+worker fn job(n: int) -> int
+{
+	return n + 7;
+}
+
+worker fn real_job(x: f64) -> int
+{
+	return x as int + 7;
+}
+
+worker fn part(n: []int) -> int
+{
+	return n[0];
+}
+
+worker fn real_part(x: []f64) -> int
+{
+	return x[0] as int;
+}
+
+struct Word implements lib.Speaks
+{
+	s: str,
+
+	pub fn word(self) -> str
+	{
+		return self.s;
+	}
+}
+
+fn main() -> int
+{
+	let k = 10;
+	let o = lib.Ops<int> { f: one, w: job, many: [twice, one] };
+	let q = lib.Ops<f64> { f: whole, maybe: tenfold, w: real_job, many: [tenfold, whole] };
+	let xs = [1, 2, 3];
+	let fs = [1.5, 2.5];
+	let ss = ["a", "bcd"];
+	let ws = [Word { s: "ab" }, Word { s: "cde" }];
+	printf("forms %lld %lld\n".ptr, lib.forms(&o, fn(n) { return n + k; }, 4),
+		lib.forms(&q, whole, 2.5));
+	printf("literals %lld %lld\n".ptr, lib.literals(xs[0..3], fn(n) { return n + k; }),
+		lib.literals(ss[0..2], length));
+	printf("failing %lld %lld\n".ptr, lib.failing(200, fn(n) may fail {
+		if n < 0 {
+			fail "below 0";
+		}
+		return n;
+	}), lib.failing("abc", fn(s) may fail {
+		if s.len == 3 {
+			fail "three";
+		}
+		return 1;
+	}));
+	printf("nodes %lld %lld\n".ptr, lib.chain(1, 2, fn(n) { return n + k; }),
+		lib.chain("a", "bb", length));
+	printf("words %lld\n".ptr, lib.words(ws[0..2], fn(s) { return s.len + k; }));
+	printf("workers %lld %lld\n".ptr, lib.workers(&o, job, 4, xs[0..3], part),
+		lib.workers(&q, real_job, 2.5, fs[0..2], real_part));
+	printf("same %d %d\n".ptr, lib.same_fn(&o, one) as c.int, lib.same_fn(&o, twice) as c.int);
+	return 0;
+}

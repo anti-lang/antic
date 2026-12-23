@@ -236,9 +236,11 @@ static bool binary_types(const struct expr *e)
     case TOKEN_OR_OR:
         return is_bool(e) && is_bool(left) && is_bool(right);
     case TOKEN_QUESTION_QUESTION:
+        /* A stored function on the left takes a context where the right
+           side has one, so fits reads the left side as well. */
         return fits(right, e->type) &&
                may_be_none(left->type) &&
-               (alike(left->type, e->type) ||
+               (fits(left, e->type) ||
                 (left->type->kind == TYPE_OPTIONAL &&
                  alike(left->type->element, e->type)));
     case TOKEN_EQ:
