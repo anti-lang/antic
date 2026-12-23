@@ -26,7 +26,7 @@ This page lists each module with its functions in one line each. The [developer'
 | [`anti.audio`](#antiaudio) | sounds and music | [chapter 23]({{% relref "/developers-guide/23-audio" %}}) |
 | [`anti.thread`](#antithread) | workers, atomics, locks and channels | [chapter 13]({{% relref "/developers-guide/13-threads" %}}) |
 | [`anti.mem`](#antimem) | memory that goes back all at once | [chapter 12]({{% relref "/developers-guide/12-memory#memarena" %}}) |
-| [`anti.json`](#antijson) | saving and loading a value as JSON | [chapter 9]({{% relref "/developers-guide/09-classes" %}}) |
+| [`anti.json`](#antijson) | saving and loading a value as JSON | [chapter 24]({{% relref "/developers-guide/24-json" %}}) |
 | [`anti.regex`](#antiregex) | patterns that a program makes at run time | [chapter 3]({{% relref "/developers-guide/03-values#pattern-literals" %}}) |
 | [`anti.lang`](#antilang) | the types that the language itself uses | [chapter 6]({{% relref "/developers-guide/06-errors" %}}) |
 | `anti.c` | the types of C, such as `c.int` | [chapter 17]({{% relref "/developers-guide/17-c-interop" %}}) |
@@ -122,9 +122,17 @@ A collection keeps its elements in the order they came in. It is walked with `fo
 | `has(v)`, `remove(v) -> bool` | whether it is there, and takes it out |
 | `len()`, `clear()` | the count, and empties the set |
 
-`remove` and `clear` give back the room of an element and nothing that it points at. A program that keeps pointers or heap text in a collection empties it with `delete_all(&c)`, which deletes them, or keeps the collection in an `own` field, whose teardown deletes them.
+| Function of the module | Does |
+|---|---|
+| `sort(xs)` | sorts a slice in place, from the smallest up |
+| `sort_by(xs, less)` | the same by a function of two elements, which says whether the first comes before the second |
+| `delete_all(&c)` | deletes what the elements of a collection point at, and empties it |
 
-`sort(xs)` sorts a slice from the smallest up, and `sort_by(xs, less)` by a function of two elements. Both keep the order of equal elements.
+Both sorts keep the order of equal elements. The slice of a list is `l.items()`.
+
+The key of a map and the element of a set need `==` and `hash`. Numbers, texts, enums, and the tuples and structs of them have both. `f"{c}"` writes a collection as text, such as `[1, 2]` and `{"ann": 1}`, and `json.write` writes it as JSON.
+
+`remove`, `clear` and a `set` over a value delete nothing that an element points at. A collection in an `own` field deletes its elements at its teardown, and `delete_all` does it at any other time. Both free each `str` too, so such a collection holds heap text alone.
 
 ## anti.fs
 
@@ -230,12 +238,14 @@ A `Sound` has `play`, `stop`, `playing`, `set_volume`, `set_pitch`, `set_pan` an
 
 | Function | Does |
 |---|---|
-| `write(out, value)` | writes a class or a struct behind `value` into a sink, as one line. `$type` names the class of each object |
+| `write(out, value)` | writes the value behind `value` into a sink, as one line. `$type` names the class of each object |
 | `read<T>(s, texts) -> *T may fail` | builds a new `T` from such a text. Heap |
+
+Every field is written and read, a private one too. A pointer without `own` is `null`. A field that the text lacks keeps its default, and a member that no field takes is passed over. The call is refused for a type with a field that has no text, such as a `*T` without `own`.
 
 `read` keeps each text and slice of a field without `own` in the `mem.Arena` `texts`. The object frees those of its `own` fields. A failure is a `ReadError`, whose `path` names the place in the text, such as `enemies[3].hp`.
 
-A type that has a form of its own implements `Custom` with `write_json(self, w: *json.Writer)` and `read_json(self, r: *json.Reader) may fail`.
+A type that has a form of its own implements `Custom` with `write_json(self, w: *json.Writer)` and `read_json(self, r: *json.Reader) may fail`. Each field of it has a default.
 
 | Function of `Writer` | Function of `Reader`, each `may fail` but `nothing` | For |
 |---|---|---|
