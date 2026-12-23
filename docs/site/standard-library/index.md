@@ -1,33 +1,238 @@
 ---
 title: "The standard library"
-description: "Console and file I/O, string formatting, regular expressions, graphics, audio and networking modules."
+description: "Every module of the standard library of Anti with its functions, and the chapter that uses each."
 date: 2026-09-13T22:32:00+02:00
-lastmod: 2026-09-13T22:32:00+02:00
+lastmod: 2026-12-23T12:00:00+01:00
 draft: true
 weight: 260
 ---
 
-## First modules
+The standard library is the modules under the path `anti.`. They come with every package, for every target, and a program needs nothing but the `import` line. The library has the 0BSD licence, which asks for no notice.
 
-The directory `src/std/` holds the modules of the standard library under the reserved root `anti`, under the 0BSD licence of `src/std/LICENSE`. The build writes each module as a library file into `std/` of the runtime archive, as the package `anti` with the version of antic. Every module of a package lies under the package root, and `anti.io`, `anti.text` and `anti.license` lie under `anti`. The notice of a program that imports one of them therefore names the package `anti`, which the test `program_licenses_std` checks. A program imports them without `-I`, because antic searches `std/` of the runtime archive after the roots of the command line.
+This page lists each module with its functions in one line each. The [developer's guide]({{% relref "/developers-guide" %}}) shows them at work, and `anti doc` writes the full text of a module.
 
-| Module | Functions | C side |
+| Module | For | Shown in |
 |---|---|---|
-| `anti.io` | `print`, `println`, `eprint`, `eprintln`, `out`, `err`, `read_line`, `read_all`, `exit` | `src/rt/io.c` |
-| `anti.text` | `Builder`, `format`, `copy`, `to_c`, `from_c`, `from_bytes`, `to_bytes`, `equal`, `find`, `split`, `trim`, `starts_with`, `ends_with`, `join`, `lower`, `upper`, `chars`, `parse_int`, `parse_float` | `src/rt/text.c` |
-| `anti.license` | `text` | `src/rt/license.c` |
-| `anti.fs` | `open`, `File` with `read`, `write`, `flush`, `size` and `close`, `Mode`, `read_file`, `write_file`, `list`, `remove`, `rename` | `src/rt/fs.c` |
-| `anti.os` | `args`, `env`, `program_dir`, `user_config_dir`, `user_data_dir`, `user_cache_dir`, `SystemError` | `src/rt/process.c` |
+| [`anti.io`](#antiio) | the standard input, output and error | [chapter 1]({{% relref "/developers-guide/01-getting-started" %}}) |
+| [`anti.text`](#antitext) | texts: find, split, build and read numbers | [chapter 3]({{% relref "/developers-guide/03-values#text-and-bytes" %}}) |
+| [`anti.math`](#antimath) | functions and constants of floats | [chapter 22]({{% relref "/developers-guide/22-graphics" %}}) |
+| [`anti.collection`](#anticollection) | `List`, `Map`, `Set` and sorting | [chapter 16]({{% relref "/developers-guide/16-collections" %}}) |
+| [`anti.fs`](#antifs) | files and directories | [chapter 14]({{% relref "/developers-guide/14-files-time-system" %}}) |
+| [`anti.os`](#antios) | the environment and the directories of a user | chapter 14 |
+| [`anti.args`](#antiargs) | the options of a command line | chapter 14 |
+| [`anti.time`](#antitime) | clocks, spans and sleep | chapter 14 |
+| [`anti.random`](#antirandom) | random numbers from a seed | chapter 14 |
+| [`anti.graphics`](#antigraphics) | a window, shapes, images and input | [chapter 22]({{% relref "/developers-guide/22-graphics" %}}) |
+| [`anti.audio`](#antiaudio) | sounds and music | [chapter 23]({{% relref "/developers-guide/23-audio" %}}) |
+| [`anti.thread`](#antithread) | workers, atomics, locks and channels | [chapter 13]({{% relref "/developers-guide/13-threads" %}}) |
+| [`anti.mem`](#antimem) | memory that goes back all at once | [chapter 12]({{% relref "/developers-guide/12-memory#memarena" %}}) |
+| `anti.json` | objects as JSON | [chapter 9]({{% relref "/developers-guide/09-classes" %}}) |
+| `anti.regex` | the failures of a pattern | [chapter 3]({{% relref "/developers-guide/03-values#pattern-literals" %}}) |
+| [`anti.lang`](#antilang) | the types that the language itself uses | [chapter 6]({{% relref "/developers-guide/06-errors" %}}) |
+| `anti.c` | the types of C, such as `c.int` | [chapter 17]({{% relref "/developers-guide/17-c-interop" %}}) |
+| `anti.raylib` | every function of raylib, for what `anti.graphics` leaves out | chapter 17 |
+| `anti.license` | `text()`, the licence notice that the program carries | [chapter 18]({{% relref "/developers-guide/18-the-tool" %}}) |
 
-The module `anti.io` writes through the C streams `stdout` and `stderr`, so its output and the output of `printf` in one program keep their order. The function `text.from_c` returns a `str` that points into the C string, because Anti builds no `str` from a pointer and a length. The function `license.text` returns the lines of the notice `anti_licenses` between its markers, without the build id. In a static library for C with a bundled runtime it returns an empty text, because an archive carries no notice. The four functions that print take a `Format` of `anti.lang`, an `f"..."` or a `str`, and collect up to 256 bytes of it in their frame before they write. `io.out()` and `io.err()` give the two streams as a `Sink`. `read_line` gives the next line without its line end and `none` at the end of the input, and `read_all` the bytes of the rest. Both allocate what they give, which the program frees. `text.format` writes a `Format` into a new text, which the program frees with `delete(s)`. `copy`, `to_c`, `join`, `lower` and `upper` give heap text as well, and `split` a heap slice of parts that share the memory of the text. A `File` is a handle and a `Sink`, so an `f"..."` goes into it as into a `Builder`. Its `write` gives no failure: the file records the first one, and `flush` reports it. `close` cannot fail, so a program that writes calls `flush` before it. A dev build reports a file that is open at exit. Every other function of `anti.fs` may fail with an `os.SystemError`, whose `code` is the number of the system and whose message names the path. `list` gives the names of a directory, each as heap text that the program deletes, as it does the slice. `os.args()` gives the arguments of `main`, `os.env(name)` a variable of the environment or `none`, and `os.program_dir()` the directory of the executable as heap text. Every failing function of the standard library is written with `may fail`, which the test `std_may_fail_only` checks. Beyond `anti.io`, `anti.text` and `anti.fs` these are `text.from_bytes`, `text.parse_int` and `text.parse_float`, the three user directories of `anti.os`, `args.Parser.parse` and `json.unquote`, with `regex.compile`, `regex.compile_bytes` and the searches of `anti.regex`. Each module has `//!` documentation and a `///` comment on every `pub` item, and the tests `std_io`, `std_text`, `std_license` and `std_fs` run one program for each.
+## Conventions
 
-The names of size and presence follow decision 11 of "Decisions of 2026-10-11" in `docs/decisions.md`. `len` gives the size of a slice, a text and a collection, and so `Builder.len()`. `given` asks for an option of `anti.args`. The decision keeps the names that stood when it was taken, so `len()` also gives the number of the arguments of a `Parser` that are no option, and a map asks for a key and a set for an element with `has`.
+- A function that gives nothing where nothing is there has the result `?T` and gives `none`. A function that can fail is marked `may fail`, and its call carries `try` or `catch`.
+- The word "Heap" in a table means that the program deletes the result with `delete`. Every other text or slice is a view of memory that something else holds.
+- A file, a window, a sound and a job are handles. A copy names the same one, and a call on one that has ended ends the program with a message.
+- A parameter of type `lang.Format` takes an `f"..."` or a `str`.
 
+## anti.io
 
-The path `anti.rt` is the C runtime, which no compilation may define, and holds no module of Anti.
+| Function | Does |
+|---|---|
+| `print(f)`, `println(f)` | writes to the standard output, the second with a newline |
+| `eprint(f)`, `eprintln(f)` | the same to the standard error |
+| `read_line() -> ?str may fail` | the next line of the input without its end, or `none` at the end. Heap |
+| `read_all() -> []byte may fail` | the rest of the input. Heap |
+| `out()`, `err()` | the two outputs as a `*lang.Sink`, for a function that writes to any sink |
+| `exit(status) -> never` | ends the program at once, without its `defer` statements |
 
-The module `anti.mem` holds `Arena`. Its `copy` copies a text into its blocks and `mem.slice(&texts, xs)` the elements of a slice, and its teardown frees them all at once. The runtime takes its options from the command line alone.
+## anti.text
 
-The module `anti.regex` holds the failures of a pattern, `Error` with `BadPattern`, `TooExpensive` and `MissingGroup` below it, and `compile`, which `Regex.compile(text)` calls. A module that writes a pattern literal or `Regex.compile` imports it. The compiler declares `Regex` in `anti.lang`, and a program that holds `anti.regex` links PCRE2 and the glue `anti_rt_regex` from `lib/<target>/` of the runtime archive. It holds the functions that the methods of `str` with a pattern call, `matches`, `find_all`, `replace` and `split`, and `group` and `took_part` of a match. `find_all` gives a `Matches` and `split` a `Pieces`, the iterators a `for` walks. The methods of `[]byte` call the functions whose names start with `bytes_`, which take a `ByteRegex` and give a `ByteMatch`, a `ByteMatches` or a `BytePieces`. `compile_bytes` is what `ByteRegex.compile(text)` calls. `patch` of `[]byte` calls `patch`, `patch_literal`, `patch_fixed`, `patch_bytes` or `patch_bytes_fixed`, which fail with `LengthMismatch` where a failure is possible.
+| Function | Does |
+|---|---|
+| `format(f) -> str` | the text of an `f"..."`. Heap |
+| `find(s, part) -> ?int` | the place of the first `part`, in bytes |
+| `starts_with(s, part)`, `ends_with(s, part)` | whether `part` stands at that end |
+| `equal(a, b)` | what `a == b` gives |
+| `trim(s) -> str` | `s` without the white space at both ends |
+| `split(s, sep) -> []str` | the parts between each `sep`. The slice is heap, and the parts are views of `s` |
+| `join(parts, sep) -> str` | the parts with `sep` between them. Heap |
+| `lower(s)`, `upper(s)` | the letters of ASCII in that case. Heap |
+| `chars(s)` | the characters one by one, for a `for` |
+| `parse_int(s) -> int may fail` | the integer that `s` writes |
+| `parse_float(s) -> f64 may fail` | the number that `s` writes |
+| `copy(s) -> str` | the same text in memory of its own. Heap |
+| `to_bytes(s) -> []byte` | the bytes of `s` |
+| `from_bytes(b) -> str may fail` | the bytes as a text. It fails when they are no UTF-8 |
+| `to_c(s) -> str`, `from_c(p) -> str` | a copy with a NUL for a C function, which is heap, and a view of a C string |
 
-The module `anti.raylib` binds every item of `raylib.h` of the pinned raylib. `anti bind --clang` writes it during the build, and nothing in it is written by hand. A program that imports it links raylib, miniaudio and the system libraries of raylib from the runtime archive with no option. The modules `anti.net` and `anti.miniaudio` wait for the native libraries of the runtime archive.
+`text.Builder` collects a long text. `add(f)` adds to its end, `text()` views what it holds until the next change, `len()` counts its bytes and `clear()` empties it. It is a sink as well.
+
+## anti.math
+
+Each function takes an `f32` or an `f64` and gives the same type. Each gives the same bits on every target, and a mistake such as `sqrt(-1.0)` gives NaN.
+
+| Functions | Do |
+|---|---|
+| `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2(y, x)` | angles in radians |
+| `sinh`, `cosh`, `tanh` | the hyperbolic functions |
+| `sqrt`, `cbrt`, `pow(x, y)`, `hypot(x, y)` | roots, powers and the length of a vector |
+| `exp`, `exp2`, `log`, `log2`, `log10` | exponents and logarithms |
+| `floor`, `ceil`, `round`, `trunc` | a whole number below, above, nearest or towards zero |
+| `fmod(x, y)` | the remainder of a division |
+| `abs`, `copysign(x, y)`, `min(x, y)`, `max(x, y)`, `clamp(x, lo, hi)` | signs and limits |
+| `lerp(a, b, t)` | the value `t` of the way from `a` to `b` |
+| `normalize(x, lo, hi)` | where `x` stands between `lo` and `hi`, from 0 to 1 |
+| `remap(x, a0, a1, b0, b1)` | `x` moved from one range to another |
+| `wrap(x, lo, hi)` | `x` brought into the range from the other end |
+| `is_nan(x)`, `is_inf(x)` | whether `x` is one |
+
+The constants are `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` as `f32`. With `_F64` behind the name they are `f64`.
+
+## anti.collection
+
+A collection keeps its elements in the order they came in. It is walked with `for`.
+
+| Function of `List<T>` | Does |
+|---|---|
+| `push(v)`, `insert(i, v)` | adds at the end, or before the element `i` |
+| `pop() -> ?T`, `remove(i) -> T` | takes out the last one, or the one at `i` |
+| `l[i]`, `l[i] = v` | reads or writes an element, with a check of the index in a dev build |
+| `get(i) -> ?T`, `set(i, v)` | reads, with `none` outside the list, and writes |
+| `items() -> []T` | the elements as a slice, valid until the next change |
+| `refs()` | the address of each element, for a `for` |
+| `len()`, `clear()` | the count, and empties the list |
+
+| Function of `Map<K, V>` | Does |
+|---|---|
+| `set(k, v)` | writes the value of a key |
+| `get(k) -> ?V`, `has(k)` | the value of a key, and whether there is one |
+| `remove(k) -> ?V` | takes the key out |
+| `keys()`, `values()` | each of them, for a `for`. A `for (k, v) in m` gives both |
+| `len()`, `clear()` | the count, and empties the map |
+
+| Function of `Set<T>` | Does |
+|---|---|
+| `add(v) -> bool` | adds, and says whether `v` was new |
+| `has(v)`, `remove(v) -> bool` | whether it is there, and takes it out |
+| `len()`, `clear()` | the count, and empties the set |
+
+`sort(xs)` sorts a slice from the smallest up, and `sort_by(xs, less)` by a function of two elements. Both keep the order of equal elements.
+
+## anti.fs
+
+Every function fails with an `os.SystemError` that names the path.
+
+| Function | Does |
+|---|---|
+| `read_file(path) -> []byte may fail` | the bytes of a file. Heap |
+| `write_file(path, data) may fail` | writes a whole file |
+| `open(path, mode) -> File may fail` | opens a file in `Mode.Read`, `Mode.Write` or `Mode.Append` |
+| `list(dir) -> []str may fail` | the names in a directory. The slice and each name are heap |
+| `remove(path) may fail`, `rename(from, to) may fail` | removes or moves a file |
+
+A `File` has `read(buf) -> int`, `write(bytes)`, `flush()`, `size() -> int` and `close()`. The reads, `flush` and `size` may fail. A write that failed shows at `flush`.
+
+## anti.os
+
+| Function | Does |
+|---|---|
+| `args() -> []str` | what `main` gets |
+| `env(name) -> ?str` | a variable of the environment |
+| `program_dir() -> str` | the directory of the executable. Heap |
+| `user_config_dir(app)`, `user_data_dir(app)`, `user_cache_dir(app)` | the directories of a program for one user. Heap, and each may fail |
+
+`SystemError` is the error of a call that the system refused, with its number in `code`.
+
+## anti.args
+
+| Function of `Parser(program, about)` | Does |
+|---|---|
+| `flag(name, letter, help)` | declares an option without a value |
+| `value(name, letter, help, fallback)` | declares an option with a value |
+| `parse(argv) may fail` | reads the command line |
+| `given(name) -> bool` | whether an option was there |
+| `text_of(name) -> ?str`, `int_of(name, fallback) -> int` | the value of an option |
+| `len()`, `at(i) -> ?str` | the arguments that are no option |
+| `help(out)` | writes the help text to a sink |
+
+The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE`.
+
+## anti.time
+
+| Function | Does |
+|---|---|
+| `now() -> int` | the nanoseconds since the program started |
+| `wall() -> int` | the nanoseconds since 1970 in UTC |
+| `sleep(d)` | waits for a `Duration` |
+
+`Duration.nanoseconds(n)`, `Duration.milliseconds(n)` and `Duration.seconds(s)` make a span, and `Duration.between(a, b)` takes one from two readings. `d.add(e)`, `d.as_milliseconds()` and `d.as_seconds()` work on it.
+
+## anti.random
+
+| Function of `Random(seed)` | Gives |
+|---|---|
+| `between(low, high) -> int` | a number with both bounds included |
+| `below(limit) -> u64` | a number from 0 up to `limit` |
+| `fraction() -> f64` | a number from 0.0 up to 1.0 |
+| `boolean() -> bool` | true half the time |
+| `next() -> u64` | all 64 bits |
+| `reseed(seed)` | nothing: it starts the sequence of `seed` |
+
+## anti.graphics
+
+`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point.
+
+| Part | Functions |
+|---|---|
+| `Window` | `start`, `close`, `frames`, `time`, `frame_time`, `set_target_fps`, `toggle_borderless`, `screen_width`, `screen_height`, `monitor_width`, `monitor_height` |
+| Input of a `Window` | `key_down`, `key_pressed`, `key_released`, `mouse`, `mouse_down`, `mouse_pressed`, `mouse_wheel`, `gamepad_button_down` |
+| `Canvas` | `clear`, `square`, `rect`, `rect_lines`, `rect_gradient_v`, `circle`, `circle_lines`, `circle_gradient`, `ellipse`, `line`, `triangle`, `poly`, `text`, `text_ex`, `texture` |
+| A `Canvas` placed anew | `move`, `turn`, `scale` |
+| `Color` | `hex`, `hsv`, `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
+| `Texture`, `Font` | `load`, `unload` |
+| Under `anti test` | `recorded()`, `count(shape)` |
+
+## anti.audio
+
+| Function | Does |
+|---|---|
+| `tone(hz, seconds) -> Sound` | a sine wave |
+| `load(path) -> Sound may fail` | a sound from a file |
+| `music(path) -> Music may fail` | a long file that is read while it plays |
+| `update()` | keeps music filled in a program without a window |
+| `recorded() -> []Play` | what a test played |
+
+A `Sound` has `play`, `stop`, `playing`, `set_volume`, `set_pitch`, `set_pan` and `unload`. `Music` has `play`, `stop`, `pause`, `resume`, `playing`, `set_volume` and `unload`.
+
+## anti.thread
+
+| Item | Does |
+|---|---|
+| `parallel(items, size, work) -> []R` | runs a worker over chunks of a slice and gives the results in order. Heap |
+| `start(work, arg) -> Job<R>` | runs a worker once. `join()` waits for its result |
+| `Atomic<T>` | an integer that threads share: `load`, `store`, `add`, `sub`, `swap`, `compare_swap` |
+| `Locked<T>` | a value behind a lock: `with(f)` |
+| `Channel<T>(capacity)` | a queue: `send`, `recv`, `close` |
+
+## anti.mem
+
+`Arena` holds copies that all end with it. `a.copy(s)` copies a text into it and `mem.slice(&a, xs)` a slice.
+
+## anti.lang
+
+A program imports `anti.lang` to name one of its types.
+
+| Type | Is |
+|---|---|
+| `Error` | the class of every error, with `code`, `message`, `cause` and `at` |
+| `Object` | the base of every class |
+| `Format` | the type of an `f"..."` as a parameter |
+| `Sink` | the interface of a place that takes bytes |
+| `Text` | the interface of a type that writes itself in an `f"..."` |
+| `SourceLocation`, `StackTrace` | a place in the source, and the calls that lead to one |
