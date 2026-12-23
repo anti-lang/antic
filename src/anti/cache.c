@@ -62,26 +62,32 @@ bool cache_holds(const char *output, const struct text *key)
 {
     struct text path = {0};
     struct text stored = {0};
-    struct text whole = {0};
-    struct text bytes = {0};
     bool same;
 
     text_appendf(&path, "%s%s", output, CACHE_KEY_SUFFIX);
     same = files_exists(output) && files_read(text_cstr(&path), &stored) &&
-           stored.length >= key->length &&
+           stored.length == key->length &&
            memcmp(stored.data, key->data, key->length) == 0;
-    if (same && stored.length > key->length) {
-        text_append_bytes(&whole, key->data, key->length);
-        same = files_read(output, &bytes);
-        output_line(&bytes, &whole);
-        same = same && stored.length == whole.length &&
-               memcmp(stored.data, whole.data, whole.length) == 0;
-    }
     text_free(&path);
     text_free(&stored);
+    return same;
+}
+
+bool cache_holds_library(const char *output, const struct text *key)
+{
+    struct text whole = {0};
+    struct text bytes = {0};
+    bool holds;
+
+    text_append_bytes(&whole, key->data, key->length);
+    holds = files_read(output, &bytes);
+    if (holds) {
+        output_line(&bytes, &whole);
+        holds = cache_holds(output, &whole);
+    }
     text_free(&whole);
     text_free(&bytes);
-    return same;
+    return holds;
 }
 
 void cache_drop(const char *output)

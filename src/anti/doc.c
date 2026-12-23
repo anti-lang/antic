@@ -921,7 +921,7 @@ int doc_run(const struct doc_request *r)
         page_render(&body, &pages[i], r->form);
         text_appendf(&path, "%s/%s%s", r->out, text_cstr(&pages[i].module),
                      suffix_of(r->form));
-        if (!files_write(text_cstr(&path), &body)) {
+        if (!files_replace_or_say(text_cstr(&path), &body)) {
             status = 1;
             goto done;
         }
@@ -930,7 +930,7 @@ int doc_run(const struct doc_request *r)
     path.length = 0;
     index_render(&body, pages, r->source_count, r->form);
     text_appendf(&path, "%s/%s%s", r->out, DOC_INDEX_NAME, suffix_of(r->form));
-    if (!files_write(text_cstr(&path), &body)) {
+    if (!files_replace_or_say(text_cstr(&path), &body)) {
         status = 1;
         goto done;
     }

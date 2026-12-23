@@ -99,12 +99,12 @@ int project_new(const char *name)
     text_appendf(&path, "%s/src", text_cstr(&directory));
     text_appendf(&file, "%s/%s", text_cstr(&directory), MANIFEST_FILE);
     if (!files_make_dirs_or_say(text_cstr(&directory)) ||
-        !files_write(text_cstr(&file), &manifest)) {
+        !files_replace_or_say(text_cstr(&file), &manifest)) {
         goto done;
     }
     file.length = 0;
     if (!unit_file(text_cstr(&path), name, SOURCE_SUFFIX, &file) ||
-        !files_write(text_cstr(&file), &source)) {
+        !files_replace_or_say(text_cstr(&file), &source)) {
         goto done;
     }
     path.length = 0;

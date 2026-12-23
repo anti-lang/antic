@@ -28,7 +28,7 @@ static bool write_line(const char *path, const char *line)
     bool ok;
 
     text_appendf(&bytes, "%s\n", line);
-    ok = files_write(path, &bytes);
+    ok = files_replace_or_say(path, &bytes);
     text_free(&bytes);
     return ok;
 }

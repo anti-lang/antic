@@ -152,7 +152,7 @@ static bool compile_library(const struct test_request *r,
     text_append(&key, text_cstr(&start));
     if (!(files_exists(text_cstr(&cached)) &&
           cache_imports_quietly(base, text_cstr(&cached), &key) &&
-          cache_holds(text_cstr(&cached), &key))) {
+          cache_holds_library(text_cstr(&cached), &key))) {
         cache_drop(text_cstr(&cached));
         if (!unit_library(&o, &library)) {
             goto done;
@@ -215,7 +215,7 @@ static bool compile_object(const struct test_request *r, struct test_unit *u,
         cache_drop(text_cstr(&u->object));
     }
     /* A module without `main` stops at its object. */
-    status = driver_run(&o);
+    status = unit_run(&o);
     ok = (status == 0 || status == DRIVER_OBJECT_ONLY) &&
          (r->tested == NULL || cache_store(text_cstr(&u->object), &key));
 done:
@@ -350,7 +350,7 @@ static bool compile_imports(const struct test_request *r,
         one.libraries = rest;
         one.library_count = kept;
         /* A module without `main` stops at its object. */
-        status = driver_run(&one);
+        status = unit_run(&one);
         ok = status == 0 || status == DRIVER_OBJECT_ONLY;
         if (ok) {
             out->items[out->count++] = object;
@@ -504,7 +504,7 @@ static bool run_unit(const struct test_request *r,
     } else if (!cached_path(r, u, TEST_CACHED_RUNNER, &program)) {
         goto done;
     }
-    if (!files_write(text_cstr(&path), &source)) {
+    if (!files_replace_or_say(text_cstr(&path), &source)) {
         goto done;
     }
     o.input = text_cstr(&path);
@@ -539,7 +539,7 @@ static bool run_unit(const struct test_request *r,
         }
     }
     if (!linked) {
-        if (driver_run(&o) != 0 ||
+        if (unit_run(&o) != 0 ||
             (r->tested != NULL && !cache_store(text_cstr(&program), &key))) {
             goto done;
         }

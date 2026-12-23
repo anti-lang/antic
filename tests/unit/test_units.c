@@ -16,7 +16,7 @@ static void write_source(const char *dir, const char *path, const char *text)
 
     CHECK(files_make_dirs(dir));
     text_append(&bytes, text);
-    CHECK(files_write(path, &bytes));
+    CHECK(files_replace_or_say(path, &bytes));
     text_free(&bytes);
 }
 

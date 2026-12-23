@@ -36,8 +36,7 @@ struct cache_flags {
 void cache_key(const char *input, const struct cache_flags *f,
                struct text *out);
 
-/* Whether the output stands and the key beside it is key. A key that holds
-   the digest of its output asks for an output of that digest as well. */
+/* Whether the output stands and the key beside it is key. */
 bool cache_holds(const char *output, const struct text *key);
 
 /* Forget the key of an output, so a compile that fails halfway leaves no
@@ -46,6 +45,10 @@ void cache_drop(const char *output);
 
 /* Write key beside the output. Returns false when it cannot be written. */
 bool cache_store(const char *output, const struct text *key);
+
+/* cache_holds of a library file, whose key ends with the digest of the
+   file. A key without it, or with that of other bytes, does not hold. */
+bool cache_holds_library(const char *output, const struct text *key);
 
 /* cache_store of a library file with the bytes library, whose digest
    follows the key.

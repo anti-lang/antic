@@ -37,7 +37,7 @@ static bool write_named(const char *dir, const char *name,
     bool ok;
 
     text_appendf(&path, "%s/%s", dir, name);
-    ok = files_write(text_cstr(&path), bytes);
+    ok = files_replace_or_say(text_cstr(&path), bytes);
     text_free(&path);
     return ok;
 }

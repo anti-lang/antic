@@ -302,19 +302,19 @@ anti_message(project_runner_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
-    FAULT open:144:EACCES
+    FAULT open:145:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read build/tests/lib/com/example/twice.antl")
 anti_message(project_runner_imports_unread
     SETUP write_project
-    FAULT open:150:EACCES
+    FAULT open:151:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_runner_object_key_unread
     SETUP write_project
-    FAULT open:151:EACCES
+    FAULT open:152:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o.key")

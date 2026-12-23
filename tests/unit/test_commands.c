@@ -34,7 +34,7 @@ static void write_text(const char *path, const char *text)
     struct text bytes = {0};
 
     text_append(&bytes, text);
-    CHECK(files_write(path, &bytes));
+    CHECK(files_replace_or_say(path, &bytes));
     text_free(&bytes);
 }
 

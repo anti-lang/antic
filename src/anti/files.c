@@ -173,33 +173,13 @@ bool files_remove_tree(const char *path)
 
 enum files_copied files_copy_which(const char *from, const char *to)
 {
-    FILE *in = platform_open(from, false);
-    FILE *out;
-    char buffer[65536];
-    size_t n;
-    enum files_copied result = FILES_COPIED;
+    struct text bytes = {0};
+    enum files_copied result = FILES_UNREAD;
 
-    if (in == NULL) {
-        return FILES_UNREAD;
+    if (files_read(from, &bytes)) {
+        result = files_replace(to, &bytes) ? FILES_COPIED : FILES_UNWRITTEN;
     }
-    out = platform_open(to, true);
-    if (out == NULL) {
-        ANTI_FCLOSE(in);
-        return FILES_UNWRITTEN;
-    }
-    while ((n = ANTI_FREAD(buffer, 1, sizeof buffer, in)) > 0) {
-        if (ANTI_FWRITE(buffer, 1, n, out) != n) {
-            result = FILES_UNWRITTEN;
-            break;
-        }
-    }
-    if (result == FILES_COPIED && ANTI_FERROR(in)) {
-        result = FILES_UNREAD;
-    }
-    ANTI_FCLOSE(in);
-    if (ANTI_FCLOSE(out) != 0 && result == FILES_COPIED) {
-        result = FILES_UNWRITTEN;
-    }
+    text_free(&bytes);
     return result;
 }
 
@@ -278,38 +258,25 @@ static bool write_stream(FILE *f, const struct text *bytes)
     return ANTI_FCLOSE(f) == 0 && ok;
 }
 
-bool files_write(const char *path, const struct text *bytes)
-{
-    FILE *f = platform_open(path, true);
-
-    if (f == NULL) {
-        say_anti("cannot write %s\n", path);
-        return false;
-    }
-    if (!write_stream(f, bytes)) {
-        say_anti("cannot write %s\n", path);
-        return false;
-    }
-    return true;
-}
-
 /* Whether name is the one files_new_name gives for the file base in a
    process that runs no more. The one with the number of this process is a
    leftover as well, since this process writes one file at a time. */
 static bool left_behind(const char *name, const char *base)
 {
     size_t n = strlen(base);
-    char *end;
     unsigned long id;
+    char form[32];
 
-    if (strncmp(name, base, n) != 0 || name[n] != '.' ||
-        name[n + 1] < '0' || name[n + 1] > '9') {
+    if (strncmp(name, base, n) != 0 || name[n] != '.') {
         return false;
     }
     errno = 0;
-    id = strtoul(name + n + 1, &end, 10);
+    id = strtoul(name + n + 1, NULL, 10);
+    /* The number written again is the name, so no other form of it, as
+       one with a zero before it, names a file of anti. */
+    snprintf(form, sizeof form, "%lu" FILES_NEW_SUFFIX, id);
     return errno == 0 && id > 0 && id <= INT32_MAX &&
-           strcmp(end, FILES_NEW_SUFFIX) == 0 &&
+           strcmp(name + n + 1, form) == 0 &&
            (id == platform_process_id() || !platform_process_runs(id));
 }
 
@@ -329,8 +296,12 @@ static void remove_left_behind(const char *path)
     files_list_names(dir.length > 0 ? text_cstr(&dir) : ".", &names);
     for (i = 0; i < names.count; i++) {
         if (left_behind(text_cstr(&names.items[i]), base)) {
+            enum platform_kind kind;
             text_append(&dir, text_cstr(&names.items[i]));
-            platform_remove(text_cstr(&dir));
+            kind = platform_kind(text_cstr(&dir), false);
+            if (kind == PLATFORM_FILE || kind == PLATFORM_LINK) {
+                platform_remove(text_cstr(&dir));
+            }
             dir.length = (size_t)(base - path);
         }
     }
@@ -368,6 +339,61 @@ static bool put_in_place(const char *path, const struct text *bytes,
     }
     text_free(&temporary);
     return ok;
+}
+
+/* Whether a write of base may go to the file name beside it, by the
+   comment of files_drop_links. */
+static bool written_beside(const char *name, const char *base)
+{
+    size_t n = strlen(base);
+    const char *dot = strrchr(base, '.');
+    size_t stem = dot != NULL && dot != base ? (size_t)(dot - base) : n;
+
+    return strcmp(name, base) == 0 ||
+           (strncmp(name, base, stem) == 0 && name[stem] == '.');
+}
+
+/* Remove the links of the directory dir, which ends with a separator or
+   is empty, that belong to base, or every link where base is NULL, and go
+   down into the directories that do. */
+static void drop_links(struct text *dir, const char *base)
+{
+    struct files_list names = {0};
+    size_t length = dir->length;
+    size_t i;
+
+    files_list_names(length > 0 ? text_cstr(dir) : ".", &names);
+    for (i = 0; i < names.count; i++) {
+        const char *name = text_cstr(&names.items[i]);
+        enum platform_kind kind;
+        if (base != NULL && !written_beside(name, base)) {
+            continue;
+        }
+        text_append(dir, name);
+        kind = platform_kind(text_cstr(dir), false);
+        if (kind == PLATFORM_LINK) {
+            platform_remove(text_cstr(dir));
+        } else if (kind == PLATFORM_DIRECTORY) {
+            text_append(dir, "/");
+            drop_links(dir, NULL);
+        }
+        dir->length = length;
+    }
+    files_list_free(&names);
+}
+
+/* The calls go uncounted in a build with faults, since they decide no
+   answer of the command. */
+void files_drop_links(const char *path)
+{
+    const char *base = files_base_name(path);
+    struct text dir = {0};
+
+    ANTI_FAULT_HOLD(true);
+    text_append_bytes(&dir, path, (size_t)(base - path));
+    drop_links(&dir, base);
+    ANTI_FAULT_HOLD(false);
+    text_free(&dir);
 }
 
 static bool same_bytes(const struct text *a, const struct text *b)

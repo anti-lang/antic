@@ -307,7 +307,7 @@ static bool module_library(struct build *b, const struct unit *u,
     text_append(&key, text_cstr(&base));
     if (library_readable(text_cstr(output)) &&
         imports_key(b, t, cpu, text_cstr(output), false, &key) &&
-        cache_holds(text_cstr(output), &key)) {
+        cache_holds_library(text_cstr(output), &key)) {
         ok = true;
         goto done;
     }
@@ -422,7 +422,7 @@ static bool object_compile(const struct object_context *c, const char *library,
         goto done;
     }
     cache_drop(text_cstr(out));
-    status = driver_run(&o);
+    status = unit_run(&o);
     ok = (status == 0 || status == DRIVER_OBJECT_ONLY) &&
          cache_store(text_cstr(out), &key);
 done:
@@ -566,7 +566,7 @@ static bool deliver_notice(struct build *b, enum target t, enum cpu_level cpu,
     ok = ok && licensing_project(&project, &notice);
     if (ok && (beside || b->r->notice == BUILD_NOTICE_WRITE)) {
         text_appendf(&path, "%s/%s", text_cstr(&b->dist_dir), NOTICE_FILE);
-        ok = files_write(text_cstr(&path), &notice);
+        ok = files_replace_or_say(text_cstr(&path), &notice);
     }
     if (ok && b->r->notice == BUILD_NOTICE_PRINT && b->depth == 0) {
         fputs(text_cstr(&notice), stdout);
@@ -882,7 +882,7 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
         goto done;
     }
     ok = b->program_reused ||
-         (driver_run(&o) == 0 && program_store(b));
+         (unit_run(&o) == 0 && program_store(b));
 done:
     for (i = 0; paths != NULL && i < count; i++) {
         text_free(&paths[i]);
@@ -942,7 +942,7 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
         return true;
     }
     debug_twin(b, t, &twin);
-    ok = driver_run(&o) == 0;
+    ok = unit_run(&o) == 0;
     if (ok && !files_copy_program(text_cstr(&b->name), text_cstr(&twin))) {
         say_anti("cannot write %s\n", text_cstr(&twin));
         ok = false;
@@ -1156,6 +1156,7 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
                             const struct strings *libraries)
 {
     struct options o;
+    struct text header = {0};
     const char *base = modpath_last(text_cstr(&b->m.name));
     bool ok;
 
@@ -1166,7 +1167,13 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
     o.libraries = libraries->items;
     o.library_count = libraries->count;
     o.lib = b->r->lib == BUILD_LIB_STATIC ? LIB_STATIC : LIB_SHARED;
-    ok = driver_run(&o) == 0;
+    /* The header takes the name of the package without the `lib` of the
+       library. */
+    text_appendf(&header, "%s/%s%s", text_cstr(&b->build_dir), base,
+                 HEADER_SUFFIX);
+    files_drop_links(text_cstr(&header));
+    text_free(&header);
+    ok = unit_run(&o) == 0;
     if (ok) {
         struct text file = {0};
         struct text name = {0};

@@ -231,7 +231,7 @@ bool symmap_write(const char *program, const char *dwarf, enum target t,
         }
         text_append(&out, "\n");
     }
-    ok = ok && files_write(path, &out);
+    ok = ok && files_replace_or_say(path, &out);
     for (i = 0; i < m.count; i++) {
         text_free(&m.items[i].name);
         text_free(&m.items[i].file);

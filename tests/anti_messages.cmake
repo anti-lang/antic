@@ -324,11 +324,11 @@ anti_message(fault_new_directory_not_made
     ARGS new com.example.app
     ERR "anti: cannot make app")
 anti_message(fault_new_manifest_not_written
-    FAULT open:1:EACCES
+    FAULT open:2:EACCES
     ARGS new com.example.app
     ERR "anti: cannot write app/anti.toml")
 anti_message(fault_new_module_not_written
-    FAULT open:2:EACCES
+    FAULT open:4:EACCES
     ARGS new com.example.app
     ERR "anti: cannot write app/src/com/example/app.anti")
 # T153: the directory `test`. Each path is made from the top down, so the
@@ -394,7 +394,7 @@ anti_message(fault_sdk_import_not_replaced
 anti_message(fault_sdk_import_digest_not_written
     FILES stubs/sdk-version "14.0\n"
     SETUP pack_versioned_bundle
-    FAULT open:2:EACCES
+    FAULT open:3:EACCES
     ARGS sdk import bundle.tar.xz --sysroot sysroot
     ERR "anti: cannot write sysroot/macos-arm64/sdk/digest")
 # anti sdk export of an SDK with one stub in usr/lib, sdk.c. The run opens
@@ -419,7 +419,7 @@ if(CMAKE_HOST_APPLE)
     anti_message(fault_sdk_export_frameworks_unread
         FILES ${sdk_files}
         DIRECTORIES MacOSX.sdk/System/Library/Frameworks
-        FAULT open:5:EACCES
+        FAULT open:6:EACCES
         ARGS sdk export --sdk MacOSX.sdk -o out
         ERR "anti: cannot copy the stubs of MacOSX.sdk/System/Library/Frameworks")
     anti_message(fault_sdk_export_version_not_written

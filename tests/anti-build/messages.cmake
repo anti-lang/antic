@@ -1188,7 +1188,7 @@ anti_message(fault_sources_unread
     ERR "anti: cannot read ${RUNTIME}/licenses/sources.txt")
 anti_message(fault_notice_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT open:50:EACCES
+    FAULT open:51:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/NOTICE.txt")
 # own_package of build.c reads the licence file again for the notice,
@@ -1418,7 +1418,7 @@ anti_message(fault_run_not_waited
 # The symbols archive of a release build reads the program for its build
 # id, its twin with debug information for the map of its sections, and
 # that twin and the map again for the archive, symmap.c and zip.c. On
-# macOS these are the fifty-fifth to the sixty-first open of the build, after
+# macOS these are the fifty-sixth to the sixty-third open of the build, after
 # the two reads of the check of the dSYM, which no other host makes.
 # The DWARF of the dSYM stands between them twice, read for the map and
 # for the archive, with the map itself.
@@ -1426,10 +1426,10 @@ set(dsym_opens 0)
 if(CMAKE_HOST_APPLE)
     set(dsym_opens 2)
 endif()
-math(EXPR open_id "53 + ${dsym_opens}")
-math(EXPR open_twin "54 + ${dsym_opens}")
-math(EXPR open_entry "57 + ${dsym_opens}")
-math(EXPR open_map "59 + ${dsym_opens}")
+math(EXPR open_id "54 + ${dsym_opens}")
+math(EXPR open_twin "55 + ${dsym_opens}")
+math(EXPR open_entry "59 + ${dsym_opens}")
+math(EXPR open_map "61 + ${dsym_opens}")
 anti_message(fault_program_unread_for_id
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT open:${open_id}:EACCES
@@ -1458,12 +1458,12 @@ if(CMAKE_HOST_APPLE)
     set(dwarf "${release_dir}/app.debug.dSYM/Contents/Resources/DWARF/app.debug")
     anti_message(fault_dsym_unread_for_map
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT open:57:EACCES
+        FAULT open:58:EACCES
         ARGS build --release ${tools}
         ERR "anti: cannot read ${dwarf}")
     anti_message(fault_archive_dsym_unread
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-        FAULT open:60:EACCES
+        FAULT open:62:EACCES
         ARGS build --release ${tools}
         ERR "anti: cannot read ${dwarf}")
 endif()
@@ -1521,10 +1521,10 @@ fetch_message(fault_fetch_index_unread open:3:EACCES
 fetch_message(fault_fetch_cached_index_unread read:8:EIO
     "anti: cannot read ${cached_index}"
     "${no_version}")
-fetch_message(fault_fetch_stamp_not_written open:9:EACCES
+fetch_message(fault_fetch_stamp_not_written open:10:EACCES
     "anti: cannot write ${cached_index}.checked"
     "antic: ${fetched_module} is not a library file")
-fetch_message(fault_fetch_module_unread open:11:EACCES
+fetch_message(fault_fetch_module_unread open:12:EACCES
     "anti: ${repo_url}/com.example.units/1.2.0/com.example.units.antl: cannot read ${WORK}/repo/com.example.units/1.2.0/com.example.units.antl")
 fetch_message(fault_fetch_module_digest_unread read:14:EIO
     "anti: cannot read ${fetched_module}")
@@ -1683,7 +1683,7 @@ anti_message(fault_release_imports_unread_for_the_program_key
     FAULT open:24:EACCES
     ARGS build --release ${tools}
     ERR "antic: cannot open ${release_dir}/lib/com/example/app.antl")
-math(EXPR open_links "62 + ${dsym_opens}")
+math(EXPR open_links "65 + ${dsym_opens}")
 anti_message(fault_release_links_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT open:${open_links}:EACCES

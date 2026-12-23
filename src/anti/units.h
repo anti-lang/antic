@@ -77,6 +77,11 @@ void unit_options(struct options *o, const char *package, const char *runtime,
    by T1343 of docs/audit/tests-findings.md. */
 bool unit_library(const struct options *o, struct text *bytes);
 
+/* Run the driver over o, whose output stands in build/. The links at the
+   paths it writes go first, by files_drop_links. Returns the status of
+   the driver. */
+int unit_run(const struct options *o);
+
 /* The host target at its default processor level, which a run of
    `anti check`, `anti test`, `anti doc` and `anti bind` compiles for.
    Prints the message and returns false on a host antic does not know. */

@@ -42,7 +42,7 @@ bool files_make_dirs_or_say(const char *path);
    removed already. A symbolic link is removed, never followed. */
 bool files_remove_tree(const char *path);
 
-/* Copy the bytes of the file from to the new file to. */
+/* Copy the bytes of the file from to the file to, by files_replace. */
 bool files_copy(const char *from, const char *to);
 
 /* What files_copy_which gives: the copy is done, or from could not be
@@ -77,11 +77,6 @@ bool files_read_file(const char *path, struct text *out);
 /* files_read, which also prints that path cannot be read when it fails. */
 bool files_read_reported(const char *path, struct text *out);
 
-/* Write bytes as the whole file at path. Returns false, and prints that
-   path cannot be written, when fopen, fwrite or fclose fails. fclose is
-   where a full disk reports the bytes of the last buffer. */
-bool files_write(const char *path, const struct text *bytes);
-
 /* The suffix of the file a write fills beside the one it replaces. */
 #define FILES_NEW_SUFFIX ".new"
 
@@ -95,10 +90,10 @@ void files_new_name(const char *path, struct text *out);
    path then stays as it was. Prints nothing.
 
    DESIGN: two commands of anti may run at once over one project, as an
-   editor that checks each save beside a build. A file that one command
-   writes and another reads is therefore written with files_replace or
-   files_copy_program and never in place, by T1343 of
-   docs/audit/tests-findings.md.
+   editor that checks each save beside a build. No file is therefore
+   written in place, by T1343 of docs/audit/tests-findings.md. Every file
+   that anti writes itself goes through this function or
+   files_copy_program, and the test `one_writer` holds that.
 
    DESIGN: a path that is a symbolic link becomes a plain file, and the
    file the link leads to keeps its bytes. A project from outside may hold
@@ -118,6 +113,21 @@ bool files_replace_or_say(const char *path, const struct text *bytes);
    start file of a shell as well, so a link in the src/ of a project from
    outside could turn the write on a file of the user. */
 bool files_replace_source(const char *path, const struct text *bytes);
+
+/* Remove each symbolic link that stands where a write of path could go:
+   at path, and at a name beside it that adds a suffix to path or puts
+   another in place of its last one, as `app.o`, `app.ll` and the bundle
+   `app.debug.dSYM` stand beside `app`. In a directory of such a name every
+   link goes. A link leaves and the file it leads to stays. A link that
+   cannot be removed stays, and the write then goes through it as it would
+   through one the user made.
+
+   DESIGN: a project from outside may ship a link under build/ or dist/ to
+   a file of the user. antic writes in place and names files of its own
+   beside its output, and so do the tools anti runs, so anti removes the
+   links before it hands over a path. It does so in these two directories
+   alone: with `-o` of antic the path is the user's. */
+void files_drop_links(const char *path);
 
 /* The last part of path, after the last `/` or `\\`. Both separators
    count on every host, so a path written on Windows splits the same way

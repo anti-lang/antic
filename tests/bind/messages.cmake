@@ -688,13 +688,13 @@ anti_message(clang_cast_of_a_negative_number STATUS 0
 set(fault_api "{\"functions\": [], \"structs\": [{\"name\": \"Vec\", \"fields\": [{\"name\": \"x\", \"type\": \"float\"}]}]}")
 anti_message(fault_module_not_written
     FILES api.json "${fault_api}"
-    FAULT open:2:EACCES
+    FAULT open:3:EACCES
     ARGS bind api.json -o ../out
     ERR "anti: cannot write ../out/api.anti")
 # The shim of a static inline function, written after the module.
 anti_message(fault_shim_not_written
     FILES api.h "static inline int twice(int n) { return n * 2; }\n"
-    FAULT open:2:EACCES
+    FAULT open:4:EACCES
     ARGS bind --clang api.h -o ../out --runtime "${RUNTIME}"
     ERR "anti: cannot write ../out/shim_api.c")
 # T153: the output directory, which anti bind leaves without a message.

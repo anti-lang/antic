@@ -46,7 +46,7 @@ static void notices(void)
                                 "text for lib\n"
                                 "the text of MIT\n");
     text_free(&text);
-    CHECK(files_write("binary", &bytes));
+    CHECK(files_replace_or_say("binary", &bytes));
     CHECK(licensing_text_of("binary", &text));
     CHECK(text.length > 0);
     text_free(&text);
@@ -78,7 +78,7 @@ static void sources(void)
     CHECK(!licensing_source_version(&text, "mus", &out));
     CHECK(!licensing_source_version(&text, "name", &out));
     CHECK(files_make_dirs("runtime/" RUNTIME_LICENSES_DIR));
-    CHECK(files_write("runtime/" RUNTIME_LICENSES_DIR "/" RUNTIME_SOURCES_FILE,
+    CHECK(files_replace_or_say("runtime/" RUNTIME_LICENSES_DIR "/" RUNTIME_SOURCES_FILE,
                       &text));
     text_free(&text);
     text_append(&text, "text for musl mimalloc\nthe text of MIT");

@@ -48,7 +48,7 @@ static void read_whole(void)
         char c = (char)('a' + (char)(i % 26));
         text_append_bytes(&bytes, &c, 1);
     }
-    CHECK(files_write(FILE_NAME, &bytes));
+    CHECK(files_replace_or_say(FILE_NAME, &bytes));
     CHECK(files_read(FILE_NAME, &back));
     CHECK(back.length == bytes.length);
     CHECK(back.length == bytes.length &&
@@ -89,10 +89,10 @@ static void write_errors(void)
     text_append(&bytes, "anti");
     files_remove_tree(TREE);
     fputs("anti test: the message below is expected\n", stderr);
-    CHECK(!files_write(TREE "/absent/file.bin", &bytes));
+    CHECK(!files_replace_or_say(TREE "/absent/file.bin", &bytes));
 #if defined(__linux__)
     fputs("anti test: the message below is expected\n", stderr);
-    CHECK(!files_write("/dev/full", &bytes));
+    CHECK(!files_replace_or_say("/dev/full", &bytes));
 #endif
     text_free(&bytes);
 }
@@ -102,7 +102,7 @@ static void touch(const char *path)
 {
     struct text empty = {0};
 
-    CHECK(files_write(path, &empty));
+    CHECK(files_replace_or_say(path, &empty));
 }
 
 /* M15 of the first audit. A directory without permission to read failed
@@ -194,12 +194,12 @@ static void replace_whole(void)
     CHECK(files_read(TREE "/a.bin", &back));
     CHECK_STR(text_cstr(&back), "two");
 
-    CHECK(files_write(TREE "/from.bin", &two));
+    CHECK(files_replace_or_say(TREE "/from.bin", &two));
     CHECK(platform_identity(TREE "/a.bin", &before));
     CHECK(files_copy_program(TREE "/from.bin", TREE "/a.bin"));
     CHECK(platform_identity(TREE "/a.bin", &after));
     CHECK(before.file == after.file);
-    CHECK(files_write(TREE "/from.bin", &one));
+    CHECK(files_replace_or_say(TREE "/from.bin", &one));
     CHECK(files_copy_program(TREE "/from.bin", TREE "/a.bin"));
     back.length = 0;
     CHECK(files_read(TREE "/a.bin", &back));
@@ -210,11 +210,16 @@ static void replace_whole(void)
        process that runs and a file of another name stay. No system gives a
        process the number 999999999. */
     files_new_name(TREE "/a.bin", &mine);
-    CHECK(files_write(TREE "/a.bin.999999999" FILES_NEW_SUFFIX, &one));
-    CHECK(files_write(TREE "/b.bin.999999999" FILES_NEW_SUFFIX, &one));
-    CHECK(files_write(TREE "/a.bin.1" FILES_NEW_SUFFIX, &one));
-    CHECK(files_write(TREE "/a.bin.x" FILES_NEW_SUFFIX, &one));
+    CHECK(files_replace_or_say(TREE "/a.bin.999999999" FILES_NEW_SUFFIX, &one));
+    CHECK(files_replace_or_say(TREE "/b.bin.999999999" FILES_NEW_SUFFIX, &one));
+    CHECK(files_replace_or_say(TREE "/a.bin.1" FILES_NEW_SUFFIX, &one));
+    CHECK(files_replace_or_say(TREE "/a.bin.x" FILES_NEW_SUFFIX, &one));
+    CHECK(files_replace_or_say(TREE "/a.bin.0999999999" FILES_NEW_SUFFIX,
+                               &one));
+    CHECK(platform_make_dir(TREE "/a.bin.999999998" FILES_NEW_SUFFIX));
     CHECK(files_replace(TREE "/a.bin", &two));
+    CHECK(files_exists(TREE "/a.bin.0999999999" FILES_NEW_SUFFIX));
+    CHECK(files_exists(TREE "/a.bin.999999998" FILES_NEW_SUFFIX));
     CHECK(!files_exists(text_cstr(&mine)));
     CHECK(!files_exists(TREE "/a.bin.999999999" FILES_NEW_SUFFIX));
     CHECK(files_exists(TREE "/b.bin.999999999" FILES_NEW_SUFFIX));
@@ -245,7 +250,7 @@ static void replace_links(void)
     CHECK(files_make_dirs(TREE "/project"));
     text_append(&one, "one");
     text_append(&two, "two");
-    CHECK(files_write(TREE "/mine", &one));
+    CHECK(files_replace_or_say(TREE "/mine", &one));
     CHECK(chmod(TREE "/mine", 04700) == 0);
     CHECK(symlink("../mine", TREE "/project/lock") == 0);
     CHECK(files_replace(TREE "/project/lock", &two));
@@ -322,7 +327,7 @@ static void utf8_names(void)
           INVALID_FILE_ATTRIBUTES);
 #endif
     text_append(&bytes, "anti");
-    CHECK(files_write(UTF8_FILE, &bytes));
+    CHECK(files_replace_or_say(UTF8_FILE, &bytes));
     CHECK(files_copy_program(UTF8_FILE, UTF8_TREE "/src/copy.anti"));
     CHECK(files_list_tree(UTF8_TREE, ".anti", &found));
     CHECK(found.count == 2);
@@ -354,7 +359,7 @@ static void anti_layer(void)
     CHECK(platform_make_dir(TREE));
     CHECK(platform_kind(TREE, false) == PLATFORM_DIRECTORY);
     text_append(&bytes, "anti");
-    CHECK(files_write(TREE "/a.bin", &bytes));
+    CHECK(files_replace_or_say(TREE "/a.bin", &bytes));
     CHECK(platform_kind(TREE "/a.bin", true) == PLATFORM_FILE);
     CHECK(platform_rename(TREE "/a.bin", TREE "/b.bin"));
     CHECK(platform_kind(TREE "/a.bin", true) == PLATFORM_MISSING);
@@ -366,9 +371,9 @@ static void anti_layer(void)
     CHECK(platform_remove_entry(TREE "/b.bin"));
     CHECK(!platform_remove_entry(TREE "/b.bin"));
 #if !defined(_WIN32)
-    CHECK(files_write(TREE "/a.bin", &bytes));
+    CHECK(files_replace_or_say(TREE "/a.bin", &bytes));
     CHECK(chmod(TREE "/a.bin", 0750) == 0);
-    CHECK(files_write(TREE "/b.bin", &bytes));
+    CHECK(files_replace_or_say(TREE "/b.bin", &bytes));
     CHECK(platform_copy_permissions(TREE "/a.bin", TREE "/b.bin"));
     {
         struct stat st;
@@ -402,7 +407,7 @@ static void regular_files(void)
     files_remove_tree(TREE);
     CHECK(platform_make_dir(TREE));
     text_append(&bytes, "anti");
-    CHECK(files_write(TREE "/a.bin", &bytes));
+    CHECK(files_replace_or_say(TREE "/a.bin", &bytes));
     CHECK(files_read_file(TREE "/a.bin", &back));
     CHECK_STR(text_cstr(&back), "anti");
     CHECK(!files_read_file(TREE, &back));
@@ -467,8 +472,8 @@ static void copy_over_mapped(void)
     CHECK(platform_make_dir(TREE));
     text_append(&old, "old program");
     text_append(&fresh, "new program");
-    CHECK(files_write(TREE "/app.exe", &old));
-    CHECK(files_write(TREE "/build.exe", &fresh));
+    CHECK(files_replace_or_say(TREE "/app.exe", &old));
+    CHECK(files_replace_or_say(TREE "/build.exe", &fresh));
     view = map_file(L"" TREE L"\\app.exe", false, &section);
     CHECK(view != NULL);
     CHECK(files_copy_program(TREE "/build.exe", TREE "/app.exe"));
@@ -509,7 +514,7 @@ static void copy_over_image(void)
     CHECK(platform_make_dir(TREE));
     CHECK(CopyFileW(self, L"" TREE L"\\app.exe", FALSE));
     text_append(&fresh, "new program");
-    CHECK(files_write(TREE "/build.exe", &fresh));
+    CHECK(files_replace_or_say(TREE "/build.exe", &fresh));
     view = map_file(L"" TREE L"\\app.exe", true, &section);
     CHECK(view != NULL);
     CHECK(files_copy_program(TREE "/build.exe", TREE "/app.exe"));
@@ -543,8 +548,8 @@ static void copy_over_held(void)
     CHECK(platform_make_dir(TREE));
     text_append(&old, "old program");
     text_append(&fresh, "new program");
-    CHECK(files_write(TREE "/app.exe", &old));
-    CHECK(files_write(TREE "/build.exe", &fresh));
+    CHECK(files_replace_or_say(TREE "/app.exe", &old));
+    CHECK(files_replace_or_say(TREE "/build.exe", &fresh));
     held = CreateFileW(L"" TREE L"\\app.exe", GENERIC_READ, FILE_SHARE_READ,
                        NULL, OPEN_EXISTING, 0, NULL);
     CHECK(held != INVALID_HANDLE_VALUE);

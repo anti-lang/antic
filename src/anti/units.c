@@ -48,6 +48,12 @@ bool unit_library(const struct options *o, struct text *bytes)
     return ok;
 }
 
+int unit_run(const struct options *o)
+{
+    files_drop_links(o->output);
+    return driver_run(o);
+}
+
 bool unit_host(enum target *target, enum cpu_level *cpu)
 {
     if (!target_host(target)) {

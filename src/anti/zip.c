@@ -162,7 +162,7 @@ bool zip_write(const char *path, const struct zip_entry *entries, size_t count)
         put32(&out, (uint32_t)directory.length);
         put32(&out, start);
         put16(&out, 0);
-        ok = files_write(path, &out);
+        ok = files_replace_or_say(path, &out);
     }
     free(offsets);
     text_free(&out);

@@ -6979,7 +6979,8 @@ set_tests_properties(fmt_canonical_runner PROPERTIES
 # its own. The header of the runner states each case.
 set(dependency_links)
 if(NOT WIN32)
-    set(dependency_links links_out fmt_link)
+    set(dependency_links links_out links_build links_release links_library
+        links_test links_doc fmt_link)
 endif()
 foreach(case check check_all_targets check_file check_error check_cycle doc
         beside_build doc_file doc_library check_dependency_source
@@ -7516,6 +7517,10 @@ add_test(NAME linux_libc
         -P "${ANTIC_RUNNERS}/run_linux_libc.cmake")
 set_tests_properties(linux_libc PROPERTIES SKIP_REGULAR_EXPRESSION "SKIP: ")
 add_executable(raw_bytes_c raw/raw_bytes.c)
+# Every file that anti writes goes through one of two functions.
+add_test(NAME one_writer
+    COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
+            -P "${ANTIC_RUNNERS}/run_one_writer.cmake")
 add_test(NAME raw_output
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
             ${ANTIC_AND_RUNTIME}

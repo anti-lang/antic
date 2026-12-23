@@ -54,6 +54,12 @@
 #                         a project whose dependency stands in a repository,
 #                         with an empty cache of the user: the run fetches the
 #                         index and the library file and writes anti.lock
+#   links_build, links_release, links_library, links_test, links_doc
+#                         every file that a run of the command left in build/
+#                         and dist/ becomes a link to a file outside the
+#                         project, and so do the files a run deletes at its
+#                         end. The next run over changed sources writes none
+#                         of the files outside
 #   fmt_link              fmt of a source that is a link writes the file the
 #                         link leads to and keeps the link. A link that
 #                         fmt finds itself becomes a plain file, and the file
@@ -384,6 +390,62 @@ elseif(CASE STREQUAL "links_out")
        IS_SYMLINK "${here}/anti.lock" OR IS_SYMLINK "${library}")
         message(FATAL_ERROR "status ${status}, and the file holds\n${text}\n"
                             "${got}")
+    endif()
+elseif(CASE MATCHES "^links_(build|release|library|test|doc)$")
+    set(command_build build)
+    set(command_release build --release)
+    set(command_library build --lib shared)
+    set(command_test test)
+    set(command_doc doc)
+    set(command ${command_${CMAKE_MATCH_1}} ${tools})
+    if(CASE STREQUAL "links_library")
+        set(here "${WORK}/base")
+        file(APPEND "${here}/src/com/example/base.anti"
+             "\n/// One.\nexport fn one() -> int\n{\n\treturn 1;\n}\n")
+    endif()
+    run_anti(status got ${command})
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "the first run: status ${status}\n${got}")
+    endif()
+    file(GLOB_RECURSE made "${here}/build/*" "${here}/dist/*")
+    # What antic writes and removes again stands beside the object or the
+    # program it belongs to.
+    foreach(file IN LISTS made)
+        if(file MATCHES "/obj/.*\\.o$" OR file MATCHES "/(dev|release)/[^/]*app[^/.]*$")
+            string(REGEX REPLACE "\\.o$" "" base "${file}")
+            foreach(suffix .o .ll .bc .s)
+                if(NOT EXISTS "${base}${suffix}")
+                    list(APPEND made "${base}${suffix}")
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    set(outside)
+    set(at 0)
+    foreach(file IN LISTS made)
+        math(EXPR at "${at} + 1")
+        file(WRITE "${WORK}/outside/${at}" "the file ${at} of the user\n")
+        file(REMOVE "${file}")
+        file(CREATE_LINK "${WORK}/outside/${at}" "${file}" SYMBOLIC)
+    endforeach()
+    # Every source changes, so every output is written again.
+    file(GLOB_RECURSE sources "${WORK}/*/src/*.anti")
+    foreach(file IN LISTS sources)
+        file(APPEND "${file}" "\n/// One more.\npub fn more() -> int\n{\n\treturn 1;\n}\n")
+    endforeach()
+    run_anti(status got ${command})
+    set(written "")
+    set(at 0)
+    foreach(file IN LISTS made)
+        math(EXPR at "${at} + 1")
+        file(READ "${WORK}/outside/${at}" text)
+        if(NOT text STREQUAL "the file ${at} of the user\n")
+            string(APPEND written "${file}\n")
+        endif()
+    endforeach()
+    if(NOT status EQUAL 0 OR NOT written STREQUAL "")
+        message(FATAL_ERROR "anti ${command}: status ${status}\n${got}\n"
+                            "written through a link:\n${written}")
     endif()
 elseif(CASE STREQUAL "fmt_link")
     set(source "${here}/src/com/example/app/labels.anti")

@@ -32,10 +32,10 @@ archives, and `anti fmt` reads tokens. None of the three looks up a module.
 
 ## Replaced files
 
-`anti.lock`, the keys, the library files, the link facts, the digests and the files of the
-cache are replaced as a whole. A link at such a path becomes a plain file, since a project
-from outside may point one at a file of the user. The new file is opened only when nothing
-stands under its name. The next write of the same file removes what a stopped process left.
+Every file that anti writes itself is replaced as a whole, and the test `one_writer` refuses
+another way. A link at its path becomes a plain file, since a project from outside may point
+one at a file of the user. The new file is opened only when nothing stands under its name.
+The next write of the same file removes what a stopped process left.
 
 `anti fmt` keeps a link that the user names and writes the file behind it. A link that it
 finds under `src/` becomes a plain file. The lexer takes `export PATH=/x` as well, so such
@@ -44,18 +44,21 @@ a link could turn the formatter on the start file of a shell.
 The key of a library file holds the digest of the bytes its process wrote (T1345). Where
 two builds at once leave an older file under a newer key, the next build writes it again.
 
+antic itself writes in place, and so do the tools anti runs. Before each such run anti
+removes the links that stand in `build/` at the paths of its output (T1346). With `-o` of
+antic the path is the user's, and a link is followed.
+
 ## Open
 
 antic writes objects and programs in `build/` in place. Two builds of one project at once,
 with changed sources, may meet there. A check or a page writes none of them, unless a path
-dependency holds `main`. These writes and those of antic follow a symbolic link that a
-project from outside put in `build/`. The files of the next section do not.
+dependency holds `main`.
 
 `check` and `doc` take no `--offline`, which `build` has.
 
 ## Tests
 
-`tests/runners/run_anti_path_dependency.cmake` has 23 cases over the projects `app`,
+`tests/runners/run_anti_path_dependency.cmake` has 32 cases over the projects `app`,
 `units` and `base`, each of which depends on the next. Eight of the first eleven failed
 before the change. `fmt`, `test` and `no_dependency` passed before it and hold what
 worked. `beside_build` runs a build and three checks at once for eight rounds.
