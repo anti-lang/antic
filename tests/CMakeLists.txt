@@ -6978,7 +6978,7 @@ set_tests_properties(fmt_canonical_runner PROPERTIES
 # The commands of anti in a project with a path dependency, which has one of
 # its own. The header of the runner states each case.
 set(dependency_links)
-if(NOT WIN32)
+if(NOT ANTIC_HOST_OS STREQUAL "windows")
     set(dependency_links links_out links_build links_release links_library
         links_test links_doc fmt_link)
 endif()
