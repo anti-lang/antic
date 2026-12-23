@@ -769,7 +769,7 @@ A method of Java is virtual unless it is `private`, `static` or `final`, and the
 A function of a class body takes `self`, a `*Class`, as its first parameter. A field is always written `self.x`: a bare `x` in a body is a local, a parameter, a constant of the class or an item of the module.
 
 - `pub fn` has an entry in the table of the class and is visible everywhere.
-- `fn` without a marker is private to the module. It has no table entry and is called directly.
+- `fn` without a marker is private to the module. It has an entry in the table as well, so a class of the same module replaces it with `concrete fn`, which stays private. A class of another module may use its name for a function of its own, and the two stand apart.
 - `abstract fn f(self) -> R;` has no body and an entry in the table at either level. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`. A private one is filled in its own module alone, so a class of another module that leaves it open is not inherited there.
 - `concrete fn f(self)` replaces an inherited entry and keeps the level of the function it replaces. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
 - A function without `self` is static and is called as `Circle.unit()`.
@@ -1015,18 +1015,18 @@ b2:
     ret f32 %7
 }
 fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
-b0:
-    %1 = call f32 @calls.Shape.doubled(%0)
+...
+    %4 = mul i64 7, size_of ptr
 ```
 
-`any_area` calls `s.area()` on a `*Shape`. `area` is `pub`, so the call goes through the table.
+`any_area` calls `s.area()` on a `*Shape`. A function with `self` stands in the table, so the call goes through it.
 
 - `load ptr %0 !table` reads the table pointer from the object.
 - The compare with 0 and the block `b1` are the dev check of the last section.
-- `5 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the four functions of the root come before it.
+- `5 * size_of ptr` is the offset of the entry. `area` is the first function with `self` that the chain declares. The descriptor and the four functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
-`twice` calls the private function `doubled`. It is one direct call in dev mode too, with no load.
+`twice` calls the private function `doubled`, which stands in the table as well. The call takes the same form, at entry 7.
 
 A release build runs the whole-program pass over the IR of every module. A call through a table becomes direct when every table that can stand behind the static class holds one function at that slot.
 
@@ -1054,7 +1054,7 @@ retq
 ```
 
 - `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x28`, which is 5 times 8. The call is the last thing the function does, so it is a jump.
-- `twice` has the body of `doubled` in place.
+- `twice` has the body of `doubled` in place, since no class replaces it.
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
 
@@ -1067,17 +1067,17 @@ Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table a
 | Cost | Dev | Release |
 |---|---|---|
 | A field read or write | one load or store at a constant offset | one instruction |
-| A call of a private or static function | one direct call | one direct call, or inlined |
-| A call of a `pub` function through a pointer | two loads, one test of the table, one indirect call | two loads and one indirect call, or a direct call when one function fills the slot |
-| A call of a `pub` function on a value | one direct call, since the class of a value is known | the same, or inlined |
-| Bytes per `pub` function | 8 in the table of every class of the chain below | the same |
+| A call of a static function | one direct call | one direct call, or inlined |
+| A call of a function with `self` through a pointer | two loads, one test of the table, one indirect call | two loads and one indirect call, or a direct call when one function fills the slot |
+| A call of a function with `self` on a value | one direct call, since the class of a value is known | the same, or inlined |
+| Bytes per function with `self` | 8 in the table of every class of the chain below | the same |
 | Heap allocations, calls into the runtime | 0 | 0 |
 | Checks inserted | the zero table before a dispatch | none |
 
 The choice among the forms of a function:
 
-- A private or static function is a direct call in every build, and `opt` may inline it.
-- A `pub` function that a derived class may replace is an entry of the table. Through a pointer it is two loads and an indirect call in dev mode. A release build keeps that wherever more than one class fills the entry. It is the form for behaviour that a derived class changes.
+- A static function is a direct call in every build, and `opt` may inline it.
+- A function with `self`, private or `pub`, is an entry of the table. Through a pointer it is two loads and an indirect call in dev mode. A release build keeps that wherever more than one class fills the entry. It is the form for behaviour that a derived class changes.
 - A free function of the module with the object as its first parameter is a direct call and reaches every member, the private ones included. It suits an operation that the class does not need to own.
 - A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` is a function value with a context of its own.
 
@@ -1932,7 +1932,7 @@ class Circle
 	pub r: f64 = 1.0,
 	pub label: str = "circle",
 	size: Size = Size { w: 2, h: 3 },
-	hits: u8 : 3 = 0,
+	hits: int = 0,
 
 	pub fn area(self) -> f64
 	{
@@ -1955,7 +1955,7 @@ fn main() -> int
 }
 ```
 ```text output
-{"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":null}
+{"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":0}
 read back a mirror.Circle, r 2.5, same object false
 ```
 

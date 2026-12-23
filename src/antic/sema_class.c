@@ -209,11 +209,9 @@ static bool same_signature(struct checker *c, const struct item *m,
 }
 
 /* Whether a level of the chain of t declares a function named name that
-   has an entry in the table and that the module checked may name. A
-   function of a contract has an entry at either level, by C-4, and one
-   private to another module is no entry a class here fills: the `concrete
-   fn` that fills a private abstract function keeps the private level, by
-   C-7. */
+   has an entry in the table and that the module checked may name. One
+   private to another module is no entry a class here fills. The `concrete
+   fn` that replaces a private function keeps the private level, by C-7. */
 static bool public_in_chain(const struct checker *c, const struct type *t,
                             const struct name *name)
 {
@@ -246,10 +244,9 @@ static void check_replacement(struct checker *c, const struct item *it,
             ? chain_entry(sema_inherited(t), &m->name, &owner)
             : NULL;
 
-    /* A private function has no entry and is called
-       directly, by "Visibility" in docs/anti-object-model.md, so a
-       `concrete fn` of its name replaces nothing, by T188 of
-       docs/audit/tests-findings.md. A name that a public function above
+    /* A private function of another module is not visible here, by `C-4`
+       of docs/v2-spec.md, so a `concrete fn` of its name replaces
+       nothing. A name that a public function above
        it declares keeps its entry, as `destruct` of `anti.lang.Error`
        keeps the one of `Object`. A static function of the base keeps
        the message of same_signature, which names the `self` it lacks. */
@@ -315,6 +312,18 @@ enum visibility sema_member_visibility(const struct item *m)
         level = sema_declaring_class(up);
     }
     return at->vis;
+}
+
+/* Whether the function m of the class level is private to a module that
+   is not the one of the class below, which cannot name it. */
+static bool private_elsewhere(const struct item *m, const struct type *level,
+                              const struct type *below)
+{
+    const struct type *a = level->generic != NULL ? level->generic : level;
+    const struct type *b = below->generic != NULL ? below->generic : below;
+
+    return m->kind == ITEM_FN && sema_member_visibility(m) != VIS_PUB &&
+           !types_same_name(&a->module, &b->module);
 }
 
 /* Whether m is `abstract fn construct` or `abstract fn destruct`, which
@@ -447,6 +456,13 @@ static void refuse_redeclared(struct checker *c, const struct item *it,
                them. A function that takes `self` is another matter, and
                so is a field. */
             shadowed = sema_find_member(base, &m->name);
+            /* A private function of another module is not visible here,
+               and its entry stays apart in the table. */
+            if (shadowed != NULL && types_find_field(base, &m->name) == NULL &&
+                private_elsewhere(shadowed,
+                                  types_member_level(base, shadowed), t)) {
+                continue;
+            }
             if (!m->has_self && types_find_field(base, &m->name) == NULL &&
                 shadowed != NULL && shadowed->kind == ITEM_FN &&
                 !shadowed->has_self) {
@@ -1115,16 +1131,18 @@ static size_t member_params(const struct item *m)
                : (size_t)m->param_count + (m->has_self ? 1 : 0);
 }
 
-/* Fill the entry of name and params, or add one after the count entries
-   of out. Returns the new count. */
+/* Fill the entry of name and params with the function of the class t, or
+   add one after the count entries of out. Returns the new count. */
 static size_t table_add(struct table_entry *out, size_t count,
-                        struct name name, size_t params,
+                        const struct type *t, struct name name, size_t params,
                         const struct item *m, const char *runtime)
 {
     size_t i;
 
     for (i = 0; i < count; i++) {
-        if (types_same_name(&out[i].name, &name) && out[i].params == params) {
+        if (types_same_name(&out[i].name, &name) && out[i].params == params &&
+            (out[i].fn == NULL ||
+             !private_elsewhere(out[i].fn, out[i].level, t))) {
             out[i].fn = m;
             return count;
         }
@@ -1132,6 +1150,7 @@ static size_t table_add(struct table_entry *out, size_t count,
     out[count].name = name;
     out[count].params = params;
     out[count].fn = m;
+    out[count].level = t;
     out[count].runtime = runtime;
     out[count].iface = NULL;
     return count + 1;
@@ -1162,7 +1181,7 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
        the entry after it, and the functions follow. */
     if (t->kind == TYPE_INTERFACE) {
         struct name name = {"type id", 7};
-        count = table_add(out, count, name, TABLE_INTERFACE_PARAMS, NULL,
+        count = table_add(out, count, t, name, TABLE_INTERFACE_PARAMS, NULL,
                           NULL);
     }
     if (t->kind == TYPE_CLASS && t->base == NULL) {
@@ -1170,20 +1189,22 @@ size_t sema_table_of(const struct type *t, struct table_entry *out)
             struct name name;
             name.text = sema_root_fns[i].name;
             name.length = strlen(sema_root_fns[i].name);
-            count = table_add(out, count, name, sema_root_fns[i].params + 1,
+            count = table_add(out, count, t, name, sema_root_fns[i].params + 1,
                               NULL, sema_root_fns[i].name);
         }
     }
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
         if (m->kind == ITEM_FN && m->pub) {
-            count = table_add(out, count, m->name, member_params(m), m, NULL);
+            count = table_add(out, count, t, m->name, member_params(m), m,
+                              NULL);
         }
     }
     for (i = 0; t->kind == TYPE_CLASS && i < t->implement_count; i++) {
         out[count].name = t->implements[i]->name;
         out[count].params = TABLE_INTERFACE_PARAMS;
         out[count].fn = NULL;
+        out[count].level = t;
         out[count].runtime = NULL;
         out[count].iface = t->implements[i];
         count++;

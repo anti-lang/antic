@@ -289,21 +289,21 @@ src/com/example/use_secret.anti:5:9: error: `secret` is private to `com.example.
 
 ### How antic builds it
 
-Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. What changes is how a function of a class is called. A `pub` function of a class has an entry in the table of the class, and a call through a pointer to a class dispatches through it. A private function has no entry, and every call of it is direct.
+Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. A function with `self` of a class has an entry in the table of the class at either level, and a call through a pointer to a class dispatches through it.
 
 ```llvm excerpt=visible target=linux-x86_64 mode=dev
-  call void (ptr, i64) @visible.Counter.bump(ptr %v4, i64 %v5)
+  %v13 = getelementptr i8, ptr %v12, i64 48
 ...
 define hidden void @visible.Counter.bump(ptr noundef nonnull dereferenceable(24) %p0, i64 noundef %p1)
 ...
-ptr @visible.Counter.destroy, ptr @visible.Counter.add, ptr @visible.Counter.probed }>
+ptr @visible.Counter.destroy, ptr @visible.Counter.add, ptr @visible.Counter.bump, ptr @visible.Counter.probed }>
 ```
 
-- `add` calls `bump` by its symbol, with `self` and the step as the two arguments. No load of the table precedes the call.
+- `add` calls `bump` through the entry at byte 48 of the table, which is 6 times 8.
 - `bump` is `hidden`, as every function of the module is.
-- The table of `Counter` ends with `add` and `probed` after the four functions of `Object`. It has 7 entries, and none is `bump`.
+- The table of `Counter` ends with `add`, `bump` and `probed` after the four functions of `Object`. With the descriptor it has 8 entries.
 
-The interface in the library file of a module carries its `pub` items and the `pub` functions of each class. It carries the name alone of each private function of a class, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares the exported items alone.
+The interface in the library file of a module carries its `pub` items and the functions with `self` of each class. A class below lays out the same table. A private one carries its level, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares the exported items alone.
 
 Where it lives: `sema_call.c` and `sema_expr.c` of `src/antic/` check a member, and `sema_declare_direct_names` of `src/antic/sema_declare.c` an item of a library. `carried_member` and `is_private_member` of `src/antic/antl_write.c` decide what the library file carries, and `src/antic/header.c` what the header declares.
 
@@ -312,11 +312,10 @@ Where it lives: `sema_call.c` and `sema_expr.c` of `src/antic/` check a member, 
 | Cost | Dev | Release |
 |---|---|---|
 | A check of visibility | none at run time | none |
-| A call of a private function | one direct call | one direct call, or none after inlining |
-| A call of a `pub` function of a class, through a pointer | two loads and an indirect call | a direct call where the whole-program pass devirtualises it |
-| A table entry | one pointer, 8 bytes, per `pub` function of the class | the same |
+| A call of a function with `self` of a class, through a pointer | two loads and an indirect call | a direct call where the whole-program pass devirtualises it |
+| A table entry | one pointer, 8 bytes, per function with `self` of the class | the same |
 
-A helper that no other module needs is private. It costs no table entry and is never dispatched. An item or a member another module calls is `pub`.
+A helper that no other module needs is private. One without `self`, or outside a class, costs no table entry and is never dispatched. An item or a member another module calls is `pub`.
 
 ### Pitfalls
 
@@ -333,7 +332,7 @@ For a C programmer:
 For a C++ programmer:
 
 - No `friend` exists. Every function of the module of a class reaches its private members, and no function of another module does.
-- A private function is never in the table, so a class below cannot replace it. A function that a class below replaces is `pub`.
+- A private function with `self` is virtual inside its module: a class of the module replaces it with `concrete fn`. A class of another module cannot.
 
 ## Library files
 

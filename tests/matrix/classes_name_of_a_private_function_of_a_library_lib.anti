@@ -1,0 +1,40 @@
+//! A class whose public function calls a private one through the table, and a
+//! class of the module that replaces the private one.
+
+pub class Report
+{
+	pub kind: int = 1,
+
+	fn footer(self) -> int
+	{
+		return 10;
+	}
+
+	pub fn render(self) -> int
+	{
+		return self.footer() + self.kind;
+	}
+}
+
+pub class Signed inherits Report
+{
+	concrete fn footer(self) -> int
+	{
+		return 20;
+	}
+}
+
+pub class Cell<T>
+{
+	pub v: T,
+
+	fn weight(self) -> int
+	{
+		return 3;
+	}
+
+	pub fn heavy(self) -> int
+	{
+		return self.weight() * 2;
+	}
+}

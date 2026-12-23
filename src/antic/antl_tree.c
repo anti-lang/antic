@@ -1178,7 +1178,7 @@ static void read_extern_fn(struct reader *r, struct symbol *sym,
     it->is_abstract = (flags >> 5 & 1) != 0;
     it->never = (flags >> 6 & 1) != 0;
     it->vis = (enum visibility)antl_get_u8(r);
-    it->pub = types_in_table(it);
+    it->pub = types_in_table(it, false);
     if ((flags & 3) > FN_CONCRETE || flags > 127 || it->vis > VIS_PUB) {
         antl_damaged(r);
     }

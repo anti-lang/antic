@@ -23,9 +23,6 @@ M-10
 
 # Classes, interfaces and Object
 C-3
-C-4
-C-5
-C-7
 
 # Errors
 E-1

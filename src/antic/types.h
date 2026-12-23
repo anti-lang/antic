@@ -548,9 +548,12 @@ bool types_is_lang_error(const struct type *t);
    function, so the three agree. */
 const struct item *types_primary_member(const struct type *t,
                                         const struct name *name);
-/* Whether the function m stands in the table of its class: a public one,
-   and one of a contract at either level, by C-4 of docs/v2-spec.md. */
-bool types_in_table(const struct item *m);
+/* Whether the function m stands in a table: a public one, one of a
+   contract at either level, and in a class every one with `self`, by
+   `C-5` of docs/v2-spec.md. of_class says that the body is one of a
+   class. A private `construct` or `destruct` runs once per level and no
+   call reaches it, so neither has an entry of its own. */
+bool types_in_table(const struct item *m, bool of_class);
 /* The level of the chain of t that declares the member m, or NULL. */
 const struct type *types_member_level(const struct type *t,
                                       const struct item *m);

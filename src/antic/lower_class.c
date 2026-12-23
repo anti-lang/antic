@@ -268,7 +268,7 @@ struct ir_block *lower_when_made(struct lowerer *l, struct ir_operand p)
     return after;
 }
 
-/* The public function `name` of t or of a class above it. */
+/* The function `name` with an entry of t or of a class above it. */
 const struct item *lower_find_member_fn(const struct type *t,
                                         const struct name *name)
 {

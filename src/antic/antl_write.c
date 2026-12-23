@@ -62,12 +62,11 @@ static bool called_by_the_compiler(const struct type *t, const struct item *m)
              antl_name_equals(&m->name, LANG_ERROR_OF_COPY)));
 }
 
-/* DESIGN: a class carries its public functions, and its
-   `construct` and `destruct` whatever their level. A class of another
-   module that inherits it runs them, and a private function it cannot
-   name. It carries an abstract and a `concrete fn` at either level as
-   well, since each stands in its table, and a private abstract one
-   refuses a base of another module, by C-4. */
+/* DESIGN: a class carries every function that stands in its table, the
+   private ones among them, and its `construct` and `destruct` whatever
+   their level. A class of another module that inherits it lays out the
+   same table and runs them. It cannot name a private one, and a private
+   abstract one refuses a base of another module, by C-4. */
 /* DESIGN: a generic struct or class carries every function of
    its body, private ones among them. A module that makes a copy of it
    compiles the body of each. A copy carries no function: it has those of
@@ -83,14 +82,14 @@ static bool carried_member(const struct type *t, const struct item *m)
     if (t->type_param_count > 0) {
         return true;
     }
-    return types_in_table(m) ||
+    return types_in_table(m, t->kind == TYPE_CLASS) ||
            (m->body != NULL && (antl_name_equals(&m->name, "construct") ||
                                 antl_name_equals(&m->name, "destruct")));
 }
 
 /* The count of functions of the body of t that another module may see.
-   A private function is never one of them, because no other module can
-   name it. */
+   A private function with `self` of a class is one of them, since the
+   table of a class below holds it. */
 static size_t public_members(const struct type *t)
 {
     size_t count = 0;

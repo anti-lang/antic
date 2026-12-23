@@ -1,0 +1,65 @@
+//! A private function of a class of a library is known in its module alone
+//! [C-4]. A class of another module takes the name for a function of its own,
+//! which stands beside the private one in the table [C-5]. A call of the
+//! library reaches the private one, and a call of the module its own.
+
+import anti.io;
+import matrix.classes_name_of_a_private_function_of_a_library_lib as lib;
+
+class Weekly inherits lib.Report
+{
+	pub fn footer(self) -> int
+	{
+		return 100;
+	}
+}
+
+class Loud inherits Weekly
+{
+	concrete fn footer(self) -> int
+	{
+		return 200;
+	}
+}
+
+class Mine inherits lib.Signed
+{
+	fn footer(self) -> int
+	{
+		return 300;
+	}
+
+	pub fn own(self) -> int
+	{
+		return self.footer();
+	}
+}
+
+class Heavy inherits lib.Cell<int>
+{
+	fn weight(self) -> int
+	{
+		return 1000;
+	}
+
+	pub fn own(self) -> int
+	{
+		return self.weight();
+	}
+}
+
+fn main() -> int
+{
+	let weekly = Weekly { };
+	let loud = Loud { };
+	let below: *Weekly = &loud;
+	io.println(f"own {weekly.footer()} {loud.footer()} {below.footer()}");
+	let mine = Mine { };
+	let up: *lib.Report = &mine;
+	io.println(f"library {weekly.render()} {below.render()} {up.render()}");
+	io.println(f"private {mine.own()}");
+	let heavy = Heavy { v: 1 };
+	let cell: *lib.Cell<int> = &heavy;
+	io.println(f"generic {heavy.own()} {cell.heavy()}");
+	return 0;
+}

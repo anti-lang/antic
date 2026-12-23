@@ -1,6 +1,6 @@
 //! Every function with `self` stands in the table of its class, a private one
 //! as well. A class of the same module replaces it with `concrete fn`, which
-//! stays private, and a call of the base reaches the replacement.
+//! stays private, and a call of the base reaches the replacement. [C-5] [C-7]
 
 import anti.io;
 

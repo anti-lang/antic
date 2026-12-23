@@ -290,7 +290,10 @@ uint64_t sema_declared_align(const struct type *t);
 /* DESIGN: an entry is keyed by its name and its parameter count. Anti
    has no overloading, so two functions of one name in a chain have one
    signature everywhere but the statics. Two statics of one name and of
-   different parameters take two entries. Lowering and
+   different parameters take two entries. A private function is known in
+   its module alone, by `C-4` of docs/v2-spec.md, so a function of its
+   name in a class of another module takes an entry of its own and never
+   replaces it. Lowering and
    the reader of a library file both take the table from sema_table_of. */
 /* DESIGN: a slot for each interface that a level names after `implements`
    follows the functions of that level, by `C-15` of docs/v2-spec.md. It
@@ -301,6 +304,7 @@ struct table_entry {
     struct name name;
     size_t params;
     const struct item *fn;
+    const struct type *level;   /* the class that added the entry */
     const char *runtime;
     const struct type *iface;   /* the interface of its slot, or NULL */
 };

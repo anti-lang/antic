@@ -561,9 +561,17 @@ bool types_same_besides_self(const struct type *mine,
     return true;
 }
 
-bool types_in_table(const struct item *m)
+bool types_in_table(const struct item *m, bool of_class)
 {
-    return m->vis == VIS_PUB || m->contract != FN_PLAIN;
+    static const struct name construct_name = {"construct", 9};
+    static const struct name destruct_name = {"destruct", 8};
+
+    if (m->vis == VIS_PUB || m->contract != FN_PLAIN) {
+        return true;
+    }
+    return of_class && m->has_self &&
+           !types_same_name(&m->name, &construct_name) &&
+           !types_same_name(&m->name, &destruct_name);
 }
 
 const struct type *types_member_level(const struct type *t,

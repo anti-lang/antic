@@ -1492,22 +1492,31 @@ static const struct type *library_class(const struct interface *lib,
     return NULL;
 }
 
+static bool holds_entry(const struct table_entry *entry, const char *function,
+                        uint32_t params)
+{
+    struct text name = {0};
+    bool holds;
+
+    sema_entry_name(entry, &name);
+    holds = entry->params == params && strcmp(text_cstr(&name), function) == 0;
+    text_free(&name);
+    return holds;
+}
+
 /* The slot of the entry of function and params among the count entries
-   of a table, counted from 1 as a slot is, or 0 when none holds it. */
+   of a table, counted from 1 as a slot is, or 0 when none holds it. The
+   last one counts, as in lower_table_index. */
 static size_t entry_slot(const struct table_entry *entries, size_t count,
                          const char *function, uint32_t params)
 {
     size_t i;
     size_t found = 0;
 
-    for (i = 0; i < count && found == 0; i++) {
-        struct text name = {0};
-        sema_entry_name(&entries[i], &name);
-        if (entries[i].params == params &&
-            strcmp(text_cstr(&name), function) == 0) {
+    for (i = 0; i < count; i++) {
+        if (holds_entry(&entries[i], function, params)) {
             found = i + 1;
         }
-        text_free(&name);
     }
     return found;
 }
@@ -1663,8 +1672,14 @@ static void check_table_write(struct reader *r, const char *class_name,
     entries = alloc_zeroed(sema_table_bound(t) + 1, sizeof *entries);
     count = sema_table_of(t, entries);
     for (i = 0; i < slot_count && !r->failed; i++) {
-        size_t found = entry_slot(entries, count, slots[i].function,
-                                  slots[i].params);
+        /* Two entries share a name where one is private to a module
+           above, so the slot itself is asked first. */
+        size_t found =
+            i < count &&
+                    holds_entry(&entries[i], slots[i].function, slots[i].params)
+                ? (size_t)i + 1
+                : entry_slot(entries, count, slots[i].function,
+                             slots[i].params);
         if (found == 0) {
             antl_fail(r, "needs function `%s.%s.%s`", module, base,
                       slots[i].function);

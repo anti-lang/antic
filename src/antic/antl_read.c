@@ -716,7 +716,6 @@ static void read_members(struct reader *r, struct field_refs *s)
         m->doc.text = note.text;
         m->doc.length = note.length;
         m->kind = ITEM_FN;
-        m->pub = types_in_table(m);
         m->symbol = sym;
         read_param_names(r, m, sym);
         antl_read_keeps(r, sym);
@@ -1090,6 +1089,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
             antl_damaged(r);
             break;
         }
+        m->pub = types_in_table(m, s->s->kind == TYPE_CLASS);
         m->symbol->type = fn;
         m->symbol->name =
             types_member_symbol(r->arena, &s->s->name, m);

@@ -1,0 +1,5 @@
+exit 0
+own 100 200 200
+library 11 11 21
+private 300
+generic 1000 6

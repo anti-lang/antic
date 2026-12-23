@@ -455,12 +455,13 @@ static struct item *member_level(struct parser *p, const struct item *owner)
         m->contract = FN_CONCRETE;
     }
     /* DESIGN: `pub` of a member is its entry in the table, and `vis` is
-       the level a name of it is checked against. A function of a
-       contract stands in the table whatever its level, by C-4: an
-       abstract function keeps the level it is written with, and a
-       `concrete fn` takes that of the function it replaces, by C-7,
-       which the checker writes. One an operator calls is public. */
-    m->pub = types_in_table(m);
+       the level a name of it is checked against. A function with `self`
+       of a class stands in the table whatever its level, by C-5, which
+       the parameters below tell: an abstract function keeps the level it
+       is written with, and a `concrete fn` takes that of the function it
+       replaces, by C-7, which the checker writes. One an operator calls
+       is public. */
+    m->pub = types_in_table(m, owner->kind == ITEM_CLASS);
     if (m->is_operator) {
         m->pub = true;
         m->vis = VIS_PUB;
@@ -506,6 +507,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
         !parser_result_type(p, m)) {
         return NULL;
     }
+    m->pub = m->is_operator || types_in_table(m, owner->kind == ITEM_CLASS);
     parser_may_fail_after(p, m);
     if (!parser_header_clauses(p)) {
         return NULL;
