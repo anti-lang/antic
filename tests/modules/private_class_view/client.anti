@@ -1,0 +1,9 @@
+import anti.io;
+import com.example.holds;
+import com.example.views;
+
+fn main() -> int
+{
+	io.println(f"{holds.first()} {views.seen<int>()}");
+	return 0;
+}

@@ -3519,6 +3519,15 @@ antic_modules_test(qualified_arguments
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/qualified_arguments")
 
+# A generic whose body views a private class as an interface, in a module
+# that holds a copy of it. T1224 of docs/audit/tests-findings.md.
+antic_modules_test(private_class_view
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/private_class_view"
+    LIBRARIES views holds
+    PROGRAM client
+    STD lang io
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/private_class_view")
+
 # A class of a library that holds an `Atomic`, which a worker of the program
 # adds to.
 antic_modules_test(sync

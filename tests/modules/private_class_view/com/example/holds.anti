@@ -1,0 +1,9 @@
+//! A module that holds a copy of it.
+
+import com.example.views;
+
+/// The number, of the copy of this module.
+pub fn first() -> int
+{
+	return views.seen<int>();
+}

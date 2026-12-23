@@ -1,0 +1,25 @@
+//! A generic whose body views a private class as an interface. [G-10] [C-15]
+
+/// What has a number.
+pub interface Named
+{
+	fn number(self) -> int;
+}
+
+class Hidden implements Named
+{
+	n: int = 7,
+
+	pub fn number(self) -> int
+	{
+		return self.n;
+	}
+}
+
+/// The number of a private object, through the interface.
+pub fn seen<T>() -> int
+{
+	let h = Hidden { };
+	let n: *Named = &h;
+	return n.number();
+}
