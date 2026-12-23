@@ -1,0 +1,32 @@
+//! [M-11] [R-4] A match, a group and a part of a split name the searched
+//! text, so none of them leaves the block of a local builder.
+
+import anti.text;
+import anti.regex;
+
+let seen: str = "";
+
+fn found() -> ?regex.Match
+{
+	let b = text.Builder { };
+	return re"a".find(b.text());
+}
+
+fn parts() -> []str
+{
+	let b = text.Builder { };
+	return re" ".split(b.text());
+}
+
+fn stored()
+{
+	let b = text.Builder { };
+	for m in re"a".find_all(b.text()) {
+		seen = m.text;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

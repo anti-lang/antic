@@ -1,0 +1,73 @@
+//! [M-11] [R-4] The matches of a pattern in the text of a local builder are
+//! passed on alone and read, and the text of a match in what a caller gave
+//! leaves the function.
+
+import anti.io;
+import anti.text;
+import anti.regex;
+
+struct Name
+{
+	s: str = "",
+
+	fn title(self) -> str
+	{
+		return self.s;
+	}
+}
+
+fn name(s: str) -> Name
+{
+	return Name { s: s };
+}
+
+fn show(s: str)
+{
+	io.println(s);
+}
+
+fn word(s: str) -> str
+{
+	if let m = re"[a-z]+".find(s) {
+		return m.text;
+	}
+	return "";
+}
+
+fn word_of_a_value(s: str) -> str
+{
+	if let m = re"[a-z]+".find(name(s).title()) {
+		return m.text;
+	}
+	return "";
+}
+
+fn first(s: str) -> ?regex.Match
+{
+	for m in re"[a-z]+".find_all(s) {
+		return m;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	let b = text.Builder { };
+	b.add("ab cd");
+	for m in re"[a-z]+".find_all(b.text()) {
+		if let g = m.group(0) {
+			show(g);
+		}
+	}
+	let parts = re" ".split(b.text());
+	for part in parts {
+		show(part);
+	}
+	delete(parts);
+	show(word(b.text()));
+	show(word_of_a_value("xy 1"));
+	if let m = first(b.text()) {
+		show(m.text);
+	}
+	return 0;
+}

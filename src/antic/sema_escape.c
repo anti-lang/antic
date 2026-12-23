@@ -1774,9 +1774,9 @@ static void write_expr(struct text *out, const struct expr *e)
     text_append(out, "...");
 }
 
-/* Append e, a value of a statement, as a program writes it. The checker gives
-   the call of a function with `self` its receiver as the first argument, and
-   an operator is such a call. */
+/* Append e, a value of a statement or a result, as a program writes it. The
+   checker gives the call of a function with `self` its receiver as the first
+   argument, and an operator is such a call. */
 static void write_value(struct text *out, const struct expr *e)
 {
     const struct symbol *sym = e->kind == EXPR_CALL ? called(e) : NULL;
@@ -1832,9 +1832,12 @@ static const char *copy_advice(const struct escape_walk *w)
 }
 
 /* Refuse e, whose value is or holds the reference of to, which would outlive
-   its local. */
+   its local. bound says that a `let` takes e. DESIGN: a `let` for the value of
+   the statement keeps it as long as that name. At a `return`, a `=`, a `yield`
+   and a `keep` argument it would only turn the message into one about a
+   local, so nothing is advised there. */
 static void refuse_local(struct escape_walk *w, const struct expr *e,
-                         const struct reach *to)
+                         const struct reach *to, bool bound)
 {
     const struct escape_local *r;
     const struct name *n;
@@ -1849,8 +1852,8 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
     if (to->value != NULL) {
         write_value(&made, to->value);
         sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
-                      "`%s` ends with this statement, bind it with `let` first",
-                      text_cstr(&made));
+                      "`%s` ends with this statement%s", text_cstr(&made),
+                      bound ? ", bind it with `let` first" : "");
         text_free(&made);
         return;
     }
@@ -1865,7 +1868,7 @@ static void refuse_local(struct escape_walk *w, const struct expr *e,
                       r->ends, copy);
     } else {
         struct text named = {0};
-        write_expr(&named, e);
+        write_value(&named, e);
         sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
                       "`%s` may hold `%s`, which a call was given, and the %s "
                       "`%.*s` ends at line %d%s",
@@ -2195,7 +2198,7 @@ static bool refuse_kept(struct escape_walk *w, const struct expr *value,
     const struct reach *held = deepest(w, o);
 
     if (held != NULL) {
-        refuse_local(w, value, held);
+        refuse_local(w, value, held, false);
     } else if (o.lent > 0) {
         refuse_lent(w, value->pos, o, by);
     }
@@ -2242,7 +2245,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
         return;
     }
     if (first != NULL && depth < reach_depth(w, first)) {
-        refuse_local(w, value, first);
+        refuse_local(w, value, first, false);
         return;
     }
     if (o.lent > 0 && depth < depth_of(w, o.lent)) {
@@ -2633,7 +2636,7 @@ static void check_bound(struct escape_walk *w, size_t at,
     const struct reach *held = deepest(w, r->value);
 
     if (held != NULL && held->value != NULL && held->depth > r->depth) {
-        refuse_local(w, value, held);
+        refuse_local(w, value, held, true);
         forget_parts(r);
         r->value = no_origin;
     }
@@ -2890,15 +2893,15 @@ static void walk_leaving(struct escape_walk *w, const struct expr *e,
 
     walk_expr(w, e);
     o = value_of(w, e);
-    /* A `let` helps a value of the statement alone, so a message names a local
-       where there is one. The walk may have refused the value already, as in
+    /* A `return` that may hold both names the local, which has a line where it
+       ends. The walk may have refused the value already, as in
        `return W { p: mk(1).at() }.get();`. */
     held = deepest_local(w, o);
     if (held == NULL && w->c->diags->count == given) {
         held = deepest(w, o);
     }
     if (held != NULL) {
-        refuse_local(w, e, held);
+        refuse_local(w, e, held, false);
     } else if (o.count > 0) {
         return;
     } else if (of_caught(w, o) && !(fails && e->kind == EXPR_NAME &&
@@ -2923,7 +2926,7 @@ static void walk_yield(struct escape_walk *w, const struct stmt *s)
         return;
     }
     if (held != NULL && reach_depth(w, held) >= w->handler) {
-        refuse_local(w, s->as.yielded, held);
+        refuse_local(w, s->as.yielded, held, false);
     } else if (of_caught(w, o) && depth_of(w, o.lent) >= w->handler) {
         refuse_lent(w, s->as.yielded->pos, o, NULL);
     }

@@ -1,0 +1,7 @@
+ownership_chain_of_values_bound.anti:44:12: error: `(...)` ends with this statement, bind it with `let` first [escaping-local]
+ownership_chain_of_values_bound.anti:45:14: error: `a.more(...)` ends with this statement, bind it with `let` first [escaping-local]
+ownership_chain_of_values_bound.anti:50:9: error: `a.more(...).more(...)` may hold `&a`, which a call was given, and the parameter `a` ends at line 51 [escaping-local]
+ownership_chain_of_values_bound.anti:56:9: error: `a.more(...)` ends with this statement [escaping-local]
+ownership_chain_of_values_bound.anti:57:9: error: `a.more(...)` ends with this statement [escaping-local]
+ownership_chain_of_values_bound.anti:63:9: error: `a.more(...)` ends with this statement [escaping-local]
+ownership_chain_of_values_bound.anti:62:10: error: `a.more(...)` ends with this statement, bind it with `let` first [escaping-local]

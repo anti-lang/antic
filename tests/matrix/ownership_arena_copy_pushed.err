@@ -1,1 +1,1 @@
-ownership_arena_copy_pushed.anti:10:11: error: `Arena.copy(...)` may hold `&a`, which a call was given, and the local `a` ends at line 12, `text.copy` gives a text of its own [escaping-local]
+ownership_arena_copy_pushed.anti:10:11: error: `a.copy(...)` may hold `&a`, which a call was given, and the local `a` ends at line 12, `text.copy` gives a text of its own [escaping-local]

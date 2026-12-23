@@ -1,0 +1,42 @@
+//! [M-11] [S-8] A `let` for each step keeps the values that a chain of
+//! operators or of functions by value refers to, so the last step is bound.
+
+import anti.io;
+
+struct Vec
+{
+	x: int = 0,
+	from: ?*Vec = none,
+
+	operator fn add(self, o: Vec) -> Vec
+	{
+		return Vec { x: self.x + o.x, from: self };
+	}
+
+	operator fn mul(self, o: Vec) -> Vec
+	{
+		return Vec { x: self.x * o.x, from: self };
+	}
+
+	fn more(self, n: int) -> Vec
+	{
+		return Vec { x: self.x + n, from: self };
+	}
+}
+
+fn main() -> int
+{
+	let a = Vec { x: 2 };
+	let b = Vec { x: 3 };
+	let product = a * b;
+	let sum = product + b;
+	if let f = sum.from {
+		io.println(f"{sum.x} {f.x}");
+	}
+	let one = a.more(1);
+	let two = one.more(1);
+	if let f = two.from {
+		io.println(f"{two.x} {f.x}");
+	}
+	return 0;
+}

@@ -1,0 +1,70 @@
+//! [M-11] [S-8] A struct that holds a pointer to a type of its own parts and
+//! comes from a chain is refused at a `let`, which advises one for the step
+//! before it. A `return`, a `=`, a `yield` and a `keep` argument get no such
+//! advice, since a `let` would end in the same function.
+
+import anti.collection.{List};
+
+struct Vec
+{
+	x: int = 0,
+	from: ?*Vec = none,
+
+	operator fn add(self, o: Vec) -> Vec
+	{
+		return Vec { x: self.x + o.x, from: self };
+	}
+
+	operator fn mul(self, o: Vec) -> Vec
+	{
+		return Vec { x: self.x * o.x, from: self };
+	}
+
+	fn more(self, n: int) -> Vec
+	{
+		return Vec { x: self.x + n, from: self };
+	}
+
+	fn me(self) -> *Vec
+	{
+		return self;
+	}
+}
+
+fn risky(n: int) -> *Vec may fail
+{
+	if n > 0 {
+		fail "no";
+	}
+	return alloc Vec { };
+}
+
+fn bound(a: Vec, b: Vec)
+{
+	let sum = a * b + b;
+	let chain = a.more(1).more(2);
+}
+
+fn returned(a: Vec) -> Vec
+{
+	return a.more(1).more(2);
+}
+
+fn stored(a: Vec, l: *List<*Vec>)
+{
+	let last: ?*Vec = none;
+	last = a.more(1).me();
+	l.push(a.more(1).me());
+}
+
+fn yielded(a: Vec)
+{
+	let v = risky(1) catch {
+		yield a.more(1).me();
+	};
+}
+
+fn main() -> int
+{
+	return 0;
+}
