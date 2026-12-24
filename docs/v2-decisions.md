@@ -473,7 +473,8 @@ each, until Eddie reviews them.
   gets one message, and antic cannot tell which of the two types is wrong.
 - `[provisional]` `P-2`: an unknown module, and a name that a refused import would have
   declared, have one message in a file. An unknown type that no import names has one
-  message in each signature, each body of a type and each function body. A name missing
+  message in each signature, each body of a type and each function body. In a
+  constant or a variable of the module it has one at each use. A name missing
   from a module that is found counts as a refused import, whose message stands at the
   import alone. Reason: a missing import is one mistake, and each declaration without
   its `<T>` is one.
