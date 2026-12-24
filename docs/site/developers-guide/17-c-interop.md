@@ -453,6 +453,7 @@ For a C programmer:
 
 For a C++ programmer:
 
+- antic links objects of C. An object of C++ links only when it needs nothing of the C++ library. One that throws an exception or has a virtual function ends in an undefined symbol, and so does one with `new` for macOS or Windows.
 - No `extern "C"` block exists. Each function is declared on its own line, and `anti bind` writes the lines from a header.
 - A closure never passes to C. C code that takes a callback and a `void *` context receives a named function and a pointer to the state.
 - `extern fn puts(s: str)` is refused. A `str` is two words, the pointer and the length, and C takes one pointer.
@@ -528,7 +529,7 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 | `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green`. A field or a parameter of it has the type the enum is stored in: `int32_t`, or `uint8_t` for an `enum Mode: u8` |
 | `export const LIMIT: c.int = 8;` | a `#define`, or a `static const` for a `str` |
 
-A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three. A name that antic defines for C itself is refused as well: `anti_licenses`, `anti_main`, `anti_Error` and every name that starts with `anti_rt_`, `anti_lang_` or `anti_opt_`. A word of C or C++, such as `double`, is refused as the name of an `export fn`. As the name of a type, a field or a parameter it takes a trailing `_` in the header. A function in the body of an exported type is `<Type>_<name>` in C, and that whole name follows the rule of an `export fn`: the function `local` of a struct `thread` is refused, since `thread_local` is a word of C.
+A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three. A name that antic defines for C itself is refused as well: `anti_licenses`, `anti_main`, `anti_Error` and every name that starts with `anti_rt_`, `anti_lang_` or `anti_opt_`. A word of C or C++, such as `double`, is refused as the name of an `export fn`. The words are those of C up to C23 and of C++ up to C++20, so `typeof` and `requires` are among them. As the name of a type, a field or a parameter such a word takes a trailing `_` in the header, and so does a type `module`, which C++20 reads as the start of a module. A function in the body of an exported type is `<Type>_<name>` in C, and that whole name follows the rule of an `export fn`: the function `local` of a struct `thread` is refused, since `thread_local` is a word of C.
 
 The signature of an `export fn` and the fields of an `export struct` hold types that C can write.
 

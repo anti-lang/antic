@@ -14,7 +14,8 @@
 #             imported, imported_shared,
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
-#             doc_close, constant_names, keyword_names, joined_names,
+#             doc_close, constant_names, keyword_names, later_words,
+#             joined_names,
 #             near_names, guard_taken, guard_digit, out_names,
 #             type_order, error_in_field, error_in_pointer,
 #             error_in_optional,
@@ -369,10 +370,11 @@ elseif(CASE STREQUAL "callbacks")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
-       CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR
+       CASE MATCHES "^(keyword_names|later_words|type_order)$" OR
        CASE MATCHES "^(joined_names|near_names|guard_taken|out_names)$" OR
        CASE MATCHES "^error_in_")
-    # The header of a library compiles as C11 and as C++17. doc_close
+    # The header of a library compiles as C11, C23, C++17 and C++20.
+    # doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
     # name a parameter and a field carry, and keyword_names export items named
     # after keywords of C and C++. type_order holds types that name each
@@ -396,10 +398,14 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
         "#include \"${CASE}.h\"\n\nint main(void)\n{\n    return 0;\n}\n")
     file(WRITE "${dir}/${CASE}_include.c" "${include_text}")
     file(WRITE "${dir}/${CASE}_include.cpp" "${include_text}")
-    tool_run("" ${CC} -std=c11 -fsyntax-only -I "${dir}"
-                "${dir}/${CASE}_include.c")
-    tool_run("" ${CXX} -std=c++17 -fsyntax-only -I "${dir}"
-                "${dir}/${CASE}_include.cpp")
+    foreach(standard c11 c23)
+        tool_run("" ${CC} -std=${standard} -fsyntax-only -I "${dir}"
+                    "${dir}/${CASE}_include.c")
+    endforeach()
+    foreach(standard c++17 c++20)
+        tool_run("" ${CXX} -std=${standard} -fsyntax-only -I "${dir}"
+                    "${dir}/${CASE}_include.cpp")
+    endforeach()
     if(CASE STREQUAL "joined_names")
         # `thread` and `local` join to `thread_local`, so the value gets a
         # `_`, and `shared` gets none. [P-11]

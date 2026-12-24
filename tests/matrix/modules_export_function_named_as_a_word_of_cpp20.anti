@@ -1,0 +1,8 @@
+//! An `export fn` named after a word that C++20 added is refused, as one named
+//! after a word of C++17 is. [P-11]
+
+import anti.c;
+
+export fn requires(x: c.int) -> c.int { return x; }
+
+fn main() -> int { return 0; }

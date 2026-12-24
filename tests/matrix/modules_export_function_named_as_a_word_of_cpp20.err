@@ -1,0 +1,1 @@
+modules_export_function_named_as_a_word_of_cpp20.anti:6:11: error: the exported name `requires` is a keyword of C or C++, and the name of an export fn is its symbol

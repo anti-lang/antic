@@ -15,7 +15,7 @@
 void header_write(struct text *out, const char *name,
                   const struct interface *const *ifaces, size_t count);
 
-/* Whether name is a keyword of C11 or of C++17. */
+/* Whether name is a keyword of C, up to C23, or of C++, up to C++20. */
 bool header_is_keyword(const struct name *name);
 
 /* Whether name is a macro that the header writes itself or takes from

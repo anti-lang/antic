@@ -1459,3 +1459,7 @@ each, until Eddie reviews them.
   exported type with that name is refused, whatever its signature. `anti.raylib`
   counts as such a module. `--front-end` stops before this check too. Reason: the
   calls of the library would run the function of the user without a word.
+- `[provisional]` `P-11`: a type `module` gets a trailing `_` in the header, and a
+  function, a field, a parameter and a value of that name keep it. Reason: no
+  standard reserves the word, but C++20 reads a line that starts with it as a module
+  declaration, and the header starts a function with the type of its result.

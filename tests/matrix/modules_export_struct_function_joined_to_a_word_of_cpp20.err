@@ -1,0 +1,1 @@
+modules_export_struct_function_joined_to_a_word_of_cpp20.anti:10:9: error: `co.await` is `co_await` in C, a keyword of C or C++

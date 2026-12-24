@@ -202,6 +202,34 @@ static void guard_names(void)
     text_free(&out);
 }
 
+/* The words that C23 and C++20 added are reserved as the older ones are.
+   The lists are 6.4.1 of C23 and [lex.key] of C++20. A name that C++ gives a
+   meaning in one place alone, as final, is none. [P-11] */
+static void later_words(void)
+{
+    static const char *const added[] = {
+        "typeof", "typeof_unqual", "_BitInt", "_Decimal32", "_Decimal64",
+        "_Decimal128", "char8_t", "concept", "consteval", "constinit",
+        "co_await", "co_return", "co_yield", "requires"};
+    static const char *const others[] = {"final", "override", "module"};
+    struct name name;
+    size_t i;
+
+    for (i = 0; i < sizeof added / sizeof *added; i++) {
+        name.text = added[i];
+        name.length = strlen(added[i]);
+        if (!header_is_keyword(&name)) {
+            fprintf(stderr, "%s is no keyword\n", added[i]);
+        }
+        CHECK(header_is_keyword(&name));
+    }
+    for (i = 0; i < sizeof others / sizeof *others; i++) {
+        name.text = others[i];
+        name.length = strlen(others[i]);
+        CHECK(!header_is_keyword(&name));
+    }
+}
+
 void test_header(void)
 {
     header_of("com.example.geo",
@@ -314,4 +342,5 @@ void test_header(void)
     enum_functions();
     named_before();
     guard_names();
+    later_words();
 }

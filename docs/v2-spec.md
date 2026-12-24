@@ -1171,8 +1171,11 @@ function, a struct, a union, an enum or a constant".
 `P-11`. `anti build --lib static` and `--lib shared` write the library and
 `<name>.h`. The header includes `<stdbool.h>`, `<stddef.h>` and
 `<stdint.h>`. It writes a function under its own name, an enum as a C enum
-and a struct as C declares it. A name that C or C++ reserves gets a
-trailing `_`, and an `export fn` with such a name is refused. A name that
+and a struct as C declares it. The header
+compiles as C and as C++. A name that C up to C23 or C++ up to C++20 reserves
+gets a trailing `_`, and an `export fn` with such a name is refused. A type
+`module` gets a `_` as well, since C++20 reads a line that starts with the word
+as a module declaration. A name that
 the three headers define is refused, and so is one that antic or its runtime
 defines for C: `anti_licenses`, `anti_main`, `anti_Error` and every name that
 starts with `anti_rt_`, `anti_lang_` or `anti_opt_`. A function in the body of a type and a

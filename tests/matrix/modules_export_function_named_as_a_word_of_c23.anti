@@ -1,0 +1,8 @@
+//! An `export fn` named after a word that C23 added is refused, as one named
+//! after a word of C11 is. [P-11]
+
+import anti.c;
+
+export fn typeof(x: c.int) -> c.int { return x; }
+
+fn main() -> int { return 0; }

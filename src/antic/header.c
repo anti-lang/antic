@@ -37,23 +37,27 @@ static const char *scalar_name(const struct type *t)
     }
 }
 
-/* The keywords of C11 and of C++17. */
+/* The keywords of C11, C17 and C23, by 6.4.1, and of C++17 and C++20, by
+   [lex.key]. DESIGN: C and C++ both read the header, under the standard its
+   user picks, so a word that one of them reserves is no name of it. */
 static const char *const keywords[] = {
-    "_Alignas", "_Alignof", "_Atomic", "_Bool", "_Complex", "_Generic",
-    "_Imaginary", "_Noreturn", "_Static_assert", "_Thread_local", "alignas",
-    "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool",
-    "break", "case", "catch", "char", "char16_t", "char32_t", "class", "compl",
-    "const", "const_cast", "constexpr", "continue", "decltype", "default",
+    "_Alignas", "_Alignof", "_Atomic", "_BitInt", "_Bool", "_Complex",
+    "_Decimal128", "_Decimal32", "_Decimal64", "_Generic", "_Imaginary",
+    "_Noreturn", "_Static_assert", "_Thread_local", "alignas", "alignof",
+    "and", "and_eq", "asm", "auto", "bitand", "bitor", "bool", "break", "case",
+    "catch", "char", "char16_t", "char32_t", "char8_t", "class", "co_await",
+    "co_return", "co_yield", "compl", "concept", "const", "const_cast",
+    "consteval", "constexpr", "constinit", "continue", "decltype", "default",
     "delete", "do", "double", "dynamic_cast", "else", "enum", "explicit",
     "export", "extern", "false", "float", "for", "friend", "goto", "if",
     "inline", "int", "long", "mutable", "namespace", "new", "noexcept", "not",
     "not_eq", "nullptr", "offsetof", "operator", "or", "or_eq", "private",
-    "protected", "public", "register", "reinterpret_cast", "restrict",
-    "return", "short", "signed", "sizeof", "static", "static_assert",
-    "static_cast", "struct", "switch", "template", "this", "thread_local",
-    "throw", "true", "try", "typedef", "typeid", "typename", "union",
-    "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while",
-    "xor", "xor_eq"};
+    "protected", "public", "register", "reinterpret_cast", "requires",
+    "restrict", "return", "short", "signed", "sizeof", "static",
+    "static_assert", "static_cast", "struct", "switch", "template", "this",
+    "thread_local", "throw", "true", "try", "typedef", "typeid", "typename",
+    "typeof", "typeof_unqual", "union", "unsigned", "using", "virtual", "void",
+    "volatile", "wchar_t", "while", "xor", "xor_eq"};
 
 /* The macros of the headers the header includes and of the header itself,
    which no name of the header takes beside the keywords. */
@@ -183,6 +187,20 @@ static void item_name(struct text *out, const struct name *name)
 {
     text_appendf(out, "%.*s%s", (int)name->length, name->text,
                  reserved(name) ? "_" : "");
+}
+
+/* Append the C name of a type. DESIGN: a type `module` gets a trailing _ as
+   well. C++20 reserves the word nowhere else, but it reads a line that
+   starts with it as a module declaration, and the header starts the
+   declaration of a function with the type of its result. */
+static void type_item_name(struct text *out, const struct name *name)
+{
+    static const char *const words[] = {"module"};
+
+    item_name(out, name);
+    if (name_among(name, words, sizeof words / sizeof *words)) {
+        text_append(out, "_");
+    }
 }
 
 /* DESIGN: the header keeps the Anti name of a parameter, a field, a
@@ -426,7 +444,7 @@ static void element_c_name(struct text *out, const struct type *t)
 /* The C name of a type is its name. */
 static void c_type_name(struct text *out, const struct type *t)
 {
-    item_name(out, &t->name);
+    type_item_name(out, &t->name);
 }
 
 static void declaration(struct text *out, const struct type *t,
@@ -1476,6 +1494,8 @@ void header_names_make(struct header_names *out,
             n = add_name(out);
             if (sym->kind == SYMBOL_FN) {
                 text_append_bytes(&n->c, sym->name.text, sym->name.length);
+            } else if (type) {
+                type_item_name(&n->c, &sym->name);
             } else {
                 item_name(&n->c, &sym->name);
             }

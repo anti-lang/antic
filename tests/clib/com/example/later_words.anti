@@ -1,0 +1,57 @@
+//! Types, fields, parameters and values named after the words that C23 and
+//! C++20 added. The header gives each a trailing `_`, so C and C++ read it
+//! under every standard. A type `module` gets one as well, since C++20 reads a
+//! line that starts with the word as the start of a module. [P-11]
+
+import anti.c;
+
+export struct concept
+{
+	requires: c.int,
+	typeof: c.int,
+}
+
+export struct module
+{
+	consteval: c.int,
+	constinit: c.int,
+}
+
+export union typeof_unqual
+{
+	_BitInt: c.int,
+	_Decimal32: f32,
+}
+
+export enum char8_t: u8
+{
+	Low,
+	High,
+}
+
+export enum co: u8
+{
+	await,
+	done,
+}
+
+export enum co_yield: u8
+{
+	Off,
+	On,
+}
+
+export fn first(co_await: c.int, co_return: *concept) -> c.int
+{
+	return co_await + co_return.requires;
+}
+
+export fn made(_Decimal64: c.int, _Decimal128: char8_t) -> module
+{
+	return module { consteval: _Decimal64, constinit: _Decimal128 as c.int };
+}
+
+export fn both(union_of: typeof_unqual, state: co, yields: co_yield) -> c.int
+{
+	return state as c.int + yields as c.int;
+}

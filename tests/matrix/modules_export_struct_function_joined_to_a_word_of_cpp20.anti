@@ -1,0 +1,13 @@
+//! A function of an exported struct is `<Type>_<name>` in C. One that joins to
+//! a word that C++20 added is refused. [P-11]
+
+import anti.c;
+
+export struct co
+{
+	x: c.int,
+
+	pub fn await(self) -> c.int { return 1; }
+}
+
+fn main() -> int { return 0; }
