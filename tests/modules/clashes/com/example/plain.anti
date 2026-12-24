@@ -1,0 +1,21 @@
+//! Names that differ by a `_`, which a constant of the same name brings
+//! together in a header.
+
+import anti.c;
+
+export enum Mode: u8
+{
+	LOW,
+	LOW_,
+}
+
+export fn plain_sum(x: c.int, x_: c.int) -> c.int
+{
+	return x + x_;
+}
+
+export struct Pair
+{
+	y: c.int,
+	y_: c.int,
+}

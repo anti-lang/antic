@@ -1,0 +1,12 @@
+//! The constant `x` of a library is a macro of the header and gives two
+//! parameters of another library one name. The error stands at the import that
+//! brings the constant. [P-11]
+
+import anti.c;
+import com.example.plain;
+import com.example.limit;
+
+export fn own() -> c.int
+{
+	return 1;
+}

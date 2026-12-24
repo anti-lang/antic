@@ -1,0 +1,6 @@
+//! The fields `y` and `y_` of a struct of a library are both `y_` beside a
+//! macro `y`, so the constant is refused. [P-11]
+
+import com.example.plain;
+
+export const y: int = 4;

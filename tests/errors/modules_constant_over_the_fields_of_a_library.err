@@ -1,0 +1,1 @@
+modules_constant_over_the_fields_of_a_library.anti:6:14: error: export const `y` is a macro of the header and gives the fields `y` and `y_` of `Pair` in module `com.example.plain` one name in C

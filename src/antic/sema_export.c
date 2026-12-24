@@ -795,12 +795,45 @@ static void refuse_inner_name(struct checker *c,
     text_free(&cause);
 }
 
-/* Refuse a parameter or a field, which kind says, that the header gives the
-   name of one before it. It gives `register` the name `register_`, by `P-11`
-   of docs/v2-spec.md. Two with one Anti name are refused elsewhere. */
+/* Report that the macro of a constant gives two names of a library, which
+   pair says, one name in C. The library was right without the constant, so
+   the error stands there, or at the import that brings a constant of another
+   library. Each constant is reported once, by its mark in blamed. */
+static void refuse_macro(struct checker *c, const struct header_names *names,
+                         const struct header_name *macro,
+                         const struct text *pair, bool *blamed)
+{
+    if (macro == NULL || blamed[macro - names->items]) {
+        return;
+    }
+    blamed[macro - names->items] = true;
+    if (macro->home->module == NULL) {
+        sema_error_at(c, macro->pos, "export const `%.*s` is a macro of the "
+                      "header and gives %s one name in C",
+                      (int)macro->name->length, macro->name->text,
+                      text_cstr(pair));
+        return;
+    }
+    sema_error_at(c, import_pos(c, import_of(c, macro->home)),
+                  "the macro `%s` of module `%s` gives %s one name in C",
+                  text_cstr(&macro->c), macro->home->module, text_cstr(pair));
+}
+
+/* The parameters of one function or the fields of one type, which kind and
+   of say. home is the library that exports it, or NULL for the module. */
+struct inner_place {
+    const char *kind;
+    const struct text *of;
+    const struct interface *home;
+    bool *blamed;
+};
+
+/* Refuse a parameter or a field that the header gives the name of one
+   before it. It gives `register` the name `register_`, by `P-11` of
+   docs/v2-spec.md. Two with one Anti name are refused elsewhere. */
 static void refuse_inner_twice(struct checker *c,
                                const struct header_names *names,
-                               const char *kind,
+                               const struct inner_place *place,
                                const struct inner_name *list, size_t count)
 {
     struct text *made = alloc_zeroed(count + 1, sizeof *made);
@@ -810,13 +843,26 @@ static void refuse_inner_twice(struct checker *c,
     for (i = 0; i < count; i++) {
         header_inner_name(&made[i], names, list[i].name);
         for (j = 0; j < i; j++) {
-            if (made[j].length == made[i].length &&
-                memcmp(made[j].data, made[i].data, made[i].length) == 0 &&
-                !types_same_name(list[j].name, list[i].name)) {
-                refuse_inner_name(c, names, kind, &list[i], &list[j],
+            struct text pair = {0};
+            if (made[j].length != made[i].length ||
+                memcmp(made[j].data, made[i].data, made[i].length) != 0 ||
+                types_same_name(list[j].name, list[i].name)) {
+                continue;
+            }
+            if (place->home == NULL) {
+                refuse_inner_name(c, names, place->kind, &list[i], &list[j],
                                   &made[i]);
                 break;
             }
+            text_appendf(&pair, "the %ss `%.*s` and `%.*s` of %s in module "
+                         "`%s`", place->kind, (int)list[j].name->length,
+                         list[j].name->text, (int)list[i].name->length,
+                         list[i].name->text, text_cstr(place->of),
+                         place->home->module);
+            refuse_macro(c, names, macro_of(names, list[i].name, list[j].name),
+                         &pair, place->blamed);
+            text_free(&pair);
+            break;
         }
     }
     for (i = 0; i < count; i++) {
@@ -825,53 +871,109 @@ static void refuse_inner_twice(struct checker *c,
     free(made);
 }
 
-/* The parameters of the function fn, by refuse_inner_twice. */
+/* The parameters of a function of an exported type or of an export function,
+   by refuse_inner_twice. A function of the module has them in params, and
+   one of a library file has their names. */
 static void check_param_names(struct checker *c,
                               const struct header_names *names,
-                              const struct item *fn)
+                              struct inner_place *place,
+                              const struct param *params,
+                              const struct name *known, size_t count)
 {
-    struct inner_name *list = alloc_zeroed(fn->param_count + 1, sizeof *list);
+    struct inner_name *list = alloc_zeroed(count + 1, sizeof *list);
     size_t i;
 
-    for (i = 0; i < fn->param_count; i++) {
-        list[i].name = &fn->params[i].name;
-        list[i].pos = fn->params[i].pos;
+    for (i = 0; i < count && (params != NULL || known != NULL); i++) {
+        list[i].name = known != NULL ? &known[i] : &params[i].name;
+        if (params != NULL) {
+            list[i].pos = params[i].pos;
+        }
     }
-    refuse_inner_twice(c, names, "parameter", list, fn->param_count);
+    place->kind = "parameter";
+    refuse_inner_twice(c, names, place, list, i);
     free(list);
 }
 
-/* The parameters and the fields that the exported item it writes into the
-   header, by refuse_inner_twice. */
+/* The parameters and the fields that the name n of the header writes, by
+   refuse_inner_twice. */
 static void check_inner_names(struct checker *c,
                               const struct header_names *names,
-                              const struct item *it)
+                              const struct header_name *n, bool *blamed)
 {
-    const struct type *t = it->symbol->type;
+    const struct type *t = n->sym->type;
+    struct inner_place place = {0};
+    struct text of = {0};
     struct inner_name *fields;
     size_t count = 0;
     size_t i;
 
-    if (it->kind == ITEM_FN) {
-        check_param_names(c, names, it);
+    if (n->form == HEADER_ITEM) {
+        text_appendf(&of, "`%.*s`", (int)n->name->length, n->name->text);
+    } else {
+        name_in_source(&of, n);
     }
-    for (i = 0; i < it->member_count; i++) {
-        if (it->members[i]->kind == ITEM_FN && it->members[i]->exported) {
-            check_param_names(c, names, it->members[i]);
+    place.of = &of;
+    place.home = n->home->module != NULL ? n->home : NULL;
+    place.blamed = blamed;
+    if (n->form == HEADER_BODY_FN) {
+        for (i = 0; i < t->member_count; i++) {
+            const struct item *m = t->members[i];
+            if (&m->name == n->name) {
+                check_param_names(c, names, &place, m->params,
+                                  m->symbol->params, m->param_count);
+            }
         }
-    }
-    if (t == NULL || t->kind != TYPE_STRUCT) {
-        return;
-    }
-    fields = alloc_zeroed(t->field_count + 1, sizeof *fields);
-    for (i = 0; i < t->field_count; i++) {
-        if (!types_field_is_unit_break(&t->fields[i])) {
-            fields[count].name = &t->fields[i].name;
-            fields[count++].pos = t->fields[i].pos;
+    } else if (n->form == HEADER_ITEM && n->sym->kind == SYMBOL_FN &&
+               place.home == NULL) {
+        check_param_names(c, names, &place, n->sym->item->params, NULL,
+                          n->sym->item->param_count);
+    } else if (n->form == HEADER_ITEM && n->sym->kind == SYMBOL_FN) {
+        check_param_names(c, names, &place, NULL, n->sym->params,
+                          t->param_count - (t->has_out ? 1 : 0));
+    } else if (n->form == HEADER_ITEM && n->space == HEADER_TYPE) {
+        fields = alloc_zeroed(t->field_count + 1, sizeof *fields);
+        for (i = 0; i < t->field_count; i++) {
+            if (!types_field_is_unit_break(&t->fields[i])) {
+                fields[count].name = &t->fields[i].name;
+                fields[count++].pos = t->fields[i].pos;
+            }
         }
+        place.kind = "field";
+        refuse_inner_twice(c, names, &place, fields, count);
+        free(fields);
     }
-    refuse_inner_twice(c, names, "field", fields, count);
-    free(fields);
+    text_free(&of);
+}
+
+/* DESIGN: a constant is a macro of the header, and it gives a value, a
+   parameter or a field of a library a `_`, which may make two names of the
+   library one. The library knows no such constant, so the constant is
+   refused, where a header is written. The names count first are those of the
+   libraries, and blamed has a mark for every name. */
+static void check_macros(struct checker *c, const struct header_names *names,
+                         size_t count, bool *blamed)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < count; i++) {
+        const struct header_name *n = &names->items[i];
+        for (j = 0; j < i; j++) {
+            const struct header_name *other = &names->items[j];
+            struct text pair = {0};
+            if (n->home != other->home || !one_c_name(n, other)) {
+                continue;
+            }
+            name_in_source(&pair, other);
+            text_append(&pair, " and ");
+            name_in_source(&pair, n);
+            name_module(&pair, n);
+            refuse_macro(c, names, macro_of(names, n->name, other->name),
+                         &pair, blamed);
+            text_free(&pair);
+        }
+        check_inner_names(c, names, n, blamed);
+    }
 }
 
 /* DESIGN: every name of the file scope of the header is there once, by
@@ -887,6 +989,7 @@ void sema_check_c_names(struct checker *c)
         alloc_zeroed(c->library_count + 1, sizeof *all);
     struct interface own;
     struct header_names names;
+    bool *blamed;
     size_t first = 0;
     size_t i;
     size_t j;
@@ -905,18 +1008,17 @@ void sema_check_c_names(struct checker *c)
     }
     all[i] = &own;
     header_names_make(&names, all, i + 1);
-    for (i = 0; i < c->module->item_count; i++) {
-        const struct item *it = c->module->items[i];
-        if (it->exported && it->symbol != NULL && it->type_param_count == 0) {
-            check_inner_names(c, &names, it);
-        }
-    }
+    blamed = alloc_zeroed(names.count + 1, sizeof *blamed);
     while (first < names.count && names.items[first].home != &own) {
         first++;
     }
     check_libraries(c, &names, first);
+    if (c->header) {
+        check_macros(c, &names, first, blamed);
+    }
     for (i = first; i < names.count; i++) {
         const struct header_name *n = &names.items[i];
+        check_inner_names(c, &names, n, blamed);
         if (n->form != HEADER_ITEM && refuse_joined(c, n)) {
             continue;
         }
@@ -934,6 +1036,7 @@ void sema_check_c_names(struct checker *c)
         }
     }
     header_names_free(&names);
+    free(blamed);
     free((void *)all);
 }
 

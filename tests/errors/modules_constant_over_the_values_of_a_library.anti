@@ -1,0 +1,6 @@
+//! The values `LOW` and `LOW_` of an enum of a library are both `Mode_LOW_`
+//! beside a macro `LOW`, so the constant is refused. [P-11]
+
+import com.example.plain;
+
+export const LOW: int = 4;

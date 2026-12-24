@@ -3945,7 +3945,8 @@ antic_library_files(items LIBRARIES items)
 antic_library_files(locks LIBRARIES queues)
 antic_library_files(makers LIBRARIES makers)
 antic_library_files(exports LIBRARIES exports)
-antic_library_files(clashes LIBRARIES panel sheet knob desk)
+antic_library_files(clashes LIBRARIES panel sheet knob desk plain
+    limit)
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
 antic_library_files(starts LIBRARIES starts)
@@ -3956,6 +3957,10 @@ antic_library_files(starts LIBRARIES starts)
 foreach(case
         "modules_concrete_over_a_private_concrete_function|levels"
         "modules_constant_assigned|items"
+        "modules_constant_of_a_library_over_the_parameters_of_another|clashes|header"
+        "modules_constant_over_the_fields_of_a_library|clashes|header"
+        "modules_constant_over_the_parameters_of_a_library|clashes|header"
+        "modules_constant_over_the_values_of_a_library|clashes|header"
         "modules_constraint_with_an_interface_not_met|items"
         "modules_direct_import_clash|diamond"
         "modules_export_constant_twice|exports"

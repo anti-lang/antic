@@ -1,0 +1,1 @@
+modules_constant_over_the_parameters_of_a_library.anti:6:14: error: export const `x` is a macro of the header and gives the parameters `x` and `x_` of `plain_sum` in module `com.example.plain` one name in C

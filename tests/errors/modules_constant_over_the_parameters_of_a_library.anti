@@ -1,0 +1,6 @@
+//! The parameters `x` and `x_` of a function of a library are both `x_` beside
+//! a macro `x`, so the constant is refused. [P-11]
+
+import com.example.plain;
+
+export const x: int = 4;

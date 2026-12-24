@@ -1187,7 +1187,8 @@ gets a trailing `_` where a name of the header is that word. A name that
 starts with a digit gets `LIB` before it, so `3d.h` has `LIB3D_H`. Two parameters
 of a function and two fields of a type with one name in the header are
 refused. The pointer of the result of a `may fail` function gives way to
-them.
+them. A constant that gives two names of an imported library one name in the
+header is refused where the header is written.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves
