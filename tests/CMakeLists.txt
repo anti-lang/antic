@@ -1248,38 +1248,50 @@ endif()
 # under the SIL Open Font License. No copy of it stands in the tree.
 set(antic_graphics_font
     "${ANTIC_RAYLIB_SOURCE}/examples/text/resources/anonymous_pro_bold.ttf")
+# DESIGN: macOS once never told a program that it was launched, and GLFW waits for
+# that without end. So antic and each program with a window get 120 seconds, many
+# times what they take beside the whole suite.
+set(antic_window_limit 120)
 if(ANTIC_HOST_OS STREQUAL "macos")
     antic_program_test(std_graphics_hidpi_off
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_hidpi_off.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The sizes in screen points that raylib gives a hidden window, with the
     # query of the monitor before the window opens, and the pixels of a frame.
     antic_program_test(std_graphics_window_points
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_window_points.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The input of a hidden window, from events the program plays.
     antic_program_test(std_graphics_input
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_input.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # Escape in a hidden window, from the program as well.
     antic_program_test(std_graphics_escape
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_escape.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The flags of a hidden window after another one, T921 of
     # docs/audit/tests-findings.md.
     antic_program_test(std_graphics_second_window
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_window.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The size of a maximized window, T935 of docs/audit/tests-findings.md.
     antic_program_test(std_graphics_maximized
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_maximized.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # A window that the system refuses, and the flags of the next one.
     antic_program_test(std_graphics_no_display
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_no_display.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     antic_program_test(std_graphics_second_flags
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_flags.anti"
+        TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The text of a hidden window beside that of raylib, and the title and the
     # paths that raylib reads.
@@ -1287,6 +1299,7 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         antic_program_test(std_graphics_${name}
             "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti"
             ARGUMENTS "${antic_graphics_font}"
+            TIMEOUT ${antic_window_limit}
             WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     endforeach()
 endif()
