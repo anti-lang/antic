@@ -1052,9 +1052,10 @@ each, until Eddie reviews them.
   `?T` as well, as `struct anti_opt_<T>`. Reason: `T-12` gives `?T` that form in
   the header, and it is the specific rule where the list of `P-10` leaves the
   type out.
-- `[provisional]` `B-6`: a release program carries no debug information, and the
-  names of its functions stay. Reason: a stack trace of a release program reads
-  the names, and `<program>-symbols.zip` adds the file and the line.
+- `[provisional]` `B-6`: a release program carries no debug information. The
+  names of its functions stay on macOS and Linux. A program for Windows keeps
+  none, and `<program>-symbols.zip` holds them. Reason: a stack trace of a
+  release program reads the names, and the zip adds the file and the line.
 - `[provisional]` `LIB-11`: `now()` and `wall()` give an `int` of nanoseconds, and
   `Duration.between(a, b)` is the time from the reading `a` to the reading `b`. The one
   field of a `Duration` is `count`. Reason: the rule gives neither type nor order, v1 has
