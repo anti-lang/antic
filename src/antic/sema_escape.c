@@ -3879,6 +3879,103 @@ static struct origin behind_the_reference(const struct escape_walk *w,
     return out;
 }
 
+/* Whether the walk it over a value reads the `T` of its iterator, which `iter`
+   binds to a type parameter of the collection: `ListWalk<T>` of a `List<T>`. */
+static bool walks_elements(const struct iteration *it)
+{
+    const struct symbol *iter =
+        it->start->kind == EXPR_CALL ? called(it->start) : NULL;
+    const struct symbol *next =
+        it->step != NULL && it->step->kind == EXPR_CALL ? called(it->step)
+                                                        : NULL;
+    const struct type *made;
+    size_t i;
+
+    if (iter == NULL || next == NULL ||
+        !gives_params(written_result(next->type))) {
+        return false;
+    }
+    made = under_none(written_result(iter->type));
+    if (made != NULL && made->kind == TYPE_POINTER) {
+        made = made->element;
+    }
+    if (made == NULL || made->generic == NULL) {
+        return false;
+    }
+    for (i = 0; i < made->generic->type_param_count; i++) {
+        if (made->args[i]->kind != TYPE_PARAM &&
+            sema_holds_pointer(made->args[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Whether a value of the type place stores a pointer, a slice or a `str` of the
+   type t in its own memory, with or without a `?`. */
+static bool stores_one(const struct type *place, const struct type *t)
+{
+    size_t i;
+
+    place = under_none(place);
+    t = under_none(t);
+    if (place == NULL || t == NULL) {
+        return false;
+    }
+    if (is_view(t) && place->kind == t->kind && place->element == t->element) {
+        return true;
+    }
+    if (place->kind == TYPE_ARRAY) {
+        return stores_one(place->element, t);
+    }
+    if (place->kind != TYPE_STRUCT && place->kind != TYPE_CLASS) {
+        return false;
+    }
+    for (; place != NULL; place = place->base) {
+        for (i = 0; i < place->field_count; i++) {
+            if (place->fields[i].form != FIELD_TABLE &&
+                stores_one(place->fields[i].type, t)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* The reference to the collection that the element of type t gives where it
+   may be the address of a place in it, or no origin. DESIGN: `iter` gets the
+   address of the collection, and its iterator hands on what it makes of it.
+   Only an element whose type points at a part of the collection itself counts,
+   so a walk over a list of pointers gives free elements. A collection that
+   stores such a pointer itself, as a pool with its first node does, may give
+   that one, so the check is silent there. */
+static struct origin place_of_turn(const struct escape_walk *w,
+                                   const struct iteration *it,
+                                   const struct type *t)
+{
+    struct origin o;
+    struct origin out = no_origin;
+    size_t i;
+
+    if (it->start->kind != EXPR_CALL || walks_elements(it)) {
+        return no_origin;
+    }
+    o = value_of(w, it->start);
+    for (i = 0; i < o.count; i++) {
+        struct reach r = o.reach[i];
+        const struct type *place =
+            r.place != NULL ? r.place : reached_type(w, &r);
+        if (r.own || place == NULL || stores_one(place, t) ||
+            (boxes_to(w, t, NULL, place, false) & BOX_ITSELF) == 0) {
+            continue;
+        }
+        r.boxes = BOX_ITSELF;
+        out = join(w, out, reach_one(w, r));
+    }
+    out.elsewhere = out.count > 0;
+    return out;
+}
+
 /* The origin of the element of type t that a turn of the loop s gives.
    DESIGN: an element of an array holds what the array holds, one that a hook
    gives by value what the collection holds, by taken_out, and `&e` gives a
@@ -3909,7 +4006,8 @@ static struct origin element_of(const struct escape_walk *w,
             o.locked = 0;
             o.lent = 0;
         }
-        return taken_out(w, o, t);
+        return join(w, taken_out(w, o, t),
+                    place_of_turn(w, &s->as.for_loop.hooks, t));
     }
     if (s->as.for_loop.by_pointer) {
         return is_view(over->type) ? value_of(w, over) : place_of(w, over);

@@ -26,6 +26,45 @@ struct Holder
 	}
 }
 
+/// The `T` of the collection is no pointer, and `iter` makes one of it.
+struct Box<T>
+{
+	v: T,
+
+	operator fn iter(self) -> Once<*T>
+	{
+		return Once<*T> { v: &self.v };
+	}
+}
+
+struct Refs
+{
+	at: *int,
+	done: bool = false,
+
+	operator fn next(self) -> ?*int
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.at;
+	}
+}
+
+/// The iterator has no `T`.
+struct Plain
+{
+	n: int = 0,
+
+	operator fn iter(self) -> Refs
+	{
+		return Refs { at: &self.n };
+	}
+}
+
+let seen: ?*int = none;
+
 fn leaves(n: int) -> ?*int
 {
 	let h = Holder { n: n };
@@ -33,6 +72,33 @@ fn leaves(n: int) -> ?*int
 		return p;
 	}
 	return none;
+}
+
+fn of_a_generic(n: int) -> ?*int
+{
+	let h = Box<int> { v: n };
+	for p in h {
+		return p;
+	}
+	return none;
+}
+
+fn by_a_pointer(n: int) -> ?*int
+{
+	let h = Holder { n: n };
+	let r = &h;
+	for p in r {
+		return p;
+	}
+	return none;
+}
+
+fn stored(n: int)
+{
+	let h = Plain { n: n };
+	for p in h {
+		seen = p;
+	}
 }
 
 fn main() -> int

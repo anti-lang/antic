@@ -1,1 +1,4 @@
-ownership_loop_over_an_iter_into_its_collection.anti:33:10: error: `p` may hold `&h`, which a call was given, and the local `h` ends at line 36 [escaping-local]
+ownership_loop_over_an_iter_into_its_collection.anti:72:10: error: `p` may hold `&h`, which a call was given, and the local `h` ends at line 75 [escaping-local]
+ownership_loop_over_an_iter_into_its_collection.anti:81:10: error: `p` may hold `&h`, which a call was given, and the local `h` ends at line 84 [escaping-local]
+ownership_loop_over_an_iter_into_its_collection.anti:91:10: error: `p` may hold `&h`, which a call was given, and the local `h` ends at line 94 [escaping-local]
+ownership_loop_over_an_iter_into_its_collection.anti:100:10: error: `p` may hold `&h`, which a call was given, and the local `h` ends at line 102 [escaping-local]

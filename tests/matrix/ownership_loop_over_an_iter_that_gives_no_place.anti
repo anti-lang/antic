@@ -1,0 +1,164 @@
+//! [M-11] The element of a loop over an `iter` leaves the block of the local
+//! where it is no address in it: a pointer that the collection holds, an
+//! element of a `List` or a `Map`, a place in a collection that the caller has,
+//! and a node of a pool that also stores the pointer to its first node.
+
+import anti.collection.{List, Map};
+import anti.io;
+
+class Spot
+{
+	pub n: int = 0,
+}
+
+struct Once<T>
+{
+	v: T,
+	done: bool = false,
+
+	operator fn next(self) -> ?T
+	{
+		if self.done {
+			return none;
+		}
+		self.done = true;
+		return self.v;
+	}
+}
+
+struct Lent
+{
+	spot: *Spot,
+	n: int = 0,
+
+	operator fn iter(self) -> Once<*Spot>
+	{
+		return Once<*Spot> { v: self.spot };
+	}
+}
+
+struct Counter
+{
+	n: int = 0,
+
+	operator fn iter(self) -> Once<*int>
+	{
+		return Once<*int> { v: &self.n };
+	}
+}
+
+class Node
+{
+	pub n: int = 0,
+	pub next: ?*Node = none,
+}
+
+struct PoolWalk
+{
+	at: ?*Node,
+
+	operator fn next(self) -> ?*Node
+	{
+		let a = self.at;
+		if let x = a {
+			self.at = x.next;
+		}
+		return a;
+	}
+}
+
+// The nodes come from the caller, and `spare` is a node of the pool itself.
+class Pool
+{
+	pub first: ?*Node = none,
+	pub spare: Node = Node { },
+
+	operator fn iter(self) -> PoolWalk
+	{
+		return PoolWalk { at: self.first };
+	}
+}
+
+fn linked(keep a: *Node, keep b: *Node) -> ?*Node
+{
+	let p = Pool { };
+	b.next = a;
+	p.first = b;
+	for x in p {
+		if x.n == 1 {
+			return x;
+		}
+	}
+	return none;
+}
+
+fn lent(s: *Spot) -> *Spot
+{
+	let h = Lent { spot: s };
+	for p in h {
+		return p;
+	}
+	return s;
+}
+
+fn listed(keep s: *Spot) -> *Spot
+{
+	let all = List<*Spot> { };
+	all.push(s);
+	for p in all {
+		return p;
+	}
+	return s;
+}
+
+fn mapped(keep s: *Spot) -> *Spot
+{
+	let all = Map<int, *Spot> { };
+	all.set(1, s);
+	for (k, p) in all {
+		if k == 1 {
+			return p;
+		}
+	}
+	return s;
+}
+
+fn of_the_caller(c: *Counter) -> ?*int
+{
+	for p in c {
+		return p;
+	}
+	return none;
+}
+
+fn inside() -> int
+{
+	let c = Counter { n: 4 };
+	for p in c {
+		*p += 1;
+	}
+	return c.n;
+}
+
+fn main() -> int
+{
+	let s = alloc Spot { n: 1 };
+	defer delete(s);
+	io.println(f"lent {lent(s).n}");
+	io.println(f"listed {listed(s).n}");
+	io.println(f"mapped {mapped(s).n}");
+	let c = Counter { n: 2 };
+	if let p = of_the_caller(&c) {
+		*p = 3;
+	}
+	io.println(f"caller {c.n}");
+	io.println(f"inside {inside()}");
+	let one = alloc Node { n: 1 };
+	let two = alloc Node { n: 2 };
+	if let x = linked(one, two) {
+		io.println(f"linked {x.n}");
+	}
+	delete(one);
+	delete(two);
+	return 0;
+}

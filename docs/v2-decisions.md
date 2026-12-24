@@ -771,9 +771,15 @@ each, until Eddie reviews them.
   cases `for (k, x) in m` over the local map itself passes. So `for i in *mk(&x) { return i.p; }` is refused, and a local list that
   holds no local reference gives free elements. Reason: `next` reads the value as an
   index does, and refusing more would refuse every loop that hands on the pointers of
-  a local list. An address gets out where `next` gives a place of the iterator:
-  `for p in it { seen = p; }` of a local `it` whose `next` returns `&self.n`, or whose
-  `iter` gives an iterator over it, T1113.
+  a local list. An `iter` that binds the `T` of its iterator to another type than a
+  parameter of the collection may give the address of a place in it, as an iterator
+  without a `T` may. The element is a reference to the collection there, where its type
+  points at a part of it. Reason: `iter` is a call that got the address, and a walk over
+  a `List` or a `Map` gives what the program put in. An address gets out where `next`
+  gives a place of the iterator itself: `for p in it { seen = p; }` of a local `it`
+  whose `next` returns `&self.n`. A collection that also stores a pointer of the type of
+  the element is left out, since the walk may give that one. So a pool of inline nodes
+  with a `first: ?*Node`, whose `iter` gives `&self.nodes[i]`, is open.
 - `[provisional]` `M-11`: `fail` with a text takes the text of a local, as in
   `fail b.text();`. `fail` with an error object checks the object as a `return` does.
   Reason: the error that `fail` makes of a text owns a copy of the bytes, made before

@@ -2429,7 +2429,8 @@ No text has a `delete` of its own. All of them go with `texts` at the end of `ma
 
 The check sees one function, and what a type does not show it does not see. Each of these compiles and leaves a pointer to an ended place.
 
-- An iterator of the program that points into its collection. Its element leaves the block of a local collection, as `leaves` below shows. The collections of the library have no such iterator.
+- A `next` of the program that gives the address of a field of its own iterator. The element leaves the block of a local iterator, as `leaves` below shows. The iterators of the library have no such `next`.
+- A place inside a collection that also stores a pointer of that type. The `iter` of a pool with `nodes: [8]Node` and `first: ?*Node` may give `&self.nodes[i]`, and the check takes it for a pointer that the program put in.
 - A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
 - An object of a class below the one that a call names as its result. After `made(&x)` of type `*Base`, `if let low = made(&x) as? *Low { return low.p; }` hands out the `&x` that `Low` holds.
@@ -2445,9 +2446,9 @@ The check sees one function, and what a type does not show it does not see. Each
 - A `defer` or a `destruct` that stands before a local and reads it after its teardown.
 
 ```anti
-struct Once
+struct Counter
 {
-	at: *int,
+	n: int = 0,
 	done: bool = false,
 
 	operator fn next(self) -> ?*int
@@ -2456,17 +2457,7 @@ struct Once
 			return none;
 		}
 		self.done = true;
-		return self.at;
-	}
-}
-
-struct Counter
-{
-	n: int = 0,
-
-	operator fn iter(self) -> Once
-	{
-		return Once { at: &self.n };
+		return &self.n;
 	}
 }
 
