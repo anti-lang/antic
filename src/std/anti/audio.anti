@@ -134,8 +134,8 @@ fn make_record()
 	record = alloc Record { test: anti_rt_test_is_running(), room: room, used: 0 };
 }
 
-/// Whether a device plays what is made now. The first sound opens it, as
-/// `InitAudioDevice`. Under `anti test` none opens.
+/// Whether a device plays what is made now. The first call of `tone`, `load` or
+/// `music` opens it, as `InitAudioDevice`. Under `anti test` none opens.
 fn device_plays() -> bool
 {
 	if anti_rt_test_is_running() != 0 {
