@@ -7466,6 +7466,13 @@ add_expect_test(fmt_comment_before_operator STATUS 0
     COMMAND "$<TARGET_FILE:anti>" fmt --check
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/comment_before_operator.anti")
 
+# An operator that opens the line of a statement that goes on: finding T1684
+# of docs/audit/tests-findings.md.
+add_expect_test(fmt_operator_at_the_start_of_a_line STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/operator_at_the_start_of_a_line.anti")
+
 # A struct literal as the default value of a parameter. The source is in
 # the canonical form, and fmt_canonical passes over it until `anti fmt`
 # agrees: finding T178 of docs/audit/tests-findings.md.

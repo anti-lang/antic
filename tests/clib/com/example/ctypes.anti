@@ -109,7 +109,7 @@ export fn ctypes_sum(a: c.char, b: c.uchar, c: c.short, d: c.ushort, e: c.int, f
 	h: c.ulong, i: c.longlong, j: c.ulonglong, k: c.size_t, l: c.wchar, m: c.float, n: c.double) -> c.double
 {
 	return a as f64 + b as f64 + c as f64 + d as f64 + e as f64 + f as f64 + g as f64 + h as f64
-		+i as f64 + j as f64 + k as f64 + l as f64 + m as f64 + n;
+		+ i as f64 + j as f64 + k as f64 + l as f64 + m as f64 + n;
 }
 
 /// One field of each type.

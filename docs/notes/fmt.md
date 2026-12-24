@@ -77,7 +77,8 @@ up against the value before it, so `f(x)` and `a[i]` are calls and indexes while
 
 Whether `+ - * &` is a prefix is read from the token before it. A value ends
 with a name, a literal, a closing bracket or a type word, and a prefix follows
-anything else. Three cases are read apart:
+anything else. The token before it may end the line above, where the statement
+goes on, so `+ b` under `let e = a` keeps its space. Three cases are read apart:
 
 - A name behind a dot ends a value whatever the lexer calls the word, so
   `m.delete()` is a call and not the built-in `delete`.

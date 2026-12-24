@@ -17,5 +17,5 @@ pub class Heavy inherits tools.Hammer
 pub fn total<T>(b: *Box, extra: T) -> int
 {
 	return tools.power_of(&b.hammer) + tools.power_of(&b.glue) + size_of(T)
-		+tools.number(tools.labelled(100));
+		+ tools.number(tools.labelled(100));
 }

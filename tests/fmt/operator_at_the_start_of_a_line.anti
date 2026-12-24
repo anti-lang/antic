@@ -1,0 +1,28 @@
+//! An operator that opens the line of a statement that goes on is binary where
+//! the line before it ended a value, and a prefix anywhere else.
+
+fn parts(a: int, b: int, p: *int) -> int
+{
+	let sum = a
+		+ b
+		- parts(a, b, p)
+		// The comment leaves the value before it.
+		* 2;
+	let bits = parts(a
+		& b, b, p) -
+		-b;
+	*p = sum;
+	if a > b {
+		*p = bits;
+	}
+	*p = [
+		a,
+		-b,
+		][0];
+	for c in 10..0 by
+		-3 {
+		*p = c;
+	}
+	return a
+		* *p;
+}

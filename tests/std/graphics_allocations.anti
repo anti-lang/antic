@@ -77,7 +77,7 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: graphics.Texture,
 		graphics.DARKGRAY);
 	f.text_ex(font, xy(0.02, 0.92), 0.04, "Pythagoras", graphics.BROWN);
 	let width = f.text_width(0.04, f"Score {score}")
-		+f.text_width_ex(font, 0.04, f"{w.time():.2f} s");
+		+ f.text_width_ex(font, 0.04, f"{w.time():.2f} s");
 	f.line(xy(0.0, 0.1), xy(width, 0.1), f.pixel, graphics.BLACK);
 	f.texture(t, xy(0.85, 0.85), 0.1, graphics.WHITE);
 	let input = w.key_pressed(graphics.Key.F) || w.key_down(graphics.Key.SPACE)

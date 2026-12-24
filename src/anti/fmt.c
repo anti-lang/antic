@@ -813,6 +813,9 @@ struct emitter {
        T174 of docs/audit/tests-findings.md. */
     const struct piece *tok;
     const struct piece *tok2;
+    /* The token before the line ended a value, so an operator that opens the
+       line of a statement that goes on is binary, T1684. */
+    bool after_value;
     bool prev_prefix;           /* the last piece is a prefix operator */
     struct frame *frames;
     size_t frame_count;
@@ -874,6 +877,8 @@ static void close_brackets(struct emitter *e, size_t count)
     }
 }
 
+static bool last_opens_value(const struct emitter *e);
+
 static void flush(struct emitter *e)
 {
     size_t tabs = e->depth + (e->cont ? 1 : 0);
@@ -892,6 +897,9 @@ static void flush(struct emitter *e)
     text_append_bytes(e->out, e->line.data, e->line.length);
     text_append(e->out, "\n");
     text_clear(&e->line);
+    if (e->tok != NULL) {
+        e->after_value = !last_opens_value(e);
+    }
     e->prev = NULL;
     e->prev2 = NULL;
     e->tok = NULL;
@@ -975,6 +983,9 @@ static bool last_ends_value(const struct emitter *e)
    a variable of that name holds. */
 static bool last_opens_value(const struct emitter *e)
 {
+    if (e->tok == NULL) {
+        return !e->cont || !e->after_value;
+    }
     if (e->tok2 != NULL && e->tok2->kind == PIECE_TOKEN &&
         e->tok2->token->kind == TOKEN_DOT) {
         return false;
