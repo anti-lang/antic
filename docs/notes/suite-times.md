@@ -1546,3 +1546,8 @@ all but one were done after about 900 s. `std_graphics_maximized` then stood sti
 until it was stopped, and passed three times alone. `ubsan` ran 7666 in 1195 s
 beside builds of other work. `fuzz_smoke` reached its limit of 60 s for one compile
 there and passed alone in 29 s.
+The fifth batch of 2026-12-24, with the dev objects of the library, ran the suites on
+the commit eff09996f, with a limit of 600 s for each test. `host` ran 7716 tests in
+611 s, `asan` 7714 in 1020 s and `ubsan` 7714 in 981 s. The limit stopped
+`package_pack` in `host` and `guide_examples` in the other two. Alone they passed
+in 315 s, 404 s and 449 s. A full run needs a limit of 2400 s.

@@ -98,7 +98,7 @@ not re-open a settled decision without asking Eddie.
   Mac, by answer 1 of "Answers of 2026-12-03" in `docs/v2-decisions.md`.
   Until then the limit was 9 minutes for each. Every
   time a step measured stands in `docs/notes/suite-times.md`. The last ones
-  are `host` 431 s, `asan` about 900 s and `ubsan` 1195 s, of the fourth batch of
+  are `host` 611 s, `asan` 1020 s and `ubsan` 981 s, of the fifth batch of
   2026-12-24. A suite past its limit gets faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
 - Every comment and every `.md` file follows the docs-style rules of
@@ -146,6 +146,8 @@ The target stands under "Binary distribution" in `docs/decisions.md`.
   package. No C compiler ships, and no user needs one.
 - Six packages, one per platform, each complete on its own. Each holds antic and
   anti with the pinned LLVM tools beside them in `bin/`, and the standard library.
+  The library stands there as library files and as the dev objects of all six
+  targets, which `antic --dev` links.
   It also holds the runtime of
   all six targets with its bitcode of full LTO, and the native libraries and their
   headers. mimalloc, the C allocator of every program of musl, stands beside the
@@ -522,12 +524,14 @@ The work orders of v1 and what each session built stand in this section of
   C, the check of owned values and the traces.
   `docs/reports/2026-12-24-v2-order-parts.md` holds the checks of the order of ends and
   of stored parts, and the search in a bad text.
-- 7668 ctest tests pass on the development Mac, and two of them, the
+  `docs/reports/2026-12-24-v2-dev-objects.md` holds the dev objects of the library, the
+  refused settings of a pattern and the limits of generics and memory.
+- 7716 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
   `host=windows`, and the lines of T921, T1101, T1105, T1671
   and T1672.
-  The ASan and the UBSan builds run 7627 each
+  The ASan and the UBSan builds run 7714 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
