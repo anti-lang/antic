@@ -169,9 +169,33 @@ static struct block *block_of(struct parser *p, struct stmt *s)
     return b;
 }
 
-/* Refuse `elif` and a condition after the block of an `if`. A function may
-   carry the name, and its call ends with `;` or goes on as an expression, so
-   a `(` counts where a block or an operator follows its `)`. */
+/* Whether the `(` after `elif` starts a condition. A function may carry the
+   name, and a statement is its call, alone, with a `catch`, with members
+   after it or as the place of an assignment. A block, an operator or `as`
+   ends no such statement. `<` after a member may start the type arguments of
+   a call, so it says nothing. */
+static bool elif_condition(const struct parser *p)
+{
+    const struct token *close = parser_closing(p, 1);
+    bool member = false;
+
+    while (close != NULL && close[1].kind == TOKEN_DOT &&
+           close[2].kind == TOKEN_IDENT) {
+        member = true;
+        close += 2;
+        while (close != NULL && (close[1].kind == TOKEN_LPAREN ||
+                                 close[1].kind == TOKEN_LBRACKET)) {
+            close = parser_closing(p, (size_t)(close + 1 - p->tokens) - p->pos);
+        }
+    }
+    return close != NULL && (close[1].kind == TOKEN_LBRACE ||
+                             close[1].kind == TOKEN_AS ||
+                             (parser_precedence(close[1].kind) > 0 &&
+                              !(member && close[1].kind == TOKEN_LT)));
+}
+
+/* Refuse `elif` and a condition after the block of an `if`. No statement
+   starts with a name and one of these tokens after it. */
 static bool refuse_elif(struct parser *p)
 {
     enum token_kind after = parser_peek_at(p, 1)->kind;
@@ -179,15 +203,25 @@ static bool refuse_elif(struct parser *p)
     if (!parser_is_word(p, parser_peek(p), "elif")) {
         return false;
     }
-    if (after == TOKEN_LPAREN) {
-        const struct token *close = parser_closing_paren(p, 1);
-        if (close == NULL || (close[1].kind != TOKEN_LBRACE &&
-                              parser_precedence(close[1].kind) == 0)) {
+    switch (after) {
+    case TOKEN_LPAREN:
+        if (!elif_condition(p)) {
             return false;
         }
-    } else if (after != TOKEN_IDENT && after != TOKEN_TRUE &&
-               after != TOKEN_FALSE && after != TOKEN_BANG &&
-               after != TOKEN_LET) {
+        break;
+    case TOKEN_IDENT:
+    case TOKEN_INT:
+    case TOKEN_FLOAT:
+    case TOKEN_STRING:
+    case TOKEN_FORMAT:
+    case TOKEN_TRUE:
+    case TOKEN_FALSE:
+    case TOKEN_NONE:
+    case TOKEN_BANG:
+    case TOKEN_MINUS:
+    case TOKEN_LET:
+        break;
+    default:
         return false;
     }
     parser_error_here(p, "`elif` is no word of Anti, write `else if`");

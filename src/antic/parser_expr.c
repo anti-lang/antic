@@ -890,9 +890,14 @@ static const char *operator_of_word(const struct parser *p)
     switch (parser_peek_at(p, 1)->kind) {
     case TOKEN_IDENT:
     case TOKEN_INT:
+    case TOKEN_FLOAT:
+    case TOKEN_STRING:
+    case TOKEN_FORMAT:
     case TOKEN_TRUE:
     case TOKEN_FALSE:
+    case TOKEN_NONE:
     case TOKEN_BANG:
+    case TOKEN_MINUS:
         return op;
     case TOKEN_LPAREN:
         return p->tokens[p->pos - 1].line == word->line ? op : NULL;

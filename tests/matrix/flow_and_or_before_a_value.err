@@ -1,0 +1,6 @@
+flow_and_or_before_a_value.anti:7:16: error: `and` is no operator of Anti, write `&&`
+flow_and_or_before_a_value.anti:12:16: error: `or` is no operator of Anti, write `||`
+flow_and_or_before_a_value.anti:17:16: error: `and` is no operator of Anti, write `&&`
+flow_and_or_before_a_value.anti:22:16: error: `or` is no operator of Anti, write `||`
+flow_and_or_before_a_value.anti:27:16: error: `and` is no operator of Anti, write `&&`
+flow_and_or_before_a_value.anti:32:16: error: `and` is no operator of Anti, write `&&`

@@ -142,7 +142,7 @@ bool parser_read_handler(struct parser *p, struct handler *out);
 /* parser_clause.c */
 
 bool parser_clause_ahead(const struct parser *p, size_t ahead);
-const struct token *parser_closing_paren(const struct parser *p, size_t ahead);
+const struct token *parser_closing(const struct parser *p, size_t ahead);
 bool parser_statement_clause(const struct parser *p);
 bool parser_read_clause(struct parser *p);
 void parser_close_clauses(struct parser *p, size_t mark, struct pos from);

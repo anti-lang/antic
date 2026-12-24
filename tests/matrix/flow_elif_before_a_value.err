@@ -1,0 +1,8 @@
+flow_elif_before_a_value.anti:6:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:12:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:18:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:24:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:30:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:36:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:42:26: error: `elif` is no word of Anti, write `else if`
+flow_elif_before_a_value.anti:48:26: error: `elif` is no word of Anti, write `else if`

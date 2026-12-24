@@ -1,0 +1,55 @@
+//! `elif` before a condition that starts with a sign, a literal or a value in
+//! parentheses with a conversion or a member after it is `else if`. [S-13]
+
+fn case_0(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif - n == 1 { return 1; }
+		return 2;
+}
+
+fn case_1(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif 1 == n { return 1; }
+		return 2;
+}
+
+fn case_2(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif 1.5 == f { return 1; }
+		return 2;
+}
+
+fn case_3(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif none == o { return 1; }
+		return 2;
+}
+
+fn case_4(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif "a" == s { return 1; }
+		return 2;
+}
+
+fn case_5(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif(n) as u8 == 1 { return 1; }
+		return 2;
+}
+
+fn case_6(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif(o).x == 3 { return 1; }
+		return 2;
+}
+
+fn case_7(n: int, o: ?int, f: f64, s: str) -> int
+{
+	if n == 0 { return 0; } elif(n).f(1)[2].g() { return 1; }
+		return 2;
+}
+
+fn main() -> int
+{
+	return 0;
+}

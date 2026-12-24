@@ -1,0 +1,33 @@
+//! A function may be named `elif`. Its call stands after a block, alone, with a
+//! `catch`, with a member after it and as the place of an assignment. [S-13]
+
+import anti.io;
+
+struct Box
+{
+	n: int,
+
+	fn add(self, by: int) { self.n += by; }
+}
+
+let box: Box = Box { n: 1 };
+
+fn elif(n: int) -> *Box
+{
+	box.n += n;
+	return &box;
+}
+
+fn main() -> int
+{
+	if box.n == 1 { }
+	elif(2);
+	if box.n == 3 { }
+	elif(3).add(4);
+	if box.n == 10 { }
+	elif(1).n = 20;
+	{
+		io.println(f"{box.n}");
+	}
+	return 0;
+}

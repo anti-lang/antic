@@ -1,0 +1,38 @@
+//! `and` and `or` before a sign, a float, `none` or a text are `&&` and `||`. A
+//! statement is a call or an assignment, so a name `and` and a subtraction
+//! after a forgotten `;` are no correct program either. [S-1] [S-2]
+
+fn case_0(a: int, b: int, n: int, f: f64, o: ?int, s: str) -> bool
+{
+	return a == b and - n == 1;
+}
+
+fn case_1(a: int, b: int, n: int, f: f64, o: ?int, s: str) -> bool
+{
+	return a == b or 1.5 < f;
+}
+
+fn case_2(a: int, b: int, n: int, f: f64, o: ?int, s: str) -> bool
+{
+	return a == b and none != o;
+}
+
+fn case_3(a: int, b: int, n: int, f: f64, o: ?int, s: str) -> bool
+{
+	return a == b or "a" == s;
+}
+
+fn case_4(a: int, b: int, n: int, f: f64, o: ?int, s: str) -> bool
+{
+	return a == b and f"a" == s;
+}
+
+fn case_5(a: int, b: int, n: int, f: f64, o: ?int, s: str) -> bool
+{
+	return a == b and - n == 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

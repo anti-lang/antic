@@ -38,17 +38,20 @@ bool parser_clause_ahead(const struct parser *p, size_t ahead)
            parser_peek_at(p, ahead + 1)->kind == TOKEN_LPAREN;
 }
 
-/* The `)` that closes the `(` ahead, or NULL where none does. The token
-   after it is the next one of the list. */
-const struct token *parser_closing_paren(const struct parser *p, size_t ahead)
+/* The token that closes the `(` or the `[` ahead, or NULL where none does.
+   The token after it is the next one of the list. */
+const struct token *parser_closing(const struct parser *p, size_t ahead)
 {
+    enum token_kind open = parser_peek_at(p, ahead)->kind;
+    enum token_kind close =
+        open == TOKEN_LBRACKET ? TOKEN_RBRACKET : TOKEN_RPAREN;
     size_t depth = 0;
     size_t i;
 
     for (i = p->pos + ahead; p->tokens[i].kind != TOKEN_EOF; i++) {
-        if (p->tokens[i].kind == TOKEN_LPAREN) {
+        if (p->tokens[i].kind == open) {
             depth++;
-        } else if (p->tokens[i].kind == TOKEN_RPAREN && --depth == 0) {
+        } else if (p->tokens[i].kind == close && --depth == 0) {
             return &p->tokens[i];
         }
     }
@@ -66,7 +69,7 @@ bool parser_statement_clause(const struct parser *p)
     enum token_kind after;
 
     if (!parser_clause_ahead(p, 0) ||
-        (close = parser_closing_paren(p, 1)) == NULL) {
+        (close = parser_closing(p, 1)) == NULL) {
         return false;
     }
     after = close[1].kind;
