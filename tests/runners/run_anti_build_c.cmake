@@ -170,9 +170,13 @@ endfunction()
 # The program of mode prints text.
 function(expect_program what mode text)
     execute_process(COMMAND "${project}/dist/${HOST}/${mode}/app${exe}"
-                    RESULT_VARIABLE code OUTPUT_VARIABLE out
-                    ERROR_VARIABLE err)
-    if(NOT code STREQUAL "0" OR NOT out STREQUAL "${text}")
+                    RESULT_VARIABLE code OUTPUT_FILE "${WORK}/program.out"
+                    ERROR_FILE "${WORK}/program.err")
+    file(READ "${WORK}/program.out" bytes HEX)
+    string(HEX "${text}" expected)
+    file(READ "${WORK}/program.out" out)
+    file(READ "${WORK}/program.err" err)
+    if(NOT code STREQUAL "0" OR NOT bytes STREQUAL expected)
         message(FATAL_ERROR "${what}: the program exited with ${code} and "
                             "printed\n${out}${err}")
     endif()
@@ -245,7 +249,8 @@ export fn four_times(n: c.int) -> c.int
         file(GLOB library "${project}/dist/${HOST}/dev/*.a"
              "${project}/dist/${HOST}/dev/*.lib")
         execute_process(COMMAND "${LLVM_AR}" t "${library}"
-                        OUTPUT_VARIABLE members COMMAND_ERROR_IS_FATAL ANY)
+                        OUTPUT_VARIABLE members ENCODING NONE
+                        COMMAND_ERROR_IS_FATAL ANY)
         foreach(member "twice-[0-9a-f]+\\.o" "area-[0-9a-f]+\\.o" "given\\.o")
             if(NOT members MATCHES "(^|\n)${member}")
                 message(FATAL_ERROR "the library has no member ${member}:\n"
@@ -589,7 +594,7 @@ elseif(CASE STREQUAL "no_compile")
     # The three end well, and `anti build` would not.
     execute_process(COMMAND "${ANTI}" fmt --check
                     WORKING_DIRECTORY "${project}" RESULT_VARIABLE code
-                    ERROR_VARIABLE err OUTPUT_VARIABLE out)
+                    ERROR_VARIABLE err OUTPUT_VARIABLE out ENCODING NONE)
     if(NOT code EQUAL 0)
         message(FATAL_ERROR "anti fmt exited with ${code}\n${out}${err}")
     endif()
