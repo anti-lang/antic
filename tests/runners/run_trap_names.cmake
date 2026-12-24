@@ -16,7 +16,8 @@
 #     printed  the same of an error that `print` writes
 #     no_fail  a program that prints an error and has no `fail`, in dev, in
 #              release and with --lto none
-#     thread   a trap on a thread
+#     thread   a trap on a thread. `main` waits at a channel, since a `join`
+#              runs a job itself that no thread has taken
 #     stack    a trap with little stack left writes raw frames
 #     text     StackTrace.text stays raw
 #     resolve  `anti symbols resolve` leaves a trace with names as it is
@@ -97,7 +98,9 @@ fn main(args: []str) -> int
 		return 0;
 	}
 	if args[1] == \"thread\" {
-		return thread.start(late, 9).join();
+		let job = thread.start(late, 9);
+		let never = thread.Channel<int>(1);
+		return never.recv() ?? job.join();
 	}
 	if args[1] == \"stack\" {
 		let n = text.parse_int(args[2]) catch fatal;
@@ -125,7 +128,7 @@ string(CONCAT picked "${address} anti\\.collection\\.List<int>\\.index anti/coll
 # The entry of the runtime, the C of the runtime and the loader follow. None
 # of them has a line, and the loader of a system may have no name.
 set(below "(${address}( [A-Za-z_.]+)?\n)+")
-set(named "${modules}${picked}${address} com\\.example\\.app\\.main com/example/app\\.anti:62\n${below}")
+set(named "${modules}${picked}${address} com\\.example\\.app\\.main com/example/app\\.anti:64\n${below}")
 
 function(build)
     anti_run(status out err "${project}" build ${ARGN} --runtime "${RUNTIME}")
@@ -150,7 +153,7 @@ elseif(CASE STREQUAL "run")
     endif()
 elseif(CASE STREQUAL "test")
     anti_run(status out err "${project}" test --runtime "${RUNTIME}")
-    if(NOT err MATCHES "FAIL com\\.example\\.app\\.picks\n${trap}${modules}${picked}${address} com\\.example\\.app\\.picks com/example/app\\.anti:70\n")
+    if(NOT err MATCHES "FAIL com\\.example\\.app\\.picks\n${trap}${modules}${picked}${address} com\\.example\\.app\\.picks com/example/app\\.anti:72\n")
         message(FATAL_ERROR "anti test gave ${status}\n${err}")
     endif()
 elseif(CASE STREQUAL "thread")
