@@ -55,6 +55,13 @@ struct extras {
        it. back_end decides it, and the back end of LLVM writes the
        tables of a program and the entry only then. */
     bool program;
+    /* The dev objects of the standard library that the link of a program in
+       dev mode takes from the runtime archive, whose paths the list owns, and
+       the message about the modules without one, which antic writes when the
+       link fails. */
+    struct text *std_objects;
+    size_t std_object_count;
+    struct text std_missing;
 };
 
 /* A list of paths that grows as it is filled. */
@@ -158,6 +165,12 @@ bool driver_native_inputs(const struct options *o, const struct extras *extras,
                           struct native_inputs *natives, const char ***out,
                           size_t *count);
 void driver_native_free(struct native_inputs *natives);
+/* Note in extras the dev object of each module of the standard library among
+   the count libraries, whose files are paths. */
+void driver_std_objects(const struct options *o,
+                        const struct interface *const *libraries,
+                        const char *const *paths, size_t count,
+                        struct extras *extras);
 bool driver_link_program(const struct options *o, const char *object,
                          const char *executable, const struct extras *extras);
 

@@ -612,7 +612,7 @@ antic reads one directory beside its own executable. That directory is the runti
 | Path | Contents |
 |---|---|
 | `bin/` | `opt`, `llc`, `lld`, `ld.lld`, `ld64.lld`, `lld-link`, `llvm-ar`, `llvm-objcopy`, `llvm-objdump`, `llvm-profdata`, `llvm-readobj`, `llvm-strip`, `dsymutil` and `llvm-version` |
-| `std/` | the standard library, one `.antl` per module |
+| `std/` | the standard library: one `.antl` per module, and its dev object for each target, as `anti/io.linux-arm64.o` |
 | `lib/<target>/<level>/` | `libanti_rt.a`, the runtime as objects, and `bitcode/full/` with the runtime as bitcode. On the two Linux targets also `libmimalloc.a`. The levels of macOS, windows-x86_64 and the two `-glibc` directories, where the memory checks run, hold two files more. `anti_rt_object_checks.o` is the part of the runtime that reads objects, with those checks. `libanti_rt_checks.a` has the files that read text, JSON and the text of a search. On Windows the names end in `.lib` and `.obj` |
 | `lib/<target>/` | the native libraries PCRE2, SQLite, Mbed TLS, miniaudio and raylib, and the glue of `anti.regex`. On macOS and windows-x86_64 also the runtime of AddressSanitizer that `--memory-checks` links |
 | `lib/<target>-glibc/` | the runtime of the two Linux targets built against glibc, with the runtime of AddressSanitizer and `libunwind.a` |
@@ -638,9 +638,11 @@ An executable holds the code of the program, the parts of the runtime the progra
 |---|---|---|
 | Release, full LTO | `antic --target linux-x86_64 -o walk walk.anti` | 204,592 |
 | Release, objects | `antic --target linux-x86_64 --lto none -o walk walk.anti` | 209,608 |
-| Dev | `antic --dev --target linux-x86_64 -o walk walk.anti io.o lang.o` | 235,144 |
+| Dev | `antic --dev --target linux-x86_64 -o walk walk.anti` | 235,144 |
 
-The sizes are of antic 0.2.0 at commit `4fc133ccd`. The dev build needs `io.o` and `lang.o`, the dev objects of `anti.io` and `anti.lang`. A package holds the library files of the modules and no dev object, so you make each one. `antic --dev --target linux-x86_64 -o io <archive>/std/anti/io.antl` writes the first.
+The sizes are of antic 0.2.0 at commit `4fc133ccd`. The dev build links the dev objects of `anti.io` and `anti.lang` from `std/` of the package. An object that you name on the command line stands in place of the one of the package.
+
+The package holds these objects for the default level of each target and without the checks of `--memory-checks`. For a lower level or with those checks you make them yourself. Where one is missing, antic prints the command that makes it.
 
 `llvm-objdump -h` and `llvm-objdump -t` of the release file give its parts.
 

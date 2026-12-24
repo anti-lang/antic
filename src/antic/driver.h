@@ -28,6 +28,12 @@ struct options {
     size_t library_count;
     const char *const *objects;       /* Object files and archives to link. */
     size_t object_count;
+    /* DESIGN: objects holds one of every module that the program reaches, so
+       the link takes none of the runtime archive. anti alone sets it: it
+       compiles the modules of the standard library itself, once per project
+       and cached. A second source of these objects would save a few tenths of
+       a second once and make the key of a program longer. */
+    bool every_object;
     const char *const *roots;         /* -I, the search roots of module paths. */
     size_t root_count;
     bool internal;              /* --anti-internal, allow anti. paths. */

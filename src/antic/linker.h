@@ -57,6 +57,9 @@ struct link_inputs {
     const char *debug_map_root;
     /* objects_root of the options, absolute, or NULL. */
     const char *objects_root;
+    /* The dev objects of the standard library in the runtime archive. */
+    const char *const *std_objects;
+    size_t std_object_count;
 };
 
 /* DESIGN: a macOS link of --lto with -g keeps the objects that the LTO of
@@ -158,6 +161,10 @@ extern const char *const link_raylib_windows[];
    Linux, without their prefix lib. */
 extern const char *const link_raylib_linux[];
 #define LINK_RAYLIB_LINUX_COUNT 6
+
+/* Append word in the quotes of a shell of os, which holds no path of Windows
+   with a `"`. */
+void link_quoted(struct text *out, enum target_os os, const char *word);
 
 /* Append the frameworks, a list of names one per line, to the line of
    link_line for a macOS target, each as -framework <name> after a space.

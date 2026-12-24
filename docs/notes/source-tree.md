@@ -649,6 +649,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_debug.cmake` | Checks the line table of `-g` and three debugger sessions. |
 | `tests/runners/run_deps_dir.cmake` | Configures a copy of the tree with `ANTI_DEPS_DIR` and checks nothing is downloaded. |
 | `tests/runners/run_dev.cmake` | Builds a program in dev mode from sources and from library files and compares both. |
+| `tests/runners/run_dev_objects.cmake` | Links `antic --dev` against a runtime laid out as a package, whose standard library holds the dev objects of its modules. |
 | `tests/runners/run_diagnostics_covered.cmake` | Refuses a message of antic or `anti` that no test expects and `tests/diagnostics-open.txt` does not list. |
 | `tests/runners/run_diagnostics_covered_self.cmake` | Tests `run_diagnostics_covered.cmake` on made-up trees. |
 | `tests/runners/run_direct_calls.cmake` | Refuses an indirect call in one function of a release build. |
@@ -919,7 +920,7 @@ the data the scripts read.
 | `tools/rule-depfile.cmake` | Writes the dependency file of a compile with relative paths as the build tool needs it. |
 | `tools/runtime-lib.cmake` | Notes the files the build writes into `lib/` of the runtime archive and removes the others. |
 | `tools/sources.cmake` | Lists the C sources of antic and `anti` for the build and the packer. |
-| `tools/std-modules.cmake` | Removes the files of a deleted module of the standard library from the runtime archive. |
+| `tools/std-modules.cmake` | Builds the dev objects of the standard library for the six targets, and removes the files of a deleted module of the standard library from the runtime archive. |
 | `tools/target-compile.cmake` | The compile of C for every target: the triple clang compiles it for and the headers of its sysroot. |
 | `tools/uninstall.ps1` | Removes an install of Windows that carries the marker, with the two executables the installer put on the path. |
 | `tools/uninstall.sh` | Removes an install that carries the marker, with its executables and its profile line. |

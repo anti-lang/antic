@@ -926,13 +926,26 @@ static void windows(struct link_command *c, enum target t,
    and the library of its other checked files follow the object of the program.
    So neither the runtime library nor the glue of anti.regex, which stands
    among the extra files, gives one of their symbols. Linux takes them from the glibc mode, which holds
-   AddressSanitizer. */
+   AddressSanitizer.
+
+   DESIGN: the dev objects of the standard library stand last, between the
+   options that make lld read an object as the member of an archive. lld takes
+   one only for a symbol that nothing before it defines, so an object that the
+   command line names wins and no symbol stands twice. The platform linkers
+   have no such option. They get the objects as they are, before the native
+   libraries that these call, and the driver gives them none where the command
+   line names an object. */
 static void add_inputs(struct link_command *c, enum target t,
                        const struct link_inputs *in)
 {
+    bool coff = target_info(t)->os == OS_WINDOWS;
+    bool lazy = in->linker == LINKER_LLD && in->std_object_count > 0;
     size_t i;
 
     add(c, in->object);
+    for (i = 0; !lazy && i < in->std_object_count; i++) {
+        add(c, in->std_objects[i]);
+    }
     if (in->memory_checks) {
         struct text *object = next(c);
         struct text *library = next(c);
@@ -942,6 +955,13 @@ static void add_inputs(struct link_command *c, enum target t,
     }
     for (i = 0; i < in->extra_count; i++) {
         add(c, in->extra[i]);
+    }
+    if (lazy) {
+        add(c, coff ? "/start-lib" : "--start-lib");
+        for (i = 0; i < in->std_object_count; i++) {
+            add(c, in->std_objects[i]);
+        }
+        add(c, coff ? "/end-lib" : "--end-lib");
     }
 }
 
@@ -1172,6 +1192,25 @@ static bool plain_in_a_word(enum target_os os, char c)
            strchr(os == OS_WINDOWS ? "_@+:./-\\~" : "_@%+=:,./-", c) != NULL;
 }
 
+void link_quoted(struct text *out, enum target_os os, const char *word)
+{
+    const char *p;
+
+    if (os == OS_WINDOWS) {
+        text_appendf(out, "\"%s\"", word);
+        return;
+    }
+    text_append(out, "'");
+    for (p = word; *p != '\0'; p++) {
+        if (*p == '\'') {
+            text_append(out, "'\\''");
+        } else {
+            text_append_bytes(out, p, 1);
+        }
+    }
+    text_append(out, "'");
+}
+
 /* Append word to the line of a static library, and free it.
 
    DESIGN: a user pastes the line into a shell of the target. A word with a
@@ -1190,18 +1229,8 @@ static void line_word(struct text *out, enum target t, struct text *word)
     }
     if (plain) {
         text_append(out, text);
-    } else if (os == OS_WINDOWS) {
-        text_appendf(out, "\"%s\"", text);
     } else {
-        text_append(out, "'");
-        for (i = 0; i < word->length; i++) {
-            if (text[i] == '\'') {
-                text_append(out, "'\\''");
-            } else {
-                text_append_bytes(out, &text[i], 1);
-            }
-        }
-        text_append(out, "'");
+        link_quoted(out, os, text);
     }
     text_free(word);
 }

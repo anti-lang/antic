@@ -54,7 +54,7 @@ More than one command takes `--runtime <dir>`, `--work <dir>` and `-I <dir>`. Th
 | `-g` | the line of every statement, and the debug sections kept at the link |
 | `-I <dir>` | a directory in which the imports are looked up |
 | `--runtime <dir>` | the package that holds the runtime and the standard library |
-| `--dev` | dev mode: the module alone into its object, linked when it defines `main` |
+| `--dev` | dev mode: the module alone into its object, linked when it defines `main` with the dev objects of the standard library in the package |
 | `--memory-checks` | the checks of [chapter 12]({{% relref "/developers-guide/12-memory#--memory-checks" %}}) |
 | `--target <name>`, `--cpu <level>` | the target and the processor level |
 | `--lib static`, `--lib shared` | a library for C with its header |

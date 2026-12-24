@@ -22,38 +22,38 @@ static const char *const extra_windows[] = {"shapes.obj"};
 static const struct link_inputs unix_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/x86_64-linux-gnu",
     NULL, 0, LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    false, false, false, NULL, LTO_NONE, NULL, NULL
+    false, false, false, NULL, LTO_NONE, NULL, NULL, NULL, 0
 };
 
 static const struct link_inputs windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, NULL, 0,
     LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    false, false, false, NULL, LTO_NONE, NULL, NULL
+    false, false, false, NULL, LTO_NONE, NULL, NULL, NULL, 0
 };
 
 static const struct link_inputs extra_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/aarch64-linux-gnu",
     extra_unix, 2, LINKER_PLATFORM, CPU_ARMV8_5, NULL, NULL, NULL, 0, false,
-    false, false, false, NULL, LTO_NONE, NULL, NULL
+    false, false, false, NULL, LTO_NONE, NULL, NULL, NULL, 0
 };
 
 static const struct link_inputs extra_windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, extra_windows, 1,
     LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
-    false, false, false, NULL, LTO_NONE, NULL, NULL
+    false, false, false, NULL, LTO_NONE, NULL, NULL, NULL, 0
 };
 
 /* lld of the runtime archive with the sysroot of the target. */
 static const struct link_inputs lld_inputs = {
     "prog.o", "prog", "/rt", NULL, "26.5", NULL, extra_unix, 1, LINKER_LLD,
     CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
-    false, false, false, NULL, LTO_NONE, NULL, NULL
+    false, false, false, NULL, LTO_NONE, NULL, NULL, NULL, 0
 };
 
 static const struct link_inputs lld_windows_inputs = {
     "prog.obj", "prog.exe", "/rt", NULL, NULL, NULL, NULL, 0, LINKER_LLD,
     CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
-    false, false, false, NULL, LTO_NONE, NULL, NULL
+    false, false, false, NULL, LTO_NONE, NULL, NULL, NULL, 0
 };
 
 /* Build the command line of target t and compare it, joined by spaces.
@@ -76,6 +76,63 @@ static void links(enum target t, const struct link_inputs *in,
     CHECK_STR(text_cstr(&joined), expected);
     text_free(&joined);
     link_command_free(&c);
+}
+
+/* Join the arguments from the object of the program to the runtime. */
+static void linked_objects(struct text *joined, enum target t,
+                           const struct link_inputs *in)
+{
+    struct link_command c;
+    bool started = false;
+    size_t i;
+
+    text_free(joined);
+    link_command(&c, t, in);
+    for (i = 0; i < c.argc; i++) {
+        if (strcmp(c.argv[i], in->object) == 0) {
+            started = true;
+        }
+        if (started && strstr(c.argv[i], "anti_rt.") != NULL) {
+            break;
+        }
+        if (started) {
+            text_appendf(joined, " %s", c.argv[i]);
+        }
+    }
+    link_command_free(&c);
+}
+
+/* The dev objects of the standard library follow every object the command line
+   names, between the options that make lld take one for an undefined symbol
+   alone. A platform linker gets them as they are. [B-1] */
+static void std_objects(void)
+{
+    static const char *const library[] = {"io.o", "lang.o"};
+    struct link_inputs unix_lld = lld_inputs;
+    struct link_inputs windows_lld = lld_windows_inputs;
+    struct link_inputs platform = unix_inputs;
+    struct text joined = {0};
+
+    unix_lld.std_objects = library;
+    unix_lld.std_object_count = 2;
+    windows_lld.std_objects = library;
+    windows_lld.std_object_count = 2;
+    windows_lld.extra = extra_windows;
+    windows_lld.extra_count = 1;
+    platform.std_objects = library;
+    platform.std_object_count = 2;
+    linked_objects(&joined, TARGET_MACOS_ARM64, &unix_lld);
+    CHECK_STR(text_cstr(&joined),
+              " prog.o shapes.o --start-lib io.o lang.o --end-lib");
+    linked_objects(&joined, TARGET_LINUX_X86_64, &unix_lld);
+    CHECK_STR(text_cstr(&joined),
+              " prog.o shapes.o --start-lib io.o lang.o --end-lib");
+    linked_objects(&joined, TARGET_WINDOWS_X86_64, &windows_lld);
+    CHECK_STR(text_cstr(&joined),
+              " prog.obj shapes.obj /start-lib io.o lang.o /end-lib");
+    linked_objects(&joined, TARGET_MACOS_ARM64, &platform);
+    CHECK_STR(text_cstr(&joined), " prog.o io.o lang.o");
+    text_free(&joined);
 }
 
 /* Answer whether the command line holds the argument. */
@@ -1167,6 +1224,7 @@ void test_link(void)
     platform_links();
     shared_modes();
     sysroot_names();
+    std_objects();
     strips_debug();
     relative_paths();
     pdb_names();

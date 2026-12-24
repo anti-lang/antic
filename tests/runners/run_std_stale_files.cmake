@@ -7,20 +7,26 @@
 # The test puts files into a std/ of its own and calls antic_std_remove_stale
 # of tools/std-modules.cmake, as the configure step does. The library file of
 # a present module stays, with its bytes. The library file of a deleted module
-# goes, and so does every other file beside the modules, a dev object and its
-# debug companion among them. A directory that belongs to no module goes as
+# goes, and so does every other file beside the modules, an object of an
+# unknown target and one of a deleted module among them. The dev objects of a
+# present module stay. A directory that belongs to no module goes as
 # well. Last it reads std/ of the runtime archive of this tree: every file is
-# the library file of a source in src/std/, or of anti.raylib, which the build
-# writes from the headers of raylib.
+# the library file or a dev object of a source in src/std/, or of anti.raylib,
+# which the build writes from the headers of raylib, and each library file has
+# its objects for the six targets.
 
 cmake_minimum_required(VERSION 3.21)
 
 include("${ROOT}/tools/std-modules.cmake")
+include("${ROOT}/tools/cpu-levels.cmake")
+antic_read_cpu_levels("${ROOT}/tools/cpu-levels")
 
 set(std "${WORK}/std")
 file(REMOVE_RECURSE "${WORK}")
-set(present anti/lang.antl anti/collection/list.antl)
+set(present anti/lang.antl anti/collection/list.antl anti/lang.linux-arm64.o
+    anti/lang.windows-x86_64.obj anti/collection/list.macos-arm64.o)
 set(stale anti/gone.antl anti/gone.o anti/lang.o anti/lang.o.dwo
+    anti/gone.linux-arm64.o anti/lang.macos-arm64.obj anti/lang.plan9.o
     anti/collection/gone.antl anti/family/one.antl anti/family/sub/two.antl)
 foreach(file IN LISTS present stale)
     file(WRITE "${std}/${file}" "${file}\n")
@@ -56,7 +62,21 @@ file(GLOB_RECURSE files RELATIVE "${RUNTIME}/std" "${RUNTIME}/std/*")
 if(files STREQUAL "")
     message(FATAL_ERROR "no library file in ${RUNTIME}/std")
 endif()
+set(left ${files})
 foreach(file IN LISTS files)
+    if(file MATCHES "^anti/(.*)\\.antl$")
+        antic_std_dev_objects(objects "${CMAKE_MATCH_1}")
+        foreach(object IN LISTS objects)
+            if(NOT object IN_LIST files)
+                message(FATAL_ERROR "std/ of the runtime archive lacks "
+                                    "${object}")
+            endif()
+            list(REMOVE_ITEM left "${object}")
+        endforeach()
+        list(REMOVE_ITEM left "${file}")
+    else()
+        continue()
+    endif()
     string(REGEX REPLACE "\\.antl$" ".anti" source "${file}")
     if(source STREQUAL file OR NOT (source STREQUAL "anti/raylib.anti" OR
                                     EXISTS "${ROOT}/src/std/${source}"))
@@ -64,3 +84,6 @@ foreach(file IN LISTS files)
             "library file of no module")
     endif()
 endforeach()
+if(left)
+    message(FATAL_ERROR "no module of the runtime archive makes ${left}")
+endif()

@@ -447,7 +447,7 @@ static void keep_reached(struct paths *paths, const struct module *tree,
 
 /* Read the library files and load each after the libraries it imports,
    whatever the order on the command line. The interfaces go to out in
-   load order. */
+   load order, and paths then has that order as well. */
 bool driver_load_libraries(struct paths *paths, bool whole, const char *module,
                            const struct module *tree, const char *input,
                            struct arena *arena, struct types *types,
@@ -460,6 +460,7 @@ bool driver_load_libraries(struct paths *paths, bool whole, const char *module,
     struct text *files = alloc_zeroed(n + 1, sizeof *files);
     struct interface *headers = alloc_zeroed(n + 1, sizeof *headers);
     bool *loaded = alloc_zeroed(n + 1, sizeof *loaded);
+    const char **order = alloc_zeroed(n + 1, sizeof *order);
     size_t count = 0;
     size_t i;
     size_t j;
@@ -534,13 +535,17 @@ bool driver_load_libraries(struct paths *paths, bool whole, const char *module,
                 ok = false;
             } else {
                 loaded[i] = true;
-                count++;
+                order[count++] = paths->items[i];
             }
         }
+    }
+    for (i = 0; ok && i < count; i++) {
+        paths->items[i] = order[i];
     }
     for (i = 0; i < file_count; i++) {
         text_free(&files[i]);
     }
+    free(order);
     free(files);
     free(headers);
     free(loaded);

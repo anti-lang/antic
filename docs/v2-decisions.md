@@ -1699,3 +1699,7 @@ each, until Eddie reviews them.
   text. Reason: a program names its objects by path alone. That symbol tells it
   whether the file there is still the one it was linked with. An object of a C compiler
   has none, so the times of the files decide there.
+- `[provisional]` `TOOL-12`: antic says that the package lacks a dev object after the link
+  failed, and not before it. Reason: a program that uses the constants or the generics of
+  a module alone needs no object of it, and it links today. The message is a condition,
+  since antic does not read the text of the linker.

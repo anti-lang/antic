@@ -19,6 +19,11 @@ cmake_minimum_required(VERSION 3.21)
 
 file(GLOB_RECURSE shipped "${RUNTIME}/lib/*.a" "${RUNTIME}/lib/*.lib"
      "${RUNTIME}/lib/*.o" "${RUNTIME}/lib/*.obj")
+file(GLOB_RECURSE objects "${RUNTIME}/std/*.o" "${RUNTIME}/std/*.obj")
+if(objects STREQUAL "")
+    message(FATAL_ERROR "no dev object under ${RUNTIME}/std")
+endif()
+list(APPEND shipped ${objects})
 if(shipped STREQUAL "")
     message(FATAL_ERROR "no library under ${RUNTIME}/lib")
 endif()

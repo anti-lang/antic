@@ -1453,6 +1453,33 @@ add_test(NAME std_stale_files
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-stale-files"
         -P "${ANTIC_RUNNERS}/run_std_stale_files.cmake")
 
+# `antic --dev` in a package: the dev objects of the library that it links by
+# itself, by B-1 and TOOL-12.
+set(dev_objects_cases imports trap named missing missing_two missing_three
+    unused anti own_library own_module)
+if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
+    list(APPEND dev_objects_cases memory_checks)
+endif()
+if(NOT ANTIC_HOST_TARGET STREQUAL "linux-arm64")
+    list(APPEND dev_objects_cases level)
+    if("memory_checks" IN_LIST dev_objects_cases)
+        list(APPEND dev_objects_cases level_checks)
+    endif()
+endif()
+if(NOT ANTIC_HOST_OS STREQUAL "windows")
+    list(APPEND dev_objects_cases platform named_platform)
+endif()
+foreach(case IN LISTS dev_objects_cases)
+    add_test(NAME dev_objects_${case}
+        COMMAND "${CMAKE_COMMAND}" "-DANTIC=$<TARGET_FILE:antic>"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}" "-DROOT=${PROJECT_SOURCE_DIR}"
+            "-DCASE=${case}" "-DTARGET=${ANTIC_HOST_TARGET}"
+            "-DOBJECT=${anti_object}" "-DEXE=${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/dev-objects/${case}"
+            -P "${ANTIC_RUNNERS}/run_dev_objects.cmake")
+endforeach()
+
 # The collections in dev mode. The copies of the
 # generics of anti.collection come from its library file into the module
 # of the program, and the link names an object of each module it imports.

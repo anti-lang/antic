@@ -109,8 +109,8 @@ foreach(licence IN LISTS licences)
     endif()
 endforeach()
 # [LIB-1]: every library file of the standard library goes in, and one file
-# serves every target.
-file(GLOB_RECURSE libraries RELATIVE "${RUNTIME}/std" "${RUNTIME}/std/*.antl")
+# serves every target. The dev objects of each target go in beside it.
+file(GLOB_RECURSE libraries RELATIVE "${RUNTIME}/std" "${RUNTIME}/std/*")
 if(libraries STREQUAL "")
     message(FATAL_ERROR "${RUNTIME}/std holds no library file")
 endif()

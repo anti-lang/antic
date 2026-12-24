@@ -927,6 +927,16 @@ if(antic_c_names_from)
     endforeach()
     antic_runtime_lib_file("${antic_c_names}")
 endif()
+# The dev objects of every module for every target, after the modules that
+# src/native/ adds.
+antic_std_add_dev_objects("${ANTIC_RUNTIME_DIR}/std"
+    ${ANTIC_STD_MODULES} ${ANTIC_STD_NATIVE_MODULES})
+add_dependencies(anti_std_objects anti_std llvm_tools)
+foreach(target raylib_module graphics_module)
+    if(TARGET ${target})
+        add_dependencies(anti_std_objects ${target})
+    endif()
+endforeach()
 # A tree that was built before a module was deleted holds its library file.
 antic_std_remove_stale("${ANTIC_RUNTIME_DIR}/std"
     ${ANTIC_STD_MODULES} ${ANTIC_STD_NATIVE_MODULES})

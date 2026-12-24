@@ -27,6 +27,7 @@ void unit_options(struct options *o, const char *package, const char *runtime,
     memset(o, 0, sizeof *o);
     o->package_name = package;
     o->runtime = runtime;
+    o->every_object = true;
     o->roots = roots;
     o->root_count = root_count;
     o->target = target;

@@ -42,12 +42,19 @@
 
 static void extras_free(struct extras *e)
 {
+    size_t i;
+
     text_free(&e->name);
     text_free(&e->header);
     text_free(&e->package);
     text_free(&e->notice);
     text_free(&e->exports);
     text_free(&e->frameworks);
+    for (i = 0; i < e->std_object_count; i++) {
+        text_free(&e->std_objects[i]);
+    }
+    free(e->std_objects);
+    text_free(&e->std_missing);
 }
 
 /* DESIGN: a program that loads the library file of anti.raylib links
@@ -986,6 +993,15 @@ static bool build_id(const struct options *o, const struct extras *extras,
             ok = false;
         }
     }
+    /* On purpose every object that lld may take: which ones it takes is known
+       after the link alone, and the id is part of what it links. */
+    for (i = 0; ok && i < extras->std_object_count; i++) {
+        const char *path = text_cstr(&extras->std_objects[i]);
+        if (!digest_file(&s, path)) {
+            text_format(error, size, "cannot read %s", path);
+            ok = false;
+        }
+    }
     if (o->runtime != NULL) {
         memset(&in, 0, sizeof in);
         driver_link_runtime(o, extras, &in);
@@ -1761,6 +1777,9 @@ static int compile(const struct options *o, struct text *source,
         }
         extras->own = &own;
         note_raylib(extras, libraries, paths.count);
+        if (o->dev && defines_main(tree)) {
+            driver_std_objects(o, libraries, paths.items, paths.count, extras);
+        }
         if (o->lib != LIB_NONE) {
             memcpy((void *)all, (void *)libraries,
                    paths.count * sizeof *all);

@@ -2091,6 +2091,14 @@ program that names a framework.
 | `--dump-tokens`, `--dump-ast`, `--dump-types`, `--dump-ir`, `--dump-llvm` | print one stage and stop |
 | `--print-targets`, `--print-host-target`, `--print-cpu-levels`, `--version` | print a fact and stop |
 
+A program built with `--dev` links the dev object of each module of the
+standard library that it imports, directly or through another. The package
+holds them for each target at its default level. An object on the command
+line wins over the one of the package. With `--linker platform`, a command
+line that names an object names every one. A library file outside `std/` of the
+package gets no object by itself. Where the link fails and the package lacks
+an object, antic names the module and the command that makes the object.
+
 `TOOL-13`. antic exits with 0 when it wrote its output, and with 1 when
 it refused the program or a step of the build failed. It exits with 2 when
 it refused the command line and with 70 when memory ran out.

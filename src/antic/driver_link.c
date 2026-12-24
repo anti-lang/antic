@@ -13,6 +13,7 @@
 #include "applesdk.h"
 #include "platform.h"
 #include "say.h"
+#include "sema.h"
 #include "shared.h"
 #include "../rt/symbols.h"
 
@@ -368,6 +369,160 @@ bool driver_link_inputs_of(const struct options *o, const struct extras *extras,
     return ok && link_facts(o, in, f);
 }
 
+/* Append path as a word of a command line for a shell of this host, in quotes
+   where it holds more than letters, digits and `/._-+`. */
+static void command_word(struct text *out, const char *path)
+{
+    static const char plain[] = "abcdefghijklmnopqrstuvwxyz"
+                                "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-+";
+    enum target host;
+
+    text_append(out, " ");
+    if (path[strspn(path, plain)] == '\0') {
+        text_append(out, path);
+    } else {
+        link_quoted(out, target_host(&host) ? target_info(host)->os : OS_LINUX,
+                    path);
+    }
+}
+
+/* Whether a and b name one file. */
+static bool same_file(const char *a, const char *b)
+{
+    struct text first = {0};
+    struct text second = {0};
+    bool same = platform_absolute_path(a, &first) &&
+                platform_absolute_path(b, &second) &&
+                strcmp(text_cstr(&first), text_cstr(&second)) == 0;
+
+    text_free(&first);
+    text_free(&second);
+    return same;
+}
+
+/* The line for the count modules whose objects are gone from the package. */
+static void lacking_objects(struct text *out, const char *const *modules,
+                            size_t count)
+{
+    const char *s = count > 1 ? "s" : "";
+    size_t i;
+
+    text_appendf(out, "the package lacks the dev object%s of ", s);
+    for (i = 0; i < count; i++) {
+        text_appendf(out, "%s`%s`",
+                     i == 0 ? "" : i + 1 < count ? ", " : " and ", modules[i]);
+    }
+    text_appendf(out, ". If the linker misses a name of %s module%s, %s:\n",
+                 count > 1 ? "those" : "that", s,
+                 count > 1 ? "these commands make them"
+                           : "this command makes it");
+}
+
+/* The line for a build whose options no object of the package has. */
+static void unheld_objects(struct text *out, const struct options *o,
+                           bool lower)
+{
+    text_append(out, "the package holds no dev objects for ");
+    if (o->memory_checks) {
+        text_append(out, "`--memory-checks`");
+    }
+    if (lower) {
+        text_appendf(out, "%s`--cpu %s`", o->memory_checks ? " and " : "",
+                     cpu_name(o->cpu));
+    }
+    text_append(out, ". If the linker misses a name that starts with `anti.`, "
+                     "make the object of that module and name it on the "
+                     "command line:\n");
+}
+
+/* DESIGN: a package holds the dev object of each module of the standard
+   library beside its library file, for every target at its default level, by
+   Eddie's decision of 2026-12-24. A program in dev mode then links with no
+   object on the command line. antic takes an object from std/ of the runtime
+   archive alone, for the library file there. One beside another library file
+   may be older than that file, so the user names it. No package holds an
+   object for a lower level or with the checks of --memory-checks, since each
+   doubles the files, and the user makes one with the command of the message.
+   antic writes the message after a failed link alone: a program that uses the
+   generics of a module or its constants needs no object of it. The text of the
+   linker goes to the user unread, so the message is a condition. It is one
+   line and then the commands, so the text of the linker stays in sight. Where the
+   command line names an object, the user links by hand, and the linker says
+   what is missing. */
+void driver_std_objects(const struct options *o,
+                        const struct interface *const *libraries,
+                        const char *const *paths, size_t count,
+                        struct extras *extras)
+{
+    const char *suffix = target_info(o->target)->object_suffix;
+    bool lower = o->cpu < cpu_default(o->target);
+    bool held = !lower && !o->memory_checks;
+    struct text commands = {0};
+    const char **lacking;
+    size_t count_lacking = 0;
+    size_t i;
+
+    if (o->every_object || o->runtime == NULL ||
+        (o->linker == LINKER_PLATFORM && o->object_count > 0)) {
+        return;
+    }
+    extras->std_objects = alloc_zeroed(count + 1, sizeof *extras->std_objects);
+    lacking = alloc_zeroed(count + 1, sizeof *lacking);
+    for (i = 0; i < count; i++) {
+        const char *module = libraries[i]->module;
+        struct text base = {0};
+        struct text library = {0};
+        struct text object = {0};
+        size_t k;
+
+        text_appendf(&base, "%s/%s/%s", o->runtime, RUNTIME_STD_DIR, module);
+        for (k = base.length - strlen(module); k < base.length; k++) {
+            if (base.data[k] == '.') {
+                base.data[k] = '/';
+            }
+        }
+        text_appendf(&library, "%s%s", text_cstr(&base), ANTL_SUFFIX);
+        text_appendf(&base, ".%s", target_name(o->target));
+        text_appendf(&object, "%s%s", text_cstr(&base), suffix);
+        if (!same_file(text_cstr(&library), paths[i])) {
+            /* A module of the user, whose object the user names. */
+        } else if (held && driver_file_exists(text_cstr(&object))) {
+            extras->std_objects[extras->std_object_count++] = object;
+            memset(&object, 0, sizeof object);
+        } else if (o->object_count == 0) {
+            struct text *out = &commands;
+            lacking[count_lacking++] = module;
+            text_append(out, "  antic --dev -g");
+            if (o->memory_checks) {
+                text_append(out, " --memory-checks");
+            }
+            if (lower) {
+                text_appendf(out, " --cpu %s", cpu_name(o->cpu));
+            }
+            text_appendf(out, " --target %s --runtime", target_name(o->target));
+            command_word(out, o->runtime);
+            text_append(out, " -o");
+            command_word(out, held ? text_cstr(&base) : module);
+            command_word(out, text_cstr(&library));
+            text_append(out, "\n");
+        }
+        text_free(&base);
+        text_free(&library);
+        text_free(&object);
+    }
+    if (count_lacking > 0) {
+        struct text *out = &extras->std_missing;
+        if (held) {
+            lacking_objects(out, lacking, count_lacking);
+        } else {
+            unheld_objects(out, o, lower);
+        }
+        text_append_bytes(out, commands.data, commands.length);
+    }
+    text_free(&commands);
+    free(lacking);
+}
+
 static const char *windows_keep(struct windows_link *w, const struct text *t)
 {
     char *copy = arena_alloc(&w->arena, t->length + 1);
@@ -438,6 +593,11 @@ bool driver_windows_link_paths(struct windows_link *w, struct link_inputs *in,
         extra[i] = windows_path(w, in->extra[i], true);
     }
     in->extra = extra;
+    extra = arena_alloc(&w->arena, (in->std_object_count + 1) * sizeof *extra);
+    for (i = 0; i < in->std_object_count; i++) {
+        extra[i] = windows_path(w, in->std_objects[i], false);
+    }
+    in->std_objects = extra;
     in->runtime = windows_path(w, in->runtime, false);
     in->sysroot = windows_path(w, in->sysroot, false);
     in->lld_dir = windows_path(w, in->lld_dir, false);
@@ -594,7 +754,9 @@ bool driver_link_program(const struct options *o, const char *object,
     struct link_command command;
     struct link_facts facts;
     struct windows_link w;
+    const char **objects;
     enum target_os os = target_info(o->target)->os;
+    size_t i;
     bool ok;
 
     if (!driver_native_inputs(o, extras, &natives, &extra, &extra_count)) {
@@ -606,17 +768,27 @@ bool driver_link_program(const struct options *o, const char *object,
     ok = driver_link_inputs_of(o, extras, object, executable, &in, &facts);
     in.extra = extra;
     in.extra_count = extra_count;
+    objects = alloc_zeroed(extras->std_object_count + 1, sizeof *objects);
+    for (i = 0; i < extras->std_object_count; i++) {
+        objects[i] = text_cstr(&extras->std_objects[i]);
+    }
+    in.std_objects = objects;
+    in.std_object_count = extras->std_object_count;
     ok = ok && (os != OS_WINDOWS || driver_windows_link_paths(&w, &in, NULL));
     if (ok) {
         link_command(&command, o->target, &in);
         ok = driver_run_link(&w, &command);
         link_command_free(&command);
+        if (!ok && extras->std_missing.length > 0) {
+            say_antic("%s", text_cstr(&extras->std_missing));
+        }
     }
     if (ok && o->memory_checks && os == OS_WINDOWS) {
         ok = copy_memcheck_dll(o, executable);
     }
     driver_windows_link_free(&w);
     driver_link_facts_free(&facts);
+    free(objects);
     free(extra);
     driver_native_free(&natives);
     return ok;

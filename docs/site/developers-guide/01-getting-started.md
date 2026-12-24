@@ -338,7 +338,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | Option | Effect |
 |---|---|
 | `-o <file>` | the output. Without it the output is the input without `.anti` |
-| `--dev` | dev mode. Release mode is the default of `antic`. It compiles one module, and the link needs the dev objects of every library module that the program uses. A program that prints an `f"..."` uses `anti.lang` as well, although no line imports it. A project under `anti` makes them for you |
+| `--dev` | dev mode. Release mode is the default of `antic`. It compiles one module. The link takes the dev objects of the standard library from the package, and you name the object of each other library file yourself. A project under `anti` makes them for you |
 | `--target <name>` | compile and link for that target. The host is the default |
 | `--cpu <level>` | the processor level. [Chapter 20]({{% relref "20-targets" %}}) lists the levels |
 | `-S` | stop after writing the assembly text |
