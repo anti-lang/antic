@@ -511,6 +511,9 @@ const char *sema_format_name(const struct expr *e);
 /* Whether a value of type t stands in the `{}` of an `f"..."`, by `W-5`
    and `G-4` of docs/v2-spec.md. */
 bool sema_meets_text(struct checker *c, const struct type *t);
+/* The end of a message about a `?T` where a `T` that meets `Text` belongs, or
+   an empty text for any other type. */
+const char *sema_optional_advice(struct checker *c, struct type *t);
 /* Give the open part of a copy, whose value and names the copy has made,
    the call that writes a value of its type. Returns false after an error. */
 bool sema_format_close(struct checker *c, struct format_part *part);
@@ -566,14 +569,14 @@ void sema_refuse_hidden(struct checker *c, struct pos pos,
                         const struct name *name, const struct type *owner);
 
 struct type *sema_struct_of(struct type *t);
-bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
-                                const char *what, const struct type *t);
-
 /* Whether t is a class without a complete value: an abstract one or
    `Object`. */
 bool sema_has_no_value(const struct type *t);
 /* Refuse a value of `Object`, which no program makes, by `C-19`. */
 bool sema_refuse_root(struct checker *c, struct pos pos, const struct type *t);
+bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
+                                const char *what, const struct type *t);
+
 const struct type *sema_inherited(const struct type *t);
 const struct type *sema_declaring_class(const struct item *m);
 const struct type *sema_checking_class(const struct checker *c);

@@ -2321,14 +2321,23 @@ static void write_part(struct text *out, const struct expr *e)
    arg is its one argument. False where t passes or no `f"..."` takes it. */
 static bool refuse_bare_value(struct checker *c, const struct expr *written,
                               bool only, const struct expr *arg,
-                              const struct type *t, const struct type *format)
+                              struct type *t, const struct type *format)
 {
     struct text form = {0};
     bool named;
 
     if (!types_is_format(format) || sema_is_error(t) || t == format ||
-        t->kind == TYPE_STR || !sema_meets_text(c, t)) {
+        t->kind == TYPE_STR) {
         return false;
+    }
+    if (!sema_meets_text(c, t)) {
+        const char *advice = sema_optional_advice(c, t);
+        if (advice[0] == '\0') {
+            return false;
+        }
+        sema_error_at(c, arg->pos, "expected `%s`, found `%s`%s",
+                      sema_tn(format), sema_tn(t), advice);
+        return true;
     }
     named = only && sema_spell(&form, written);
     text_append(&form, named ? "(f\"{" : "f\"{");

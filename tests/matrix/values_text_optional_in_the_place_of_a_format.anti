@@ -1,0 +1,19 @@
+//! A `?T` whose `T` meets `Text`, given where a `Format` stands. An `f"..."`
+//! around it is refused as well, so the message names what gives the value.
+//! [W-1]
+
+import anti.io;
+
+class Opaque
+{
+}
+
+fn main() -> int
+{
+	let v: ?int = 3;
+	let o: ?*Opaque = none;
+	io.println(v);
+	io.println(f"{v}");
+	io.println(v ?? 0);
+	return 0;
+}

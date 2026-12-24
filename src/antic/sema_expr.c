@@ -1230,6 +1230,15 @@ bool sema_meets_text(struct checker *c, const struct type *t)
            t->kind == TYPE_ENUM || format_object(c, t);
 }
 
+const char *sema_optional_advice(struct checker *c, struct type *t)
+{
+    return types_is_nullable(t) &&
+                   sema_meets_text(c, types_without_none(c->types, t))
+               ? ", so give another value with `??` or read it with `if let` "
+                 "or `let ... else`"
+               : "";
+}
+
 /* The function name of `anti.lang.Format` that takes count arguments, the
    sink first, or NULL after an error at pos. */
 static struct symbol *format_function(struct checker *c, struct pos pos,
@@ -1444,11 +1453,7 @@ static struct expr *format_value_call(struct checker *c,
         return sema_is_error(sema_check_expr(c, call, NULL)) ? NULL : call;
     }
     sema_error_at(c, pos, "`%s` does not meet `" LANG_TEXT "`%s", sema_tn(t),
-                  types_is_nullable(t) &&
-                          sema_meets_text(c, types_without_none(c->types, t))
-                      ? ", so give another value with `??` or read it with "
-                        "`if let` or `let ... else`"
-                      : "");
+                  sema_optional_advice(c, t));
     return NULL;
 }
 
@@ -1968,12 +1973,12 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
     struct type *t = sema_resolve_type(c, e->as.alloc.type);
     struct type *count = sema_builtin(c, TYPE_I64);
     struct type *got = sema_check_expr(c, e->as.alloc.count, count);
+    const struct type *made = sema_class_of_value(t);
 
     if (!sema_require(c, e->as.alloc.count, got, count) || sema_is_error(t) ||
         sema_count_below_zero(c, e->as.alloc.count)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    const struct type *made = sema_class_of_value(t);
     if (made != NULL &&
         sema_refuse_abstract_value(c, e->pos, "`alloc`", made)) {
         return sema_builtin(c, TYPE_ERROR);
