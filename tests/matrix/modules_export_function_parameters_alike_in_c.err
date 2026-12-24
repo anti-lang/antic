@@ -1,0 +1,1 @@
+modules_export_function_parameters_alike_in_c.anti:6:33: error: the parameter `register_` has the C name of the parameter `register`

@@ -55,12 +55,18 @@ struct header_names {
     struct header_name *items;
     size_t count;
     size_t capacity;
+    const struct interface *const *ifaces;      /* of header_names_make */
+    size_t iface_count;
 };
 
 /* Every name that the header of the given interfaces writes in its file
-   scope, in their order. */
+   scope, in their order. The interfaces outlive the names. */
 void header_names_make(struct header_names *out,
                        const struct interface *const *ifaces, size_t count);
+
+/* Append what that header calls a parameter or a field named name. */
+void header_inner_name(struct text *out, const struct header_names *names,
+                       const struct name *name);
 
 /* Release the names that header_names_make gave. */
 void header_names_free(struct header_names *names);

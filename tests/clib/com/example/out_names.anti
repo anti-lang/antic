@@ -1,0 +1,52 @@
+//! Functions that may fail, whose parameters have the name that the header
+//! gives the pointer of the result.
+
+import anti.c;
+import com.example.out_names_lib;
+
+export const a0: int = 4;
+export const register: int = 5;
+
+export fn half(out: c.int, out_: c.int) -> c.int may fail
+{
+	if out % 2 != 0 {
+		fail "odd";
+	}
+	return out / 2 + out_;
+}
+
+/// The macro `register_` leaves the parameter the name `register__`.
+export fn keep(register_: c.int) -> c.int
+{
+	return register_;
+}
+
+export struct Pair
+{
+	x: c.int,
+
+	pub fn first(self, a1: c.int) -> c.int may fail
+	{
+		if a1 < 0 {
+			fail "below zero";
+		}
+		return a1 + self.x;
+	}
+
+	pub fn second(self, b: c.int, a1: c.int) -> c.int may fail
+	{
+		if a1 < 0 {
+			fail "below zero";
+		}
+		return a1 + b + self.x;
+	}
+
+	/// The constant `a0` is a macro, so the pointer is `a0_`.
+	pub fn third() -> c.int may fail
+	{
+		if a0 == 5 {
+			fail "five";
+		}
+		return 3;
+	}
+}

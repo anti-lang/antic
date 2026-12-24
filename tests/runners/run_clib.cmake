@@ -15,7 +15,7 @@
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names, joined_names,
-#             near_names, guard_taken, type_order, error_in_field,
+#             near_names, guard_taken, out_names, type_order, error_in_field,
 #             error_in_pointer, error_in_optional,
 #             levels, notice_static, options_static or
 #             memory_checks_static
@@ -369,7 +369,8 @@ elseif(CASE STREQUAL "callbacks")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
        CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR
-       CASE MATCHES "^(joined_names|near_names|guard_taken)$" OR CASE MATCHES "^error_in_")
+       CASE MATCHES "^(joined_names|near_names|guard_taken|out_names)$" OR
+       CASE MATCHES "^error_in_")
     # The header of a library compiles as C11 and as C++17. doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
     # name a parameter and a field carry, and keyword_names export items named
@@ -379,14 +380,15 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
     # a `.c` file read as C++ and the warning is an error here.
     # The header of keyword_names writes each such name with a `_` after
     # it. near_names imports a library, and its names are near each other and
-    # no two are one name of C. [P-11]
+    # no two are one name of C. out_names imports one too, and its parameters
+    # have the name of the pointer of a result. [P-11]
     set(imports "")
-    if(CASE STREQUAL "near_names")
-        set(imports "${dir}/near_names_lib.antl")
+    if(CASE MATCHES "^(near|out)_names$")
+        set(imports "${dir}/${CASE}_lib.antl")
         file(MAKE_DIRECTORY "${dir}")
         antic_build(-c --runtime "${RUNTIME}" -I "${SOURCES}"
                     -o "${imports}"
-                    "${SOURCES}/com/example/near_names_lib.anti")
+                    "${SOURCES}/com/example/${CASE}_lib.anti")
     endif()
     library(${CASE} static "${dir}" ${imports})
     set(include_text

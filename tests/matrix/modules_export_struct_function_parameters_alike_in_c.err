@@ -1,0 +1,1 @@
+modules_export_struct_function_parameters_alike_in_c.anti:10:33: error: the parameter `NULL_` has the C name of the parameter `NULL`

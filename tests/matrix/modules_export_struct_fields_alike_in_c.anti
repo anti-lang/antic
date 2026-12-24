@@ -1,0 +1,12 @@
+//! The field `register` is `register_` in the header, which is the name of
+//! another field. [P-11]
+
+import anti.c;
+
+export struct Pair
+{
+	register_: c.int,
+	register: c.int,
+}
+
+fn main() -> int { return 0; }

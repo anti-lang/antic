@@ -628,6 +628,109 @@ static void refuse_c_name(struct checker *c, const struct header_name *n,
     text_free(&of);
 }
 
+/* A parameter or a field as the checks of its C name read it. */
+struct inner_name {
+    const struct name *name;
+    struct pos pos;
+};
+
+/* Report that the parameter or field n has the C name made, which the one
+   that by names before it has. */
+static void refuse_inner_name(struct checker *c, const char *kind,
+                              const struct inner_name *n,
+                              const struct inner_name *by,
+                              const struct text *made)
+{
+    if (made->length != n->name->length) {
+        sema_error_at(c, n->pos, "the %s `%.*s` is `%s` in C, the name of "
+                      "the %s `%.*s`", kind, (int)n->name->length,
+                      n->name->text, text_cstr(made), kind,
+                      (int)by->name->length, by->name->text);
+        return;
+    }
+    sema_error_at(c, n->pos, "the %s `%.*s` has the C name of the %s `%.*s`",
+                  kind, (int)n->name->length, n->name->text, kind,
+                  (int)by->name->length, by->name->text);
+}
+
+/* Refuse a parameter or a field, which kind says, that the header gives the
+   name of one before it. It gives `register` the name `register_`, by `P-11`
+   of docs/v2-spec.md. Two with one Anti name are refused elsewhere. */
+static void refuse_inner_twice(struct checker *c,
+                               const struct header_names *names,
+                               const char *kind,
+                               const struct inner_name *list, size_t count)
+{
+    struct text *made = alloc_zeroed(count + 1, sizeof *made);
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < count; i++) {
+        header_inner_name(&made[i], names, list[i].name);
+        for (j = 0; j < i; j++) {
+            if (made[j].length == made[i].length &&
+                memcmp(made[j].data, made[i].data, made[i].length) == 0 &&
+                !types_same_name(list[j].name, list[i].name)) {
+                refuse_inner_name(c, kind, &list[i], &list[j], &made[i]);
+                break;
+            }
+        }
+    }
+    for (i = 0; i < count; i++) {
+        text_free(&made[i]);
+    }
+    free(made);
+}
+
+/* The parameters of the function fn, by refuse_inner_twice. */
+static void check_param_names(struct checker *c,
+                              const struct header_names *names,
+                              const struct item *fn)
+{
+    struct inner_name *list = alloc_zeroed(fn->param_count + 1, sizeof *list);
+    size_t i;
+
+    for (i = 0; i < fn->param_count; i++) {
+        list[i].name = &fn->params[i].name;
+        list[i].pos = fn->params[i].pos;
+    }
+    refuse_inner_twice(c, names, "parameter", list, fn->param_count);
+    free(list);
+}
+
+/* The parameters and the fields that the exported item it writes into the
+   header, by refuse_inner_twice. */
+static void check_inner_names(struct checker *c,
+                              const struct header_names *names,
+                              const struct item *it)
+{
+    const struct type *t = it->symbol->type;
+    struct inner_name *fields;
+    size_t count = 0;
+    size_t i;
+
+    if (it->kind == ITEM_FN) {
+        check_param_names(c, names, it);
+    }
+    for (i = 0; i < it->member_count; i++) {
+        if (it->members[i]->kind == ITEM_FN && it->members[i]->exported) {
+            check_param_names(c, names, it->members[i]);
+        }
+    }
+    if (t == NULL || t->kind != TYPE_STRUCT) {
+        return;
+    }
+    fields = alloc_zeroed(t->field_count + 1, sizeof *fields);
+    for (i = 0; i < t->field_count; i++) {
+        if (!types_field_is_unit_break(&t->fields[i])) {
+            fields[count].name = &t->fields[i].name;
+            fields[count++].pos = t->fields[i].pos;
+        }
+    }
+    refuse_inner_twice(c, names, "field", fields, count);
+    free(fields);
+}
+
 /* DESIGN: every name of the file scope of the header is there once, by
    `P-11` of docs/v2-spec.md. One header holds the interfaces of every
    library a module imports, so two items that C names alike declare one
@@ -660,7 +763,12 @@ void sema_check_c_names(struct checker *c)
     }
     all[i] = &own;
     header_names_make(&names, all, own.item_count > 0 ? i + 1 : 0);
-    free((void *)all);
+    for (i = 0; own.item_count > 0 && i < c->module->item_count; i++) {
+        const struct item *it = c->module->items[i];
+        if (it->exported && it->symbol != NULL && it->type_param_count == 0) {
+            check_inner_names(c, &names, it);
+        }
+    }
     while (first < names.count && names.items[first].home != &own) {
         first++;
     }
@@ -683,6 +791,7 @@ void sema_check_c_names(struct checker *c)
         }
     }
     header_names_free(&names);
+    free((void *)all);
 }
 
 /* DESIGN: an export item has a C symbol and appears in a C header. Its

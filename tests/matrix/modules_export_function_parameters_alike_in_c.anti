@@ -1,0 +1,11 @@
+//! The parameter `register` is `register_` in the header, which is the name of
+//! another parameter. [P-11]
+
+import anti.c;
+
+export fn both(register: c.int, register_: c.int) -> c.int
+{
+	return register + register_;
+}
+
+fn main() -> int { return 0; }

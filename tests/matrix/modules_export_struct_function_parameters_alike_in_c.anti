@@ -1,0 +1,16 @@
+//! A function of an exported struct with two parameters that the header calls
+//! `NULL_`. [P-11]
+
+import anti.c;
+
+export struct Pair
+{
+	x: c.int,
+
+	pub fn both(self, NULL: c.int, NULL_: c.int) -> c.int
+	{
+		return NULL + NULL_ + self.x;
+	}
+}
+
+fn main() -> int { return 0; }

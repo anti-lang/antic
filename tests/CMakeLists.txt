@@ -2816,7 +2816,7 @@ foreach(case static shared exports two loader header
         ctypes_shared members_shared keyword_members
         keyword_members_shared imported imported_shared tight tight_aligned wide callbacks
         forged_notice doc_close constant_names keyword_names
-        joined_names near_names guard_taken
+        joined_names near_names guard_taken out_names
         type_order error_in_field error_in_pointer
         error_in_optional
         levels notice_static

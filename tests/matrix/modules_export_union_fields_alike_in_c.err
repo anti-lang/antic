@@ -1,0 +1,1 @@
+modules_export_union_fields_alike_in_c.anti:9:2: error: the field `register_` has the C name of the field `register`

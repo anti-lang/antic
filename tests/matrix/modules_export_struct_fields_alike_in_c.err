@@ -1,0 +1,1 @@
+modules_export_struct_fields_alike_in_c.anti:9:2: error: the field `register` is `register_` in C, the name of the field `register_`

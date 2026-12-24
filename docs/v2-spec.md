@@ -1148,7 +1148,10 @@ name, so the function `local` of a struct `thread` is refused, and the value
 the header are refused, items of an imported library among them. The name of
 an enum is a tag of C, so a function of an imported library may share it.
 The include guard is the name of the header in capitals with `_H`, and it
-gets a trailing `_` where a name of the header is that word.
+gets a trailing `_` where a name of the header is that word. Two parameters
+of a function and two fields of a type with one name in the header are
+refused. The pointer of the result of a `may fail` function gives way to
+them.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves

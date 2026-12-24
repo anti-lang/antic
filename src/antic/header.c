@@ -121,8 +121,9 @@ static bool reserved(const struct name *name)
    name. The header write keeps the interfaces it writes here, so a name of
    a parameter, a field or a type that a macro has gets a trailing _, by
    T341 of docs/audit/tests-findings.md and item 7 of "Answers of
-   2026-11-19" in docs/decisions.md. header_write and header_names_make set
-   them for one call each and set both back to none at its end. */
+   2026-11-19" in docs/decisions.md. header_write, header_names_make and
+   header_inner_name set them for one call each and set both back to none
+   at its end. */
 static const struct interface *const *macro_ifaces;
 static size_t macro_iface_count;
 
@@ -133,8 +134,8 @@ static bool is_macro(const struct symbol *sym)
     return sym->type != NULL && sym->type->kind != TYPE_STR;
 }
 
-/* Whether name is the macro of an export constant of the header. */
-static bool constant_macro(const struct name *name)
+/* Whether an export constant that is a macro has the Anti name name. */
+static bool named_as_constant(const struct name *name)
 {
     size_t i;
     size_t j;
@@ -162,14 +163,85 @@ static void item_name(struct text *out, const struct name *name)
 }
 
 /* DESIGN: the header keeps the Anti name of a parameter, a field, a
-   constant and a type. A name that C or C++ reserves gets a trailing _, as
-   default_, by "The C view" of docs/anti-object-model.md and item 6 of
-   "Answers of 2026-11-19" in docs/decisions.md, and so does the name of a
-   macro of the header. */
+   constant, a type and a value. A name that C or C++ reserves gets a
+   trailing _, as default_, by "The C view" of docs/anti-object-model.md and
+   item 6 of "Answers of 2026-11-19" in docs/decisions.md, and so does the
+   name of a macro of the header. c_name writes the two parts of the name of
+   a value. */
 static void c_name(struct text *out, const struct name *name)
 {
     text_appendf(out, "%.*s%s", (int)name->length, name->text,
-                 reserved(name) || constant_macro(name) ? "_" : "");
+                 reserved(name) || named_as_constant(name) ? "_" : "");
+}
+
+/* Whether the C text code is the macro of an export constant, as the header
+   writes it. */
+static bool is_constant_macro(const struct text *code)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < macro_iface_count; i++) {
+        for (j = 0; j < macro_ifaces[i]->item_count; j++) {
+            const struct symbol *sym = macro_ifaces[i]->items[j];
+            struct text macro = {0};
+            bool same;
+            if (!sym->exported || sym->kind != SYMBOL_CONST ||
+                !is_macro(sym)) {
+                continue;
+            }
+            item_name(&macro, &sym->name);
+            same = macro.length == code->length &&
+                   memcmp(macro.data, code->data, code->length) == 0;
+            text_free(&macro);
+            if (same) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* Append the C name of a parameter or a field: the name, with a trailing
+   `_` if C or C++ reserves it, and one more while a constant has it. */
+static void inner_name(struct text *out, const struct name *name)
+{
+    struct text made = {0};
+
+    item_name(&made, name);
+    while (is_constant_macro(&made)) {
+        text_append(&made, "_");
+    }
+    text_append(out, text_cstr(&made));
+    text_free(&made);
+}
+
+/* DESIGN: a `may fail` function has a last parameter that the source does
+   not write, the pointer that takes the result. Its name is ours, so it
+   gives way to the count names of the user with a trailing `_`. */
+static void out_pointer_name(struct text *out, const char *base,
+                             const struct name *names, size_t count)
+{
+    struct text made = {0};
+    bool taken = true;
+    size_t i;
+
+    text_append(&made, base);
+    while (taken) {
+        taken = is_constant_macro(&made);
+        for (i = 0; i < count && !taken; i++) {
+            struct text user = {0};
+            inner_name(&user, &names[i]);
+            taken = user.length == made.length &&
+                    memcmp(user.data, made.data, made.length) == 0;
+            text_free(&user);
+        }
+        if (taken) {
+            text_append(&made, "_");
+        }
+    }
+    text_append(out, text_cstr(&made));
+    text_free(&made);
 }
 
 /* DESIGN: a value is `<Enum>_<value>`, each part as c_name writes it. The
@@ -331,7 +403,7 @@ static void element_c_name(struct text *out, const struct type *t)
 /* The C name of a type is its name. */
 static void c_type_name(struct text *out, const struct type *t)
 {
-    c_name(out, &t->name);
+    item_name(out, &t->name);
 }
 
 static void declaration(struct text *out, const struct type *t,
@@ -637,7 +709,7 @@ static void optional_view(struct text *out, const struct type *t,
     for (i = 0; i < t->field_count; i++) {
         struct text field = {0};
         struct text buffer = {0};
-        c_name(&buffer, &t->fields[i].name);
+        inner_name(&buffer, &t->fields[i].name);
         text_append(out, "    ");
         declaration(&field, t->fields[i].type, text_cstr(&buffer), t);
         text_appendf(out, "%s;\n", text_cstr(&field));
@@ -752,7 +824,7 @@ static void struct_fields(struct text *out, const struct type *t)
     for (i = 0; i < t->field_count; i++) {
         struct text field = {0};
         struct text buffer = {0};
-        c_name(&buffer, &t->fields[i].name);
+        inner_name(&buffer, &t->fields[i].name);
         doc_comment(out, &t->fields[i].doc, "    ");
         text_append(out, "    ");
         if (i == 0 && t->align != 0 && !aligned_on_type(t)) {
@@ -838,8 +910,16 @@ static void member_signature(struct text *out, const struct item *m,
     const struct type *t = m->symbol->type;
     struct text inner = {0};
     struct text decl = {0};
+    struct name *names = alloc_zeroed(m->param_count + 1, sizeof *names);
+    size_t count = 0;               /* the parameters whose name is known */
     size_t i;
 
+    for (; (m->symbol->params != NULL || m->params != NULL) &&
+           count < m->param_count;
+         count++) {
+        names[count] = m->symbol->params != NULL ? m->symbol->params[count]
+                                                 : m->params[count].name;
+    }
     text_appendf(&inner, "%s(", callee);
     for (i = 0; i < t->param_count; i++) {
         struct text param = {0};
@@ -855,12 +935,13 @@ static void member_signature(struct text *out, const struct item *m,
             text_free(&param);
             continue;
         }
-        if (m->symbol->params != NULL && k < m->param_count) {
-            c_name(&buffer, &m->symbol->params[k]);
-        } else if (m->params != NULL && k < m->param_count) {
-            c_name(&buffer, &m->params[k].name);
+        if (k < count) {
+            inner_name(&buffer, &names[k]);
         } else {
-            text_appendf(&buffer, "a%zu", k);
+            struct text base = {0};
+            text_appendf(&base, "a%zu", k);
+            out_pointer_name(&buffer, text_cstr(&base), names, count);
+            text_free(&base);
         }
         declaration(&param, t->params[i], text_cstr(&buffer), NULL);
         text_appendf(&inner, "%s%s", i > 0 ? ", " : "", text_cstr(&param));
@@ -870,6 +951,7 @@ static void member_signature(struct text *out, const struct item *m,
     text_append(&inner, t->param_count == 0 ? "void)" : ")");
     declaration(&decl, t->result, text_cstr(&inner), NULL);
     text_append(out, text_cstr(&decl));
+    free(names);
     text_free(&inner);
     text_free(&decl);
 }
@@ -961,7 +1043,11 @@ static void prototype(struct text *out, const struct symbol *sym)
     for (i = 0; i < t->param_count; i++) {
         struct text param = {0};
         struct text name = {0};
-        c_name(&name, &sym->params[i]);
+        if (t->has_out && i == t->param_count - 1) {
+            out_pointer_name(&name, "out", sym->params, i);
+        } else {
+            inner_name(&name, &sym->params[i]);
+        }
         declaration(&param, t->params[i], text_cstr(&name), NULL);
         text_appendf(&inner, "%s%s", i > 0 ? ", " : "", text_cstr(&param));
         text_free(&param);
@@ -1342,6 +1428,8 @@ void header_names_make(struct header_names *out,
     size_t j;
 
     memset(out, 0, sizeof *out);
+    out->ifaces = ifaces;
+    out->iface_count = count;
     macro_ifaces = ifaces;
     macro_iface_count = count;
     for (i = 0; i < count; i++) {
@@ -1375,6 +1463,16 @@ void header_names_make(struct header_names *out,
             }
         }
     }
+    macro_ifaces = NULL;
+    macro_iface_count = 0;
+}
+
+void header_inner_name(struct text *out, const struct header_names *names,
+                       const struct name *name)
+{
+    macro_ifaces = names->ifaces;
+    macro_iface_count = names->iface_count;
+    inner_name(out, name);
     macro_ifaces = NULL;
     macro_iface_count = 0;
 }

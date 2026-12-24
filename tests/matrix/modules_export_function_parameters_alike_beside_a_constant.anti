@@ -1,0 +1,13 @@
+//! The parameter `LOW` is `LOW_` in the header, which has a macro `LOW`, and
+//! another parameter is `LOW_`. [P-11]
+
+import anti.c;
+
+export const LOW: int = 4;
+
+export fn both(LOW_: c.int, LOW: c.int) -> c.int
+{
+	return LOW + LOW_;
+}
+
+fn main() -> int { return 0; }

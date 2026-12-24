@@ -1,0 +1,25 @@
+//! The library that com.example.out_names imports, whose parameters the header
+//! reads from the library file.
+
+import anti.c;
+
+export fn lib_half(out: c.int) -> c.int may fail
+{
+	if out % 2 != 0 {
+		fail "odd";
+	}
+	return out / 2;
+}
+
+export struct Shelf
+{
+	x: c.int,
+
+	pub fn half(self, a1: c.int) -> c.int may fail
+	{
+		if a1 % 2 != 0 {
+			fail "odd";
+		}
+		return a1 / 2 + self.x;
+	}
+}
