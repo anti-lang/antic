@@ -1537,3 +1537,6 @@ each as one `ctest -j14` beside other work. `host` ran 7348 tests in 534 s,
 The second batch of 2026-12-24, with the C code of a project, ran the suites on
 the commit e29f09983, each as one `ctest -j14`. `host` ran 7547 tests in 389 s,
 `asan` 7545 in 1042 s and `ubsan` 7545 in 928 s.
+The third batch of 2026-12-24, with the names of C and the traces, ran the suites
+on the commit fc4913bd3 in the same way. `host` ran 7629 tests in 365 s, `asan`
+7627 in 915 s and `ubsan` 7627 in 1098 s.
