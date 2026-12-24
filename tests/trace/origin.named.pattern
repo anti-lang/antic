@@ -1,0 +1,26 @@
+at origin\.anti:15:13 origin\.deep origin
+n is negative
+module 0 @BUILD_ID@ 0x[0-9a-f]+ .*origin
+* module [0-9]+ [-0-9a-f]+ 0x[0-9a-f]+ .*
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.deep
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.forwarded
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.main
++ 0x[0-9a-f]+ ([0-9]+\+0x[0-9a-f]+( [_a-z]+)?|-)
+at origin\.anti:34:3 origin\.wrapped origin
+error 2: wrapped
+n is negative
+module 0 @BUILD_ID@ 0x[0-9a-f]+ .*origin
+* module [0-9]+ [-0-9a-f]+ 0x[0-9a-f]+ .*
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.wrapped
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.main
++ 0x[0-9a-f]+ ([0-9]+\+0x[0-9a-f]+( [_a-z]+)?|-)
+at origin\.anti:15:13 origin\.deep origin
+n is negative
+module 0 @BUILD_ID@ 0x[0-9a-f]+ .*origin
+* module [0-9]+ [-0-9a-f]+ 0x[0-9a-f]+ .*
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.deep
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.again
+0x[0-9a-f]+ 0\+0x[0-9a-f]+ origin\.main
++ 0x[0-9a-f]+ ([0-9]+\+0x[0-9a-f]+( [_a-z]+)?|-)
+at :0:0  
+error 3: never failed

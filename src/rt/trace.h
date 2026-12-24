@@ -64,6 +64,19 @@ int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i);
    heap and no lock of the runtime. */
 void anti_rt_trace_write(const uint64_t *addresses, int64_t count);
 
+/* Whether the frames of a trace that the program writes have names: in a dev
+   build whose program keeps its symbols, where the stack has room for the
+   readers. Never on Windows. */
+bool anti_rt_trace_named(void);
+
+/* Write to room what follows the raw form of the frame at address in such a
+   trace: a blank and the function, then a blank and its place as
+   `<file>:<line>` where the line table names one. Gives the count of bytes,
+   at most size, and 0 for a frame without a name. A caller asks
+   anti_rt_trace_named first. It takes no memory of the heap and no lock. */
+int64_t anti_rt_trace_name(uint64_t address, unsigned char *room,
+                           int64_t size);
+
 /* Fill out with the function of the frame from the symbol table. Its
    file and line come from the line table when the build carries one.
    DESIGN: the image and its file come from the address, as the loader of

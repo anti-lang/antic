@@ -1,5 +1,5 @@
-# A dev build names the frames of a trap: the function and the file and line
-# of each, after its address. [B-2] [B-6]
+# A dev build names the frames of a trap and of an error it prints: the
+# function and the file and line of each, after its address. [B-2] [B-6] [E-8]
 # Run with cmake -P and these values:
 #   ANTI     the anti executable
 #   RUNTIME  the runtime archive
@@ -10,6 +10,10 @@
 #     checked  the same in a program of --memory-checks
 #     run      the same through `anti run`
 #     test     the same in a test of `anti test`
+#     error    the frames of an error that `catch fatal` prints
+#     printed  the same of an error that `print` writes
+#     no_fail  a program that prints an error and has no `fail`, in dev, in
+#              release and with --lto none
 #     thread   a trap on a thread
 #     stack    a trap with little stack left writes raw frames
 #     text     StackTrace.text stays raw
@@ -68,6 +72,13 @@ fn main(args: []str) -> int
 	if args[1] == \"error\" {
 		return refuse(args.len) catch fatal;
 	}
+	if args[1] == \"print\" {
+		let n = refuse(args.len) catch e {
+			e.print();
+			yield 5;
+		};
+		return n;
+	}
 	if args[1] == \"text\" {
 		let t = lang.StackTrace.capture();
 		defer delete(t);
@@ -103,7 +114,7 @@ string(CONCAT picked "${address} anti\\.collection\\.List<int>\\.index anti/coll
 # The entry of the runtime, the C of the runtime and the loader follow. None
 # of them has a line, and the loader of a system may have no name.
 set(below "(${address}( [A-Za-z_.]+)?\n)+")
-set(named "${modules}${picked}${address} com\\.example\\.app\\.main com/example/app\\.anti:55\n${below}")
+set(named "${modules}${picked}${address} com\\.example\\.app\\.main com/example/app\\.anti:62\n${below}")
 
 function(build)
     anti_run(status out err "${project}" build ${ARGN} --runtime "${RUNTIME}")
@@ -128,7 +139,7 @@ elseif(CASE STREQUAL "run")
     endif()
 elseif(CASE STREQUAL "test")
     anti_run(status out err "${project}" test --runtime "${RUNTIME}")
-    if(NOT err MATCHES "FAIL com\\.example\\.app\\.picks\n${trap}${modules}${picked}${address} com\\.example\\.app\\.picks com/example/app\\.anti:63\n")
+    if(NOT err MATCHES "FAIL com\\.example\\.app\\.picks\n${trap}${modules}${picked}${address} com\\.example\\.app\\.picks com/example/app\\.anti:70\n")
         message(FATAL_ERROR "anti test gave ${status}\n${err}")
     endif()
 elseif(CASE STREQUAL "thread")
@@ -162,6 +173,36 @@ elseif(CASE STREQUAL "stack")
        NOT err MATCHES "^(${trap})?$")
         message(FATAL_ERROR "the stack of ${n} calls gave ${status}\n${err}")
     endif()
+elseif(CASE STREQUAL "error" OR CASE STREQUAL "printed")
+    build()
+    if(CASE STREQUAL "error")
+        set(way error STATUS 4)
+        set(line 40)
+    else()
+        set(way print STATUS 5)
+        set(line 43)
+    endif()
+    program_expect(error COMMAND "${program}" ${way} ERR_MATCH
+                   "^error 4: refused\n${modules}${address} com\\.example\\.app\\.refuse com/example/app\\.anti:31\n${address} com\\.example\\.app\\.main com/example/app\\.anti:${line}\n${below}$")
+elseif(CASE STREQUAL "no_fail")
+    file(WRITE "${project}/src/com/example/app.anti" "import anti.lang;
+
+fn main() -> int
+{
+	let e = lang.Error(3, \"no fail\");
+	e.print();
+	return 0;
+}
+")
+    foreach(mode "dev" "release" "release;--lto;none")
+        list(GET mode 0 dir)
+        set(options ${mode})
+        list(TRANSFORM options PREPEND "--" REGEX "^release$")
+        list(REMOVE_ITEM options dev)
+        build(${options})
+        program_expect(printed COMMAND "${project}/dist/${HOST}/${dir}/app"
+                       STATUS 0 ERR "error 3: no fail\n")
+    endforeach()
 elseif(CASE STREQUAL "text")
     build()
     program_expect(text COMMAND "${program}" text OUT_MATCH "^${raw_form}$")
@@ -177,10 +218,18 @@ elseif(CASE STREQUAL "resolve")
     endif()
 elseif(CASE STREQUAL "release")
     build(--release)
+    # Every byte of the raw form but the values: an address has 16 digits and
+    # a build id 64.
+    string(REPEAT "[0-9a-f]" 16 digits)
+    set(exact "0x${digits}")
+    string(CONCAT exact_modules
+           "module 0 ${digits}${digits}${digits}${digits} ${exact} [^\n]*/release/app\n"
+           "(module [1-9] - ${exact} /[^\n]*\n)*")
     program_expect(error
                    COMMAND "${project}/dist/${HOST}/release/app" error
                            --anti.backtrace
-                   STATUS 4 ERR_MATCH "^error 4: refused\n${raw_form}$")
+                   STATUS 4 ERR_MATCH
+                   "^error 4: refused\n${exact_modules}(${exact} [0-9]+\\+0x[1-9a-f][0-9a-f]*\n)+$")
 elseif(CASE STREQUAL "moved")
     build()
     file(RENAME "${program}" "${WORK}/elsewhere")

@@ -2632,7 +2632,13 @@ set_tests_properties(handles_open_at_exit PROPERTIES
 # takes NAME.release.pattern where its trace names other frames than the
 # one of dev mode. The cases of origin hold the backtraces of the two modes
 # and `--anti.backtrace`. [B-8]
+# A dev build names the frames of an error that it writes, but on Windows.
+# [E-8]
 set(TRACE "${CMAKE_CURRENT_SOURCE_DIR}/trace")
+set(origin_dev origin.named.pattern)
+if(ANTIC_HOST_OS STREQUAL "windows")
+    set(origin_dev origin.trace.pattern)
+endif()
 foreach(case
         "stack|stack_trace|||stack_trace.release.pattern||0"
         "stack_g|stack_trace|-g||stack_trace.g.pattern||0"
@@ -2645,9 +2651,9 @@ foreach(case
         "copies_g|copies|-g||copies.release.pattern||0"
         "copies_dev|copies|--dev||copies.pattern||0"
         "origin|origin|||origin.pattern||0"
-        "origin_dev|origin|--dev||origin.trace.pattern||0"
+        "origin_dev|origin|--dev||${origin_dev}||0"
         "origin_option|origin||--anti.backtrace|origin.trace.pattern||0"
-        "origin_dev_option|origin|--dev|--anti.backtrace|origin.trace.pattern||0")
+        "origin_dev_option|origin|--dev|--anti.backtrace|${origin_dev}||0")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 source)
@@ -6775,13 +6781,13 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
             -P "${ANTIC_RUNNERS}/run_symbols_moved.cmake")
 endif()
 
-# A dev build names the frames of a trap, and every other frame stays raw.
-# On Windows the names come from DbgHelp, which takes a lock and the heap,
-# so a trap there writes raw frames. The header of the runner lists the
-# cases.
+# A dev build names the frames of a trap and of an error that it prints,
+# and every other frame stays raw. On Windows the names come from DbgHelp,
+# which takes a lock and the heap, so the frames there stay raw. The header
+# of the runner lists the cases.
 if(ANTIC_HOST_OS STREQUAL "macos")
-    foreach(case program checked run test thread stack text resolve release
-            moved stripped)
+    foreach(case program checked run test error printed no_fail thread stack
+            text resolve release moved stripped)
         add_test(NAME trap_names_${case}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTI=$<TARGET_FILE:anti>"

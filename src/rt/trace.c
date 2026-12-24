@@ -719,18 +719,18 @@ static void name_frame(struct name_room *r, const struct anti_rt_module *m,
     }
 }
 
-/* Whether the module of the runtime has the symbol of anti_rt_trace_write.
+/* Whether the module of the runtime has the symbol of anti_rt_trace_named.
    A program that was stripped keeps the symbols it exports, and each would
    name every function up to the next. */
 static bool symbols_kept(void)
 {
-    static const char own[] = "anti_rt_trace_write";
+    static const char own[] = "anti_rt_trace_named";
     struct anti_rt_module m;
     struct anti_rt_pages file;
     uint64_t vaddr;
     bool kept = false;
 
-    if (!anti_rt_module_at((uint64_t)(uintptr_t)anti_rt_trace_write, &m)) {
+    if (!anti_rt_module_at((uint64_t)(uintptr_t)anti_rt_trace_named, &m)) {
         return false;
     }
     if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_MACHO) {
@@ -747,13 +747,32 @@ static bool symbols_kept(void)
     return kept;
 }
 
-/* Whether the frames of a trap are named: in a dev build whose program
-   keeps its symbols, where the stack has room for the readers. */
-static bool names_frames(void)
+bool anti_rt_trace_named(void)
 {
     return ANTI_RT_IMAGE_SYSTEM != ANTI_RT_IMAGE_PE &&
            anti_rt_backtrace_default.on != 0 &&
            anti_rt_stack_left() >= NAME_STACK && symbols_kept();
+}
+
+int64_t anti_rt_trace_name(uint64_t address, unsigned char *room,
+                           int64_t size)
+{
+    struct name_file file = {0, {NULL, 0}};
+    struct name_room r = {(char *)room, (size_t)size, 0, 0};
+    struct anti_rt_module m;
+
+    /* DESIGN: the default stands here as well as in anti_rt_trace_named, so
+       the link of a release program drops the readers. Windows reads it in
+       neither. The link of a PE program takes this file whole for a capture
+       alone, and antic writes no default into such a program. The byte
+       before a return address is the call. */
+    if (ANTI_RT_IMAGE_SYSTEM != ANTI_RT_IMAGE_PE &&
+        anti_rt_backtrace_default.on != 0 && address != 0 &&
+        anti_rt_module_at(address - 1, &m)) {
+        name_frame(&r, &m, address - 1, &file);
+        name_file_close(&file);
+    }
+    return (int64_t)r.used;
 }
 
 /* The count of the frames at the top of a trap that belong to the runtime.
@@ -818,7 +837,7 @@ void anti_rt_trace_write(const uint64_t *addresses, int64_t count)
     struct anti_rt_module m;
     struct trap_line line;
     struct name_file file = {0, {NULL, 0}};
-    bool named = names_frames();
+    bool named = anti_rt_trace_named();
     int64_t modules = 0;
     int64_t i;
 

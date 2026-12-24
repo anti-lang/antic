@@ -55,17 +55,20 @@ needs goes into pages of the system through `anti_rt_pages_read`. It holds the
 stream of the standard error, which a thread may take again, and writes each
 line at once.
 
-A dev build puts the function of each frame after its raw form, and the file and
-line where the line table names one. The raw form stays the same, so
+A dev build names the frames of a trap and of an error that it prints. The
+function follows the raw form, and then the file and line where the line table
+names them. An error asks through `anti_rt_trace_named` and `anti_rt_trace_name`,
+which `put_named` of `src/std/anti/lang.anti` calls.
+The raw form stays the same, so
 `anti symbols resolve` leaves such a line as it is. The symbols of a macOS
 program come from its image in memory, and the lines from the object files that
 its debug map names. A Linux program gives both from its file. The names follow
 these rules:
 
-- The functions of the runtime at the top go, told by their names. A function of
+- The functions of the runtime at the top of a trap go, told by their names. A function of
   Anti has a `.` in its name, and no C function has. Of the C functions before
   the first Anti one, all up to the last `anti_rt_` go.
-- A program without the symbol of `anti_rt_trace_write` was stripped, and its
+- A program without the symbol of `anti_rt_trace_named` was stripped, and its
   frames stay raw. The few symbols it exports would name every function that
   follows them.
 - With less than 64 KB of stack left the frames stay raw. The raw frames need

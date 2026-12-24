@@ -952,9 +952,9 @@ Use `{e.message}` to wrap an error and `{e}` to show or log one. `{e}` is the wh
 
 An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
-A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns the trace of a release build into names and lines, from the symbols archive of that build. A dev build writes no such archive, so the command cannot read its traces. In a dev build of `anti`, `symbolize()` gives the names and the lines.
+A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. A dev build adds the function of each frame, and its file and line where they are known. On Windows it adds nothing. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns the trace of a release build into names and lines, from the symbols archive of that build. A dev build writes no such archive, so the command cannot read its traces. `symbolize()` gives the names and the lines to the program itself.
 
-`lang.StackTrace.capture()` takes a trace anywhere, in any build, and the program deletes it. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
+`lang.StackTrace.capture()` takes a trace anywhere, in any build, and the program deletes it. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form in every build. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
 
 ```anti
 //! name: origin
@@ -1003,15 +1003,15 @@ A dev build of the same program, made with `anti run` on macos-arm64, prints the
 
 ```text
 error 7: cannot load: odd
-module 0 71247d0433dc831454d352da645b08830b2868359d643a30965025e256b199d0 0x0000000104da0000 dist/macos-arm64/dev/origin
+module 0 e0c252b305f302963ba11a8133afc0dd5c675888c24e8d15c59294a1ea9b4a5b 0x0000000104184000 dist/macos-arm64/dev/origin
 module 1 - 0x00000001864a5000 /usr/lib/dyld
-0x0000000104da0db4 0+0xdb4
-0x0000000104da0e74 0+0xe74
-0x0000000104da6d64 0+0x6d64
-0x00000001864c54e4 1+0x204e4
+0x0000000104184db4 0+0xdb4 origin.load origin.anti:18
+0x0000000104184e74 0+0xe74 origin.main origin.anti:25
+0x000000010418be70 0+0x7e70 main
+0x00000001864c54e4 1+0x204e4 start
 ```
 
-A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The frames are `load`, `main`, the entry of the runtime and the loader of the system. `half` is not among them, since the trace starts where the new error failed.
+A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The function follows, and the file and line where the build knows them. The frames are `load`, `main`, the entry of the runtime and the loader of the system. `half` is not among them, since the trace starts where the new error failed.
 
 The `function` of an origin is the full name of the function that holds the `fail`. An anonymous function is named after the function around it and its number. A copy of a generic carries its type arguments, and a function of a class names its class.
 
@@ -1092,7 +1092,7 @@ The capture is `StackTrace.capture`, a function of `anti.lang`.
 - It allocates the `StackTrace`, 40 bytes, and an array of one `RawFrame` of 48 bytes per frame.
 - It calls `anti_rt_trace_frame` once per frame, which finds the module of the address, its base and its build id.
 
-No name is looked up at the capture. `symbolize` and `anti symbols resolve` do that later, and only for a trace that is read.
+No name is looked up at the capture. `symbolize` and `anti symbols resolve` do that later, and only for a trace that is read. So does a dev build when it writes an error.
 
 ```llvm excerpt=travel target=linux-x86_64 mode=dev
 declare noundef ptr @anti.lang.StackTrace.capture(i64 noundef) #1
@@ -1104,7 +1104,7 @@ The module of a function that fails declares the two functions it calls. A funct
 
 In a release build `opt` inlines small functions, and an inlined function has no frame. A trace of a release build lists the functions that still have one.
 
-Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and the question. `anti_rt_backtrace_on` is in `src/rt/backtrace.c`, and `whole_write_backtrace_default` of `src/antic/whole_tables.c` writes the default. `StackTrace` is in `src/std/anti/lang.anti`. `anti_rt_trace_walk` is in `src/rt/platform_posix.c` and `src/rt/platform_windows.c`, and `anti_rt_trace_frame`, `anti_rt_trace_write` and `anti_rt_trace_symbolize` are in `src/rt/trace.c`.
+Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and the question. `anti_rt_backtrace_on` is in `src/rt/backtrace.c`, and `whole_write_backtrace_default` of `src/antic/whole_tables.c` writes the default. `StackTrace` is in `src/std/anti/lang.anti`. `anti_rt_trace_walk` is in `src/rt/platform_posix.c` and `src/rt/platform_windows.c`, and `anti_rt_trace_frame`, `anti_rt_trace_write`, `anti_rt_trace_name` and `anti_rt_trace_symbolize` are in `src/rt/trace.c`.
 
 ### What it costs
 
@@ -1139,7 +1139,7 @@ The choice is a setting of the run, not a form of the source:
 For a Java programmer:
 
 - A release build captures no stack trace by default. The origin, one position, is always there.
-- A trace is raw addresses. The names come from `symbolize()` in the program. For a release build they also come afterwards, from `anti symbols resolve` and the symbols archive.
+- A trace is raw addresses, and a dev build names them when it prints. A program gets the names from `symbolize()`. For a release build they also come afterwards, from `anti symbols resolve` and the symbols archive.
 - The origin is where the error was first failed, not where it was constructed. `alloc lang.Error(1, "text")` on one line and `fail` on another gives the line of the `fail`.
 
 For a C programmer:

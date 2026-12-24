@@ -1945,7 +1945,7 @@ define internal noundef i64 @tested.main()
 ...
   %v1 = load ptr, ptr @tested.pattern.0.0, align 8
 ...
-  %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !42
+  %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !44
   store ptr %v4.i.i, ptr %a1.i, align 8
 ...
   %v29.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(40) %a1.i, ptr nonnull %s1.i.i)
@@ -1957,7 +1957,7 @@ b0:
 ...
   %v8.i = tail call dereferenceable_or_null(16) ptr @malloc(i64 16)
 ...
-  store ptr %v2.i, ptr %v1.i.i, align 8, !tbaa !42
+  store ptr %v2.i, ptr %v1.i.i, align 8, !tbaa !44
   tail call void @anti_rt_regex_kept(ptr nonnull %v8.i)
   store ptr %v8.i, ptr @tested.pattern.0.0, align 8
 ```

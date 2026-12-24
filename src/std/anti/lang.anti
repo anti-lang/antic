@@ -27,6 +27,8 @@ extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
 extern fn anti_rt_trace_walk(into: ?*u64, room: int, skip: int) -> int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*RawFrame);
 extern fn anti_rt_trace_module(frames: ?*RawFrame, i: int) -> int;
+extern fn anti_rt_trace_named() -> bool;
+extern fn anti_rt_trace_name(address: u64, room: ?*byte, size: int) -> int;
 extern fn anti_rt_trace_symbolize(frame: ?*RawFrame, out: ?*Frame);
 extern fn anti_rt_handle_open(keep kind: ?*byte, keep value: ?*byte,
 	close: fn(?*byte), keep report: ?*byte, report_length: int) -> Handle;
@@ -42,6 +44,10 @@ extern fn anti_rt_builder_take(b: ?*Collected) -> str;
 
 /// The most frames a trace keeps, the innermost ones.
 const TRACE_DEPTH: int = 64;
+
+/// The bytes of the function and the place of one frame. A longer place is left
+/// out, and so is a longer function.
+const FRAME_NAME_ROOM: int = 960;
 
 /// A position in the source, which `here` gives.
 ///
@@ -155,6 +161,10 @@ pub class StackTrace
 
 	/// The raw form: one line per module, `module <n> <build id> <base>
 	/// <path>`, then one per frame, its address and `<n>+<offset>`.
+	///
+	/// The text holds no name of a function in any build. A dev build names the
+	/// frames of a trap and of an error that it prints, and `symbolize` gives
+	/// the names to a program.
 	///
 	/// A resolver matches the frames to the symbols of each module by the build
 	/// id. The text is formed at the first call, and the trace keeps its bytes
@@ -273,8 +283,9 @@ pub class Error
 	///
 	/// Each error is `error N: message`, or the message alone when its code is 0.
 	/// Every cause stands on a line of its own, and the trace of this error
-	/// follows the causes when it has one. No newline ends the text. The
-	/// position of the first `fail` stands in `at` and not in the text.
+	/// follows the causes when it has one. A dev build names the frames of the
+	/// trace. No newline ends the text. The position of the first `fail` stands
+	/// in `at` and not in the text.
 	concrete fn to_text(self, out: *Sink)
 	{
 		put_error(out, self.code, self.message);
@@ -287,7 +298,7 @@ pub class Error
 		let frames = self.frames;
 		if frames != none && frames.frames.len > 0 {
 			put(out, "\n");
-			put_frames(out, frames.frames);
+			put_named(out, frames.frames);
 		}
 	}
 
@@ -868,6 +879,15 @@ fn put_format(out: *Sink, line: Format)
 /// its address, and the offset wraps.
 fn put_frames(out: *Sink, frames: []RawFrame)
 {
+	let modules = put_modules(out, frames);
+	for i in 0..frames.len {
+		put_frame(out, frames, i, modules);
+	}
+}
+
+/// Write the line of each module of `frames`, and give the count of them.
+fn put_modules(out: *Sink, frames: []RawFrame) -> int
+{
 	let modules = 0;
 	for i in 0..frames.len {
 		let f = &frames[i];
@@ -883,16 +903,36 @@ fn put_frames(out: *Sink, frames: []RawFrame)
 			modules += 1;
 		}
 	}
+	return modules;
+}
+
+/// Write the raw form of frame `i`, after the lines of `modules` modules.
+fn put_frame(out: *Sink, frames: []RawFrame, i: int, modules: int)
+{
+	let f = &frames[i];
+	let module = anti_rt_trace_module(frames.ptr, i);
+	if modules + i > 0 {
+		put(out, "\n");
+	}
+	if module < 0 {
+		put_format(out, f"0x{f.address:016x} -");
+	} else {
+		put_format(out, f"0x{f.address:016x} {module}+0x{f.address -% f.base:x}");
+	}
+}
+
+/// Write what `put_frames` writes, and in a dev build the function and the file
+/// and line of each frame after its raw form.
+fn put_named(out: *Sink, frames: []RawFrame)
+{
+	let modules = put_modules(out, frames);
+	let named = anti_rt_trace_named();
 	for i in 0..frames.len {
-		let f = &frames[i];
-		let module = anti_rt_trace_module(frames.ptr, i);
-		if modules + i > 0 {
-			put(out, "\n");
-		}
-		if module < 0 {
-			put_format(out, f"0x{f.address:016x} -");
-		} else {
-			put_format(out, f"0x{f.address:016x} {module}+0x{f.address -% f.base:x}");
+		put_frame(out, frames, i, modules);
+		if named {
+			let room: [FRAME_NAME_ROOM]byte = [0; FRAME_NAME_ROOM];
+			let count = anti_rt_trace_name(frames[i].address, &room[0], room.len);
+			out.write(room[0..count]);
 		}
 	}
 }

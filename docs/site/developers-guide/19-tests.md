@@ -461,7 +461,7 @@ ok com.example.change.ten_is_two_fives
 anti test: 3 tests in 1 modules, 1 module failed
 ```
 
-The standard error holds three lines, and the raw frames of the stack stand between the second and the third.
+The standard error holds three lines, and the frames of the stack stand between the second and the third.
 
 ```text
 FAIL com.example.change.seven_is_three_twos
@@ -526,14 +526,14 @@ trap: index out of bounds: index 3, length 3 at com/example/shelf.anti:5:15
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/shelf.runner ended by signal 6
 ```
 
-With `half(3)` in the first test, the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run adds the raw frames of the stack trace, one address per call. The runner exits with a status other than 0, and the module counts as failed.
+With `half(3)` in the first test, the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run adds the frames of the stack trace, one line per call with its function. The runner exits with a status other than 0, and the module counts as failed.
 
 | End of a test | Standard error of a dev run | Later tests of the module |
 |---|---|---|
 | It returns | nothing | run |
 | A failed `assert` | `FAIL <module>.<test>`, then the trap and its frames with their functions | do not run |
 | A trap of a dev check | the same | do not run |
-| An error that reaches `fatal` | the text of the error, then the raw frames | do not run |
+| An error that reaches `fatal` | the text of the error, then its frames with their functions | do not run |
 
 ### Runs with --release
 

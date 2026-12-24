@@ -34,7 +34,8 @@ static bool reads_default(const char *name)
             return true;
         }
     }
-    return strcmp(name, rt_name(RT_FN_BACKTRACE_ON)) == 0;
+    return strcmp(name, rt_name(RT_FN_BACKTRACE_ON)) == 0 ||
+           strcmp(name, "anti_rt_trace_named") == 0;
 }
 
 bool whole_asks_backtrace(const struct ir_module *m, const struct ir_reach *r)
