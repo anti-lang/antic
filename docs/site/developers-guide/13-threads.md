@@ -966,7 +966,7 @@ The same rules hold for a function that you write inside `f`. In `s.each(fn(x) {
 
 A generic function that hands a `T` out of `f` takes a number, a struct without pointers or a `*Channel`. `pop<int>` compiles, and `pop<str>` is refused where you write it.
 
-The compiler misses a part of the value in six cases, so take care there:
+The compiler misses a part of the value in eight cases, so take care there:
 
 - You pass a named function to `with`. Write `f` in the call, as every example here does.
 - Your own function takes a function and hands it on to `with`.
@@ -974,6 +974,8 @@ The compiler misses a part of the value in six cases, so take care there:
 - The value holds a `*List` that leads to your own class below `List`. Its `push` stores the element elsewhere.
 - A pointer leads to a part of the value on one path and outside the lock on another. You store a part through it.
 - A local holds parts of two values, each behind a lock of its own. You put them into one of the two.
+- You pass an object from outside the lock and a part of the value to one function, together with a function literal. The literal gets both and stores the part in the object.
+- You pass a new object to a function that stores it by way of a second function. A part that you assign to the object later leaves with it.
 
 ```anti
 //! name: queue

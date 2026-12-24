@@ -542,7 +542,7 @@ literal: "`q` may be a part of `v`, which `with` unlocks at line 9". It may go
 back into the value of its own lock and into a local of the literal, by `=` or
 by a function of `anti.collection`. The local then holds a part. So does an
 object that the literal makes with `alloc`, as in `c.at = v.best; v.best = c;`,
-until something other than its local and the value may hold it. Any other
+until a statement hands it to something other than the value. Any other
 parameter with `keep` refuses a part, that of a `construct` too: "`p` may be a
 part of `v`, which `with` unlocks at line 9, and `put` may store it anywhere, so
 assign it to a field or put it in a `List`". The `push` of a class below `List`

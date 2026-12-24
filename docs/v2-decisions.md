@@ -260,7 +260,7 @@ each, until Eddie reviews them.
   body does not know whether `T` holds a pointer. The flag counts for the whole
   generic, so a class with one such function takes no `str`, whether the program
   calls that function or not.
-- `[provisional]` `M-14`: antic misses a part of a locked value in six forms. The
+- `[provisional]` `M-14`: antic misses a part of a locked value in eight forms. The
   first three are a named function given to `with`, a function that hands its own
   parameter on to `with`, and a function that gets the value and stores a part of
   it, in `self`, in another argument or in a module variable. Reason: each
@@ -271,7 +271,12 @@ each, until Eddie reviews them.
   pointer that is a part on one path and an object outside the lock on another,
   `p = far; if c { p = v.best; } p.at = v.best;`. The sixth is a local with parts
   of two locks, whose parts may go into the value of the inner one. Reason: the
-  check notes one lock per value and not whether it is a part on every path. A
+  check notes one lock per value and not whether it is a part on every path. The
+  seventh is a function literal in a call that gets a part and an object from
+  outside the lock, `two(v, hp, fn(b, k) { k.p = b.best; })`. Reason: each of its
+  parameters counts as a part, so `k` does too. The eighth is a new object that
+  `h(c)` stores by way of a second call, `kept = id(c);`, before `c` takes a part.
+  Reason: a parameter without `keep` derives nothing through a call. A
   function that gives new memory, `s = v.line()`, is refused, since its
   signature does not say that the memory is new.
 - `[provisional]` `M-14`: a call hands on what a parameter lends for the function
