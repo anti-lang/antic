@@ -2,6 +2,7 @@
    them: app_init, app_step and app_event. The programs abi_sdk.anti and
    abi_sdk_called.anti define them. */
 
+#include "../binary_stdio.h"
 #include <stdint.h>
 
 struct event {
