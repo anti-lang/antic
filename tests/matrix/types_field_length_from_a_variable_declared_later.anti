@@ -29,7 +29,7 @@ struct Before
 let rows: [2]Row = [
 	Row { cells: [1, 2], next: none },
 	Row { cells: [3, 4], next: none },
-	];
+];
 let others: [3]Other = [Other { value: 5 }; 3];
 let codes: [Size.MORE as int]int = [6, 7, 8];
 

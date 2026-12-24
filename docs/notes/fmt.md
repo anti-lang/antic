@@ -43,9 +43,10 @@ one, and the rules move the breaks they name:
   string literal, whose value the lexer reads with LF alone.
 
 A line that carries an open statement takes one extra tab, which is the wrapped
-continuation line of the rules. The level of a line is the number of open
-braces, counted at the piece that opens it. A line that starts with `}` stands
-one level out.
+continuation line of the rules. A line whose first `)` and `]` together close
+the last open bracket stands at the level of its statement, as `]);` does under
+a list. The level of a line is the number of open braces, counted at the piece
+that opens it. A line that starts with `}` stands one level out.
 
 ## The braces
 

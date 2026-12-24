@@ -1,0 +1,47 @@
+//! A bracket that closes the last open one of a statement at the start of a
+//! line stands at the level of the statement, and an inner one on its
+//! continuation.
+
+fn size(a: int, b: [2]int) -> int
+{
+	let list = [
+		a,
+		b[0],
+	];
+	let first = [
+		a,
+		-b[1],
+	][0];
+	let last = size(
+		first,
+		[
+		a,
+		b[0],
+		],
+	) + list[1];
+	let both = size(size([
+		a,
+		last,
+		][0], b), b) + size(size(
+		a,
+		b
+		), b);
+	let deep = size([
+		a,
+		both,
+		]
+		[0], b);
+	let inner = size(size(
+		a,
+		[
+		last,
+		deep,
+		]), b);
+	return size(size(
+		a,
+		[inner, 2]
+		), [
+		1,
+		2,
+	]);
+}

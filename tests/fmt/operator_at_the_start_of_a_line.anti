@@ -18,7 +18,7 @@ fn parts(a: int, b: int, p: *int) -> int
 	*p = [
 		a,
 		-b,
-		][0];
+	][0];
 	for c in 10..0 by
 		-3 {
 		*p = c;

@@ -816,6 +816,11 @@ struct emitter {
     /* The token before the line ended a value, so an operator that opens the
        line of a statement that goes on is binary, T1684. */
     bool after_value;
+    /* The brackets that the line starts with close the last open one, so it
+       stands at the level of its statement. closers is set while the line
+       holds nothing but closing brackets. */
+    bool closing;
+    bool closers;
     bool prev_prefix;           /* the last piece is a prefix operator */
     struct frame *frames;
     size_t frame_count;
@@ -881,7 +886,7 @@ static bool last_opens_value(const struct emitter *e);
 
 static void flush(struct emitter *e)
 {
-    size_t tabs = e->depth + (e->cont ? 1 : 0);
+    size_t tabs = e->depth + (e->cont && !e->closing ? 1 : 0);
     size_t i;
 
     if (e->line.length == 0) {
@@ -906,6 +911,8 @@ static void flush(struct emitter *e)
     e->tok2 = NULL;
     e->prev_prefix = false;
     e->type_bracket = false;
+    e->closing = false;
+    e->closers = false;
 }
 
 /* Whether the n bytes at s are `by`, which reads as a word before the step
@@ -1162,6 +1169,7 @@ static void append_piece(struct emitter *e, const struct piece *p, bool space)
         e->tok = p;
     }
     e->type_bracket = false;
+    e->closers = false;
 }
 
 static void reset_statement(struct emitter *e)
@@ -1966,6 +1974,7 @@ static void emit_token(struct emitter *e, const struct piece_list *l,
 {
     enum token_kind kind = p->token->kind;
     bool space;
+    bool leads;
 
     if (emit_import_brace(e, p)) {
         return;
@@ -2006,7 +2015,10 @@ static void emit_token(struct emitter *e, const struct piece_list *l,
     case TOKEN_RPAREN:
     case TOKEN_RBRACKET:
         note_token(e, kind);
+        leads = e->line.length == 0 || e->closers;
+        e->closing = e->closing || (leads && e->brackets == 1);
         append_piece(e, p, space_before(e, p));
+        e->closers = leads;
         if (e->brackets > 0) {
             close_brackets(e, 1);
             e->type_bracket = kind == TOKEN_RBRACKET &&

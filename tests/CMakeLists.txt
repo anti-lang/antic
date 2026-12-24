@@ -7472,6 +7472,11 @@ add_expect_test(fmt_operator_at_the_start_of_a_line STATUS 0
     PATTERN "^$"
     COMMAND "$<TARGET_FILE:anti>" fmt --check
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/operator_at_the_start_of_a_line.anti")
+# The bracket that closes a list of more than one line: finding T1686.
+add_expect_test(fmt_bracket_at_the_start_of_a_line STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/bracket_at_the_start_of_a_line.anti")
 
 # A struct literal as the default value of a parameter. The source is in
 # the canonical form, and fmt_canonical passes over it until `anti fmt`
