@@ -20,7 +20,7 @@
 #   lib/<t>/<l>/ the runtime library of all six targets, per processor level
 #   include/    the headers of the native libraries, one directory each
 #   std/        the standard library
-#   lib/c-names.txt the names of C that the runtime calls
+#   lib/c-names.txt the names of C that the runtime and the native libraries call
 #   lib/<t>-glibc/ the runtime of both Linux targets against glibc
 #   sysroot/    the two Linux sysroots of musl, their two -glibc twins with
 #               the X11 and OpenGL packages, the two macOS sysroots of

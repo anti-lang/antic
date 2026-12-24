@@ -812,39 +812,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     endforeach()
 endif()
 
-# The names of C that the runtime calls, read from its finished libraries of
-# every target. antic refuses an `export fn` with one of them, by P-11.
-get_property(antic_runtime_files GLOBAL PROPERTY ANTIC_RUNTIME_LIB_FILES)
-antic_c_names_libraries(antic_c_names_from ${antic_runtime_files})
-if(antic_c_names_from)
-    antic_c_names_file(antic_c_names)
-    set(antic_c_names "${ANTIC_RUNTIME_DIR}/lib/${antic_c_names}")
-    set(antic_c_names_list "${CMAKE_BINARY_DIR}/c-names-from.txt")
-    list(JOIN antic_c_names_from "\n" text)
-    file(GENERATE OUTPUT "${antic_c_names_list}" CONTENT "${text}\n")
-    add_custom_command(OUTPUT "${antic_c_names}"
-        COMMAND "${CMAKE_COMMAND}"
-            "-DREADOBJ=${ANTIC_LLVM_DIR}/bin/llvm-readobj${CMAKE_EXECUTABLE_SUFFIX}"
-            "-DLIST=${antic_c_names_list}" "-DOUT=${antic_c_names}"
-            -P "${PROJECT_SOURCE_DIR}/tools/c-names.cmake"
-        DEPENDS ${antic_c_names_from} "${antic_c_names_list}"
-            "${PROJECT_SOURCE_DIR}/tools/c-names.cmake"
-            "${PROJECT_SOURCE_DIR}/src/antic/shared.h"
-        VERBATIM)
-    add_custom_target(anti_rt_c_names ALL DEPENDS "${antic_c_names}")
-    # The libraries belong to targets of their own. Without the order two
-    # makes would write one library at a time.
-    foreach(target IN LISTS ANTIC_TARGETS ANTIC_GLIBC_TARGETS)
-        antic_cpu_levels(levels "${target}")
-        foreach(level IN LISTS levels)
-            if(TARGET anti_rt_${target}_${level})
-                add_dependencies(anti_rt_c_names anti_rt_${target}_${level})
-            endif()
-        endforeach()
-    endforeach()
-    antic_runtime_lib_file("${antic_c_names}")
-endif()
-
 # DESIGN: --memory-checks links the runtime of AddressSanitizer of the
 # pinned clang, which the runtime archive carries in lib/<target>/ beside
 # the native libraries. macOS takes the dynamic library. The glibc mode of
@@ -922,6 +889,44 @@ set(ANTIC_RUNNERS "${PROJECT_SOURCE_DIR}/tests/runners")
 add_subdirectory(tests)
 # The native libraries of the runtime archive and their tests.
 add_subdirectory(src/native)
+# The names of C that the runtime and the native libraries call, read from
+# their finished libraries of every target, so the rule stands after both.
+# antic refuses an `export fn` with one of them, by P-11.
+get_property(antic_runtime_files GLOBAL PROPERTY ANTIC_RUNTIME_LIB_FILES)
+antic_c_names_libraries(antic_c_names_from ${antic_runtime_files})
+if(antic_c_names_from)
+    antic_c_names_file(antic_c_names)
+    set(antic_c_names "${ANTIC_RUNTIME_DIR}/lib/${antic_c_names}")
+    set(antic_c_names_list "${CMAKE_BINARY_DIR}/c-names-from.txt")
+    list(JOIN antic_c_names_from "\n" text)
+    file(GENERATE OUTPUT "${antic_c_names_list}" CONTENT "${text}\n")
+    add_custom_command(OUTPUT "${antic_c_names}"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DREADOBJ=${ANTIC_LLVM_DIR}/bin/llvm-readobj${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DLIST=${antic_c_names_list}" "-DOUT=${antic_c_names}"
+            -P "${PROJECT_SOURCE_DIR}/tools/c-names.cmake"
+        DEPENDS ${antic_c_names_from} "${antic_c_names_list}"
+            "${PROJECT_SOURCE_DIR}/tools/c-names.cmake"
+            "${PROJECT_SOURCE_DIR}/src/antic/shared.h"
+        VERBATIM)
+    add_custom_target(anti_rt_c_names ALL DEPENDS "${antic_c_names}")
+    # The libraries belong to targets of their own. Without the order two
+    # makes would write one library at a time.
+    foreach(target IN LISTS ANTIC_TARGETS ANTIC_GLIBC_TARGETS)
+        antic_cpu_levels(levels "${target}")
+        foreach(level IN LISTS levels)
+            if(TARGET anti_rt_${target}_${level})
+                add_dependencies(anti_rt_c_names anti_rt_${target}_${level})
+            endif()
+        endforeach()
+        foreach(library IN ITEMS pcre2 miniaudio raylib)
+            if(TARGET ${library}_${target})
+                add_dependencies(anti_rt_c_names ${library}_${target})
+            endif()
+        endforeach()
+    endforeach()
+    antic_runtime_lib_file("${antic_c_names}")
+endif()
 # A tree that was built before a module was deleted holds its library file.
 antic_std_remove_stale("${ANTIC_RUNTIME_DIR}/std"
     ${ANTIC_STD_MODULES} ${ANTIC_STD_NATIVE_MODULES})

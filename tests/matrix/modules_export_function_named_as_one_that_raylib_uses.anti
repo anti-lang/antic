@@ -1,0 +1,10 @@
+//! An `export fn` with the name of a C function that raylib calls, on any
+//! target, is refused in a program that links raylib. `anti.graphics` imports
+//! the module that brings it. [P-11]
+
+import anti.c;
+import anti.graphics;
+
+export fn read(x: c.int) -> c.int { return x; }
+
+fn main() -> int { return read(graphics.count(graphics.Shape.Circle) as c.int) as int; }

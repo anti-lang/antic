@@ -869,7 +869,7 @@ the data the scripts read.
 
 | File | Purpose |
 |---|---|
-| `tools/c-names.cmake` | Writes `lib/c-names.txt` of the runtime archive, the names of C that the runtime and the back end call, from the libraries of the runtime with `llvm-readobj`. |
+| `tools/c-names.cmake` | Writes `lib/c-names.txt` of the runtime archive, the names of C that the runtime, the back end and the native libraries call, from their libraries with `llvm-readobj`. |
 | `tools/check-cpu.cmake` | Refuses a package whose runtime levels are not those of `tools/cpu-levels`. |
 | `tools/check-libc.cmake` | Refuses a Linux program that needs a glibc above 2.35. |
 | `tools/check-llvm.cmake` | Checks that the LLVM tools of a directory are the release of `tools/llvm-version`. |

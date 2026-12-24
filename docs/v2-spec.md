@@ -1214,9 +1214,12 @@ function of an exported type with such a name is refused, whatever its signature
 "`export fn fclose` has the name of a C function that module `anti.fs` uses".
 So are the names of the C functions that the runtime or the back end calls on any
 target, in every program and library: "`export fn strlen` has the name of a C
-function that the runtime uses". `lib/c-names.txt` of the package lists them. Every
-build with a runtime archive checks the module and its imports, so a library file
-that `antic -c` wrote without one is refused where it is used.
+function that the runtime uses". The names that raylib, miniaudio or PCRE2 calls on
+any target are taken where the program or library links it: "`export fn read` has the
+name of a C function that raylib uses, and module `anti.raylib` links it".
+`lib/c-names.txt` of the package lists them all. Every build with a runtime archive
+checks the module and its imports, so a library file that `antic -c` wrote without one
+is refused where it is used.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves

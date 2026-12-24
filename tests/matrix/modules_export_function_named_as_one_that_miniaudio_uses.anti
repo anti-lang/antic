@@ -1,0 +1,9 @@
+//! An `export fn` with the name of a C function that miniaudio calls and raylib
+//! does not is refused in a program with sound. [P-11]
+
+import anti.audio;
+import anti.c;
+
+export fn eventfd(x: c.int) -> c.int { return x; }
+
+fn main() -> int { return eventfd(audio.recorded().len as c.int) as int; }

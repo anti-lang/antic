@@ -805,6 +805,67 @@ anti_message(runtime_name_in_a_library_file_in_dev_mode
     SETUP compile_without_a_runtime
     ARGS ${tools} --dev -I "${PROJECT}" -o out com/example/taken.antl
     ERR "antic: com/example/taken.antl: `export fn fwrite` has the name of a C function that the runtime uses")
+# T1456: the names of C that a native library of the package calls are refused
+# where the build links the library, in each form of a build. The module that
+# exports the function need not import the one that brings the library, and the
+# message then names it. A library file that imports neither builds. [P-11]
+set(reading "//! A library.\n\nimport anti.c;\n\nexport fn read(x: c.int) -> c.int\n{\n\treturn x;\n}\n")
+set(reading_and_drawing "//! A library.\n\nimport anti.c;\nimport anti.raylib;\n\nexport fn read(x: c.int) -> c.int\n{\n\traylib.CloseWindow();\n\treturn x;\n}\n")
+set(reader "import anti.raylib;\nimport com.example.reading;\n\nfn main() -> int\n{\n\traylib.CloseWindow();\n\treturn reading.read(3) as int;\n}\n")
+set(reading_library "//! A library.\n\nimport anti.c;\nimport anti.raylib;\nimport com.example.reading;\n\nexport fn twice(x: c.int) -> c.int\n{\n\traylib.CloseWindow();\n\treturn reading.read(x) * 2;\n}\n")
+set(raylib_uses "has the name of a C function that raylib uses, and module `anti.raylib` links it")
+function(compile_reading)
+    execute_process(COMMAND "${ANTI}" ${tools} -c -I "${PROJECT}"
+            -o "${PROJECT}/com/example/reading.antl"
+            "${PROJECT}/com/example/reading.anti"
+        RESULT_VARIABLE status ERROR_VARIABLE err ENCODING NONE)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "antic -c ended with ${status}\n${err}")
+    endif()
+endfunction()
+foreach(form IN ITEMS "library_file|-c" "static_library|--lib|static"
+        "shared_library|--lib|shared" "dev_object|--dev")
+    string(REPLACE "|" ";" form "${form}")
+    list(POP_FRONT form name)
+    anti_message(native_name_in_a_${name}
+        FILES com/example/lib.anti "${reading_and_drawing}"
+        ARGS ${tools} ${form} -I "${PROJECT}" -o out
+             "${PROJECT}/com/example/lib.anti"
+        ERR "antic: ${PROJECT}/com/example/lib.anti: `export fn read` ${raylib_uses}")
+    if(NOT name STREQUAL "dev_object")
+        anti_message(native_name_in_an_import_of_a_${name}
+            FILES com/example/reading.anti "${reading}"
+                  com/example/lib.anti "${reading_library}"
+            SETUP compile_reading
+            ARGS ${tools} ${form} -I "${PROJECT}" -o out
+                 "${PROJECT}/com/example/lib.anti"
+            ERR "antic: ${PROJECT}/com/example/lib.anti: `export fn read` in module `com.example.reading` ${raylib_uses}")
+    endif()
+endforeach()
+foreach(form IN ITEMS "release" "dev|--dev" "assembly|-S")
+    string(REPLACE "|" ";" form "${form}")
+    list(POP_FRONT form name)
+    anti_message(native_name_in_an_imported_module_${name}
+        FILES com/example/reading.anti "${reading}" main.anti "${reader}"
+        SETUP compile_reading
+        ARGS ${tools} ${form} -I "${PROJECT}" -o out main.anti
+        ERR "antic: main.anti: `export fn read` in module `com.example.reading` ${raylib_uses}")
+endforeach()
+# --dev of a library file sees the modules it imports as well.
+function(compile_reading_and_drawing)
+    execute_process(COMMAND "${ANTI}" -c -I "${PROJECT}" -I "${RUNTIME}/std"
+            -o "${PROJECT}/com/example/reading.antl"
+            "${PROJECT}/com/example/reading.anti"
+        RESULT_VARIABLE status ERROR_VARIABLE err ENCODING NONE)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "antic -c without a runtime ended with ${status}\n${err}")
+    endif()
+endfunction()
+anti_message(native_name_in_a_library_file_in_dev_mode
+    FILES com/example/reading.anti "${reading_and_drawing}"
+    SETUP compile_reading_and_drawing
+    ARGS ${tools} --dev -I "${PROJECT}" -o out com/example/reading.antl
+    ERR "antic: com/example/reading.antl: `export fn read` ${raylib_uses}")
 # The stand-in archive links every part of the real one but the list.
 set(no_names "${WORK}/no-names")
 function(stand_in_without_c_names)
@@ -836,6 +897,16 @@ anti_message(runtime_without_the_section_of_c_names
     ARGS --runtime "${no_names}" -c -I "${PROJECT}" -o out
          "${PROJECT}/com/example/lib.anti"
     ERR "antic: ${no_names}/lib/${c_names} holds no section [runtime]")
+function(stand_in_without_the_section_of_raylib)
+    stand_in_without_c_names()
+    file(WRITE "${no_names}/lib/${c_names}" "[runtime]\nstrlen\n")
+endfunction()
+anti_message(runtime_without_the_section_of_a_native_library
+    FILES com/example/lib.anti "${reading_and_drawing}"
+    SETUP stand_in_without_the_section_of_raylib
+    ARGS --runtime "${no_names}" -c -I "${PROJECT}" -o out
+         "${PROJECT}/com/example/lib.anti"
+    ERR "antic: ${no_names}/lib/${c_names} holds no section [raylib]")
 anti_message(runtime_without_c_names_and_no_export STATUS 0
     FILES com/example/lib.anti "${library}"
     SETUP stand_in_without_c_names

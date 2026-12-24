@@ -1,8 +1,8 @@
 /* The `dlopen` that miniaudio calls, for every test that links anti.audio and
    runs. It opens nothing, so miniaudio finds no library of the system and
    takes its null device, which plays nothing. DESIGN: it stands in an object
-   of C, since `dlopen` is a function of C that a native library calls, whose
-   name an `export fn` is to leave alone, T1456 of
+   of C, since antic refuses an `export fn` with the name of a function of C
+   that a native library of the program calls, T1456 of
    docs/audit/tests-findings.md. The call of miniaudio goes to this function
    and not to the one of the system, since the linker takes a definition of an
    object before one of a shared library. Each test calls refused_libraries,

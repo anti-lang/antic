@@ -1472,10 +1472,19 @@ each, until Eddie reviews them.
   build checks its imports as well, since `antic -c` checks nothing without a runtime
   archive. Reason: the calls of the runtime
   would run the function of the user without a word, and a program that builds for one
-  target builds for each. mimalloc and the native libraries are not covered. mimalloc
-  calls `read` on linux-arm64 alone, a name that programs and the guide export. The
-  tests of `anti.audio` give miniaudio an `export fn dlopen` that refuses, so no device
-  opens, and they need an object of C for it first.
+  target builds for each.
+- `[provisional]` `P-11`: the names of C that raylib, miniaudio or PCRE2 calls are taken
+  where the build loads the module that links the library, `anti.raylib` or
+  `anti.regex`, also through another module. They stand in sections of their own in
+  `lib/c-names.txt`, for all targets as well. Reason: `read`, `time` and `log` are among
+  them, plain words that a program without the library may export.
+- `[provisional]` `P-11`: the names that mimalloc calls are not taken. Every program for
+  Linux links it, so they would be taken in every program or in none. Beyond the names
+  of the runtime they are `access`, `clock`, `close`, `getrusage`, `madvise`, `mmap`,
+  `mprotect`, `munmap`, `open`, `pathconf`, `prctl`, `read`, `realpath`, `sleep`,
+  `sysinfo` and four of `pthread`. Reason: programs and the guide export `read`, and
+  mimalloc calls it, `open`, `close` and `access` on linux-arm64 alone. An `export fn
+  mmap` of a program for Linux therefore takes the calls of the allocator.
 - [provisional] A program that defines functions with C names writes `no-builtin-<name>`
   for each on every function of its LLVM text, and for a name that starts with `_`
   the name without it as well. Reason: LLVM made `pow(2.0, x)` a call of an exported

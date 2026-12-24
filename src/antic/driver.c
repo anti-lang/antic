@@ -587,33 +587,129 @@ static bool refuse_c_functions(const char *input, const char *module,
     return false;
 }
 
+/* The code of a program that calls C: its section of RUNTIME_C_NAMES_FILE,
+   its name in a message and the module that links it, NULL for the runtime,
+   which every program links. */
+static const struct c_caller {
+    const char *section;
+    const char *name;
+    const char *module;
+} c_callers[] = {
+    {RUNTIME_C_NAMES_SECTION, "the runtime", NULL},
+    {RAYLIB_PACKAGE, "raylib", RAYLIB_MODULE},
+    {MINIAUDIO_PACKAGE, "miniaudio", RAYLIB_MODULE},
+    {PCRE2_PACKAGE, "PCRE2", REGEX_MODULE},
+};
+
+enum { C_CALLER_COUNT = sizeof c_callers / sizeof c_callers[0] };
+
+/* Whether section of list, the text of RUNTIME_C_NAMES_FILE with a line feed
+   at its end, holds the C name of d. *found tells whether list has it. */
+static bool section_names(struct text *list, const char *section,
+                          const struct ir_function *d, bool *found)
+{
+    char *line = list->data;
+    size_t length = strlen(section);
+    bool within = false;
+    bool named = false;
+
+    *found = false;
+    while (!named && *line != '\0') {
+        char *end = strchr(line, '\n');
+        *end = '\0';
+        if (line[0] == '[') {
+            within = strncmp(line + 1, section, length) == 0 &&
+                     strcmp(line + 1 + length, "]") == 0;
+            *found = *found || within;
+        } else {
+            named = within && ir_has_c_name(d, line);
+        }
+        *end = '\n';
+        line = end + 1;
+    }
+    return named;
+}
+
+/* Whether one of the count libraries is the module. */
+static bool loads_module(const struct interface *const *libraries,
+                         size_t count, const char *module)
+{
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        if (strcmp(libraries[i]->module, module) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Refuse the function d with the name of a C function that the runtime calls,
+   or a native library that the libraries bring. module is the compiled one,
+   and path names list. Returns false after the message. */
+static bool c_name_free(const struct options *o, const char *module,
+                        const struct ir_function *d,
+                        const struct interface *const *libraries,
+                        size_t library_count, struct text *list,
+                        const char *path)
+{
+    size_t i;
+
+    for (i = 0; i < C_CALLER_COUNT; i++) {
+        const struct c_caller *caller = &c_callers[i];
+        struct text named = {0};
+        bool found;
+        if (caller->module != NULL &&
+            !loads_module(libraries, library_count, caller->module)) {
+            continue;
+        }
+        if (section_names(list, caller->section, d, &found)) {
+            name_c_function(&named, d, module);
+            text_appendf(&named, " has the name of a C function that %s uses",
+                         caller->name);
+            if (caller->module != NULL) {
+                text_appendf(&named, ", and module `%s` links it",
+                             caller->module);
+            }
+            say_antic("%s: %s\n", o->input, text_cstr(&named));
+            text_free(&named);
+            return false;
+        }
+        if (!found) {
+            say_antic("%s holds no section [%s]\n", path, caller->section);
+            return false;
+        }
+    }
+    return true;
+}
+
 /* Refuse a function of m that crosses to C with the name of a C function that
-   the runtime calls. module is the compiled one. Returns false after the
-   message.
+   the runtime calls, or a native library of the program. module is the
+   compiled one, and libraries are the library files it loaded. Returns false
+   after the message.
    DESIGN: the names come from RUNTIME_C_NAMES_FILE of the runtime archive and
    are those of every target, so a program that builds for one target builds
-   for each. The functions of the imported modules are checked too, since
-   `antic -c` checks nothing where it finds no runtime archive, T1459 of
-   docs/audit/tests-findings.md. The standard library is free of it. antic
+   for each. Those of a native library count where the build loads the module
+   that links it. The functions of the imported modules are checked too: `antic
+   -c` checks nothing where it finds no runtime archive, T1459 of
+   docs/audit/tests-findings.md, and a module that exports `read` may meet
+   raylib in the program alone. The standard library is free of it. antic
    reads the list where another module defines such a function alone, and an
    archive that lacks it ends the run, as one without another file does. */
-static bool runtime_names_free(const struct options *o, const char *module,
-                               const struct ir_module *m)
+static bool c_names_free(const struct options *o, const char *module,
+                         const struct ir_module *m,
+                         const struct interface *const *libraries,
+                         size_t library_count)
 {
-    static const char section[] = "[" RUNTIME_C_NAMES_SECTION "]";
     struct text path = {0};
     struct text list = {0};
-    char *line = NULL;
-    bool within = false;
-    bool found = false;
-    bool taken = false;
     bool ok = true;
     size_t i;
 
     if (o->runtime == NULL) {
         return true;
     }
-    for (i = 0; ok && !taken && i < m->function_count; i++) {
+    for (i = 0; ok && i < m->function_count; i++) {
         const struct ir_function *d = m->functions[i];
         if (d->is_extern || !d->exported || modpath_reserved(d->module)) {
             continue;
@@ -624,32 +720,12 @@ static bool runtime_names_free(const struct options *o, const char *module,
             ok = read_text(text_cstr(&path), &list);
             text_append(&list, "\n");
         }
-        within = false;
-        for (line = list.data; ok && !taken && *line != '\0';) {
-            char *end = strchr(line, '\n');
-            *end = '\0';
-            if (line[0] == '[') {
-                within = strcmp(line, section) == 0;
-                found = found || within;
-            } else if (within && ir_has_c_name(d, line)) {
-                struct text named = {0};
-                name_c_function(&named, d, module);
-                say_antic("%s: %s has the name of a C function that the "
-                          "runtime uses\n", o->input, text_cstr(&named));
-                text_free(&named);
-                taken = true;
-            }
-            *end = '\n';
-            line = end + 1;
-        }
-        if (ok && !found) {
-            say_antic("%s holds no section %s\n", text_cstr(&path), section);
-            ok = false;
-        }
+        ok = ok && c_name_free(o, module, d, libraries, library_count, &list,
+                               text_cstr(&path));
     }
     text_free(&path);
     text_free(&list);
-    return ok && !taken;
+    return ok;
 }
 
 /* Lower the module into ir and verify the result. file is the path that
@@ -1212,7 +1288,8 @@ static int back_end(const struct options *o, struct module *tree,
                        module, program, o->dev)) {
         return 1;
     }
-    if (!runtime_names_free(o, module, program)) {
+    if (!c_names_free(o, module, program, extras->libraries,
+                      extras->library_count)) {
         return 1;
     }
     /* DESIGN: the passes over the whole program run where the program is
@@ -1351,8 +1428,8 @@ static int write_library(const struct options *o, struct module *tree,
         !refuse_c_functions(o->input, module, &ir, imported) &&
         !refuse_c_functions(o->input, module, imported, &ir) &&
         !refuse_c_functions(o->input, module, imported, imported) &&
-        runtime_names_free(o, module, &ir) &&
-        runtime_names_free(o, module, imported) &&
+        c_names_free(o, module, &ir, libraries, library_count) &&
+        c_names_free(o, module, imported, libraries, library_count) &&
         own_interface(o, tree, module, arena, &iface)) {
         antl_note_uses(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
@@ -1584,6 +1661,8 @@ static int compile(const struct options *o, struct text *source,
                   o->input);
         goto done;
     }
+    extras->libraries = libraries;
+    extras->library_count = paths.count;
     if (o->lib != LIB_NONE || links(o)) {
         const struct interface **all =
             alloc_zeroed(paths.count + 2, sizeof *all);
@@ -1592,8 +1671,6 @@ static int compile(const struct options *o, struct text *source,
             goto done;
         }
         extras->own = &own;
-        extras->libraries = libraries;
-        extras->library_count = paths.count;
         note_raylib(extras, libraries, paths.count);
         if (o->lib != LIB_NONE) {
             memcpy((void *)all, (void *)libraries,
@@ -1621,6 +1698,7 @@ static int compile(const struct options *o, struct text *source,
     /* Both lie in this frame and in the list freed below. */
     extras->own = NULL;
     extras->libraries = NULL;
+    extras->library_count = 0;
     if (status != 0 && status != DRIVER_OBJECT_ONLY) {
         goto done;
     }
@@ -1779,7 +1857,11 @@ static int compile_library_file(const struct options *o,
                   "verification\n%s", text_cstr(&verify_errors));
         goto done;
     }
+    extras->libraries = libraries;
+    extras->library_count = paths.count;
     status = back_end(o, NULL, header.module, &program, llvm_text, extras);
+    extras->libraries = NULL;
+    extras->library_count = 0;
     if (status == 0 || status == DRIVER_OBJECT_ONLY) {
         status = DRIVER_OBJECT_ONLY;
         if (o->output != NULL) {

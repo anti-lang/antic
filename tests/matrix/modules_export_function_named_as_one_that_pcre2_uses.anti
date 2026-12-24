@@ -1,0 +1,14 @@
+//! An `export fn` with the name of a C function that PCRE2 calls is refused in
+//! a program with a pattern, which imports `anti.regex` by itself. [P-11]
+
+import anti.c;
+
+export fn toupper(x: c.int) -> c.int { return x; }
+
+fn main() -> int
+{
+	if re"a".find("a") != none {
+		return toupper(1) as int;
+	}
+	return 0;
+}

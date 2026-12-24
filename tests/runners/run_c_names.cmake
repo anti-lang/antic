@@ -1,13 +1,15 @@
-# The names of C that the runtime calls, in lib/ of the runtime archive.
-# tools/c-names.cmake writes the file from the libraries of the runtime.
+# The names of C that the runtime and the native libraries call, in lib/ of the
+# runtime archive. tools/c-names.cmake writes the file from those libraries.
 #
 #   cmake -DROOT=<repository> -DRUNTIME=<runtime dir> -DREADOBJ=<llvm-readobj>
 #         -DWORK=<dir> -P tests/runners/run_c_names.cmake
 #
 # The test writes the file again from the libraries in the other order and
-# compares the bytes. The file holds one section, whose names are sorted, stand
-# once each and are words of C. It holds names of each system, those that the
-# back end calls, no `main` and no name of the runtime itself. [P-11]
+# compares the bytes. The file holds a section for the runtime and one for each
+# native library that antic links. The names of a section are sorted, stand once
+# each and are words of C. That of the runtime holds names of each system and
+# those that the back end calls. None holds `main` or a name of the runtime
+# itself. [P-11]
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -45,27 +47,51 @@ endif()
 
 file(STRINGS "${file}" lines)
 list(FILTER lines EXCLUDE REGEX "^#")
-list(POP_FRONT lines section)
-if(NOT section STREQUAL "[runtime]")
-    message(FATAL_ERROR "the first section is `${section}`")
-endif()
-set(sorted ${lines})
-list(REMOVE_DUPLICATES sorted)
-list(SORT sorted)
-if(NOT sorted STREQUAL lines)
-    message(FATAL_ERROR "the names are not sorted or stand twice")
-endif()
+set(sections "")
 foreach(line IN LISTS lines)
-    if(NOT line MATCHES "^[A-Za-z_][A-Za-z0-9_]*$" OR line MATCHES "^anti" OR
-       line STREQUAL "main")
+    if(line MATCHES "^\\[([a-z0-9]+)\\]$")
+        set(section "${CMAKE_MATCH_1}")
+        list(APPEND sections "${section}")
+        set(names_${section} "")
+    elseif(NOT line MATCHES "^[A-Za-z_][A-Za-z0-9_]*$" OR
+           line MATCHES "^anti" OR line STREQUAL "main")
         message(FATAL_ERROR "`${line}` is no name of the list")
+    elseif(sections STREQUAL "")
+        message(FATAL_ERROR "`${line}` stands in no section")
+    else()
+        list(APPEND names_${section} "${line}")
+    endif()
+endforeach()
+if(NOT sections STREQUAL "runtime;miniaudio;pcre2;raylib")
+    message(FATAL_ERROR "the sections are `${sections}`")
+endif()
+foreach(section IN LISTS sections)
+    set(sorted ${names_${section}})
+    list(REMOVE_DUPLICATES sorted)
+    list(SORT sorted)
+    if(NOT sorted STREQUAL names_${section})
+        message(FATAL_ERROR
+                "the names of [${section}] are not sorted or stand twice")
     endif()
 endforeach()
 # strlen of every system, Sleep of Windows, getrandom of Linux, _NSGetEnviron
-# of macOS, and two of the back end.
-foreach(wanted strlen fclose Sleep getrandom _NSGetEnviron bzero
-        memset_pattern16)
-    if(NOT wanted IN_LIST lines)
-        message(FATAL_ERROR "the list lacks `${wanted}`")
+# of macOS, and two of the back end. Then the names of the libraries that a
+# program could take for its own, on every system or on Linux alone.
+foreach(wanted runtime:strlen runtime:fclose runtime:Sleep runtime:getrandom
+        runtime:_NSGetEnviron runtime:bzero runtime:memset_pattern16
+        raylib:read raylib:write raylib:open raylib:time raylib:log raylib:exp
+        raylib:sin raylib:dlopen miniaudio:dlopen miniaudio:eventfd
+        miniaudio:pthread_create pcre2:toupper pcre2:pcre2_compile_8)
+    string(REPLACE ":" ";" wanted "${wanted}")
+    list(GET wanted 0 section)
+    list(GET wanted 1 name)
+    if(NOT name IN_LIST names_${section})
+        message(FATAL_ERROR "[${section}] lacks `${name}`")
+    endif()
+endforeach()
+# A program without the library keeps these names.
+foreach(free read write open time log exp sin toupper dlopen)
+    if(free IN_LIST names_runtime)
+        message(FATAL_ERROR "[runtime] holds `${free}`")
     endif()
 endforeach()

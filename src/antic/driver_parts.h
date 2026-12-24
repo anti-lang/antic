@@ -45,7 +45,8 @@ struct extras {
     struct text frameworks;
     /* The packages of the licence notice: the interface of the compiled
        module and the library files it loaded. own is NULL where nothing
-       links. The back end writes the notice once the program's link mode
+       links. The library files stand here in every run of the back end,
+       which reads from them which native libraries the program links. The back end writes the notice once the program's link mode
        is known, since a program of musl names more packages. */
     const struct interface *own;
     const struct interface *const *libraries;

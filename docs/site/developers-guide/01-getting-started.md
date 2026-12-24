@@ -387,7 +387,7 @@ Each package is complete on its own. It builds programs for all six targets with
 | `std/` | the standard library, one library file per module |
 | `lib/<target>/<level>/` | the runtime of each target and processor level, as objects and as bitcode |
 | `lib/<target>/` | the native libraries of each target |
-| `lib/c-names.txt` | the names of C that the runtime calls, which no `export fn` may have |
+| `lib/c-names.txt` | the names of C that the runtime calls, which no `export fn` may have, and those of each native library |
 | `include/` | the headers of the native libraries |
 | `sysroot/` | the C library and the system libraries of each target |
 | `licenses/` | the licence text of each component and `sources.txt`, the record of its upstream source |

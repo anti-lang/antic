@@ -1,0 +1,29 @@
+//! raylib, miniaudio and PCRE2 call `read`, `time`, `toupper` and more of C. A
+//! program that links none of the three may export functions with those names,
+//! and its calls run them. [P-11]
+
+import anti.c;
+import anti.io;
+
+export fn read(x: c.int) -> c.int { return x + 1; }
+
+export fn write(x: c.int) -> c.int { return x + 2; }
+
+export fn open(x: c.int) -> c.int { return x + 3; }
+
+export fn time(x: c.int) -> c.int { return x + 4; }
+
+export fn log(x: f64) -> f64 { return x + 5.0; }
+
+export fn exp(x: f64) -> f64 { return x + 6.0; }
+
+export fn sin(x: f64) -> f64 { return x + 7.0; }
+
+export fn toupper(x: c.int) -> c.int { return x + 8; }
+
+fn main() -> int
+{
+	io.println(f"{read(10)} {write(10)} {open(10)} {time(10)} {toupper(10)}");
+	io.println(f"{log(1.0)} {exp(1.0)} {sin(1.0)}");
+	return 0;
+}

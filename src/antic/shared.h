@@ -36,7 +36,9 @@
 #define RUNTIME_BIN_DIR "bin"
 /* The names of C that the runtime calls, one per line, in
    <runtime>/RUNTIME_LIB_DIR/RUNTIME_C_NAMES_FILE after the line
-   [RUNTIME_C_NAMES_SECTION]. The next `[` ends the section.
+   [RUNTIME_C_NAMES_SECTION]. The next `[` ends the section. Those that a
+   native library calls follow, each in the section of its package, such as
+   [RAYLIB_PACKAGE].
    tools/c-names.cmake reads both names here and writes the file. */
 #define RUNTIME_C_NAMES_FILE "c-names.txt"
 #define RUNTIME_C_NAMES_SECTION "runtime"

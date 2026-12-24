@@ -1,0 +1,1 @@
+antic: modules_export_function_named_as_one_that_pcre2_uses.anti: `export fn toupper` has the name of a C function that PCRE2 uses, and module `anti.regex` links it
