@@ -499,16 +499,45 @@ void manifest_c_words(const struct text *flags, size_t count,
     }
 }
 
+/* Whether word is one of the dep flags of clang whose name starts with
+   `-M`, with its value where it is joined. `-Map` of a linker is none. */
+static bool is_short_dep_flag(const char *word)
+{
+    static const char *const whole[] = {"-M", "-MM", "-MD", "-MMD", "-MG",
+                                        "-MP", "-MV"};
+    static const char *const joined[] = {"-MF", "-MT", "-MQ"};
+    size_t i;
+
+    for (i = 0; i < sizeof whole / sizeof *whole; i++) {
+        if (strcmp(word, whole[i]) == 0) {
+            return true;
+        }
+    }
+    for (i = 0; i < sizeof joined / sizeof *joined; i++) {
+        if (strncmp(word, joined[i], strlen(joined[i])) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Whether flag asks for a dep file or changes the one that anti asks for.
+   linked says that it stands after LINKER_WORD.
 
    DESIGN: a later `-MD` does not undo `-MMD`, which leaves each header of a
    system directory out of the dep file, those of `-isystem` too. A change of
-   one would go unseen. So anti takes no flag of the family. `-MJ` alone
-   passes, which writes a piece of compile_commands.json. */
-static bool asks_for_deps(const struct text *flag)
+   one would go unseen. So anti takes no flag of the family, by its first two
+   letters. `-MJ` alone passes, which writes a piece of
+   compile_commands.json.
+
+   DESIGN: the word after LINKER_WORD is one of the linker, such as `-Map`,
+   unless LINKER_WORD is itself the value of an option before it, as in
+   `-I -Xlinker -MMD`. anti keeps no list of the options that take a value,
+   so it refuses there the words that are a dep flag of clang by name. */
+static bool asks_for_deps(const struct text *flag, bool linked)
 {
     static const char *const names[] = {
-        "-M", "--dependencies", "--user-dependencies", "--write-dependencies",
+        "--dependencies", "--user-dependencies", "--write-dependencies",
         "--write-user-dependencies", "--print-missing-file-dependencies",
         "-dependency-file"};
     struct files_list words = {0};
@@ -519,9 +548,11 @@ static bool asks_for_deps(const struct text *flag)
     manifest_c_words(flag, 1, &words);
     for (i = 0; i < words.count; i++) {
         const char *word = text_cstr(&words.items[i]);
+        asks = asks || (linked ? is_short_dep_flag(word)
+                               : strncmp(word, "-M", 2) == 0 &&
+                                     strncmp(word, "-MJ", 3) != 0);
         for (j = 0; j < sizeof names / sizeof *names; j++) {
-            asks = asks || (strncmp(word, names[j], strlen(names[j])) == 0 &&
-                            strncmp(word, "-MJ", 3) != 0);
+            asks = asks || strncmp(word, names[j], strlen(names[j])) == 0;
         }
     }
     files_list_free(&words);
@@ -535,6 +566,7 @@ static bool read_c_keys(const char *path, const struct anti_toml *doc,
     struct text compiler = {0};
     struct text flags = {0};
     struct text objects = {0};
+    bool linked = false;
     size_t i;
     bool ok;
 
@@ -563,13 +595,12 @@ static bool read_c_keys(const char *path, const struct anti_toml *doc,
     }
     for (i = 0; ok && i < out->flag_count; i++) {
         const char *flag = text_cstr(&out->flags[i]);
-        if (strcmp(flag, LINKER_WORD) == 0) {
-            i++;
-        } else if (asks_for_deps(&out->flags[i])) {
+        if (asks_for_deps(&out->flags[i], linked)) {
             say_anti("%s: the flag `%s` of [c] changes the dep file, which "
                      "anti asks for itself. Leave it out\n", path, flag);
             ok = false;
         }
+        linked = !linked && strcmp(flag, LINKER_WORD) == 0;
     }
     for (i = 0; ok && i < out->object_count; i++) {
         ok = c_text_valid(path, "path", &out->objects[i]);

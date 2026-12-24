@@ -1488,8 +1488,9 @@ each, until Eddie reviews them.
   each that starts with `-M`, its long names and `-dependency-file`, also behind
   `-Wp,`, `-Xclang`, `-Xpreprocessor` and `-Xarch_<arch>`. Reason: `-MMD` leaves the
   headers of `-isystem` out of the dep file, and a later `-MD` does not undo it.
-  `-MJ` passes, since it writes a piece of `compile_commands.json`, and so does the
-  word after `-Xlinker`.
+  `-MJ` passes, since it writes a piece of `compile_commands.json`. The
+  word after `-Xlinker` passes unless clang has a dep flag of that name, since
+  `-I -Xlinker -MMD` gives `-Xlinker` to `-I`.
 - `[provisional]` `TOOL-17`: a flag that starts with `@` and a thin archive in `objects`
   are refused. Reason: the file behind the flag stands in no dep file, and the bytes
   of a thin archive do not change with its objects.

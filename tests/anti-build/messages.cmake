@@ -164,6 +164,16 @@ anti_message(c_dep_flag_after_a_linker_word
     FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-Xlinker\", \"-Xlinker\", \"-MMD\"]\n"
     ARGS build
     ERR "anti: ./anti.toml: the flag `-MMD` of [c] changes the dep file, which anti asks for itself. Leave it out")
+# An option that takes `-Xlinker` as its value makes the next word a flag of
+# the compiler, whatever stands between them.
+anti_message(c_dep_flag_after_a_linker_word_as_a_value
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-I\", \"-Xlinker\", \"-MMD\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `-MMD` of [c] changes the dep file, which anti asks for itself. Leave it out")
+anti_message(c_long_dep_flag_after_a_linker_word_as_a_value
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-I\", \"-Xlinker\", \"--write-dependencies\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `--write-dependencies` of [c] changes the dep file, which anti asks for itself. Leave it out")
 anti_message(c_source_twice_in_two_spellings
     FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/blur.c\", \"./c//./blur.c\"]\n"
     ARGS build
