@@ -1,0 +1,1 @@
+antic: modules_two_libraries_with_a_private_extern_function.anti: `com.example.panel.Dial.turn` defines the C function `Dial_turn`, which `extern fn Dial_turn` in module `com.example.crank` declares with another number of parameters

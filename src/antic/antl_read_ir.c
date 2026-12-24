@@ -923,32 +923,49 @@ static void read_params(struct reader *r, struct ir_module *program,
 /* DESIGN: one C function has one signature in a program, by R127 of
    "Rules of 2026-10-13". A second declaration with another result, other
    parameters or another variadic mark is refused, compared as C passes
-   them: the IR type and the aggregate of each. Reads the parameters of
-   s past and returns whether they and the result match f, which a
-   function of a module always does. */
+   them: the IR type and the aggregate of each. own is that declaration, or
+   NULL for a function of a module, whose parameters this reads past and
+   which always matches. */
 static bool same_signature(struct reader *r, struct ir_module *program,
                            struct ir_maps *maps, const struct ir_function *f,
-                           const struct signature *s)
+                           const struct ir_function *own, uint32_t param_count)
 {
-    bool same = s->module != NULL ||
-                (f->result == (enum ir_type)s->result &&
-                 f->result_agg == s->result_agg &&
-                 f->variadic == ((s->flags & 2) != 0) &&
-                 f->param_count == s->param_count);
+    bool same = own == NULL ||
+                (f->result == own->result &&
+                 f->result_agg == own->result_agg &&
+                 f->variadic == own->variadic &&
+                 f->param_count == own->param_count);
     uint32_t i;
 
-    for (i = 0; i < s->param_count && !r->failed; i++) {
+    for (i = 0; own == NULL && i < param_count && !r->failed; i++) {
         uint8_t type = antl_get_u8(r);
-        uint32_t agg;
         antl_get_u8(r);
-        agg = read_agg_ref(r, program, maps, type);
+        read_agg_ref(r, program, maps, type);
         antl_get_u8(r);
         antl_get_u32(r);
-        same = same && (s->module != NULL ||
-                        (f->params[i].type == (enum ir_type)type &&
-                         f->params[i].agg == agg));
+    }
+    for (i = 0; own != NULL && same && i < own->param_count; i++) {
+        same = f->params[i].type == own->params[i].type &&
+               f->params[i].agg == own->params[i].agg;
     }
     return same;
+}
+
+/* Keep the declaration s of a C function as the module of the file wrote it,
+   with its parameters. */
+static struct ir_function *keep_c_declaration(struct reader *r,
+                                              struct ir_module *program,
+                                              struct ir_maps *maps,
+                                              const struct signature *s)
+{
+    struct ir_function *own = ir_c_declaration_add(
+        program, r->iface->module, s->name, (enum ir_type)s->result,
+        s->result_agg, (s->flags & 2) != 0);
+
+    own->never_returns = (s->flags & 16) != 0;
+    own->result_ext = (enum ir_ext)s->result_ext;
+    read_params(r, program, maps, own, s->param_count);
+    return own;
 }
 
 /* The declaration f of a copy of a generic, which an earlier file made,
@@ -1081,6 +1098,8 @@ static uint32_t read_signature(struct reader *r, struct ir_module *program,
 {
     struct signature s;
     struct ir_function *f;
+    struct ir_function *own = NULL;
+    size_t i;
 
     *has_body = false;
     *skip = false;
@@ -1121,13 +1140,23 @@ static uint32_t read_signature(struct reader *r, struct ir_module *program,
         antl_fail(r, "needs function `%s.%s`", s.module, s.name);
         return 0;
     }
+    if (s.module == NULL) {
+        own = keep_c_declaration(r, program, maps, &s);
+    }
     if (f == NULL) {
         f = new_function(r, program, maps, &s, has_body);
-        read_params(r, program, maps, f, s.param_count);
+        if (own == NULL) {
+            read_params(r, program, maps, f, s.param_count);
+        }
+        for (i = 0; own != NULL && i < own->param_count; i++) {
+            ir_param_add(f, own->params[i].type, own->params[i].agg);
+            f->params[i] = own->params[i];
+        }
         return f->index;
     }
     merge_declaration(f, &s);
-    if (!same_signature(r, program, maps, f, &s) && !r->failed) {
+    if (!same_signature(r, program, maps, f, own, s.param_count) &&
+        !r->failed) {
         antl_fail(r, "declares `extern fn %s` with another signature "
                      "than a library before it",
                   s.name);

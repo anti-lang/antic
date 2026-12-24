@@ -1,0 +1,20 @@
+//! `Dial.turn` defines the symbol `Dial_turn` with the parameter `self`, and a
+//! library declares it as a function of C without one. [P-11]
+
+import anti.c;
+import com.example.lever;
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn(self) -> c.int
+	{
+		return self.at;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

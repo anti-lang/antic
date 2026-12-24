@@ -1,0 +1,1 @@
+antic: modules_c_function_declared_as_one_that_never_returns.anti: `modules_c_function_declared_as_one_that_never_returns.leave` defines the C function `leave`, which `extern fn leave` in module `com.example.closed_end` declares with another result

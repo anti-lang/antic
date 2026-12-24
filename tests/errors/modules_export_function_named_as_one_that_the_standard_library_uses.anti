@@ -1,0 +1,15 @@
+//! `anti.fs` calls `fclose` of the C library, so the name is taken, also with
+//! the same signature. [P-11]
+
+import anti.c;
+import anti.fs;
+
+export fn fclose(file: ?*byte) -> c.int
+{
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

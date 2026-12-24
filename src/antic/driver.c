@@ -511,6 +511,73 @@ static const char *recorded_file(const struct options *o,
     return kept;
 }
 
+/* Refuse the function d of m, with a message, where it defines a function
+   of C that a module declares in declaring and it may not.
+   DESIGN: a module of the standard library calls the function of the C
+   library, so a function of the user with that name would take its calls
+   without a word. Every other `extern fn` and the function are one, where C
+   passes them alike. The library files hold the `extern fn` of every
+   module, the private ones too, so the check stands after the lowering. */
+static bool refuse_c_function(const char *input, const char *module,
+                              const struct ir_module *m,
+                              const struct ir_function *d,
+                              const struct ir_module *declaring)
+{
+    const struct ir_function *differs = NULL;
+    char what[64];
+    size_t i;
+
+    if (d->is_extern || !d->exported) {
+        return false;
+    }
+    for (i = 0; i < declaring->c_declaration_count; i++) {
+        const struct ir_function *f = declaring->c_declarations[i];
+        char other[sizeof what];
+        if (!ir_has_c_name(d, f->name)) {
+            continue;
+        }
+        if (modpath_reserved(f->module) && !modpath_reserved(d->module)) {
+            struct text home = {0};
+            if (strcmp(d->module, module) != 0) {
+                text_appendf(&home, " in module `%s`", d->module);
+            }
+            say_antic("%s: `%s%s`%s has the name of a C function that module "
+                      "`%s` uses\n",
+                      input, strchr(d->name, '.') == NULL ? "export fn " : "",
+                      d->name, text_cstr(&home), f->module);
+            text_free(&home);
+            return true;
+        }
+        if (differs == NULL &&
+            !ir_same_c_function(m, d, declaring, f, other, sizeof other)) {
+            differs = f;
+            memcpy(what, other, sizeof what);
+        }
+    }
+    if (differs != NULL) {
+        say_antic("%s: `%s.%s` defines the C function `%s`, which `extern fn "
+                  "%s` in module `%s` declares with %s\n",
+                  input, d->module, d->name, differs->name, differs->name,
+                  differs->module, what);
+    }
+    return differs != NULL;
+}
+
+/* refuse_c_function for each function of m. */
+static bool refuse_c_functions(const char *input, const char *module,
+                               const struct ir_module *m,
+                               const struct ir_module *declaring)
+{
+    size_t i;
+
+    for (i = 0; i < m->function_count; i++) {
+        if (refuse_c_function(input, module, m, m->functions[i], declaring)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Lower the module into ir and verify the result. file is the path that
    an assertion and a check record, which is not the path a message
    names. */
@@ -527,6 +594,9 @@ static bool lower_checked(const char *input, const char *file,
         say_antic("%s declares `extern fn %s` with another "
                   "signature than a library of the program\n",
                   input, ir->extern_clash);
+        return false;
+    }
+    if (refuse_c_functions(input, module, ir, ir)) {
         return false;
     }
     ok = ir_verify(ir, &errors);
@@ -1174,6 +1244,7 @@ static bool own_interface(const struct options *o, struct module *tree,
    Returns 2, the status of a finished command without linking. */
 static int write_library(const struct options *o, struct module *tree,
                          const char *module, struct arena *arena,
+                         const struct ir_module *imported,
                          const struct interface *const *libraries,
                          size_t library_count)
 {
@@ -1184,8 +1255,15 @@ static int write_library(const struct options *o, struct module *tree,
     int status = 1;
 
     ir_module_init(&ir, arena, module);
+    /* DESIGN: the file holds the functions of its module alone, so the
+       module lowers into an IR of its own. The functions of C are compared
+       with those of the imports, in both directions and between the imports,
+       as lower_checked compares them in a program. */
     if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
                       o->dev) &&
+        !refuse_c_functions(o->input, module, &ir, imported) &&
+        !refuse_c_functions(o->input, module, imported, &ir) &&
+        !refuse_c_functions(o->input, module, imported, imported) &&
         own_interface(o, tree, module, arena, &iface)) {
         antl_note_uses(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
@@ -1396,8 +1474,8 @@ static int compile(const struct options *o, struct text *source,
         sema_strip_generics(tree, &arena);
     }
     if (o->library) {
-        status = write_library(o, tree, text_cstr(module), &arena, libraries,
-                               paths.count);
+        status = write_library(o, tree, text_cstr(module), &arena, &program,
+                               libraries, paths.count);
         goto done;
     }
     /* The front end ends here, before the first pass that writes a file of

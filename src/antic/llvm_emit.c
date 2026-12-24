@@ -473,6 +473,25 @@ static bool declared_elsewhere(const struct ir_module *m,
     return false;
 }
 
+/* DESIGN: an `extern fn` and a function of the program with its C symbol are
+   one function, as sdk.h declares `app_init` and its user writes it. LLVM
+   takes one name once, so the text leaves out the declaration of a C
+   function that a module defines or declares. A call through the
+   `extern fn` names that symbol. The signatures agree, by
+   refuse_c_function of driver.c. */
+static bool defined_by_a_module(const struct ir_module *m,
+                                const struct ir_function *f)
+{
+    size_t i;
+
+    for (i = 0; f->module == NULL && i < m->function_count; i++) {
+        if (ir_has_c_name(m->functions[i], f->name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The name of the notice anti_licenses in the text. */
 static void notice_symbol(struct text *out, enum target t)
 {
@@ -717,7 +736,9 @@ bool llvm_emit_module(struct text *out, const struct llvm_emit_options *o,
         const struct ir_function *f = m->functions[i];
         e.out = f->is_extern ? &declarations : out;
         if (f->is_extern) {
-            declaration(&e, f);
+            if (!defined_by_a_module(m, f)) {
+                declaration(&e, f);
+            }
         } else {
             llvm_emit_definition(&e, f);
         }

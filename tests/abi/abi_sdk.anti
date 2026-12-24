@@ -1,0 +1,41 @@
+//! A C library declares functions that its user writes, and only C calls them.
+//! The `extern fn` and the `export fn` are one function of C. [P-11]
+
+import anti.c;
+import anti.io;
+import com.example.sdk;
+
+export struct Event
+{
+	code: c.int,
+	at: f64,
+	flags: [3]u8,
+}
+
+/// `app.step` and `app.event` are `app_step` and `app_event` in C.
+export struct app
+{
+	x: c.int,
+
+	pub fn step(by: i8) -> i8
+	{
+		return by *3;
+	}
+
+	pub fn event(e: Event) -> i32
+	{
+		return e.code + (e.at * 4.0) as i32 + e.flags[2] as i32;
+	}
+}
+
+export fn app_init() -> c.int
+{
+	return 7;
+}
+
+fn main() -> int
+{
+	io.println(f"run {sdk.sdk_run()}");
+	io.println(f"send {sdk.sdk_send(20)}");
+	return 0;
+}

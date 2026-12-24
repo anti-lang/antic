@@ -1,0 +1,11 @@
+//! One library declares the function of C that another defines, with the same
+//! signature. [P-11]
+
+import com.example.crank;
+import com.example.knob;
+import com.example.lever;
+
+fn main() -> int
+{
+	return lever.Dial_turn() as int + crank.crank();
+}

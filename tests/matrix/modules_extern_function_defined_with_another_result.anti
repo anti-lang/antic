@@ -1,0 +1,14 @@
+//! The module declares a function of C with a result of another width. [P-11]
+
+import anti.c;
+
+extern fn Dial_turn() -> i64;
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn() -> i32 { return 1; }
+}
+
+fn main() -> int { return 0; }

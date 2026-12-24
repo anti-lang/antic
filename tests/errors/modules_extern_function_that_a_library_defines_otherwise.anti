@@ -1,0 +1,11 @@
+//! `knob` defines `Dial_turn` without a parameter, and the private `extern fn`
+//! of the module gives it one. [P-11]
+
+import com.example.knob;
+
+extern fn Dial_turn(by: i32) -> i32;
+
+fn main() -> int
+{
+	return knob.Dial_turn() as int;
+}

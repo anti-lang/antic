@@ -1,0 +1,26 @@
+//! The two structs have other fields, so C passes them in other ways. [P-11]
+
+import anti.c;
+
+struct Two
+{
+	a: i32,
+	b: i32,
+}
+
+export struct Three
+{
+	a: i32,
+	b: f64,
+}
+
+extern fn Dial_turn(p: Two);
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn(p: Three) { }
+}
+
+fn main() -> int { return 0; }

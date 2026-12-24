@@ -1,0 +1,5 @@
+//! A public `extern fn` of C whose symbol is the one of `Dial.turn` of `panel`.
+
+import anti.c;
+
+pub extern fn Dial_turn() -> c.int;

@@ -1,0 +1,12 @@
+//! A module that declares `leave` as one that never returns, beside an import
+//! that declares it as one that does.
+
+import com.example.open_end;
+
+extern fn leave(n: i32) -> never;
+
+pub fn stop()
+{
+	open_end.go();
+	leave(2);
+}

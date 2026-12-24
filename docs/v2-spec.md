@@ -1192,6 +1192,21 @@ refused. The pointer of the result of a `may fail` function gives way to
 them. A constant that gives two names of an imported library one name in the
 header is refused where the header is written.
 
+An `extern fn` and a function that crosses to C under its name are one function
+of C, in one module or in two. A C library declares `app_init` for its user, and
+the user writes `export fn app_init`. A call through the `extern fn` runs that
+function. The two have one signature as C passes it, so `i32` agrees with `c.int`.
+Another signature is refused in every build, also where nothing calls the
+`extern fn` or where it is private to a library. The function is compared with
+the `extern fn` of each module, and the order of the modules does not matter. C
+passes `u8` as `bool`, `*T` as `?*T` and every other pointer, and `i32` as `u32`,
+so a wrong pair of these is not found.
+
+The names of C that a module of the standard library in the program declares as
+`extern fn` are taken, those of `anti.raylib` too. An `export fn` or a public
+function of an exported type with such a name is refused, whatever its signature:
+"`export fn fclose` has the name of a C function that module `anti.fs` uses".
+
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves
 the line aside.

@@ -1,0 +1,13 @@
+//! An `extern fn` names a function of C that an imported library defines, and
+//! the call runs it. [P-11]
+
+import anti.io;
+import matrix.modules_extern_function_that_a_library_defines_lib as lib;
+
+extern fn lib_seven(by: i32) -> i32;
+
+fn main() -> int
+{
+	io.println(f"{lib_seven(2)} {lib.lib_seven(3)}");
+	return 0;
+}

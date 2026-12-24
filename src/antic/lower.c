@@ -921,29 +921,21 @@ uint32_t lower_table_agg(struct lowerer *l, size_t n)
 }
 
 /* Whether the C function f, which a library file of the program
-   declares, has the signature the `extern fn` of type t gives it, as C
-   passes it: the IR type and the aggregate of the result and of each
+   declares, has the signature that the `extern fn` own of the module gives
+   it, as C passes it: the IR type and the aggregate of the result and of each
    parameter, and the variadic mark. */
-static bool same_c_signature(struct lowerer *l, const struct ir_function *f,
-                             const struct type *t, const struct item *it)
+static bool same_c_signature(const struct ir_function *f,
+                             const struct ir_function *own)
 {
-    struct ir_function made;
-    bool same;
+    bool same = own->result == f->result && own->result_agg == f->result_agg &&
+                own->variadic == f->variadic &&
+                own->param_count == f->param_count;
     size_t i;
 
-    memset(&made, 0, sizeof made);
-    made.is_extern = true;
-    made.name = f->name;
-    made.result = lower_ir_type_of(t->result);
-    made.result_agg = lower_result_agg(l, t->result);
-    lower_add_params(l, &made, t);
-    same = made.result == f->result && made.result_agg == f->result_agg &&
-           it->variadic == f->variadic && made.param_count == f->param_count;
-    for (i = 0; same && i < made.param_count; i++) {
-        same = made.params[i].type == f->params[i].type &&
-               made.params[i].agg == f->params[i].agg;
+    for (i = 0; same && i < own->param_count; i++) {
+        same = own->params[i].type == f->params[i].type &&
+               own->params[i].agg == f->params[i].agg;
     }
-    free(made.params);
     return same;
 }
 
@@ -956,13 +948,21 @@ static void declare_function(struct lowerer *l, const struct item *it)
                                               : &it->name);
     const char *module =
         it->home_module != NULL ? it->home_module : l->module_name;
-    struct ir_function *f;
+    struct ir_function *f = NULL;
 
-    f = it->kind == ITEM_EXTERN_FN ? lower_find_function(l->m, NULL,
-                                                         name) : NULL;
-    if (f != NULL && l->m->extern_clash == NULL &&
-        !same_c_signature(l, f, t, it)) {
-        l->m->extern_clash = f->name;
+    if (it->kind == ITEM_EXTERN_FN) {
+        struct ir_function *own = ir_c_declaration_add(
+            l->m, l->module_name, name, lower_ir_type_of(t->result),
+            lower_result_agg(l, t->result), it->variadic);
+        own->never_returns = t->never;
+        lower_add_params(l, own, t);
+        /* A result of C carries no range, see lower_add_params. */
+        own->result_range = false;
+        f = lower_find_function(l->m, NULL, name);
+        if (f != NULL && l->m->extern_clash == NULL &&
+            !same_c_signature(f, own)) {
+            l->m->extern_clash = f->name;
+        }
     }
     /* A copy of a generic of another module that a library file of the
        program holds already is that one. */

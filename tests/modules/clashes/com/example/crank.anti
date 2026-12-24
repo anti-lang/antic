@@ -1,0 +1,11 @@
+//! A private `extern fn` of C with the symbol `Dial_turn`, which no interface
+//! of the library names.
+
+import anti.c;
+
+extern fn Dial_turn() -> c.int;
+
+pub fn crank() -> int
+{
+	return Dial_turn() as int;
+}

@@ -1,0 +1,14 @@
+//! A caller of a function that never returns has no code after the call. [P-11]
+
+import anti.c;
+
+extern fn Dial_turn() -> never;
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn() { }
+}
+
+fn main() -> int { return 0; }

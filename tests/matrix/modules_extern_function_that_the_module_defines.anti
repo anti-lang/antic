@@ -1,0 +1,23 @@
+//! An `extern fn` names a function of an exported body of the module itself.
+//! [P-11]
+
+import anti.c;
+import anti.io;
+
+extern fn Dial_turn(by: i32) -> i32;
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn(by: c.int) -> c.int
+	{
+		return by +1;
+	}
+}
+
+fn main() -> int
+{
+	io.println(f"{Dial_turn(4)} {Dial.turn(5)}");
+	return 0;
+}

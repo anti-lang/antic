@@ -112,6 +112,35 @@ The rules of a declaration and of a call:
 - A pointer parameter without `keep` says that C reads the memory during the call alone. `keep` says that C stores the pointer, and the address of a local is refused there. A function pointer takes no `keep`.
 - One C function has one signature in a program. A second `extern fn` of the same name in the module is `` `abs` is already declared ``, and one with another signature in another module stops the build with `` antic: app.anti declares `extern fn abs` with another signature than a library of the program ``.
 
+A C library may leave a function to its user. Its header declares `int app_init(void);`, and `sdk_run` of the library calls it. `anti bind` writes both as declarations:
+
+```anti
+pub extern fn app_init() -> i32;
+pub extern fn sdk_run() -> i32;
+```
+
+The program defines `app_init` with `export fn` and calls `sdk_run`:
+
+```anti
+import anti.c;
+
+extern fn sdk_run() -> i32;
+
+export fn app_init() -> c.int
+{
+	return 7;
+}
+
+fn start() -> int
+{
+	return sdk_run() as int;
+}
+```
+
+The declaration and the definition are one function, so a call through the `extern fn` runs `app_init` of the program. Their signatures agree as C passes them, as `i32` and `c.int` do. Another signature stops every build with a message that names the two modules and what differs. C passes `u8` as `bool` and `i32` as `u32`, so the compiler does not find a wrong pair of these.
+
+The C functions that the standard library calls are taken. `anti.fs` calls `fclose`, so a program that imports it gets `` `export fn fclose` has the name of a C function that module `anti.fs` uses ``. The names of raylib are taken in a program that imports `anti.raylib`.
+
 The symbol comes from the C library of the target, which every program links. It may also come from an object or an archive on the command line of antic, `antic main.anti helper.o libshapes.a`, from the table `[c]` of `anti.toml`, or from a library that a `link` line names.
 
 ```anti

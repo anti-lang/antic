@@ -1,0 +1,15 @@
+//! The order of the two libraries does not matter. [P-11]
+
+import anti.c;
+import com.example.signed_hook;
+import com.example.unsigned_hook;
+
+export fn hook(x: i8) -> c.int
+{
+	return x as c.int;
+}
+
+fn main() -> int
+{
+	return signed_hook.go(1) + unsigned_hook.go(1);
+}

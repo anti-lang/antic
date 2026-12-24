@@ -1,0 +1,15 @@
+//! The file of `closed_end` holds that its own `extern fn` never returns, and
+//! the definition returns. [P-11]
+
+import anti.c;
+import com.example.closed_end;
+
+export fn leave(n: c.int)
+{
+}
+
+fn main() -> int
+{
+	closed_end.stop();
+	return 0;
+}

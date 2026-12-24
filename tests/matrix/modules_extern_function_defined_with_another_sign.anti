@@ -1,0 +1,14 @@
+//! A byte of C with a sign and one without differ above their 8 bits. [P-11]
+
+import anti.c;
+
+extern fn Dial_turn() -> u8;
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn() -> i8 { return 1; }
+}
+
+fn main() -> int { return 0; }

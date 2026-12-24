@@ -1,0 +1,45 @@
+//! A call through an `extern fn` runs the function of the program that defines
+//! it, from this module and from the library that declares it. [P-11]
+
+import anti.c;
+import anti.io;
+import com.example.sdk;
+
+export struct Event
+{
+	code: c.int,
+	at: f64,
+	flags: [3]u8,
+}
+
+/// `app.step` and `app.event` are `app_step` and `app_event` in C.
+export struct app
+{
+	x: c.int,
+
+	pub fn step(by: i8) -> i8
+	{
+		return by *3;
+	}
+
+	pub fn event(e: Event) -> i32
+	{
+		return e.code + (e.at * 4.0) as i32 + e.flags[2] as i32;
+	}
+}
+
+export fn app_init() -> c.int
+{
+	return 7;
+}
+
+fn main() -> int
+{
+	let e = sdk.Event { code: 30, at: 1.5, flags: [4, 5, 6] };
+	let init = sdk.app_init;
+	io.println(f"init {sdk.app_init()} {init()}");
+	io.println(f"event {sdk.app_event(e)}");
+	io.println(f"step {sdk.step(-5)}");
+	io.println(f"run {sdk.sdk_run()}");
+	return 0;
+}

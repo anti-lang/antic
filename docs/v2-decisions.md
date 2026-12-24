@@ -1444,3 +1444,18 @@ each, until Eddie reviews them.
 - `[provisional]` `TOOL-17`: `--lib static` puts the members of an archive of `objects`
   into the library one by one, with `L` of llvm-ar. Reason: a linker does not look into
   an archive that stands inside another one.
+- `[provisional]` `P-11`: an `extern fn` and an `export fn` or a public function of an
+  exported type with its C name are one function, and a call through the `extern fn`
+  runs the definition. Signatures that differ as C passes them are refused in every
+  build, called or not. The comparison is the one of `R127` with the fields of each
+  struct, the sign of a value of 8 or 16 bits and `never`. It takes each `extern fn`
+  as its module wrote it. C sees no difference between `u8` and `bool`, between `*T`
+  and `?*T` or between `i32` and `u32`, so a wrong pair of these is not found.
+  `--front-end` stops before the check, as it does for `R127`. Reason: a C library
+  declares functions that its user defines, and `anti bind` writes them as
+  `extern fn`. A program whose two signatures differ is wrong in C.
+- `[provisional]` `P-11`: a name of C that a module of the standard library in the
+  program declares as `extern fn` is taken. An `export fn` or a public function of an
+  exported type with that name is refused, whatever its signature. `anti.raylib`
+  counts as such a module. `--front-end` stops before this check too. Reason: the
+  calls of the library would run the function of the user without a word.

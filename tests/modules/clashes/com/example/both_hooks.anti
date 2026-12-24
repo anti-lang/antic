@@ -1,0 +1,11 @@
+//! A module that declares the function `hook` with an `i8`, beside an import
+//! that declares it with a `u8`.
+
+import com.example.unsigned_hook;
+
+extern fn hook(x: i8) -> i32;
+
+pub fn go(x: i8) -> int
+{
+	return hook(x) as int + unsigned_hook.go(1);
+}

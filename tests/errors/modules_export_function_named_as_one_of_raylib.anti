@@ -1,0 +1,14 @@
+//! `anti.raylib` counts as a module of the standard library, also where nothing
+//! calls the function. [P-11]
+
+import anti.raylib;
+
+export fn DrawFPS(x: f64) -> f64
+{
+	return x;
+}
+
+fn main() -> int
+{
+	return 0;
+}

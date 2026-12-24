@@ -1,0 +1,8 @@
+//! The function that the program declares as `extern fn`.
+
+import anti.c;
+
+export fn lib_seven(by: c.int) -> c.int
+{
+	return by *7;
+}

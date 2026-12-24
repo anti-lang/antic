@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "alloc.h"
+#include "text.h"
 
 /* Growable arrays of the module are plain heap arrays, released by
    ir_module_free. Names and global bytes go into the memory pool. */
@@ -79,6 +80,10 @@ void ir_module_free(struct ir_module *m)
     for (i = 0; i < m->function_count; i++) {
         ir_function_free(m->functions[i]);
     }
+    for (i = 0; i < m->c_declaration_count; i++) {
+        ir_function_free(m->c_declarations[i]);
+    }
+    free(m->c_declarations);
     free(m->classes);
     free(m->functions);
     free(m->globals);
@@ -108,6 +113,7 @@ struct ir_mark ir_module_mark(const struct ir_module *m)
     mark.table_writes = m->table_write_count;
     mark.generic_copies = m->generic_copy_count;
     mark.generics = m->generic_count;
+    mark.c_declarations = m->c_declaration_count;
     return mark;
 }
 
@@ -117,6 +123,9 @@ void ir_module_cut(struct ir_module *m, const struct ir_mark *mark)
 
     for (i = mark->functions; i < m->function_count; i++) {
         ir_function_free(m->functions[i]);
+    }
+    for (i = mark->c_declarations; i < m->c_declaration_count; i++) {
+        ir_function_free(m->c_declarations[i]);
     }
     m->file_count = mark->files;
     m->agg_count = mark->aggs;
@@ -129,6 +138,7 @@ void ir_module_cut(struct ir_module *m, const struct ir_mark *mark)
     m->table_write_count = mark->table_writes;
     m->generic_copy_count = mark->generic_copies;
     m->generic_count = mark->generics;
+    m->c_declaration_count = mark->c_declarations;
 }
 
 struct ir_vtype ir_scalar(enum ir_type type)
@@ -448,6 +458,26 @@ struct ir_function *ir_extern_add(struct ir_module *m, const char *name,
                                   enum ir_type result, bool variadic)
 {
     struct ir_function *f = new_function(m, NULL, name, result);
+    f->is_extern = true;
+    f->variadic = variadic;
+    return f;
+}
+
+struct ir_function *ir_c_declaration_add(struct ir_module *m,
+                                         const char *module, const char *name,
+                                         enum ir_type result,
+                                         uint32_t result_agg, bool variadic)
+{
+    struct ir_function *f = arena_alloc(m->arena, sizeof *f);
+
+    m->c_declarations =
+        alloc_grow(m->c_declarations, &m->c_declaration_capacity,
+                   m->c_declaration_count, sizeof *m->c_declarations);
+    m->c_declarations[m->c_declaration_count++] = f;
+    f->module = keep(m->arena, module);
+    f->name = keep(m->arena, name);
+    f->result = result;
+    f->result_agg = result_agg;
     f->is_extern = true;
     f->variadic = variadic;
     return f;
@@ -1189,4 +1219,127 @@ void ir_ret(struct ir_function *f, struct ir_block *b, enum ir_type type,
 void ir_unreachable(struct ir_function *f, struct ir_block *b)
 {
     append(f, b, IR_UNREACHABLE, IR_VOID, IR_NO_RESULT);
+}
+
+bool ir_has_c_name(const struct ir_function *f, const char *name)
+{
+    size_t i;
+
+    if (!f->exported || f->module == NULL) {
+        return false;
+    }
+    /* A function of a body is `T.f` here and `T_f` in C, as target_c_name
+       writes it. */
+    for (i = 0; f->name[i] != '\0'; i++) {
+        if ((f->name[i] == '.' ? '_' : f->name[i]) != name[i]) {
+            return false;
+        }
+    }
+    return name[i] == '\0';
+}
+
+static bool same_c_type(const struct ir_module *m, struct ir_vtype a,
+                        const struct ir_module *n, struct ir_vtype b);
+
+/* Whether the symbolic values a of m and b of n are equal for every target. */
+static bool same_sym(const struct ir_module *m, uint32_t a,
+                     const struct ir_module *n, uint32_t b)
+{
+    const struct ir_sym *x = &m->syms[a];
+    const struct ir_sym *y = &n->syms[b];
+
+    if (m == n && a == b) {
+        return true;
+    }
+    if (x->kind != y->kind) {
+        return false;
+    }
+    switch (x->kind) {
+    case IR_SYM_INT:
+        return x->value == y->value;
+    case IR_SYM_SIZE_OF:
+        return same_c_type(m, x->of, n, y->of);
+    case IR_SYM_OFFSET_OF:
+        return x->field == y->field && same_c_type(m, x->of, n, y->of);
+    default:
+        return x->op == y->op && same_sym(m, x->a, n, y->a) &&
+               (x->b == IR_NO_AGG || y->b == IR_NO_AGG
+                    ? x->b == y->b
+                    : same_sym(m, x->b, n, y->b));
+    }
+}
+
+/* Whether C passes a value of type a of m as one of type b of n. Two structs
+   of two modules are one type of C where their fields are, since no name of
+   a tag reaches a call. */
+static bool same_c_type(const struct ir_module *m, struct ir_vtype a,
+                        const struct ir_module *n, struct ir_vtype b)
+{
+    const struct ir_aggtype *x;
+    const struct ir_aggtype *y;
+    size_t i;
+
+    if (a.type != b.type) {
+        return false;
+    }
+    if (a.type != IR_AGG || (m == n && a.agg == b.agg)) {
+        return true;
+    }
+    x = m->aggs[a.agg];
+    y = n->aggs[b.agg];
+    if (x->kind != y->kind || x->field_count != y->field_count ||
+        x->packed != y->packed || x->align != y->align ||
+        (x->kind == IR_AGG_ARRAY && !same_sym(m, x->length, n, y->length))) {
+        return false;
+    }
+    for (i = 0; i < x->field_count; i++) {
+        if (x->fields[i].bits != y->fields[i].bits ||
+            !same_c_type(m, x->fields[i].type, n, y->fields[i].type)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Whether a value of 8 or 16 bits extends in two ways. */
+static bool other_extension(enum ir_type type, enum ir_ext a, enum ir_ext b)
+{
+    return (type == IR_I8 || type == IR_I16) && a != b;
+}
+
+/* DESIGN: the definition d of m and the declaration f of n are one function
+   where C passes them alike, by R127 of "Rules of 2026-10-13": the IR type and the
+   aggregate of the result and of every parameter, and the variadic mark. The
+   IR holds no more of them, so a pointer agrees with every pointer, `i32`
+   with `u32` and `bool` with `u8`. A value of 8 or 16 bits agrees in its sign
+   as well, since the caller reads the bits above it. A caller of a function
+   that never returns has no code after the call, so the definition never
+   returns either. */
+bool ir_same_c_function(const struct ir_module *m, const struct ir_function *d,
+                        const struct ir_module *n, const struct ir_function *f,
+                        char *what, size_t size)
+{
+    struct ir_vtype a = {d->result, d->result_agg};
+    struct ir_vtype b = {f->result, f->result_agg};
+    size_t i;
+
+    if (!same_c_type(m, a, n, b) || (f->never_returns && !d->never_returns) ||
+        other_extension(d->result, d->result_ext, f->result_ext)) {
+        text_format(what, size, "another result");
+        return false;
+    }
+    if (d->variadic != f->variadic || d->param_count != f->param_count) {
+        text_format(what, size, "another number of parameters");
+        return false;
+    }
+    for (i = 0; i < d->param_count; i++) {
+        struct ir_vtype p = {d->params[i].type, d->params[i].agg};
+        struct ir_vtype q = {f->params[i].type, f->params[i].agg};
+        if (!same_c_type(m, p, n, q) ||
+            other_extension(p.type, d->params[i].ext, f->params[i].ext)) {
+            text_format(what, size, "another type of parameter %zu", i + 1);
+            return false;
+        }
+    }
+    return true;
 }

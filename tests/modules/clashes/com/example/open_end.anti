@@ -1,0 +1,8 @@
+//! A module that declares `leave` as a function that returns.
+
+extern fn leave(n: i32);
+
+pub fn go()
+{
+	leave(1);
+}

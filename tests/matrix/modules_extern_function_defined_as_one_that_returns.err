@@ -1,0 +1,1 @@
+antic: modules_extern_function_defined_as_one_that_returns.anti: `modules_extern_function_defined_as_one_that_returns.Dial.turn` defines the C function `Dial_turn`, which `extern fn Dial_turn` in module `modules_extern_function_defined_as_one_that_returns` declares with another result

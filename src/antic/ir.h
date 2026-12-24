@@ -616,6 +616,15 @@ struct ir_module {
        finds it and the driver refuses it, by R127 of "Rules of
        2026-10-13". */
     const char *extern_clash;
+    /* DESIGN: each declaration of a C function as its module wrote it. The
+       function that the program calls is one for all of them, and it loses
+       the sign of a result that two modules give two signs, so a definition
+       is compared with these. module is the module of the declaration. No
+       pass changes one, and the indices of aggregates in one hold until the
+       optimizer runs. */
+    struct ir_function **c_declarations;
+    size_t c_declaration_count;
+    size_t c_declaration_capacity;
     /* The functions the module reads from the tables of classes of other
        modules, each once, which its library file carries. */
     struct ir_table_read *table_reads;
@@ -633,6 +642,23 @@ struct ir_module {
     size_t generic_count;
     size_t generic_capacity;
 };
+
+/* Whether the function f of a module has the C symbol name. Only an export fn
+   and a public function of an exported type have one. */
+bool ir_has_c_name(const struct ir_function *f, const char *name);
+
+/* Add to m the declaration of the C function name that module writes. The
+   caller adds its parameters. */
+struct ir_function *ir_c_declaration_add(struct ir_module *m,
+                                         const char *module, const char *name,
+                                         enum ir_type result,
+                                         uint32_t result_agg, bool variadic);
+
+/* Whether the definition d of m and the declaration f of n are one function of
+   C. Else what gets the difference for a message, as "another result". */
+bool ir_same_c_function(const struct ir_module *m, const struct ir_function *d,
+                        const struct ir_module *n, const struct ir_function *f,
+                        char *what, size_t size);
 
 /* Make m an empty module named name, whose names, globals and constants
    live in arena. */
@@ -686,6 +712,7 @@ struct ir_mark {
     size_t table_writes;
     size_t generic_copies;
     size_t generics;
+    size_t c_declarations;
 };
 
 /* The counts of m now. */

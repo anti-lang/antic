@@ -1,0 +1,16 @@
+//! Two libraries declare one C function with two signs, and one of them is not
+//! that of the definition. [P-11]
+
+import anti.c;
+import com.example.unsigned_hook;
+import com.example.signed_hook;
+
+export fn hook(x: i8) -> c.int
+{
+	return x as c.int;
+}
+
+fn main() -> int
+{
+	return unsigned_hook.go(1) + signed_hook.go(1);
+}

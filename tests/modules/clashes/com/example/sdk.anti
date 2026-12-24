@@ -1,0 +1,24 @@
+//! The declarations that `anti bind` writes for a C library, `tests/abi/sdk.c`,
+//! which leaves three functions to its user.
+
+import anti.c;
+
+pub struct Event
+{
+	code: i32,
+	at: f64,
+	flags: [3]u8,
+}
+
+pub extern fn app_init() -> i32;
+pub extern fn app_event(e: Event) -> i32;
+pub extern fn sdk_run() -> i32;
+pub extern fn sdk_send(code: i32) -> i32;
+
+extern fn app_step(by: i8) -> i8;
+
+/// Calls the function of the user through a private declaration.
+pub fn step(by: i8) -> int
+{
+	return app_step(by) as int;
+}

@@ -1,0 +1,8 @@
+//! A module that declares the function `hook` of its user with a `u8`.
+
+extern fn hook(x: u8) -> i32;
+
+pub fn go(x: u8) -> int
+{
+	return hook(x) as int;
+}

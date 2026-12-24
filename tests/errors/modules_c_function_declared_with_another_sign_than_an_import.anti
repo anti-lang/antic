@@ -1,0 +1,15 @@
+//! The file of `both_hooks` holds the sign that its own `extern fn` gives.
+//! [P-11]
+
+import anti.c;
+import com.example.both_hooks;
+
+export fn hook(x: u8) -> c.int
+{
+	return x as c.int;
+}
+
+fn main() -> int
+{
+	return both_hooks.go(1);
+}

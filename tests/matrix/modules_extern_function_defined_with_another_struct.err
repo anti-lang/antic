@@ -1,0 +1,1 @@
+antic: modules_extern_function_defined_with_another_struct.anti: `modules_extern_function_defined_with_another_struct.Dial.turn` defines the C function `Dial_turn`, which `extern fn Dial_turn` in module `modules_extern_function_defined_with_another_struct` declares with another type of parameter 1

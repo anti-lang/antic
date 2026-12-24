@@ -1515,6 +1515,38 @@ antic_program_test(program_abi_structs
     OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_structs>,,>"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/abi")
 
+# A C library that leaves functions to its user: tests/abi/sdk.c calls the
+# functions that the program exports and the library file of com.example.sdk
+# declares. [P-11]
+add_library(abi_sdk OBJECT abi/sdk.c)
+set_target_properties(abi_sdk PROPERTIES MSVC_RUNTIME_LIBRARY "")
+target_compile_options(abi_sdk PRIVATE ${ANTIC_REFERENCE_C_FLAGS})
+if(ANTIC_HOST_OS STREQUAL "macos")
+    target_compile_options(abi_sdk PRIVATE -mmacosx-version-min=11.0)
+endif()
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(abi_sdk PRIVATE -fno-sanitize=all)
+endif()
+foreach(program abi_sdk abi_sdk_called)
+    foreach(mode "release" "full|--lto|full" "dev|--dev"
+            "memory_checks|--memory-checks")
+        string(REPLACE "|" ";" options "${mode}")
+        list(POP_FRONT options mode)
+        set(dev "")
+        if(mode STREQUAL "dev")
+            set(dev lang io text mem)
+        endif()
+        antic_program_test(program_${program}_${mode}
+            "${CMAKE_CURRENT_SOURCE_DIR}/abi/${program}.anti"
+            OPTIONS ${options}
+            DEV ${dev}
+            OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_sdk>,,>"
+            LIBRARY "${CMAKE_CURRENT_SOURCE_DIR}/modules/clashes/com/example/sdk.anti"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/modules/clashes"
+            WORK "${CMAKE_CURRENT_BINARY_DIR}/abi-sdk/${program}_${mode}")
+    endforeach()
+endforeach()
+
 # Structs of floats whose align(N) leaves bytes after them, against C: the
 # functions of tests/abi/padded_floats.c take and return them by value.
 add_library(abi_padded_floats OBJECT abi/padded_floats.c)
@@ -3950,7 +3982,8 @@ antic_library_files(locks LIBRARIES queues)
 antic_library_files(makers LIBRARIES makers)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(clashes LIBRARIES panel sheet knob desk plain
-    limit)
+    limit lever crank sdk unsigned_hook signed_hook both_hooks reader
+    open_end closed_end)
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
 antic_library_files(starts LIBRARIES starts)
@@ -3965,6 +3998,16 @@ foreach(case
         "modules_constant_over_the_fields_of_a_library|clashes|header"
         "modules_constant_over_the_parameters_of_a_library|clashes|header"
         "modules_constant_over_the_values_of_a_library|clashes|header"
+        "modules_body_function_named_as_an_extern_function|clashes"
+        "modules_c_function_declared_with_two_signs|clashes"
+        "modules_extern_function_that_a_library_defines_otherwise|clashes"
+        "modules_c_function_declared_as_one_that_never_returns|clashes"
+        "modules_c_function_declared_with_two_signs_in_the_other_order|clashes"
+        "modules_c_function_declared_with_another_sign_than_an_import|clashes"
+        "modules_export_function_named_as_one_that_the_standard_library_uses|clashes"
+        "modules_export_function_named_as_one_of_raylib|clashes"
+        "modules_library_function_named_as_one_that_the_standard_library_uses|clashes"
+        "modules_two_libraries_with_a_private_extern_function|clashes"
         "modules_constraint_with_an_interface_not_met|items"
         "modules_direct_import_clash|diamond"
         "modules_export_constant_twice|exports"
@@ -4076,6 +4119,42 @@ add_test(NAME modules_two_libraries_with_one_struct_in_a_program
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_two_libraries.s"
             "${MODULES}/clashes/both.anti")
 set_tests_properties(modules_two_libraries_with_one_struct_in_a_program
+    PROPERTIES FIXTURES_REQUIRED clashes_antl)
+# antic -c refuses the same modules with the same message, by the file of the
+# module and by those of its imports. It warns of the path of one segment
+# first, so a pattern holds the message. [P-11]
+foreach(case IN ITEMS
+        "modules_c_function_declared_with_two_signs|which `extern fn hook` in module `com.example.unsigned_hook` declares with another type of parameter 1"
+        "modules_extern_function_that_a_library_defines_otherwise|`com.example.knob.Dial_turn` defines the C function `Dial_turn`, which `extern fn Dial_turn` in module `modules_extern_function_that_a_library_defines_otherwise` declares with another number of parameters"
+        "modules_two_libraries_with_a_private_extern_function|`com.example.panel.Dial.turn` defines the C function `Dial_turn`, which `extern fn Dial_turn` in module `com.example.crank` declares with another number of parameters"
+        "modules_export_function_named_as_one_that_the_standard_library_uses|`export fn fclose` has the name of a C function that module `anti.fs` uses")
+    string(REPLACE "|" ";" parts "${case}")
+    list(GET parts 0 name)
+    list(GET parts 1 pattern)
+    add_expect_test(error_${name}_library_file STATUS 1
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+        PATTERN "${pattern}"
+        COMMAND "$<TARGET_FILE:antic>" -c -I "${LIBS}/clashes"
+                --runtime "${ANTIC_RUNTIME_DIR}"
+                -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.antl" ${name}.anti)
+    set_tests_properties(error_${name}_library_file
+        PROPERTIES FIXTURES_REQUIRED clashes_antl)
+endforeach()
+# An export fn of a static link of musl is local where the link takes no
+# object, also in a dev build and where a library declares it. [P-11]
+add_expect_test(dev_export_declared_by_a_library_is_local STATUS 0
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/abi"
+    PATTERN "define internal noundef i32 @app_init\\(\\)"
+    COMMAND "$<TARGET_FILE:antic>" --dev --dump-llvm --target linux-x86_64
+            -I "${LIBS}/clashes" --runtime "${ANTIC_RUNTIME_DIR}" abi_sdk.anti)
+set_tests_properties(dev_export_declared_by_a_library_is_local
+    PROPERTIES FIXTURES_REQUIRED clashes_antl)
+# One library declares the C function that another defines. [P-11]
+add_test(NAME modules_two_libraries_with_one_c_function
+    COMMAND antic -S -I "${LIBS}/clashes" --runtime "${ANTIC_RUNTIME_DIR}"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_one_c_function.s"
+            "${MODULES}/clashes/joined.anti")
+set_tests_properties(modules_two_libraries_with_one_c_function
     PROPERTIES FIXTURES_REQUIRED clashes_antl)
 
 # R127 of "Rules of 2026-10-13": one C function that two declarations of

@@ -1,0 +1,1 @@
+antic: modules_export_function_named_as_one_that_the_standard_library_uses.anti: `export fn fclose` has the name of a C function that module `anti.fs` uses
