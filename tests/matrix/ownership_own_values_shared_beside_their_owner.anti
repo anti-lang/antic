@@ -1,0 +1,179 @@
+//! [M-9] [M-12] [M-19] A value that a local object owns may stand in a list, a
+//! view and another object beside the owner. A path that gives no value to the
+//! object keeps the value.
+
+import anti.collection.{List};
+import anti.io;
+
+class Enemy
+{
+	pub n: int = 0,
+	pub own next: ?*Enemy = none,
+	pub own left: ?*Enemy = none,
+	pub up: ?*Enemy = none,
+
+	pub fn follow(self, keep e: *Enemy)
+	{
+		self.up = e;
+	}
+}
+
+class Game
+{
+	pub own player: ?*Enemy = none,
+	pub own items: List<*Enemy> = List<*Enemy> { },
+	pub all: List<*Enemy> = List<*Enemy> { },
+}
+
+class Rack
+{
+	pub own xs: []?*Enemy,
+}
+
+struct View
+{
+	at: ?*Enemy,
+}
+
+class Camera
+{
+	pub at: ?*Enemy = none,
+
+	pub fn construct(self, keep e: *Enemy)
+	{
+		self.at = e;
+	}
+}
+
+fn link(keep a: *Enemy, keep b: *Enemy)
+{
+	b.up = a;
+}
+
+fn seen(v: *View) -> int
+{
+	if let e = v.at {
+		return e.n;
+	}
+	return 0;
+}
+
+fn listed() -> int
+{
+	let g = Game { };
+	let p = alloc Enemy { n: 1 };
+	g.player = p;
+	g.all.push(p);
+	g.items.push(alloc Enemy { n: 2 });
+	for x in g.items {
+		g.all.push(x);
+	}
+	let near = List<*Enemy> { };
+	for x in g.items {
+		near.push(x);
+	}
+	return g.all.len() * 10 + near.len();
+}
+
+fn viewed() -> int
+{
+	let g = Game { };
+	let p = alloc Enemy { n: 3 };
+	g.player = p;
+	let v = View { at: p };
+	let c = alloc Camera(p);
+	defer delete(c);
+	return seen(&v);
+}
+
+fn linked() -> int
+{
+	let g = Game { };
+	let p = alloc Enemy { n: 4 };
+	g.player = p;
+	let a = alloc Enemy { n: 5 };
+	link(p, a);
+	p.next = a;
+	let b = alloc Enemy { n: 6 };
+	b.follow(p);
+	p.left = b;
+	let c = alloc Enemy { n: 7 };
+	c.up = p;
+	a.next = c;
+	return c.n;
+}
+
+fn given_on_one_path(give: bool) -> ?*Enemy
+{
+	let g = Game { };
+	let p = alloc Enemy { n: 8 };
+	if give {
+		g.player = p;
+		return none;
+	}
+	return p;
+}
+
+fn renewed(give: bool) -> *Enemy
+{
+	let g = Game { };
+	let p = alloc Enemy { n: 9 };
+	if give {
+		g.player = p;
+		p = alloc Enemy { n: 10 };
+	}
+	return p;
+}
+
+fn swapped(i: int) -> int
+{
+	let g = Rack { xs: alloc [3]?*Enemy };
+	g.xs[i] = alloc Enemy { n: 11 };
+	let t = g.xs[i];
+	g.xs[i] = g.xs[i + 1];
+	g.xs[i + 1] = t;
+	if let e = g.xs[i + 1] {
+		return e.n;
+	}
+	return 0;
+}
+
+fn put_between() -> int
+{
+	let g = Game { player: alloc Enemy { } };
+	let sum = 0;
+	if let first = g.player {
+		let cur = first;
+		for i in 0..3 {
+			let t = cur.next;
+			cur.next = cur.left;
+			cur.left = t;
+			cur.next = alloc Enemy { n: i, next: cur.next };
+			if let e = cur.next {
+				cur = e;
+				sum += e.n;
+			}
+		}
+	}
+	return sum;
+}
+
+fn main() -> int
+{
+	io.println(f"listed {listed()}");
+	io.println(f"viewed {viewed()}");
+	io.println(f"linked {linked()}");
+	if let e = given_on_one_path(false) {
+		io.println(f"kept {e.n}");
+		delete(e);
+	}
+	io.println(f"given {given_on_one_path(true) == none}");
+	for give in [false, true] {
+		let e = renewed(give);
+		io.println(f"renewed {e.n}");
+		delete(e);
+	}
+	io.println(f"swapped {swapped(0)}");
+	io.println(f"put {put_between()}");
+	return 0;
+}

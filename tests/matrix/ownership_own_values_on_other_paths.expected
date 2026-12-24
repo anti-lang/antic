@@ -1,0 +1,18 @@
+exit 0
+else none
+else 1
+out 2
+out 3
+out 4
+out 5
+getter 2
+closure 2
+pointer 0
+function 6
+moved 7
+nothing none
+current 8
+path none
+path none
+copy 10
+walk

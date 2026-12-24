@@ -1,0 +1,10 @@
+exit 0
+by_index 1
+by_counter 2
+after_the_loop 1
+into_a_list 3
+move_all 6
+split 1 5
+cut_by_a_call 2
+move_into_a_field 4
+true

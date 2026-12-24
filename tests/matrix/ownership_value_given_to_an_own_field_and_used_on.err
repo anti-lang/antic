@@ -1,1 +1,5 @@
-ownership_value_given_to_an_own_field_and_used_on.anti:17:9: error: `h.s` refers to the local `h`, which ends at line 18, give the field another value after the read, or `text.copy` gives a text of its own [escaping-local]
+ownership_value_given_to_an_own_field_and_used_on.anti:30:9: error: `h` owns `t` from line 29 and ends at line 31, make `h` with `alloc` [escaping-local]
+ownership_value_given_to_an_own_field_and_used_on.anti:37:9: error: `h` owns `t` from line 36 and ends at line 38, make `h` with `alloc` [escaping-local]
+ownership_value_given_to_an_own_field_and_used_on.anti:44:9: error: `o` owns `t` from line 43 and ends at line 45, make `o` with `alloc` [escaping-local]
+ownership_value_given_to_an_own_field_and_used_on.anti:52:9: error: `h` owns `t` from line 51 and ends at line 53, make `h` with `alloc` [escaping-local]
+ownership_value_given_to_an_own_field_and_used_on.anti:60:9: error: `h` owns `t` from line 59 and ends at line 61, make `h` with `alloc` [escaping-local]

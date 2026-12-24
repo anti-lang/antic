@@ -1,0 +1,2 @@
+ownership_one_value_in_two_own_fields.anti:19:34: error: `player` owns `e`, so `boss` cannot own it [escaping-local]
+ownership_one_value_in_two_own_fields.anti:28:11: error: `g.player` owns `e` from line 26, so `g.boss` cannot own it [escaping-local]

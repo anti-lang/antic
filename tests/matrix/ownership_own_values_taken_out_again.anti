@@ -1,0 +1,227 @@
+//! [M-8] [M-9] [M-12] A value leaves its object where an `=` gives its `own`
+//! place another value after the read: a field behind an `own` field, an
+//! element of an `own` slice and a value that the place was given. Inside the
+//! block of the object each is used freely, and the object of a parameter is
+//! not the function's own.
+
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+
+class Holder
+{
+	pub own s: str = "",
+	pub own next: ?*Holder = none,
+	pub own items: List<*Holder> = List<*Holder> { },
+	pub plain: List<*Holder> = List<*Holder> { },
+	pub shown: ?*Holder = none,
+	pub n: int = 0,
+}
+
+class Rack inherits Holder
+{
+	pub own xs: []?*Holder,
+}
+
+fn text_behind() -> str
+{
+	let h = Holder { next: alloc Holder { s: text.copy("one") } };
+	if let n = h.next {
+		let t = n.s;
+		n.s = "";
+		return t;
+	}
+	return "";
+}
+
+fn object_before_its_text() -> str
+{
+	let h = Holder { next: alloc Holder { s: text.copy("two") } };
+	if let n = h.next {
+		let t = n.s;
+		h.next = none;
+		n.s = "";
+		delete(n);
+		return t;
+	}
+	return "";
+}
+
+fn element() -> ?*Holder
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	h.xs[0] = alloc Holder { };
+	let t = h.xs[0];
+	h.xs[0] = none;
+	return t;
+}
+
+fn element_at(i: int) -> ?*Holder
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	h.xs[i] = alloc Holder { };
+	let t = h.xs[i];
+	h.xs[i] = none;
+	return t;
+}
+
+fn move_all(all: *List<*Holder>)
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	h.xs[0] = alloc Holder { };
+	for i in 0..h.xs.len {
+		if let x = h.xs[i] {
+			all.push(x);
+			h.xs[i] = none;
+		}
+	}
+}
+
+fn given_and_taken() -> ?*Holder
+{
+	let t = alloc Holder { };
+	let h = Holder { next: t };
+	h.next = none;
+	return t;
+}
+
+fn given_in_turns() -> *Holder
+{
+	let t = alloc Holder { };
+	for i in 0..3 {
+		let h = Holder { };
+		h.next = t;
+		h.n = i;
+		h.next = none;
+	}
+	return t;
+}
+
+fn another_value() -> ?*Holder
+{
+	let h = Holder { };
+	let t = alloc Holder { };
+	h.next = t;
+	t = alloc Holder { n: 8 };
+	return t;
+}
+
+fn used_in_its_block() -> int
+{
+	let h = Holder { };
+	let n = 0;
+	let c = alloc Holder { n: 9 };
+	h.items.push(c);
+	h.plain.push(c);
+	for x in h.items {
+		n += x.n;
+		h.shown = x;
+	}
+	return n;
+}
+
+fn of_a_parameter(h: *Rack) -> ?*Holder
+{
+	for x in h.items {
+		return x;
+	}
+	return h.xs[0];
+}
+
+fn text_of_an_element() -> str
+{
+	let h = Holder { };
+	h.items.push(alloc Holder { s: text.copy("three") });
+	for x in h.items {
+		let t = x.s;
+		x.s = "";
+		return t;
+	}
+	return "";
+}
+
+fn copied(i: int) -> str
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	h.xs[i] = alloc Holder { s: text.copy("four") };
+	if let x = h.xs[i] {
+		return text.copy(x.s);
+	}
+	return "";
+}
+
+fn given_in_a_loop() -> *Holder
+{
+	let out = alloc Holder { };
+	let t = "";
+	for i in 0..3 {
+		t = text.copy("x");
+		if i == 1 {
+			out.next = alloc Holder { s: t };
+		} else {
+			delete(t);
+		}
+	}
+	return out;
+}
+
+fn chained() -> int
+{
+	let h = Holder { };
+	let cur = alloc Holder { n: 1 };
+	h.next = cur;
+	for i in 0..2 {
+		let f = alloc Holder { n: i };
+		cur.next = f;
+		cur = f;
+	}
+	return cur.n;
+}
+
+fn slice_before_its_element() -> ?*Holder
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	h.xs[0] = alloc Holder { };
+	let old = h.xs;
+	let t = h.xs[0];
+	h.xs = alloc [1]?*Holder;
+	delete(old);
+	return t;
+}
+
+fn free(h: ?*Holder)
+{
+	if let x = h {
+		delete(x);
+	}
+}
+
+fn show(name: str, t: str)
+{
+	io.println(f"{name} {t}");
+	delete(t);
+}
+
+fn main() -> int
+{
+	show("behind", text_behind());
+	show("before", object_before_its_text());
+	free(element());
+	free(element_at(1));
+	let all = List<*Holder> { };
+	move_all(&all);
+	io.println(f"moved {all.len()}");
+	delete(all[0]);
+	free(given_and_taken());
+	free(given_in_turns());
+	free(another_value());
+	io.println(f"used {used_in_its_block()}");
+	show("element", text_of_an_element());
+	show("copied", copied(0));
+	delete(given_in_a_loop());
+	io.println(f"chained {chained()}");
+	free(slice_before_its_element());
+	let r = Rack { xs: alloc [1]?*Holder };
+	io.println(f"parameter {of_a_parameter(&r) != none}");
+	return 0;
+}

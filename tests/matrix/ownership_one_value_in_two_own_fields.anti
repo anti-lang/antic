@@ -1,0 +1,34 @@
+//! [M-7] [M-12] The teardown deletes what each `own` field holds, so one name
+//! may not stand in two of them.
+
+class Enemy
+{
+	pub n: int = 0,
+}
+
+class Game
+{
+	pub own player: ?*Enemy = none,
+	pub own boss: ?*Enemy = none,
+	pub hp: int = 0,
+}
+
+fn in_a_literal()
+{
+	let e = alloc Enemy { };
+	let g = Game { player: e, boss: e };
+}
+
+fn by_two_stores()
+{
+	let g = Game { };
+	let e = alloc Enemy { };
+	g.player = e;
+	g.hp = 3;
+	g.boss = e;
+}
+
+fn main() -> int
+{
+	return 0;
+}

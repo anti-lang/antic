@@ -2093,6 +2093,27 @@ The message goes on with the two ways out: "give the field another value after t
 | `[]T` | an empty slice, `alloc [0]T` |
 | `*T` | a new object. A field that is emptied often is declared `?*T` |
 
+Three more values end with the object. An `own` field behind another does, `h.next.name`. An element of an `own` slice or collection does, `h.parts[0]`. The last is a value that the program gave to such a field and then returns, since the object deletes it.
+
+```anti refused
+//! error: `h` owns `s` from line
+class Hero
+{
+	pub own next: ?*Hero = none,
+}
+
+fn squire() -> *Hero
+{
+	let h = Hero { };
+	let s = alloc Hero { };
+	h.next = s;
+	return s;
+}
+```
+
+`return s;` is refused where the `=` stands before it in the same block with no call between. Beside the object such a value goes where the program needs it. `g.player = p; g.all.push(p);` compiles for a local `g` that owns `player` and lists its heroes in `all`. An `=` takes an element out as it does a field: `let p = h.parts[0]; h.parts[0] = none; return p;`. In a loop `for i, x in h.parts` the line `h.parts[i] = none;` does it for `x`. A loop that moves every hero to another list empties the first one after it: `for x in g.items { out.push(x); } g.items.clear();`.
+
+One object has one owner. A name at two `own` fields of a literal is refused, `Game { player: e, boss: e }`. So is `g.player = e; g.boss = e;` in the block of a local `g`, unless a later line empties a field or calls a function that reaches `g`. A class with a `destruct` is left out, because its `destruct` may empty one of the two.
 
 The error of a `catch` is such an object, since the handler deletes it at its end. A program that keeps `e.message` past the handler meets the same refusal.
 
@@ -2430,13 +2451,16 @@ No text has a `delete` of its own. All of them go with `texts` at the end of `ma
 The check sees one function, and what a type does not show it does not see. Each of these compiles and leaves a pointer to an ended place.
 
 - A `next` of the program that gives the address of a field of its own iterator. The element leaves the block of a local iterator, as `leaves` below shows. The iterators of the library have no such `next`.
-- A place inside a collection that also stores a pointer of that type. The `iter` of a pool with `nodes: [8]Node` and `first: ?*Node` may give `&self.nodes[i]`, and the check takes it for a pointer that the program put in.
 - A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
 - A pointer to a field that a class below declares, given by a function that takes the class above. `part_of(b)` with a `b: *Base` that leads to a local `Low` may return a struct that holds `&low.n`, found by `b as? *Low`.
-- An `own` field behind another one, `return h.hero.name;` of a local `h` that owns `hero`. The teardown of `h` deletes the hero and its name.
-- A value that is given to an `own` field of a local and used on, `h.name = t; return t;`. A function that stores the value, `h.set(t);`, and a swap give it as the `=` does.
-- An element of an `own` slice or collection of a local, `return h.parts[0];` or `for x in h.items { return x; }`. The teardown of `h` deletes the elements.
+- A value given to a field, `g.player = e;`, and then used in another form than a plain `return e;`: `out.push(e);`, `return e.s;` or `return (e, 1);`. The same holds for an element `x` that goes through a function, `return id(x);`.
+- A place inside a collection that also stores a pointer of that type. The `iter` of a pool with `nodes: [8]Node` and `first: ?*Node` may give `&self.nodes[i]`, and the check takes it for a pointer that the program put in.
+- A value that goes into an own list of a local and is used on, `g.items.push(e); return e;`. The same holds for a function that stores it, `h.set(t); return t;`, for a swap, and for an `=` in another block or before a call.
+- Another name for a given value, `let u = t; h.s = t; return u;`, and a part read before, `let n = e.next; g.player = e; return n;`.
+- An element of an own list that your own iterator walks, or that went through a second list: `for x in g.items { g.all.push(x); }` and then `for y in g.all { out.push(y); }`.
+- An element that a local object owns, stored through a pointer: `let w = world(); for x in g.items { w.hero = x; }`.
+- A text or a part of a tuple that `as?` leads to: `if let l = text_of(b.text()) as? *L { return l.t; }` of a local `b`, and `let (b, i) = pair(&x);` followed by `b as? *L`.
 - A part of an object that the function itself deletes, `let g = made(); defer delete(g); return g.hero;`. The check knows the end of a local and not that of an object of `alloc`.
 - A cast that hides what a pointer leads to, such as `p as *u32` of a `p: *int` in a struct that a function returns.
 - A store through the address of an `own` field, `let at = &b.one; *at = &n;`. The teardown of `b` then deletes a local, which is a bad free.

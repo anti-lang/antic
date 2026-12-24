@@ -1,0 +1,293 @@
+//! [M-9] [M-12] A program that gives a value to a local object on one path
+//! keeps it on the others, and it takes the value back by an `=` or by a
+//! function of the object. A getter, a function literal and a pointer lead to
+//! the object as its name does.
+
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+
+class Enemy
+{
+	pub n: int = 0,
+	pub own s: str = "",
+	pub own next: ?*Enemy = none,
+	pub up: ?*Enemy = none,
+
+	pub fn copy_of(self) -> *Enemy
+	{
+		return alloc Enemy { n: self.n };
+	}
+}
+
+class Scene
+{
+	pub all: List<*Enemy> = List<*Enemy> { },
+	pub hero: ?*Enemy = none,
+
+	pub fn add(self, keep e: *Enemy)
+	{
+		self.all.push(e);
+	}
+}
+
+class Game
+{
+	pub own player: ?*Enemy = none,
+	pub own boss: ?*Enemy = none,
+	pub own items: List<*Enemy> = List<*Enemy> { },
+	pub all: List<*Enemy> = List<*Enemy> { },
+	pub scene: Scene = Scene { },
+
+	pub fn stage(self) -> *Scene
+	{
+		return &self.scene;
+	}
+
+	pub fn drop(self)
+	{
+		self.player = none;
+	}
+}
+
+let current: ?*Enemy = none;
+
+fn in_an_else(k: int) -> ?*Enemy
+{
+	let g = Game { };
+	let e = alloc Enemy { n: 1 };
+	if k == 0 {
+		g.player = e;
+	} else {
+		return e;
+	}
+	return none;
+}
+
+fn in_a_chain(out: *List<*Enemy>, k: int)
+{
+	let g = Game { };
+	let e = alloc Enemy { n: 2 };
+	if k == 0 {
+		g.player = e;
+	} else if k == 1 {
+		g.items.push(e);
+	} else {
+		out.push(e);
+	}
+}
+
+fn in_a_switch(out: *List<*Enemy>, k: int)
+{
+	let g = Game { };
+	let e = alloc Enemy { n: 3 };
+	switch k {
+		0 => {
+			g.player = e;
+		},
+		1 => {
+			g.boss = e;
+		},
+		else => {
+			out.push(e);
+		},
+	}
+}
+
+fn by_a_continue(out: *List<*Enemy>, n: int)
+{
+	let g = Game { };
+	for i in 0..n {
+		let e = alloc Enemy { n: 4 };
+		if i == 0 {
+			g.player = e;
+			continue;
+		}
+		out.push(e);
+	}
+}
+
+fn by_a_break(out: *List<*Enemy>, n: int)
+{
+	let g = Game { };
+	for i in 0..n {
+		let e = alloc Enemy { n: 5 };
+		if i == 1 {
+			g.player = e;
+			break;
+		}
+		out.push(e);
+	}
+}
+
+fn by_a_getter() -> int
+{
+	let g = Game { };
+	let e = alloc Enemy { };
+	g.player = e;
+	g.stage().add(e);
+	g.items.push(alloc Enemy { });
+	for x in g.items {
+		g.stage().add(x);
+	}
+	return g.scene.all.len();
+}
+
+fn each(all: *List<*Enemy>, f: fn(*Enemy))
+{
+	for x in all {
+		f(x);
+	}
+}
+
+fn beside_a_closure() -> int
+{
+	let g = Game { };
+	let e = alloc Enemy { };
+	g.player = e;
+	g.all.push(e);
+	g.items.push(alloc Enemy { });
+	for x in g.items {
+		g.all.push(x);
+	}
+	each(&g.all, fn(x: *Enemy) { g.scene.all.clear(); });
+	return g.all.len();
+}
+
+fn by_a_pointer() -> int
+{
+	let g = Game { };
+	let e = alloc Enemy { };
+	g.player = e;
+	g.scene.hero = e;
+	g.items.push(alloc Enemy { });
+	for x in g.items {
+		g.scene.hero = x;
+	}
+	let all = &g.all;
+	return all.len();
+}
+
+fn taken_by_a_function() -> *Enemy
+{
+	let g = Game { };
+	let e = alloc Enemy { n: 6 };
+	g.player = e;
+	g.drop();
+	return e;
+}
+
+fn moved_to_another_field() -> int
+{
+	let g = Game { };
+	let e = alloc Enemy { n: 7 };
+	g.player = e;
+	g.boss = e;
+	g.player = none;
+	return e.n;
+}
+
+fn nothing_twice() -> ?*Enemy
+{
+	let g = Game { };
+	let e: ?*Enemy = none;
+	g.player = e;
+	g.boss = e;
+	return e;
+}
+
+fn shown_in_a_module()
+{
+	let g = Game { };
+	let e = alloc Enemy { n: 8 };
+	g.player = e;
+	current = e;
+	if let c = current {
+		io.println(f"current {c.n}");
+	}
+	current = none;
+}
+
+fn element_on_one_path(k: bool) -> ?*Enemy
+{
+	let g = Game { };
+	g.items.push(alloc Enemy { n: 9 });
+	let best: ?*Enemy = none;
+	for x in g.items {
+		if k {
+			best = x;
+		} else {
+			return best;
+		}
+		best = none;
+	}
+	return best;
+}
+
+fn copy_of_an_element() -> ?*Enemy
+{
+	let g = Game { };
+	g.items.push(alloc Enemy { n: 10 });
+	for x in g.items {
+		let e = x.copy_of();
+		e.up = x;
+		e.up = none;
+		return e;
+	}
+	return none;
+}
+
+fn text_of_a_walk() -> str
+{
+	let g = Game { player: alloc Enemy { next: alloc Enemy { s: text.copy("walk") } } };
+	if let first = g.player {
+		let cur = first;
+		if let n = cur.next {
+			cur = n;
+		}
+		let t = cur.s;
+		cur.s = "";
+		return t;
+	}
+	return "";
+}
+
+fn free(name: str, e: ?*Enemy)
+{
+	if let x = e {
+		io.println(f"{name} {x.n}");
+		delete(x);
+	} else {
+		io.println(f"{name} none");
+	}
+}
+
+fn main() -> int
+{
+	free("else", in_an_else(0));
+	free("else", in_an_else(1));
+	let out = List<*Enemy> { };
+	for k in 0..3 {
+		in_a_chain(&out, k);
+		in_a_switch(&out, k);
+	}
+	by_a_continue(&out, 2);
+	by_a_break(&out, 3);
+	for e in out {
+		free("out", e);
+	}
+	io.println(f"getter {by_a_getter()}");
+	io.println(f"closure {beside_a_closure()}");
+	io.println(f"pointer {by_a_pointer()}");
+	free("function", taken_by_a_function());
+	io.println(f"moved {moved_to_another_field()}");
+	free("nothing", nothing_twice());
+	shown_in_a_module();
+	free("path", element_on_one_path(true));
+	free("path", element_on_one_path(false));
+	free("copy", copy_of_an_element());
+	let t = text_of_a_walk();
+	io.println(t);
+	delete(t);
+	return 0;
+}

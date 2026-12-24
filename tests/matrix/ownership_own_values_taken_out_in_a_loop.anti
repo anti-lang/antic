@@ -1,0 +1,239 @@
+//! [M-12] [M-11] An element that a program takes out of its object inside the
+//! loop over it, and one that the program stores elsewhere before a later
+//! statement empties the object, keep their one owner.
+
+import anti.collection.{List};
+import anti.io;
+
+class E
+{
+	pub n: int = 0,
+	pub own next: ?*E = none,
+}
+
+class Row
+{
+	pub own xs: []?*E,
+}
+
+class Game
+{
+	pub own player: ?*E = none,
+	pub own boss: ?*E = none,
+	pub own items: List<*E> = List<*E> { },
+}
+
+class Pair
+{
+	pub own a: ?*E = none,
+	pub own b: ?*E = none,
+
+	fn destruct(self)
+	{
+		self.b = none;
+	}
+}
+
+fn number(r: *Row)
+{
+	for i in 0..3 {
+		r.xs[i] = alloc E { n: i };
+	}
+}
+
+fn fill(g: *Game)
+{
+	for i in 0..4 {
+		g.items.push(alloc E { n: i });
+	}
+}
+
+// The index of the loop names the place.
+fn by_index(k: int) -> ?*E
+{
+	let r = Row { xs: alloc [3]?*E };
+	number(&r);
+	for i, x in r.xs {
+		if let e = x {
+			if e.n == k {
+				r.xs[i] = none;
+				return e;
+			}
+		}
+	}
+	return none;
+}
+
+// A counter names it.
+fn by_counter(k: int) -> ?*E
+{
+	let r = Row { xs: alloc [3]?*E };
+	number(&r);
+	let i = 0;
+	for x in r.xs {
+		if let e = x {
+			if e.n == k {
+				r.xs[i] = none;
+				return e;
+			}
+		}
+		i += 1;
+	}
+	return none;
+}
+
+// The `=` stands after the loop.
+fn after_the_loop(k: int) -> ?*E
+{
+	let r = Row { xs: alloc [3]?*E };
+	number(&r);
+	let found: ?*E = none;
+	let at = 0;
+	for i, x in r.xs {
+		if let e = x {
+			if e.n == k {
+				found = e;
+				at = i;
+				break;
+			}
+		}
+	}
+	r.xs[at] = none;
+	return found;
+}
+
+fn into_a_list(out: *List<?*E>)
+{
+	let r = Row { xs: alloc [3]?*E };
+	number(&r);
+	for i, x in r.xs {
+		out.push(x);
+		r.xs[i] = none;
+	}
+}
+
+// The list is emptied after the loop.
+fn move_all(out: *List<*E>)
+{
+	let g = Game { };
+	fill(&g);
+	for x in g.items {
+		out.push(x);
+	}
+	g.items.clear();
+}
+
+fn move_into_a_field(to: *Game)
+{
+	let g = Game { };
+	fill(&g);
+	for x in g.items {
+		to.items.push(x);
+	}
+	g.items.clear();
+}
+
+fn split(low: *List<*E>, high: *List<*E>)
+{
+	let g = Game { };
+	fill(&g);
+	for x in g.items {
+		if x.n < 2 {
+			low.push(x);
+		} else {
+			high.push(x);
+		}
+	}
+	g.items.clear();
+}
+
+fn cut(p: *E)
+{
+	p.next = none;
+}
+
+// A function takes the value out of the object that held it.
+fn cut_by_a_call(out: *List<*E>)
+{
+	let g = Game { };
+	g.player = alloc E { n: 1, next: alloc E { n: 2 } };
+	if let p = g.player {
+		if let q = p.next {
+			out.push(q);
+			cut(p);
+		}
+	}
+}
+
+fn drop_boss(g: *Game)
+{
+	g.boss = none;
+}
+
+// A name that holds the address of the object reaches it as well.
+fn through_a_pointer()
+{
+	let g = Game { };
+	let e = alloc E { n: 7 };
+	g.player = e;
+	g.boss = e;
+	let p = &g;
+	drop_boss(p);
+}
+
+// The `destruct` empties one of the two fields.
+fn emptied_by_destruct()
+{
+	let e = alloc E { n: 8 };
+	let p = Pair { a: e, b: e };
+	io.println(f"{p.a != none}");
+}
+
+fn free_all(list: *List<*E>) -> int
+{
+	let sum = 0;
+	for x in list {
+		sum += x.n;
+		delete(x);
+	}
+	list.clear();
+	return sum;
+}
+
+fn main() -> int
+{
+	if let e = by_index(1) {
+		io.println(f"by_index {e.n}");
+		delete(e);
+	}
+	if let e = by_counter(2) {
+		io.println(f"by_counter {e.n}");
+		delete(e);
+	}
+	if let e = after_the_loop(1) {
+		io.println(f"after_the_loop {e.n}");
+		delete(e);
+	}
+	let some = List<?*E> { };
+	into_a_list(&some);
+	io.println(f"into_a_list {some.len()}");
+	for x in some {
+		if let e = x {
+			delete(e);
+		}
+	}
+	let one = List<*E> { };
+	let two = List<*E> { };
+	move_all(&one);
+	io.println(f"move_all {free_all(&one)}");
+	split(&one, &two);
+	io.println(f"split {free_all(&one)} {free_all(&two)}");
+	cut_by_a_call(&one);
+	io.println(f"cut_by_a_call {free_all(&one)}");
+	let to = Game { };
+	move_into_a_field(&to);
+	io.println(f"move_into_a_field {to.items.len()}");
+	through_a_pointer();
+	emptied_by_destruct();
+	return 0;
+}

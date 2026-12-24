@@ -806,22 +806,66 @@ each, until Eddie reviews them.
   object ends with it". Reason: the object in place is a local, and the rule
   gives no text.
 - `[provisional]` `M-12`: a read of an `own` field of a local object, of an inline part
-  of one or of the error of a `catch` gives a reference to that object. An `=` that gives
-  the same field another value takes the value out: what a read before it gave is no
-  reference from there to the end of its block. A store passes as well where such an `=`
-  follows it in its block and nothing between them leaves the block. The check follows a
-  local and the fields after its name alone, so a move goes by the name of the local and
-  not through a pointer to it. Reason: the teardown deletes what the field
-  holds, and `M-19` offers the field read for a pointer that the object does not own.
-  `all.push(g.hero);` of a local `g` that owns `hero` is refused with it, by the letter
-  of `M-19` on `keep`. A struct, an array or an object that holds such a part goes to no
-  function either, `c.target = g.hero; c.update();` included. A program that shares the
-  part makes the object by `let g = alloc Game { };` with `defer delete(g);`. Three forms stay open, T1400.
-  One is an `own` field behind another, `h.next.s`. One is a value given to the field
-  and used on, `h.s = t; return t;`, by a function as in `h.set(t);` or by a swap as
-  well. The last is an element of an `own` slice or collection, as in `return h.xs[0];`,
-  `for x in h.items { seen = x; }` and `for (k, x) in h.m { return x; }`. A refusal
-  there would leave `let x = h.xs[0]; h.xs[0] = none; return x;` without a way out.
+  of one or of the error of a `catch` gives a reference to that object. An `=` that
+  gives the same field another value takes the value out: what a read before it gave is
+  no reference from there to the end of its block. A store passes as well where such an
+  `=` follows it in its block and nothing between them leaves the block. The check
+  follows a local, the fields after its name and the elements of an `own` slice at a
+  constant index or at a name that keeps its value, so a move goes by the name of the
+  local and not through a pointer to it. Where an `own` field gave a local a pointer,
+  the name of that local does it as well: `if let n = h.next { let t = n.s; n.s = "";
+  return t; }`. Reason: the teardown deletes what the field holds, and `M-19` offers the
+  field read for a pointer that the object does not own. `all.push(g.hero);` of a local
+  `g` that owns `hero` is refused with it, by the letter of `M-19` on `keep`. A struct,
+  an array or an object that holds such a part goes to no function either, `c.target =
+  g.hero; c.update();` included. A program that shares the part makes the object by `let
+  g = alloc Game { };` with `defer delete(g);`. T1400 added the forms of the next two
+  lines.
+- `[provisional]` `M-12`: two more reads give a reference to the object that deletes the
+  value. One is an `own` field behind another, `h.next.s`. The other is an element of an
+  `own` slice or collection, `h.xs[0]` and the `x` of `for x in h.items`. Each is
+  refused in a `return` and a `yield`, and in a store to a module variable, to a name of
+  a block around the object, behind a parameter or into a list of a parameter. In every
+  other place it passes, `g.all.push(x)` and `g.stage().add(x)` included. It is free
+  after an `=` to a place of the same name, on any path, and after a call that gets a
+  way to the object. For the `x` of `for i, x in r.xs` an `=` to any element, `r.xs[i] =
+  none`, is one to that place. A store passes as well where a statement that may run
+  after it, up to the end of the block of the object, holds an `=` to an `own` place or
+  a call that gets a way to the object: `for x in g.items { out.push(x); }
+  g.items.clear();`. A `return` looks at what stands before it alone. An object whose
+  `destruct` may empty the place is left out. A value lent to a place outside, `current
+  = x; show(); current = none;`, stays refused, as the read of a field is. Reason: each
+  is a pointer to an object of `alloc`, which programs share beside its owner, and a
+  correct program that is refused is worse than an open form.
+- `[provisional]` `M-12`: `return t;` is refused where a statement before it in the same
+  block gave `t` to an `own` place of a local object, by `=` or by a literal: "`h` owns
+  `t` from line 4 and ends at line 6, make `h` with `alloc`". Between the two stands no
+  call, no `=` to an `own` place, no store through a pointer and nothing that leaves the
+  block. An object whose class has a `destruct`, or that a function literal or another
+  local leads to, is left out, and so is a value that may be `none`. Reason: in such a
+  block no other path and no other name has to be known.
+- `[provisional]` `M-12`: these stay open, and each hands out what a local object
+  deletes. `g.items.push(e); return e;` of an own list is the commonest. After `g.player
+  = e;` the check looks at a plain `return e;` alone, so `out.push(e);`, `return e.s;`
+  and `return (e, 1);` are open, and so is `return id(x);` of an element `x`. So are
+  `h.set(t); return t;`, a swap, and a value given in another block or before a call. So
+  are another name, `let u = t; h.s = t; return u;`, and a part read before, `let n =
+  e.next; g.player = e; return n;`. An element of an own list that the `iter` of the
+  program walks is one, and so is one that went through another list, `for x in g.items
+  { g.all.push(x); }` and then `for y in g.all { out.push(y); }`. An element or a given
+  value stored behind a pointer of a local is one too, and so is one in an object of
+  `alloc` that is returned. Reason: a function or a list between hides the owner.
+- `[provisional]` `M-11`: two results of a call stay open past `as?`: a text of
+  a local, `if let l = text_of(b.text()) as? *L { return l.t; }` of a `Builder` `b`, and a
+  part of a tuple, `let (b, i) = pair(&x);` with `b as? *L`. Reason: the class of the
+  result shows no text, and the name of the part has no call.
+- `[provisional]` `M-7`: one name at two `own` fields of one literal is refused,
+  "`player` owns `e`, so `boss` cannot own it". The second of `g.player = e; g.boss =
+  e;` is refused in the block of a local `g`, where the rule of `return t;` finds the
+  first. A later `=` to an `own` place, and a later call that gets a way to `g`, by its
+  name or by a `p` of `let p = &g;`, end that check. A value that may be `none` and an
+  object whose class has a `destruct` are left out in both. Reason: the teardown deletes
+  the object twice, and a program may still empty one of the two fields.
 - `[provisional]` `M-12`: a place that a pointer reaches lies outside the
   scope of every local, the memory of `alloc` in the same function included.
   Reason: the check cannot follow where that memory ends.

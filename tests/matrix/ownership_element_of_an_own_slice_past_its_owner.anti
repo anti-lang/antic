@@ -1,29 +1,131 @@
 //! [M-8] [M-12] An object deletes the elements of an `own` slice and of an
 //! `own` collection, so none of them may leave the block of the object.
 
-import anti.collection.{List};
+import anti.collection.{List, Map};
 
 class Holder
 {
 	pub own s: str = "",
 	pub own next: ?*Holder = none,
-	pub own xs: []?*Holder,
 	pub own items: List<*Holder> = List<*Holder> { },
+	pub own names: Map<str, *Holder> = Map<str, *Holder> { },
 }
+
+class Rack inherits Holder
+{
+	pub own xs: []?*Holder,
+}
+
+let kept: ?*Holder = none;
 
 fn of_a_slice() -> ?*Holder
 {
-	let h = Holder { xs: alloc [1]?*Holder };
+	let h = Rack { xs: alloc [1]?*Holder };
 	return h.xs[0];
 }
 
 fn of_a_list() -> ?*Holder
 {
-	let h = Holder { xs: alloc [1]?*Holder };
+	let h = Holder { };
 	for x in h.items {
 		return x;
 	}
 	return none;
+}
+
+fn by_a_pointer() -> ?*Holder
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	for p in &h.xs {
+		return *p;
+	}
+	return none;
+}
+
+fn by_a_local_slice() -> ?*Holder
+{
+	let h = Rack { xs: alloc [2]?*Holder };
+	let xs = h.xs;
+	return xs[0];
+}
+
+fn a_value_of_a_map()
+{
+	let h = Holder { };
+	for (k, x) in h.names {
+		kept = x;
+	}
+}
+
+fn a_key_of_a_map() -> str
+{
+	let h = Holder { };
+	for (k, x) in h.names {
+		return k;
+	}
+	return "";
+}
+
+fn by_values() -> ?*Holder
+{
+	let h = Holder { };
+	for x in h.names.values() {
+		return x;
+	}
+	return none;
+}
+
+fn by_a_pointer_to_the_list() -> ?*Holder
+{
+	let h = Holder { };
+	let l = &h.items;
+	for x in l {
+		return x;
+	}
+	return none;
+}
+
+fn pushed_into_another_list(all: *List<*Holder>)
+{
+	let h = Holder { };
+	for x in h.items {
+		all.push(x);
+	}
+}
+
+fn by_another_name() -> ?*Holder
+{
+	let h = Holder { };
+	for x in h.items {
+		let t = x;
+		return t;
+	}
+	return none;
+}
+
+fn on_one_path(n: int) -> ?*Holder
+{
+	let h = Holder { };
+	let best: ?*Holder = none;
+	for x in h.items {
+		if x.s.len > n {
+			best = x;
+		}
+	}
+	return best;
+}
+
+fn before_a_break(n: int) -> ?*Holder
+{
+	let h = Holder { };
+	let best: ?*Holder = none;
+	for x in h.items {
+		if x.s.len > n {
+			best = x;
+			break;
+		}
+	}
+	return best;
 }
 
 fn main() -> int

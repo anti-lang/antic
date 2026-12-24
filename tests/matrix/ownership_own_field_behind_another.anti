@@ -1,13 +1,23 @@
 //! [M-7] [M-12] The object of an `own` field deletes its own fields as well, so
 //! `h.next.s` ends with `h`.
 
+import anti.collection.{List, Map};
 import anti.text;
 
 class Holder
 {
 	pub own s: str = "",
 	pub own next: ?*Holder = none,
+	pub own items: List<*Holder> = List<*Holder> { },
+	pub own names: Map<str, *Holder> = Map<str, *Holder> { },
 }
+
+class Rack inherits Holder
+{
+	pub own xs: []?*Holder,
+}
+
+let kept: ?*Holder = none;
 
 fn behind() -> str
 {
@@ -16,6 +26,36 @@ fn behind() -> str
 		return n.s;
 	}
 	return "";
+}
+
+fn behind_two() -> str
+{
+	let h = Holder { };
+	if let n = h.next {
+		if let m = n.next {
+			return m.s;
+		}
+	}
+	return "";
+}
+
+fn of_a_list_behind() -> ?*Holder
+{
+	let h = Holder { };
+	if let n = h.next {
+		for x in n.items {
+			return x;
+		}
+	}
+	return none;
+}
+
+fn of_an_element()
+{
+	let h = Holder { };
+	for x in h.items {
+		kept = x.next;
+	}
 }
 
 fn main() -> int

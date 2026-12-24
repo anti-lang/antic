@@ -1,1 +1,4 @@
-ownership_own_field_behind_another.anti:16:10: error: `n.s` refers to the local `h`, which ends at line 19, `text.copy` gives a text of its own [escaping-local]
+ownership_own_field_behind_another.anti:26:10: error: `n.s` refers to the local `h`, which ends at line 29, give the field another value after the read, or `text.copy` gives a text of its own [escaping-local]
+ownership_own_field_behind_another.anti:36:11: error: `m.s` refers to the local `h`, which ends at line 40, give the field another value after the read, or `text.copy` gives a text of its own [escaping-local]
+ownership_own_field_behind_another.anti:47:11: error: `n.items` refers to the local `h`, which ends at line 51, make `h` with `alloc` [escaping-local]
+ownership_own_field_behind_another.anti:57:10: error: `x.next` refers to the local `h`, which ends at line 59, give the field another value after the read [escaping-local]
