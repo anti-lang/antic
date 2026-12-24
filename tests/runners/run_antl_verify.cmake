@@ -1,7 +1,8 @@
 # M7 of the first audit: the IR of a library file that antic --dev compiles
 # passes ir_verify. The copy of scale.antl returns i32 from a function that
-# returns i64, which the reader accepts and the verifier refuses. Run with
-# cmake -P and these values:
+# returns i64, which the reader accepts and the verifier refuses. A
+# program that imports the copy is refused as well. Run with cmake -P and
+# these values:
 #   ANTIC     the antic executable
 #   POKE      the poke_byte executable
 #   LIBS      the directory of the library files
@@ -37,4 +38,16 @@ string(FIND "${err}" "ret i32 in a function that returns i64" found)
 if(found LESS 0)
     message(FATAL_ERROR "antic --dev failed with ${status} without the "
                         "verifier's message\n${out}${err}")
+endif()
+# A program that imports the file is refused with the module of the damaged
+# function, as a file that the reader refuses.
+file(WRITE "${WORK}/app.anti" "import com.example.scale;\nfn main() -> int\n{\n\treturn 0;\n}\n")
+antic_run(status out err COMMAND -S -I "${LIBS}" -o "${WORK}/app.s"
+          "${WORK}/app.anti" "${WORK}/scale.antl")
+if(NOT status EQUAL 1)
+    message(FATAL_ERROR "antic took a library file that fails verification\n${out}${err}")
+endif()
+string(FIND "${err}" "antic: the library file of module `com.example.scale` is damaged, since its IR fails verification\n" found)
+if(found LESS 0)
+    message(FATAL_ERROR "the message names no damaged library file\n${err}")
 endif()

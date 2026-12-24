@@ -1097,5 +1097,9 @@ void ir_print(struct text *out, const struct ir_module *m);
 /* Check the structural and type rules of the IR. Every violation goes to
    errors, one per line. Returns true when there is none. */
 bool ir_verify(const struct ir_module *m, struct text *errors);
+/* ir_verify, and *first gets the first function that breaks a rule, or NULL
+   where none does. */
+bool ir_verify_first(const struct ir_module *m, struct text *errors,
+                     const struct ir_function **first);
 
 #endif

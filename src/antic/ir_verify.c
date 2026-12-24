@@ -21,6 +21,7 @@ struct verifier {
     const struct ir_function *f;
     const struct ir_block *b;
     struct text *errors;
+    const struct ir_function *first;    /* the first that breaks a rule */
     bool ok;
 };
 
@@ -40,6 +41,9 @@ static void fail(struct verifier *v, const char *format, ...)
         text_appendf(v->errors, " b%" PRIu32, v->b->index);
     }
     text_appendf(v->errors, ": %s\n", message);
+    if (v->first == NULL) {
+        v->first = v->f;
+    }
     v->ok = false;
 }
 
@@ -610,7 +614,15 @@ static void arith_facts_ok(struct verifier *v, const struct ir_inst *inst,
 
 bool ir_verify(const struct ir_module *m, struct text *errors)
 {
-    struct verifier v = {m, NULL, NULL, errors, true};
+    const struct ir_function *first;
+
+    return ir_verify_first(m, errors, &first);
+}
+
+bool ir_verify_first(const struct ir_module *m, struct text *errors,
+                     const struct ir_function **first)
+{
+    struct verifier v = {m, NULL, NULL, errors, NULL, true};
     bool *slots;
     size_t i;
     size_t j;
@@ -690,5 +702,6 @@ bool ir_verify(const struct ir_module *m, struct text *errors)
             check_definitions(&v);
         }
     }
+    *first = v.first;
     return v.ok;
 }

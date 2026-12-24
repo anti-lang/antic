@@ -586,6 +586,7 @@ static bool lower_checked(const char *input, const char *file,
                           struct ir_module *ir, bool dev)
 {
     struct text errors = {0};
+    const struct ir_function *first;
     bool ok;
 
     tree->file = file;
@@ -599,8 +600,17 @@ static bool lower_checked(const char *input, const char *file,
     if (refuse_c_functions(input, module, ir, ir)) {
         return false;
     }
-    ok = ir_verify(ir, &errors);
-    if (!ok) {
+    ok = ir_verify_first(ir, &errors, &first);
+    /* DESIGN: antic verifies the IR of a module before it writes the library
+       file, so a function of another module that breaks a rule comes from a
+       file changed after that, T1457 of docs/audit/tests-findings.md. */
+    if (!ok && first != NULL && first->module != NULL &&
+        !ir_in_unit(first->module, first->unit, module)) {
+        say_antic("the library file of module `%s` is damaged, since its IR "
+                  "fails verification\n%s",
+                  first->unit != NULL ? first->unit : first->module,
+                  text_cstr(&errors));
+    } else if (!ok) {
         say_antic("internal error, the IR of %s fails "
                   "verification\n%s", input, text_cstr(&errors));
     }
