@@ -1268,15 +1268,6 @@ bool anti_rt_macho_symbol(const struct anti_macho_table *t, const char *name,
     return false;
 }
 
-/* DESIGN: a Mach-O link keeps the debug information in the objects and
-   names them in its symbol table, the debug map. An object path stands
-   before the functions it holds, and each function has two entries, its
-   start and its size. A link can give two names to one function and the
-   size to one of them, so an entry of size 0 matches no address. An
-   entry whose name lies outside the names ends what it would replace:
-   an object entry leaves the functions after it without an object, and
-   a function start closes the function before it. Either would otherwise
-   lend its range or its file to a function it does not describe. */
 const char *anti_rt_macho_object_id(const struct anti_macho_table *t,
                                     const char *object)
 {
@@ -1309,6 +1300,15 @@ bool anti_rt_macho_object_has(const uint8_t *file, size_t size,
            anti_rt_macho_symbol(&t, id, &vaddr);
 }
 
+/* DESIGN: a Mach-O link keeps the debug information in the objects and
+   names them in its symbol table, the debug map. An object path stands
+   before the functions it holds, and each function has two entries, its
+   start and its size. A link can give two names to one function and the
+   size to one of them, so an entry of size 0 matches no address. An
+   entry whose name lies outside the names ends what it would replace:
+   an object entry leaves the functions after it without an object, and
+   a function start closes the function before it. Either would otherwise
+   lend its range or its file to a function it does not describe. */
 bool anti_rt_macho_debug_map(const struct anti_macho_table *t, uint64_t vaddr,
                              const char **object, const char **symbol,
                              uint64_t *start)

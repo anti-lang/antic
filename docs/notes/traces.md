@@ -90,6 +90,8 @@ these rules:
 - A symbol names a function on macOS where no other function starts between the two, by
   the function starts that a strip keeps. So a static function of a stripped library stays
   raw. An image of the system cache takes the nearest symbol.
+  A library linked with `-no_function_starts` has raw frames, although its symbols are
+  there.
 - On Linux the file of a module counts where its program headers are those in
   memory. The file of the module that holds the runtime needs the same build id as
   well.
