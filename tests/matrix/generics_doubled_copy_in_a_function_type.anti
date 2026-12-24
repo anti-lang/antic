@@ -1,0 +1,14 @@
+//! [G-8] A generic struct whose field names a copy of it with a function type
+//! of its `T` in a tuple.
+
+struct Grow<T>
+{
+	next: ?*Grow<(fn(T) -> T, int)> = none,
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

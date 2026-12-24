@@ -1,0 +1,16 @@
+//! [G-8] A generic class that names a copy of itself with a pair of its `T` as
+//! the argument of a generic of another module.
+
+import anti.collection.{List};
+
+class Grow<T>
+{
+	next: ?*List<*Grow<(T, T)>> = none,
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

@@ -1174,7 +1174,7 @@ static struct name copy_name(struct checker *c, const struct type *generic,
 {
     struct text out = {0};
 
-    types_copy_name(&out, generic, args, false);
+    types_copy_name(&out, generic, args, false, COPY_NAME_MAX);
     return sema_copy_name(c, &out, cut);
 }
 
@@ -1498,12 +1498,12 @@ static struct type *copy_named(struct checker *c, struct type *generic,
        copy around it, so a chain of copies builds a type deeper than
        the program writes. */
     if (types_depth_above(args, count) > TYPES_NEST_MAX) {
-        if (!c->copy_refused) {
-            c->copy_refused = true;
+        if (!c->copy_refused && !c->copy_name_refused) {
             sema_error_at(c, generic->type_params[0]->param->pos,
                           "a copy of `%s` nests deeper than %d levels",
                           sema_tn(generic), TYPES_NEST_MAX);
         }
+        c->copy_refused = true;
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: the copies a module names are bounded in number as well

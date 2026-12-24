@@ -1,0 +1,19 @@
+//! [G-8] The body of a method of a generic class makes a copy of the class with
+//! a pair of its `T`, and calls the method of it.
+
+class Grow<T>
+{
+	n: int = 0,
+
+	pub fn run(self, x: T) -> int
+	{
+		let next = Grow<(T, T)> { };
+		return next.run((x, x));
+	}
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.run(1);
+}

@@ -1063,7 +1063,9 @@ argument. `List<Enemy>` is refused, and `List<*Enemy>` holds pointers.
 `G-8`. Each use with concrete arguments compiles a copy. Two uses with the
 same arguments are one type in every module. A generic that nothing uses
 compiles to nothing. A dev build marks each copy link-once, and a release
-build merges copies with identical code.
+build merges copies with identical code. A generic whose copies name ever
+deeper copies of it is refused, whether a field, a base, a signature or a body
+names them.
 
 `G-9`. Type arguments are inferred from the arguments of a call and from
 the field values of a struct literal. Inference walks up the bases of a

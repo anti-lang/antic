@@ -683,9 +683,10 @@ unsigned types_spelling_of(enum type_name name);
    without a base spells `c.int`, which stands for it. */
 unsigned types_item_spelled(const struct item *it);
 /* The name of t as types_name gives it, with the second name of each
-   type whose bit stands in spelled. */
+   type whose bit stands in spelled. A name of more than max bytes is written
+   in part, and that part has more than max bytes too. */
 void types_name_spelled(struct text *out, const struct type *t,
-                        unsigned spelled);
+                        unsigned spelled, size_t max);
 /* DESIGN: by 1 of "Answers of 2026-11-23" in docs/decisions.md, a page
    of `anti doc` writes a type of another module as the declaration of
    its item spells it, `*random.Random`. The item records the module
@@ -731,12 +732,12 @@ void types_signature(struct text *out, const struct type *fn, bool self);
 void types_symbol_name(struct text *out, const struct type *t);
 /* The name of the copy of the generic g with the arguments args,
    `Pair<int, str>`, with the modules of the arguments when qualified is
-   set. */
+   set, and max as for types_name_spelled. */
 void types_copy_name(struct text *out, const struct type *g,
-                     struct type *const *args, bool qualified);
+                     struct type *const *args, bool qualified, size_t max);
 /* The arguments of a copy as its name spells them, `<int, str>`. */
 void types_copy_args(struct text *out, struct type *const *args,
-                     size_t count, bool qualified);
+                     size_t count, bool qualified, size_t max);
 
 /* Whether t is an integer type: i8 to i64, u8 to u64 and the three
    target-sized types. `char`, `bool` and an enum are not. t is not

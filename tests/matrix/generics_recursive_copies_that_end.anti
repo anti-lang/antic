@@ -1,0 +1,64 @@
+//! [G-8] Generics that name copies of themselves and end: with the same
+//! argument, with two that change places, and through a list. A long chain of
+//! pairs that the program writes ends as well.
+
+import anti.collection.{List};
+import anti.io;
+
+class Chain<T>
+{
+	pub value: T,
+	pub next: ?*Chain<T> = none,
+}
+
+struct Turn<K, V>
+{
+	key: K,
+	value: V,
+	back: ?*Turn<V, K> = none,
+}
+
+class Tree<T>
+{
+	pub value: T,
+	pub parts: List<*Tree<T>> = List<*Tree<T>> { },
+
+	pub fn count(self) -> int
+	{
+		let n = 1;
+		for part in self.parts {
+			n += part.count();
+		}
+		return n;
+	}
+}
+
+struct Two<T>
+{
+	a: T,
+	b: T,
+	last: ?*Two<(int, int)> = none,
+}
+
+fn main() -> int
+{
+	let end = Chain<int> { value: 2 };
+	let start = Chain<int> { value: 1, next: &end };
+	if let n = start.next {
+		io.println(f"chain {start.value} {n.value}");
+	}
+	let there = Turn<str, int> { key: "k", value: 7 };
+	let here = Turn<int, str> { key: 7, value: "k", back: &there };
+	if let b = here.back {
+		io.println(f"turn {b.key} {b.value}");
+	}
+	let root = Tree<int> { value: 0 };
+	let leaf = alloc Tree<int> { value: 1 };
+	defer delete(leaf);
+	root.parts.push(leaf);
+	io.println(f"tree {root.count()}");
+	let pairs = Two<(int, int)> { a: (1, 2), b: (3, 4) };
+	let more = Two<((int, int), (int, int))> { a: (pairs.a, pairs.b), b: (pairs.b, pairs.a) };
+	io.println(f"two {more.b.1.0}");
+	return 0;
+}

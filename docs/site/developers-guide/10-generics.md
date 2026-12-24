@@ -1188,7 +1188,7 @@ Every use of a generic with concrete arguments has a compiled copy, and two uses
 - A release build compiles the whole program, so each copy exists once. It then merges the copies whose code is identical and keeps the first.
 - C sees no generic and no copy of one. `export` before a generic function, struct or class is refused.
 - Every build checks every copy, `antic --front-end` and `anti check` included. An error that a copy alone shows stands in their output as in a build.
-- A generic whose copies name ever deeper copies of it, as `deep<T>` calling `deep<Tag<T>>`, would make copies without end, and the checker refuses it.
+- A generic whose copies name ever deeper copies of it, as `deep<T>` calling `deep<Tag<T>>` or a field `?*G<(T, T)>` of `G<T>`, would make copies without end, and the checker refuses it.
 
 ```anti
 //! name: copies

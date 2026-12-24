@@ -78,7 +78,7 @@ const char *sema_tn(const struct type *t)
     struct text text = {0};
     char *buffer = buffers[next++ % 4];
 
-    types_name_spelled(&text, t, module_spelled);
+    types_name_spelled(&text, t, module_spelled, sizeof buffers[0]);
     text_format(buffer, sizeof buffers[0], "%s", text_cstr(&text));
     text_free(&text);
     return buffer;
@@ -849,7 +849,9 @@ bool sema_refuse_deep(struct checker *c, struct pos pos,
         return false;
     }
     c->types->deep = false;
-    if (c->copy_refused || c->deep_refused) {
+    /* A chain of copies that doubles a name has the message on the name. */
+    if (c->copy_refused || c->deep_refused ||
+        (generic != NULL && c->copy_name_refused)) {
         return true;
     }
     c->deep_refused = true;

@@ -1,0 +1,18 @@
+//! [G-8] A generic class whose base names a copy of the class with a pair of
+//! its `T`.
+
+class Base<T>
+{
+	next: ?*Grow<(T, T)> = none,
+}
+
+class Grow<T> inherits Base<T>
+{
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

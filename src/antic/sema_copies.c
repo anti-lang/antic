@@ -337,11 +337,13 @@ static void refuse_nest(struct copies *k, const struct item *generic)
    `deep<T>` calling `deep<Tag<T>>` names new copies without end. A body
    made at the end of a chain of COPY_DEPTH_MAX copies is refused, as a
    chain of copies of types is, and so is a module that names more than
-   COPY_COUNT_MAX copies of functions. */
+   COPY_COUNT_MAX copies of functions. A chain that doubles a name has the
+   message on the name. */
 static void add_work(struct copies *k, const struct item *from, struct item *to,
                      const struct generic_map *map)
 {
     if (k->making >= COPY_DEPTH_MAX) {
+        k->failed = k->failed || k->c->copy_name_refused;
         refuse(k, from, REFUSE_DEPTH);
         return;
     }
@@ -356,7 +358,8 @@ static void add_work(struct copies *k, const struct item *from, struct item *to,
 }
 
 /* The name of the function name of the copy, `List<geo.Point>.push`,
-   whose arguments carry their modules as its symbol does. */
+   whose arguments carry their modules as its symbol does. A copy with a cut name
+   is refused already, so that name does. */
 static struct name symbol_name(struct copies *k, const struct type *copy,
                                const struct name *name)
 {
@@ -364,7 +367,11 @@ static struct name symbol_name(struct copies *k, const struct type *copy,
     struct name made;
     char *text;
 
-    types_symbol_name(&out, copy);
+    if (copy->name.length > COPY_NAME_MAX) {
+        text_append_bytes(&out, copy->name.text, copy->name.length);
+    } else {
+        types_symbol_name(&out, copy);
+    }
     text_appendf(&out, ".%.*s", (int)name->length, name->text);
     text = arena_alloc(k->c->arena, out.length + 1);
     memcpy(text, text_cstr(&out), out.length + 1);
@@ -514,7 +521,7 @@ static struct name copy_name(struct copies *k, const struct name *generic,
     bool cut;
 
     text_appendf(&out, "%.*s", (int)generic->length, generic->text);
-    types_copy_args(&out, args, count, true);
+    types_copy_args(&out, args, count, true, COPY_NAME_MAX);
     return sema_copy_name(k->c, &out, &cut);
 }
 

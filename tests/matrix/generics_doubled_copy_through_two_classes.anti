@@ -1,0 +1,18 @@
+//! [G-8] Two generic classes that name each other, one with a pair of its `T`.
+
+class Other<T, U>
+{
+	next: ?*Grow<(T, U)> = none,
+}
+
+class Grow<T>
+{
+	other: ?*Other<T, T> = none,
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

@@ -1,0 +1,14 @@
+//! [G-8] A generic class whose field names a copy of it with a pair of its `T`.
+//! Each copy doubles the type of the one before, and there is no last one.
+
+class Grow<T>
+{
+	next: ?*Grow<(T, T)> = none,
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

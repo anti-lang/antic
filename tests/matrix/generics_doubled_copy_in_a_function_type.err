@@ -1,0 +1,1 @@
+generics_doubled_copy_in_a_function_type.anti:4:13: error: the copies of `Grow` name ever deeper copies of it

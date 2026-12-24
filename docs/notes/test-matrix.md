@@ -849,6 +849,9 @@ Where two rules meet, and where three do:
   enum without values.
 - `--front-end` and a generic that names ever deeper copies of itself, by
   R068: `error_copies_deep_front_end`.
+- A generic whose copy names one with a pair of its argument, by `G-8`: the
+  refusals `generics_doubled_copy_*`. `generics_recursive_copies_that_end`
+  holds the correct ones.
 - A generic call and an argument of another shape, by R065: the four
   refusals `types_generic_call_with_*`.
   `types_generic_call_that_no_argument_gives` keeps the older message.

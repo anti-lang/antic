@@ -1,0 +1,18 @@
+//! [G-8] A method of a generic class gives a copy of the class with a pair of
+//! its `T`. The names double, so the message is on the name.
+
+class Grow<T>
+{
+	n: int = 0,
+
+	pub fn next(self) -> ?*Grow<(T, T)>
+	{
+		return none;
+	}
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

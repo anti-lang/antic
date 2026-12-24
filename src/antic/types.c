@@ -304,6 +304,8 @@ static const char *operator_spelling(enum token_kind op)
 }
 
 static void print_type(struct text *out, const struct type *t, bool qualified);
+static void print_copy(struct text *out, const struct type *g,
+                       struct type *const *args, bool qualified);
 static void print_fn(struct text *out, const struct type *t, bool qualified,
                      size_t first);
 
@@ -989,14 +991,33 @@ void types_signature(struct text *out, const struct type *fn, bool self)
    at every level. antic runs on one thread. */
 static unsigned spelled_names;
 
+/* The length of the text past which print_type writes nothing more, set in the
+   same way. DESIGN: a type may name another twice, as `(T, T)` does, so a name
+   in a chain of copies doubles at each step. A caller that cuts a long name or
+   refuses it says how much of it it needs. */
+static size_t print_end = SIZE_MAX;
+
+/* Set print_end for max bytes more in out. Gives what it was. */
+static size_t limit_print(const struct text *out, size_t max)
+{
+    size_t outer = print_end;
+
+    if (max < SIZE_MAX - out->length && out->length + max < outer) {
+        print_end = out->length + max;
+    }
+    return outer;
+}
+
 void types_name_spelled(struct text *out, const struct type *t,
-                        unsigned spelled)
+                        unsigned spelled, size_t max)
 {
     unsigned outer = spelled_names;
+    size_t end = limit_print(out, max);
 
     spelled_names = spelled;
     print_type(out, t, false);
     spelled_names = outer;
+    print_end = end;
 }
 
 /* The one list of the type names, indexed by enum type_name: the name,
@@ -1261,7 +1282,7 @@ void types_name_doc(struct text *out, const struct type *t, unsigned spelled,
 
     spelled_quals = quals;
     spelled_qual_count = qual_count;
-    types_name_spelled(out, t, spelled);
+    types_name_spelled(out, t, spelled, SIZE_MAX);
     spelled_quals = outer_quals;
     spelled_qual_count = outer_count;
 }
@@ -1364,6 +1385,9 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
     };
     size_t i;
 
+    if (out->length > print_end) {
+        return;
+    }
     switch (t->kind) {
     case TYPE_POINTER:
         text_append(out, t->nullable ? "?*" : "*");
@@ -1415,7 +1439,7 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
             /* The arguments of a copy follow the records too, so the
                name is written again from them. */
             if (t->generic != NULL) {
-                types_copy_name(out, t->generic, t->args, false);
+                print_copy(out, t->generic, t->args, false);
                 return;
             }
         }
@@ -1432,17 +1456,9 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
     }
 }
 
-void types_copy_name(struct text *out, const struct type *g,
-                     struct type *const *args, bool qualified)
-{
-    text_appendf(out, "%.*s", (int)g->name.length, g->name.text);
-    if (g->type_param_count > 0) {
-        types_copy_args(out, args, g->type_param_count, qualified);
-    }
-}
-
-void types_copy_args(struct text *out, struct type *const *args,
-                     size_t count, bool qualified)
+/* The arguments of a copy, `<int, str>`. */
+static void print_args(struct text *out, struct type *const *args,
+                       size_t count, bool qualified)
 {
     size_t i;
 
@@ -1454,13 +1470,40 @@ void types_copy_args(struct text *out, struct type *const *args,
     text_append(out, ">");
 }
 
+static void print_copy(struct text *out, const struct type *g,
+                       struct type *const *args, bool qualified)
+{
+    text_appendf(out, "%.*s", (int)g->name.length, g->name.text);
+    if (g->type_param_count > 0) {
+        print_args(out, args, g->type_param_count, qualified);
+    }
+}
+
+void types_copy_name(struct text *out, const struct type *g,
+                     struct type *const *args, bool qualified, size_t max)
+{
+    size_t end = limit_print(out, max);
+
+    print_copy(out, g, args, qualified);
+    print_end = end;
+}
+
+void types_copy_args(struct text *out, struct type *const *args,
+                     size_t count, bool qualified, size_t max)
+{
+    size_t end = limit_print(out, max);
+
+    print_args(out, args, count, qualified);
+    print_end = end;
+}
+
 void types_symbol_name(struct text *out, const struct type *t)
 {
     if (t->generic == NULL) {
         text_appendf(out, "%.*s", (int)t->name.length, t->name.text);
         return;
     }
-    types_copy_name(out, t->generic, t->args, true);
+    print_copy(out, t->generic, t->args, true);
 }
 
 bool types_is_integer(const struct type *t)

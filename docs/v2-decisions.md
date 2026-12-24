@@ -467,6 +467,11 @@ each, until Eddie reviews them.
   type parameters of its own either, and the message names the kind: "a function
   of a struct takes no type parameters of its own". Reason: `G-11` names a class
   alone, and `T-7` gives the bodies of the three one form.
+- `[provisional]` `G-8`: a chain of copies that doubles its argument, `?*G<(T, T)>`, has
+  the message of any other, "the copies of `G` name ever deeper copies of it". Where
+  a signature or a body names the next copy, the name passes 65536 bytes first. The
+  message is then "a copy of `G` has a name longer than 65536 bytes", alone. Reason:
+  these are the two refusals of v1 for such a chain, and one mistake gets one message.
 - `[provisional]` `G-1`, `G-11`: a type parameter written `N: int` is refused with
   "`int` is no constraint, and a generic takes types alone", as is every other
   built-in type after the `:`, and a `worker fn` with a list of type parameters
