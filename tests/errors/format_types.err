@@ -6,4 +6,4 @@ format_types.anti:26:15: error: unknown format `{x:b}` for `f64`
 format_types.anti:27:15: error: a format specification stands on a number or a `str`, and this is a `bool`
 format_types.anti:28:15: error: a format specification stands on a number or a `str`, and this is a `char`
 format_types.anti:29:16: error: `Pair` does not meet `Text`
-format_types.anti:30:17: error: `?*Node` does not meet `Text`
+format_types.anti:30:17: error: `?*Node` does not meet `Text`, so give another value with `??` or read it with `if let` or `let ... else`

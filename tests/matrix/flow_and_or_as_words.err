@@ -1,0 +1,4 @@
+flow_and_or_as_words.anti:6:11: error: `and` is no operator of Anti, write `&&`
+flow_and_or_as_words.anti:11:7: error: `or` is no operator of Anti, write `||`
+flow_and_or_as_words.anti:14:10: error: `and` is no operator of Anti, write `&&`
+flow_and_or_as_words.anti:21:3: error: expected `;`

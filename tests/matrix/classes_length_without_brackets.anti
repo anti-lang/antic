@@ -1,0 +1,36 @@
+//! A function of a value without its brackets. The message writes the call
+//! where the function takes no argument, cannot fail and gives a value, and
+//! where the place takes one. [F-12]
+
+import anti.collection.{List};
+import anti.lang;
+
+class Shelf
+{
+	pub jars: List<int> = List<int> { },
+
+	pub fn count(self, extra: int = 0) -> int { return self.jars.len() + extra; }
+	pub fn at(self, i: int) -> int { return self.jars[i]; }
+	pub fn load(self) -> int may fail { fail "nothing"; }
+	pub fn clear(self) { }
+}
+
+fn run(f: fn() -> int) { }
+
+fn main() -> int
+{
+	let l = List<int> { };
+	let shelf = Shelf { };
+	let maybe: ?*Shelf = none;
+	if l.len > 3 { }
+	let a = shelf.jars.len;
+	let b = shelf.count;
+	let d = shelf.at;
+	let e = shelf.load;
+	let g = shelf.clear;
+	let h = maybe.count;
+	run(shelf.count);
+	l.len = 3;
+	let p = &l.len;
+	return 0;
+}

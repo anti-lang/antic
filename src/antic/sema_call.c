@@ -2285,9 +2285,54 @@ static void refuse_owned_elements(struct checker *c, const struct expr *e,
     }
 }
 
+/* Append e as a program writes it inside an `f"..."`: a name, a path of
+   fields, a number or a `bool`, and `...` for anything longer. */
+static void write_part(struct text *out, const struct expr *e)
+{
+    const struct expr *of =
+        e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_MINUS
+            ? e->as.unary.operand
+            : e;
+
+    if (of->kind == EXPR_INT || of->kind == EXPR_FLOAT) {
+        text_append(out, of != e ? "-" : "");
+        text_append_bytes(out, of->spelling.bytes, of->spelling.length);
+    } else if (e->kind == EXPR_BOOL) {
+        text_append(out, e->as.boolean ? "true" : "false");
+    } else if (!sema_spell(out, e)) {
+        text_append(out, "...");
+    }
+}
+
+/* Refuse arg of type t at a parameter of type format, where an `f"..."` takes
+   the value. The message writes the `f"..."`, inside the call of written where
+   arg is its one argument. False where t passes or no `f"..."` takes it. */
+static bool refuse_bare_value(struct checker *c, const struct expr *written,
+                              bool only, const struct expr *arg,
+                              const struct type *t, const struct type *format)
+{
+    struct text form = {0};
+    bool named;
+
+    if (!types_is_format(format) || sema_is_error(t) || t == format ||
+        t->kind == TYPE_STR || !sema_meets_text(c, t)) {
+        return false;
+    }
+    named = only && sema_spell(&form, written);
+    text_append(&form, named ? "(f\"{" : "f\"{");
+    write_part(&form, arg);
+    text_append(&form, named ? "}\")" : "}\"");
+    sema_error_at(c, arg->pos, "expected `%s`, found `%s`, write `%s`",
+                  sema_tn(format), sema_tn(t), text_cstr(&form));
+    text_free(&form);
+    return true;
+}
+
 static struct type *check_call(struct checker *c, struct expr *e,
                                struct type *expected, struct generic_call *g)
 {
+    /* The callee before a module or a base is written out of it. */
+    const struct expr written = *e->as.call.callee;
     struct callee_form form;
     struct expr *callee;
     struct type *fn;
@@ -2349,6 +2394,8 @@ static struct type *check_call(struct checker *c, struct expr *e,
                                  : sema_check_fn_place(c, arg,
                                                        fn->params[i]);
             ok = !sema_refuse_c_function(c, sym, arg, t, fn->params[i]) &&
+                 !refuse_bare_value(c, &written, given == form.fixed + 1, arg,
+                                    t, fn->params[i]) &&
                  sema_require(c, arg, t, fn->params[i]) && ok;
         } else {
             struct type *t = sema_check_expr(c, arg, NULL);
@@ -2521,6 +2568,29 @@ static bool type_namespace(struct checker *c, struct expr *e,
     return false;
 }
 
+/* Refuse e, which names the function m of a value and does not call it. The
+   message writes the call where that is all the program lacks: m takes no
+   argument, cannot fail and gives a value, and the place takes the result of
+   a call. */
+static void refuse_uncalled(struct checker *c, const struct expr *e,
+                            const struct item *m)
+{
+    const struct name *name = &e->as.field.name;
+    const struct type *fn = m->symbol != NULL ? m->symbol->type : NULL;
+    struct text call = {0};
+    bool alone = fn != NULL && fn->kind == TYPE_FN && !fn->may_fail &&
+                 !fn->never && fn->result->kind != TYPE_VOID &&
+                 m->type_param_count == 0 && c->no_call != e &&
+                 1 + filled_by_defaults(m->symbol, 1) == fn->param_count &&
+                 sema_spell(&call, e);
+
+    sema_error_at(c, e->pos, "call `%.*s`, a function of a value is no "
+                  "function value%s%s%s", (int)name->length, name->text,
+                  alone ? ", write `" : "", alone ? text_cstr(&call) : "",
+                  alone ? "()`" : "");
+    text_free(&call);
+}
+
 /* A name on a value of the struct s that no field of s holds: a name its
    base promotes, or a refusal. */
 static struct type *check_member_name(struct checker *c, struct expr *e,
@@ -2556,8 +2626,7 @@ static struct type *check_member_name(struct checker *c, struct expr *e,
        `F-12` of docs/v2-spec.md. A bound function would be a closure that
        outlives its statement, by row 32 of docs/v2-feature-ledger.md. */
     if (m != NULL && m->kind == ITEM_FN) {
-        sema_error_at(c, e->pos, "call `%.*s`, a function of a value is no "
-                      "function value", (int)name->length, name->text);
+        refuse_uncalled(c, e, m);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: a constant of a body is reached as `T.N`, never
@@ -2646,8 +2715,7 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
                                   body_of(base)->kind == TYPE_INTERFACE)) {
         const struct item *m = sema_find_member(body_of(base), name);
         if (m != NULL && m->kind == ITEM_FN) {
-            sema_error_at(c, e->pos, "call `%.*s`, a function of a value is "
-                          "no function value", (int)name->length, name->text);
+            refuse_uncalled(c, e, m);
             return sema_builtin(c, TYPE_ERROR);
         }
     }
@@ -2690,6 +2758,7 @@ struct type *sema_check_field(struct checker *c, struct expr *e)
         const struct expr *written = e->as.field.base;
         size_t first = c->diags->count;
         struct type *got;
+        c->no_call = e;
         e->as.field.base->type = types_without_none(c->types, base);
         got = check_field_of(c, e, e->as.field.base->type);
         if (c->diags->count == first && !sema_is_error(got)) {

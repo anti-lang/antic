@@ -1,0 +1,28 @@
+//! `and` and `or` between two conditions are `&&` and `||`. A name `and` after
+//! a forgotten `;` is no operator, so the message names the `;`. [S-1]
+
+fn both(a: bool, b: bool) -> bool
+{
+	return a and b;
+}
+
+fn either(a: bool, b: bool) -> int
+{
+	if a or !b {
+		return 1;
+	}
+	while a and(b) do { }
+	return 0;
+}
+
+fn next(a: int) -> int
+{
+	let and = a
+		and = 3;
+	return and;
+}
+
+fn main() -> int
+{
+	return 0;
+}

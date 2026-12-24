@@ -347,7 +347,7 @@ not 0, and a negative `k` visits the same values in reverse order. `for
 `S-19`. `for x in e` over an array or a slice gives a copy of each element,
 and `for i, x in e` gives the index as well. `for p in &e` gives a `*T` to
 each element. The loop variable is read-only: "`x` is a copy, write `for x
-in &e`".
+in &e`". Over a `List` the message of an index writes `for i, x in l.items()`.
 
 `S-20`. `for x in e` over a value whose type has `operator fn iter` calls
 `iter` once and then `next` of the iterator until it gives `none`. Over a
@@ -684,7 +684,8 @@ is refused there.
 
 `F-12`. `x.f(args)` on a struct, class or enum value passes `&x` as `self`,
 and on a pointer passes the pointer. `x.f` without a call is refused: "call
-`f`, a function of a value is no function value". A bound
+`f`, a function of a value is no function value". Where the call lacks its
+brackets alone the message ends with "write `x.f()`". A bound
 function would be a closure that outlives its statement.
 
 ## Classes, interfaces and Object
@@ -1377,7 +1378,9 @@ fn main() -> int
 `W-1`. `f"..."` and `rf"..."` have the type `anti.lang.Format`, two words
 like a function value. A format value stands as an argument at a parameter
 of type `Format` alone: "an `f\"...\"` stands as an argument". A `str`
-passes at a `Format` parameter.
+passes at a `Format` parameter. Any other value that meets `Text` is refused
+there with the form to write: "expected `Format`, found `int`, write
+`io.println(f\"{5}\")`".
 
 `W-2`. A parameter of type `Format` is passed on as an argument or written
 with `fmt.write(out)` into a `*Sink`. Storing it, returning it and binding
@@ -1396,7 +1399,8 @@ of `anti.graphics` implement it.
 }`. Numbers, `bool`, `char` and `str` meet it built in, every class meets
 it through `Object`, and a struct implements it. An enum meets it and
 writes the name of its value, as `J-3` does. A `?T` and a struct that does
-not implement it are refused in `{}`: "`Spot` does not meet `Text`".
+not implement it are refused in `{}`: "`Spot` does not meet `Text`". For a
+`?T` whose `T` meets it the message names `??`, `if let` and `let ... else`.
 
 `W-6`. A number writes its decimal digits. A float writes the fewest digits
 that read back as the same value. They stand in positional form when the

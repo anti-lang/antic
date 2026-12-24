@@ -20,7 +20,7 @@ expression_forms.anti:62:25: error: unknown format `{n:e}` for `int`
 expression_forms.anti:63:25: error: unknown format `{n:f}` for `int`
 expression_forms.anti:65:11: error: cannot find module `nope`
 expression_forms.anti:66:11: error: unknown struct `f`
-expression_forms.anti:67:11: error: call `get`, a function of a value is no function value
+expression_forms.anti:67:11: error: call `get`, a function of a value is no function value, write `k.get()`
 expression_forms.anti:68:12: error: unknown name `nothing`
 expression_forms.anti:69:12: error: unknown name `nothing`
 expression_forms.anti:70:20: error: unknown name `nothing`

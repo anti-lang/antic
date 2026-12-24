@@ -1,0 +1,5 @@
+flow_for_index_over_a_list.anti:17:6: error: `for i, x` binds the index and the element of a slice or an array, write `for i, x in l.items()`
+flow_for_index_over_a_list.anti:18:6: error: `for i, x` binds the index and the element of a slice or an array, write `for at, jar in shelf.jars.items()`
+flow_for_index_over_a_list.anti:19:6: error: `for i, x` binds the index and the element of a slice or an array
+flow_for_index_over_a_list.anti:20:6: error: `for i, x` binds the index and the element of a slice or an array
+flow_for_index_over_a_list.anti:21:15: error: `for x in &e` walks an array or a slice, and `List<int>` gives its elements through `operator fn next`

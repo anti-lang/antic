@@ -169,6 +169,31 @@ static struct block *block_of(struct parser *p, struct stmt *s)
     return b;
 }
 
+/* Refuse `elif` and a condition after the block of an `if`. A function may
+   carry the name, and its call ends with `;` or goes on as an expression, so
+   a `(` counts where a block or an operator follows its `)`. */
+static bool refuse_elif(struct parser *p)
+{
+    enum token_kind after = parser_peek_at(p, 1)->kind;
+
+    if (!parser_is_word(p, parser_peek(p), "elif")) {
+        return false;
+    }
+    if (after == TOKEN_LPAREN) {
+        const struct token *close = parser_closing_paren(p, 1);
+        if (close == NULL || (close[1].kind != TOKEN_LBRACE &&
+                              parser_precedence(close[1].kind) == 0)) {
+            return false;
+        }
+    } else if (after != TOKEN_IDENT && after != TOKEN_TRUE &&
+               after != TOKEN_FALSE && after != TOKEN_BANG &&
+               after != TOKEN_LET) {
+        return false;
+    }
+    parser_error_here(p, "`elif` is no word of Anti, write `else if`");
+    return true;
+}
+
 /* `if let v = e { } else { }`, after `if`. The `else` is empty
    when the text writes none, and `else if` holds the rest of the chain
    as one statement. */
@@ -200,6 +225,9 @@ static struct stmt *if_let(struct parser *p, const struct token *t)
         return NULL;
     }
     arm->body = body;
+    if (refuse_elif(p)) {
+        return NULL;
+    }
     otherwise = new_stmt(p, STMT_BLOCK, parser_peek(p));
     if (!parser_accept(p, TOKEN_ELSE)) {
         otherwise->as.block = parser_node(p, sizeof *otherwise->as.block);
@@ -239,6 +267,10 @@ static struct stmt *if_level(struct parser *p)
             return NULL;
         }
         parser_list_push(&branches, &b);
+        if (refuse_elif(p)) {
+            free(branches.data);
+            return NULL;
+        }
         if (!parser_accept(p, TOKEN_ELSE)) {
             break;
         }

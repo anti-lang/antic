@@ -1,0 +1,39 @@
+//! A value given where a `Format` is expected. The message writes it inside an
+//! `f"..."`, with the call where it is the only argument. A value that does not
+//! meet `Text` gets no advice, since an `f"..."` refuses it. [W-1] [LIB-6]
+
+import anti.io;
+import anti.text;
+
+struct Spot
+{
+	x: int,
+}
+
+class Crate
+{
+	pub label: str = "tea",
+}
+
+fn label(n: int, f: lang.Format)
+{
+	io.println(f);
+}
+
+fn main() -> int
+{
+	let n = 3;
+	let crate = Crate { };
+	let b = text.Builder { };
+	let spot = Spot { x: 1 };
+	io.println(5);
+	io.println(-2.5);
+	io.print(n);
+	io.eprintln(true);
+	io.println(5 + n);
+	io.println(crate);
+	b.add(spot.x);
+	label(1, n);
+	io.println(spot);
+	return 0;
+}

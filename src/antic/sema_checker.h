@@ -181,6 +181,9 @@ struct checker {
        may, or a function literal: an argument of a call. An operand of a
        comparison takes the parameter alone. */
     const struct expr *fn_place;
+    /* The expression checked now that stands where the result of a call
+       cannot: the target of a `=`, the operand of `&` or a function value. */
+    const struct expr *no_call;
     /* The copies named before the functions had their types, whose
        constraints are checked once they do. */
     struct pending_check *pending;

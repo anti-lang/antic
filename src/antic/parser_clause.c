@@ -38,6 +38,23 @@ bool parser_clause_ahead(const struct parser *p, size_t ahead)
            parser_peek_at(p, ahead + 1)->kind == TOKEN_LPAREN;
 }
 
+/* The `)` that closes the `(` ahead, or NULL where none does. The token
+   after it is the next one of the list. */
+const struct token *parser_closing_paren(const struct parser *p, size_t ahead)
+{
+    size_t depth = 0;
+    size_t i;
+
+    for (i = p->pos + ahead; p->tokens[i].kind != TOKEN_EOF; i++) {
+        if (p->tokens[i].kind == TOKEN_LPAREN) {
+            depth++;
+        } else if (p->tokens[i].kind == TOKEN_RPAREN && --depth == 0) {
+            return &p->tokens[i];
+        }
+    }
+    return NULL;
+}
+
 /* DESIGN: `allow` is a contextual word, so a function may still carry
    the name. Before a statement the clause is the word, its parentheses
    and a statement after them. A call of a function of that name ends
@@ -45,29 +62,14 @@ bool parser_clause_ahead(const struct parser *p, size_t ahead)
    which of the two stands. */
 bool parser_statement_clause(const struct parser *p)
 {
-    size_t i = p->pos + 1;
-    size_t depth = 0;
+    const struct token *close;
     enum token_kind after;
 
-    if (!parser_clause_ahead(p, 0)) {
+    if (!parser_clause_ahead(p, 0) ||
+        (close = parser_closing_paren(p, 1)) == NULL) {
         return false;
     }
-    /* The token at i is the `(` that parser_clause_ahead found, so depth
-       is 1 before the first `)` and the loop stops when it reaches 0. */
-    for (; p->tokens[i].kind != TOKEN_EOF; i++) {
-        if (p->tokens[i].kind == TOKEN_LPAREN) {
-            depth++;
-        } else if (p->tokens[i].kind == TOKEN_RPAREN) {
-            depth--;
-            if (depth == 0) {
-                break;
-            }
-        }
-    }
-    if (p->tokens[i].kind == TOKEN_EOF) {
-        return false;
-    }
-    after = p->tokens[i + 1].kind;
+    after = close[1].kind;
     return after != TOKEN_SEMICOLON && after != TOKEN_DOT &&
            after != TOKEN_LBRACKET && after != TOKEN_LPAREN &&
            after != TOKEN_CATCH && after != TOKEN_AS &&

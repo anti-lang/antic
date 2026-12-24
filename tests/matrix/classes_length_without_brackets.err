@@ -1,0 +1,10 @@
+classes_length_without_brackets.anti:25:5: error: call `len`, a function of a value is no function value, write `l.len()`
+classes_length_without_brackets.anti:26:10: error: call `len`, a function of a value is no function value, write `shelf.jars.len()`
+classes_length_without_brackets.anti:27:10: error: call `count`, a function of a value is no function value, write `shelf.count()`
+classes_length_without_brackets.anti:28:10: error: call `at`, a function of a value is no function value
+classes_length_without_brackets.anti:29:10: error: call `load`, a function of a value is no function value
+classes_length_without_brackets.anti:30:10: error: call `clear`, a function of a value is no function value
+classes_length_without_brackets.anti:31:10: error: call `count`, a function of a value is no function value
+classes_length_without_brackets.anti:32:6: error: call `count`, a function of a value is no function value
+classes_length_without_brackets.anti:33:2: error: call `len`, a function of a value is no function value
+classes_length_without_brackets.anti:34:11: error: call `len`, a function of a value is no function value

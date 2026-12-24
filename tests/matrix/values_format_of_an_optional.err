@@ -1,1 +1,1 @@
-values_format_of_an_optional.anti:10:10: error: `?int` does not meet `Text`
+values_format_of_an_optional.anti:10:10: error: `?int` does not meet `Text`, so give another value with `??` or read it with `if let` or `let ... else`

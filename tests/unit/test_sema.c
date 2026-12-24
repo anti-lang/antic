@@ -960,7 +960,8 @@ void test_sema_members(void)
     rejects("class C\n{\n\tpub w: int = 1,\n\n"
             "\tpub fn area(self) -> int\n\t{\n\t\treturn self.w;\n\t}\n}\n"
             "fn f(c: *C) -> int { let g = c.area; return g(); }", 10, 30,
-            "call `area`, a function of a value is no function value");
+            "call `area`, a function of a value is no function value, "
+            "write `c.area()`");
     /* S10 of the second audit: the values of an enum are integers. */
     rejects("enum A: A { X }\nfn f() -> A { return A.X; }", 1, 9,
             "`A` names itself in its own declaration");

@@ -1,0 +1,54 @@
+//! The forms that a message advises to a beginner, in a program that compiles:
+//! a number inside an `f"..."`, the index of a list, `&&`, `||` and `else if`,
+//! the three ways to read a `?int` in a text and the brackets of `len`. [W-1]
+//! [S-19] [S-1] [S-13] [W-5] [F-12]
+
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+
+fn seat(row: ?int) -> int
+{
+	let r = row else {
+		return 0;
+	};
+	io.println(f"let {r}");
+	return r;
+}
+
+fn sign(n: int) -> str
+{
+	if n < 0 {
+		return "minus";
+	} else if n == 0 || n == 100 {
+		return "round";
+	}
+	return "plus";
+}
+
+fn main() -> int
+{
+	let l = List<int> { };
+	l.push(7);
+	l.push(8);
+	io.println(f"{5}");
+	io.println(f"{-2.5}");
+	io.println(f"{true}");
+	let b = text.Builder { };
+	b.add(f"{l.len()}");
+	io.println(b.text());
+	for i, x in l.items() {
+		io.println(f"{i} {x}");
+	}
+	if l.len() == 2 && l[0] == 7 {
+		io.println("both");
+	}
+	io.println(f"{sign(-1)} {sign(0)} {sign(4)}");
+	let row: ?int = 4;
+	let gone: ?int = none;
+	io.println(f"{gone ?? 0}");
+	if let r = row {
+		io.println(f"{r}");
+	}
+	return seat(gone) + seat(row) - 4;
+}

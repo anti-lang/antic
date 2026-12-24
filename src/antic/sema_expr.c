@@ -195,6 +195,15 @@ static void set_type(struct expr *e, struct type *t)
     e->type = t;
 }
 
+/* Whether expected gives a literal its type or refuses it. A `Format` does
+   neither: the literal keeps its own type, and the argument as a whole gets
+   the one message, `5 + 3` as well as `5`. */
+static bool literal_expects(const struct type *expected)
+{
+    return expected != NULL && !sema_is_error(expected) &&
+           expected->kind != TYPE_VOID && !types_is_format(expected);
+}
+
 /* An integer literal, with negative set for '-' in front of it. */
 static struct type *integer_literal(struct checker *c, struct expr *e,
                                     struct expr *literal, bool negative,
@@ -204,8 +213,7 @@ static struct type *integer_literal(struct checker *c, struct expr *e,
     uint64_t magnitude = literal->as.integer;
     const char *sign = negative ? "-" : "";
 
-    if (expected != NULL && !sema_is_error(expected) &&
-        expected->kind != TYPE_VOID) {
+    if (literal_expects(expected)) {
         if (types_is_integer(expected)) {
             t = expected;
         } else {
@@ -237,8 +245,7 @@ static struct type *float_literal(struct checker *c, struct expr *e,
 {
     struct type *t = sema_builtin(c, TYPE_F64);
 
-    if (expected != NULL && !sema_is_error(expected) &&
-        expected->kind != TYPE_VOID) {
+    if (literal_expects(expected)) {
         if (types_is_float(expected)) {
             t = expected;
         } else {
@@ -649,6 +656,7 @@ static struct type *check_unary(struct checker *c, struct expr *e,
         }
         return sema_usable_pointer(c, operand, t)->element;
     case TOKEN_AMP:
+        c->no_call = operand;
         t = sema_check_expr(c, operand, NULL);
         if (sema_is_error(t)) {
             return t;
@@ -1435,7 +1443,12 @@ static struct expr *format_value_call(struct checker *c,
         call = format_call(c, format_field(c, value, ROOT_TO_TEXT), args, 1);
         return sema_is_error(sema_check_expr(c, call, NULL)) ? NULL : call;
     }
-    sema_error_at(c, pos, "`%s` does not meet `" LANG_TEXT "`", sema_tn(t));
+    sema_error_at(c, pos, "`%s` does not meet `" LANG_TEXT "`%s", sema_tn(t),
+                  types_is_nullable(t) &&
+                          sema_meets_text(c, types_without_none(c->types, t))
+                      ? ", so give another value with `??` or read it with "
+                        "`if let` or `let ... else`"
+                      : "");
     return NULL;
 }
 
@@ -2356,6 +2369,9 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     case EXPR_FIELD:
+        if (expected != NULL && expected->kind == TYPE_FN) {
+            c->no_call = e;
+        }
         return sema_check_field(c, e);
     case EXPR_STRUCT_LIT:
         return check_struct_lit(c, e, expected);

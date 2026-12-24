@@ -1,0 +1,23 @@
+//! `for i, x` over a `List`. The message names `items()`, which gives the
+//! elements as a slice. A `Map` and a range have no such function, so their
+//! message ends before it, and `&l` gets the message of the `&` alone. [S-19]
+
+import anti.collection.{List, Map};
+
+struct Shelf
+{
+	jars: *List<int>,
+}
+
+fn main() -> int
+{
+	let l = List<int> { };
+	let shelf = Shelf { jars: &l };
+	let m = Map<int, int> { };
+	for i, x in l { }
+	for at, jar in shelf.jars { }
+	for i, x in m { }
+	for i, x in 0..3 { }
+	for i, x in &l { }
+	return 0;
+}

@@ -1,0 +1,2 @@
+flow_elif_as_a_word.anti:10:4: error: `elif` is no word of Anti, write `else if`
+flow_elif_as_a_word.anti:20:4: error: `elif` is no word of Anti, write `else if`

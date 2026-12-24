@@ -1,0 +1,32 @@
+//! `elif` after the block of an `if` is `else if`. A function of that name is
+//! called after a block as any other is. [S-13]
+
+fn elif(n: int) { }
+
+fn sign(n: int) -> int
+{
+	if n < 0 {
+		return -1;
+	} elif n == 0 {
+		return 0;
+	}
+		return 1;
+}
+
+fn half(n: ?int) -> int
+{
+	if let v = n {
+		return v / 2;
+	} elif(n == none) {
+		return 0;
+	}
+		return 1;
+}
+
+fn main() -> int
+{
+	let elif_count = 0;
+	if elif_count == 0 { }
+	elif(2);
+	return 0;
+}

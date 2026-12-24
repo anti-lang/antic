@@ -1130,7 +1130,7 @@ cells 6, next gave 3
 The checker refuses the following.
 
 ```anti refused
-//! error: `for i, x` binds the index and the element of a slice or an array
+//! error: `for i, x` binds the index and the element of a slice or an array, write `for i, x in l.items()`
 import anti.collection.{List};
 
 fn numbered(l: *List<int>)

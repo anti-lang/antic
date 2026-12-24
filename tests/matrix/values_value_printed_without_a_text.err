@@ -1,0 +1,9 @@
+values_value_printed_without_a_text.anti:29:13: error: expected `Format`, found `int`, write `io.println(f"{5}")`
+values_value_printed_without_a_text.anti:30:13: error: expected `Format`, found `f64`, write `io.println(f"{-2.5}")`
+values_value_printed_without_a_text.anti:31:11: error: expected `Format`, found `int`, write `io.print(f"{n}")`
+values_value_printed_without_a_text.anti:32:14: error: expected `Format`, found `bool`, write `io.eprintln(f"{true}")`
+values_value_printed_without_a_text.anti:33:13: error: expected `Format`, found `int`, write `io.println(f"{...}")`
+values_value_printed_without_a_text.anti:34:13: error: expected `Format`, found `Crate`, write `io.println(f"{crate}")`
+values_value_printed_without_a_text.anti:35:8: error: expected `Format`, found `int`, write `b.add(f"{spot.x}")`
+values_value_printed_without_a_text.anti:36:11: error: expected `Format`, found `int`, write `f"{n}"`
+values_value_printed_without_a_text.anti:37:13: error: expected `Format`, found `Spot`

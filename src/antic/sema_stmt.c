@@ -607,6 +607,7 @@ static void check_assign(struct checker *c, struct stmt *s)
     if (target->kind == EXPR_INDEX && sema_set_index(c, s)) {
         return;
     }
+    c->no_call = target;
     t = target->kind == EXPR_INDEX ? check_index_target(c, target)
                                    : sema_check_expr(c, target, NULL);
     if (sema_is_error(t)) {
@@ -1463,6 +1464,46 @@ static void range_bounds(struct checker *c, struct stmt *s, struct type **low,
     }
 }
 
+/* Refuse the names of a `for` over a range or an iterator, which gives no
+   index. The message writes the loop over `items()` where the value has it, as
+   a `List` does. element is an error where the loop has its message. */
+static void refuse_index(struct checker *c, const struct stmt *s,
+                         const struct type *element)
+{
+    static const struct name items = {"items", 5};
+    const struct expr *over = s->as.for_loop.over;
+    const struct type *t = over != NULL ? over->type : NULL;
+    const struct item *m;
+    struct text advice = {0};
+
+    if (sema_is_error(element)) {
+        return;
+    }
+    if (t != NULL && t->kind == TYPE_POINTER) {
+        t = t->element;
+    }
+    m = t != NULL ? sema_find_member(t, &items) : NULL;
+    if (s->as.for_loop.name_count == 2 && m != NULL && m->kind == ITEM_FN &&
+        m->has_self && m->vis == VIS_PUB && m->symbol != NULL &&
+        m->symbol->type != NULL && !m->symbol->type->may_fail &&
+        m->symbol->type->param_count == 1 &&
+        m->symbol->type->result->kind == TYPE_SLICE) {
+        const struct name *at = &s->as.for_loop.names[0].name;
+        const struct name *x = &s->as.for_loop.names[1].name;
+        text_appendf(&advice, ", write `for %.*s, %.*s in ", (int)at->length,
+                     at->text, (int)x->length, x->text);
+        if (sema_spell(&advice, over)) {
+            text_append(&advice, ".items()`");
+        } else {
+            text_free(&advice);
+        }
+    }
+    sema_error_at(c, s->as.for_loop.names[0].pos,
+                  "`for i, x` binds the index and the element of a slice or an "
+                  "array%s", advice.data != NULL ? text_cstr(&advice) : "");
+    text_free(&advice);
+}
+
 /* `for` over a range, a sequence or an iterator. */
 static void check_for(struct checker *c, struct stmt *s)
 {
@@ -1508,9 +1549,7 @@ static void check_for(struct checker *c, struct stmt *s)
         struct type *pair[2];
         if (names > 2 || s->as.for_loop.over == NULL ||
             s->as.for_loop.hooks.cursor != NULL) {
-            sema_error_at(c, s->as.for_loop.names[0].pos,
-                          "`for i, x` binds the index and the element of a "
-                          "slice or an array");
+            refuse_index(c, s, element);
             element = sema_builtin(c, TYPE_ERROR);
         }
         pair[0] = sema_builtin(c, TYPE_I64);
