@@ -79,8 +79,10 @@ these rules:
   is that of the LLVM text without the notice, so it covers the code and the lines. The
   linker copies the symbol into the debug map, where the program finds it.
   `anti_rt_macho_object_id` reads it, and a line needs the same symbol in the
-  object. `StackTrace.symbolize()` does not compare them, since that code would stand
-  in every release program that prints an error. The digest does not cover the version of the LLVM tools.
+  object. `StackTrace.symbolize()` does not compare them, so it can give
+  a line of the new source after such a build. The code for it would stand in every
+  release program that prints an error. The digest does not cover the version of the
+  LLVM tools.
 - An object of a C compiler has no such symbol. Its lines count where it is older
   than the file of the program and than the start of the process, by
   `anti_rt_older_than_program`. That does not see a copy of an old program that is

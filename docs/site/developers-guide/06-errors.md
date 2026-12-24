@@ -954,7 +954,7 @@ An error may also carry a stack trace, the return addresses of the calls that le
 
 A trace holds raw frames: an address, and the module it lies in with its build id and its base address. The text of the error holds them after the causes in that raw form. A dev build adds the function of each frame, and its file and line where they are known. On Windows it adds nothing. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns the trace of a release build into names and lines, from the symbols archive of that build. A dev build writes no such archive, so the command cannot read its traces. `symbolize()` gives the names and the lines to the program itself.
 
-`lang.StackTrace.capture()` takes a trace anywhere, in any build, and the program deletes it. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form in every build. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
+`lang.StackTrace.capture()` takes a trace anywhere, in any build, and the program deletes it. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form in every build. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well. On macOS a build that runs beside the program writes those files again, and `symbolize()` may then give a line of the new source.
 
 ```anti
 //! name: origin
@@ -1216,7 +1216,7 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 | Enum | a number converted to an enum names none of its values | 8 |
 | Changed collection | a collection changed its size while a `for` walks it | 4 |
 
-A trap of these checks has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. That first line names your file and line. The frames of the stack follow it as raw addresses, one for each call. You need them when the place lies in a file of the library. The section on [List]({{% relref "16-collections#list" %}}) in chapter 16 shows how to get from there to your own line. `anti symbols resolve` cannot read the frames, since a dev build writes no symbols archive. Four of the checks read:
+A trap of these checks has one form, `trap: <check> at <file>:<line>:<column>`, and the values stand in the check. That first line names your file and line. The frames of the stack follow it, one for each call with its function. On Windows they are addresses alone. Text that waits in the standard output is written before the trap. It is lost where another thread holds that stream for more than a second. You need the frames when the place lies in a file of the library. The section on [List]({{% relref "16-collections#list" %}}) in chapter 16 shows how to get from there to your own line. `anti symbols resolve` cannot read the frames, since a dev build writes no symbols archive. Four of the checks read:
 
 ```text
 overflow in /: left -9223372036854775808, right -1

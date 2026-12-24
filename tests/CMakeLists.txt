@@ -6788,7 +6788,7 @@ endif()
 if(ANTIC_HOST_OS STREQUAL "macos")
     foreach(case program checked run test error printed no_fail thread stack
             text resolve release moved stripped rebuilt rebuilt_c copied
-            library close)
+            library close close_printed)
         add_test(NAME trap_names_${case}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTI=$<TARGET_FILE:anti>"

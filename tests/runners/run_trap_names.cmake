@@ -29,7 +29,9 @@
 #     rebuilt_c  the same for a changed C source
 #     copied   the same for a copy of the program from before the build
 #     library  a stripped library of C names no function it lost
-#     close    `export fn close` of a program stands beside its names
+#     close    `export fn close` of a program stands beside the names of a
+#              trap, and does not run
+#     close_printed  the same beside the names of an error that it prints
 #   WORK     a directory for the files
 
 cmake_minimum_required(VERSION 3.21)
@@ -254,7 +256,7 @@ elseif(CASE STREQUAL "stripped")
     if(program_stderr MATCHES "\n0x[0-9a-f]+ 0\\+0x[0-9a-f]+ ")
         message(FATAL_ERROR "a stripped program names a frame\n${program_stderr}")
     endif()
-elseif(CASE MATCHES "^(rebuilt|rebuilt_c|copied|library|close)$")
+elseif(CASE MATCHES "^(rebuilt|rebuilt_c|copied|library|close|close_printed)$")
     # Anti calls C, C calls Anti back, and that traps.
     antic_target_triple(TRIPLE "${HOST}")
     file(APPEND "${project}/anti.toml" "\n[c]\nsources = [\"c/go.c\"]\ncompiler = \"${CLANG}\"\nflags = [\"--target=${TRIPLE}\", \"-g\"]\n")
@@ -272,7 +274,15 @@ export fn at(i: i32) -> i32
     file(WRITE "${project}/src/com/example/lib.anti" "${lib}")
     file(WRITE "${project}/c/go.c" "${go}")
     set(extra "")
-    if(CASE STREQUAL "close")
+    set(body "	return go(9) as int;")
+    if(CASE STREQUAL "close_printed")
+        set(body "	let n = refuse(go(0)) catch e {
+		e.print();
+		yield 5;
+	};
+	return n;")
+    endif()
+    if(CASE MATCHES "^close")
         set(extra "/// A name of C that the runtime leaves to a program.
 export fn close(n: i32) -> i32
 {
@@ -280,11 +290,19 @@ export fn close(n: i32) -> i32
 	return n;
 }
 
+/// Fail with the number \`n\`.
+fn refuse(n: i32) -> int may fail
+{
+	if n > 0 { fail alloc lang.Error(n as int, \"refused\"); }
+	return n as int;
+}
+
 ")
     endif()
     file(WRITE "${project}/src/com/example/app.anti" "//! Waits for its input and picks past the end.
 
 import anti.io;
+import anti.lang;
 import com.example.lib;
 
 extern fn go(i: i32) -> i32;
@@ -297,7 +315,7 @@ ${extra}fn main() -> int
 	fflush(none);
 	while getchar() != -1 do {
 	}
-	return go(9) as int;
+${body}
 }
 ")
     set(at "trap: index out of bounds: index 9, length 2 at com/example/lib\\.anti:8:[0-9]+\n${modules}")
@@ -310,6 +328,13 @@ ${extra}fn main() -> int
         program_expect(trap COMMAND "${program}" INPUT "${WORK}/empty" ABORTS
                        OUT "started\n" ERR_MATCH
                        "^${at}${anti} com/example/lib\\.anti:8\n${c} [^\n]*c/go\\.c:5\n${main}")
+        return()
+    endif()
+    if(CASE STREQUAL "close_printed")
+        # The first of the two elements is 1, and `go` adds 1.
+        program_expect(printed COMMAND "${program}" INPUT "${WORK}/empty"
+                       STATUS 5 OUT "started\n" ERR_MATCH
+                       "^error 2: refused\n${modules}${address} com\\.example\\.app\\.refuse com/example/app\\.anti:[0-9]+\n${main}")
         return()
     endif()
     if(CASE STREQUAL "library")
