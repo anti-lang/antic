@@ -1,0 +1,11 @@
+//! `(*ACCEPT)` in a negative lookahead makes it fail, also after a lookahead
+//! that has finished inside it. So the pattern matches nothing [R-4].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"(?!(?=a)((?(1)b|(*ACCEPT))))a".find("a") != none;
+	io.println(f"{found}");
+	return 0;
+}

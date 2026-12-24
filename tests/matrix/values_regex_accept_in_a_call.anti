@@ -1,0 +1,33 @@
+//! A call of a group whose `(*ACCEPT)` stands in a lookaround, and a call that
+//! gives back the groups of one with an `(*ACCEPT)`, end a search with an error
+//! inside PCRE2. The search then gives no match, and the program goes on [R-6].
+//! The same groups match where no such call is reached.
+
+import anti.io;
+import anti.text;
+
+fn show(name: str, r: *Regex, s: str)
+{
+	let count = 0;
+	for m in r.find_all(s) {
+		count += 1;
+	}
+	let parts = r.split(s);
+	defer delete(parts);
+	let b = text.Builder { };
+	r.replace(&b, s, "-");
+	io.println(f"{name}: {r.find(s) != none} {count} {parts.len} {b.text()}");
+}
+
+fn main() -> int
+{
+	show("called after", re"(?=(a(*ACCEPT)))(?1)", "ba");
+	show("called before", re"(?1)(?=(a(*ACCEPT)))", "baa");
+	show("in a negative one", re"(?!(a(*ACCEPT)))b|(?1)", "a");
+	show("in a condition", re"(?(?=(a(*ACCEPT)))b|c)|(?1)", "a");
+	show("groups given back", re"(?1(1))(a(*ACCEPT))", "aa");
+	show("a match before", re"b|(?=(a(*ACCEPT)))(?1)", "bca");
+	show("not called", re"(?=(a(*ACCEPT)))a", "ba");
+	show("not in a lookaround", re"(?1)-(a(*ACCEPT)b)", "a-a");
+	return 0;
+}

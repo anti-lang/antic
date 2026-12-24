@@ -1503,6 +1503,12 @@ each, until Eddie reviews them.
   without moving on, and where a `\K` that a call reaches in a lookaround moves the start of
   the match out of its text. Reason: PCRE2 finds the two in the search alone, and `R-2`
   lets no literal fail at run time.
+- `[provisional]` `R-6`: a search gives no match as well where the pattern calls a group
+  whose `(*ACCEPT)` stands in a lookaround, as `(?=(a(*ACCEPT)))(?1)`, or calls a group with
+  an `(*ACCEPT)` and takes its groups back, as `(?1(1))(a(*ACCEPT))`. Reason: PCRE2 ends
+  such a search with an error of its own where the match should go on, and its sources are
+  not patched. A match made up from there could be a wrong one. `find_all` and `split` stop
+  there, as at the match limit, also where a match stands further on.
 - `[provisional]` `R-2`, `R-6`: a search of a text with bad UTF-8 stops no program. A bad
   byte matches nothing, and the text around it is searched, as PCRE2 does it with
   `PCRE2_MATCH_INVALID_UTF`. The pattern compiles again with that option when the first

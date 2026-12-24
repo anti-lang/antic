@@ -40,11 +40,22 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   writes through the table of its interface as `Format.write` does.
 - `src/rt/regex.h` holds `struct anti_match` and `struct anti_matches`, the layouts of
   `Match` and `Matches`, and `unit_contract` compares both sides.
-- A search that reaches a limit of PCRE2 ends as one without a match, in `search_failed` of
-  `src/rt/patterns.c`. So does one in which PCRE2 finds a mistake of a valid pattern: a
-  group that calls itself in place, or a `\K` that a call reaches in a lookaround. Memory
-  that runs out stops the program. `pcre2_match` gives no other error for a pattern that
-  compiled.
+- A search that reaches a limit of PCRE2 ends as one without a match, in `search_failed`
+  of `src/rt/patterns.c`. So does one in which PCRE2 finds a mistake of a valid pattern.
+  That is a group that calls itself in place, or a `\K` that a call reaches in a
+  lookaround. Memory that runs out stops the program.
+- `pcre2_match` of 10.48 loses an `(*ACCEPT)` in a called group in two ways. In a group of
+  a lookaround it gives -999, and in a call that takes groups back, `(?1(1))`, it gives
+  `PCRE2_ERROR_INTERNAL`. `search_failed` takes both for no match, so a walk ends there as
+  at the match limit. A run of 11 million random patterns with verbs, lookarounds and
+  calls gave no other error.
+- `pcre2_match` gives a wrong result without an error for two verbs. A positive lookaround
+  that has finished stays on its frame chain and takes a later `(*ACCEPT)` or `(*THEN)` as
+  its own. So does a lookaround around the call of a group with an `(*ACCEPT)`. T1671 and
+  T1672 hold the patterns. The interpreter of 10.49 has these defects too, and its JIT
+  gave the right result for every form tried. `pcre2_callout_enumerate` over a compile
+  with `PCRE2_AUTO_CALLOUT` gives the place and the length of each item, so a verb can be
+  found exactly.
 - `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
   walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit

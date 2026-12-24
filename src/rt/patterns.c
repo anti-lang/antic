@@ -246,6 +246,10 @@ void anti_rt_regex_kept(const void *object)
    place that is not empty, or else none there. */
 #define RETRY (PCRE2_NOTEMPTY_ATSTART | PCRE2_ANCHORED)
 
+/* What pcre2_match gives for an `(*ACCEPT)` that no assertion takes. PCRE2
+   names it MATCH_ACCEPT in pcre2_match.c alone. */
+#define ACCEPT_LOST (-999)
+
 static _Noreturn void out_of_memory(void)
 {
     anti_rt_fail_memory("in a search of a pattern");
@@ -258,17 +262,25 @@ static _Noreturn void out_of_memory(void)
    valid pattern that PCRE2 finds in the search alone end it the same way,
    since R-2 lets no literal fail at run time. A group calls itself without
    moving on, or a `\K` that a call reaches in a lookaround moves the start
-   of the match out of its text. Memory that runs out
-   stops the program as everywhere. A text with bad UTF-8 is no
-   failure, since advance goes over to the second form. Any other one is a
-   defect of the runtime, which stops the program with PCRE2's message. */
+   of the match out of its text. So do two defects of PCRE2 around `(*ACCEPT)` in
+   a group that the pattern calls, as in `(?=(a(*ACCEPT)))(?1)` and
+   `(?1(1))(a(*ACCEPT))`. By its manual the group ends and the match goes on
+   after the call, but PCRE2 leaves the search with ACCEPT_LOST or
+   PCRE2_ERROR_INTERNAL, and nothing can go on from there. A place that is made
+   up could be a wrong match. PCRE2 may also take an `(*ACCEPT)` or a `(*THEN)`
+   for one of a lookaround that has finished, and gives a wrong result with no
+   error, which nothing here can see. Memory that runs out stops the program as
+   everywhere. A text with bad UTF-8 is no failure, since advance goes over to
+   the second form. Any other one is a defect of the runtime, which stops the
+   program with PCRE2's message. */
 static void search_failed(int rc)
 {
     unsigned char message[ANTI_RT_REGEX_MESSAGE_ROOM];
 
     if (rc == PCRE2_ERROR_MATCHLIMIT || rc == PCRE2_ERROR_DEPTHLIMIT ||
         rc == PCRE2_ERROR_HEAPLIMIT || rc == PCRE2_ERROR_RECURSELOOP ||
-        rc == PCRE2_ERROR_BAD_BACKSLASH_K) {
+        rc == PCRE2_ERROR_BAD_BACKSLASH_K || rc == ACCEPT_LOST ||
+        rc == PCRE2_ERROR_INTERNAL) {
         return;
     }
     if (rc == PCRE2_ERROR_NOMEMORY) {

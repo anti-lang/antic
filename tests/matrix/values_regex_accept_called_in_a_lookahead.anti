@@ -1,0 +1,13 @@
+//! `(*ACCEPT)` in a group that a pattern calls ends that group alone, and the
+//! match goes on after the call. So a lookahead that calls the group and then
+//! wants a `c` holds only before a `c` [R-4].
+
+import anti.io;
+
+fn main() -> int
+{
+	let r = re"(?=(a(*ACCEPT)b))(?=(?1)c)";
+	let found = r.find("a") != none;
+	io.println(f"{found}");
+	return 0;
+}

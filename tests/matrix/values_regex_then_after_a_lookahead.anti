@@ -1,0 +1,11 @@
+//! `(*THEN)` outside an alternation ends the try at its start, and the pattern
+//! goes back into no `a+`. A lookahead before the verb changes nothing [R-4].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"a+(?=)(*THEN)ab".find("aaab") != none;
+	io.println(f"{found}");
+	return 0;
+}

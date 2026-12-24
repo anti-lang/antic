@@ -1,0 +1,9 @@
+exit 0
+called after: false 0 1 ba
+called before: false 0 1 baa
+in a negative one: false 0 1 a
+in a condition: false 0 1 a
+groups given back: false 0 1 aa
+a match before: true 1 2 -ca
+not called: true 1 2 b-
+not in a lookaround: true 1 2 -
