@@ -39,6 +39,34 @@ static enum ir_type shape(const struct type *t)
     return lower_is_aggregate(t) ? IR_AGG : lower_ir_type_of(t);
 }
 
+/* DESIGN: a file gives the type of a function twice, in the type table for
+   the checker and in the IR for the back end, and a caller of another module
+   lowers by the first. A type of another shape than the IR has makes it
+   write a call that no pass takes, so the two are held to one another by
+   T1455 of docs/audit/tests-findings.md. A function that an item declares
+   is one word and has no context. */
+bool antl_verify_signature(const struct type *t, const struct ir_function *f)
+{
+    size_t at = 0;
+    size_t i;
+
+    if (t->kind != TYPE_FN || t->context || t->never != f->never_returns ||
+        shape(t->result) != f->result) {
+        return false;
+    }
+    for (i = 0; i < t->param_count; i++) {
+        const struct type *p = t->params[i];
+        size_t words = p->kind == TYPE_FN && p->context ? 2 : 1;
+        if (at + words > f->param_count ||
+            f->params[at].type != (words == 2 ? IR_PTR : shape(p)) ||
+            (words == 2 && f->params[at + 1].type != IR_PTR)) {
+            return false;
+        }
+        at += words;
+    }
+    return at == f->param_count;
+}
+
 /* Whether a call through the function type a does what one through b does
    to the path and to the place of the value: one that never returns ends the
    path, and one that may fail leaves the value out. */

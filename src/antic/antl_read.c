@@ -1054,6 +1054,24 @@ static void check_implements(struct reader *r, const struct type *t)
     }
 }
 
+/* Check that every `operator fn` of t has the name and the signature of a
+   hook, as check_operator_item of sema_class.c does. The checker gives a
+   call of any other no type. The types of all structs are in place, since
+   the hook `iter` gives a type with the hook `next`. */
+static void check_hooks(struct reader *r, const struct type *t)
+{
+    size_t i;
+
+    for (i = 0; t->generic == NULL && i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (m->kind == ITEM_FN && m->is_operator &&
+            (!sema_operator_named(&m->name) || !sema_hook_well_formed(m))) {
+            antl_damaged(r);
+            return;
+        }
+    }
+}
+
 /* Put the types of the fields and the functions of the struct s in
    place, now that the table of count entries is whole. */
 static void bind_struct(struct reader *r, struct field_refs *s,
@@ -1253,6 +1271,7 @@ void antl_read_types(struct reader *r)
     }
     for (i = 0; i < struct_count && !r->failed; i++) {
         check_implements(r, structs[i].s);
+        check_hooks(r, structs[i].s);
     }
     for (i = 0; i < struct_count && !r->failed; i++) {
         read_struct_defaults(r, &structs[i]);

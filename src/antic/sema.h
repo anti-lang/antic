@@ -398,6 +398,14 @@ void sema_chain_name(const struct type *t, struct text *out);
    the function f of an interface it implements, or NULL. */
 const struct item *sema_implementation(const struct type *t,
                                        const struct item *f);
+
+/* Whether the hook of the body of a type has the signature of `C-20` of
+   docs/v2-spec.md. */
+bool sema_hook_well_formed(const struct item *hook);
+
+/* Whether name is one of the twelve of the hook table, by `C-20` of
+   docs/v2-spec.md. */
+bool sema_operator_named(const struct name *name);
 /* Fill out with the interface of a checked module. The items are new
    symbols whose home is out. */
 void sema_interface(const struct module *module, const char *module_name,

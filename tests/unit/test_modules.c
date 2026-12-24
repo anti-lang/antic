@@ -5692,12 +5692,14 @@ static void damaged_struct_entries(void)
 }
 
 /* The entries of a struct or a class `s0` of one field `f: uint` whose body
-   holds the function `g(self)`, with the marks marks: the type at index 2, a pointer to it, `void` and the type of
-   `g`. Whether scale_antl with them reads. */
+   holds the function `g(self)`, with the marks marks: the type at index 2, a
+   pointer to it, `void` and the type of `g`. An operator is the hook
+   `hash(self) -> u64` in its place. Whether scale_antl with them reads. */
 static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
 {
     struct text e = {0};
     struct text d = {0};
+    bool hook = marks == 16;
     bool ok;
 
     put_u8(&e, kind);
@@ -5714,8 +5716,8 @@ static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
     put_u8(&e, VIS_PUB);
     put_str(&e, "");
     put_u32(&e, 0);                     /* no interfaces */
-    put_u32(&e, 1);                     /* the function `g` */
-    put_str(&e, "g");
+    put_u32(&e, 1);                     /* the function */
+    put_str(&e, hook ? "hash" : "g");
     put_u32(&e, 5);
     put_u8(&e, marks);
     put_u8(&e, vis);
@@ -5731,7 +5733,7 @@ static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
     put_u8(&e, TYPE_FN);
     put_u32(&e, 1);
     put_u32(&e, 3);
-    put_u32(&e, 4);
+    put_u32(&e, hook ? 0 : 4);          /* the result */
     put_u8(&e, 0);
     put_u8(&d, 0);                      /* the field takes no default */
     put_u32(&d, 0);                     /* `g` takes no default */
@@ -8976,6 +8978,78 @@ static void owner_gone(void)
     compilation_close(&a);
 }
 
+/* The library file of source with bit turned in byte skip of the bytes record
+   is refused as damaged. */
+static void type_turned(const char *source, const uint8_t *record,
+                        size_t count, size_t skip, uint8_t bit)
+{
+    struct compilation s;
+    struct ir_module program;
+    struct text file = {0};
+    char error[160] = "";
+    size_t at;
+
+    compilation_open(&s);
+    CHECK(build_library(&s, "mt", source, &file));
+    compilation_close(&s);
+    at = bytes_at(&file, record, count);
+    CHECK(at != SIZE_MAX);
+    if (at != SIZE_MAX) {
+        file.data[at + skip] = (char)(file.data[at + skip] ^ bit);
+        antl_seal((uint8_t *)file.data, file.length);
+        compilation_open(&s);
+        ir_module_init(&program, &s.arena, "main");
+        CHECK(!read_in_order(&s, &program, &file, 1, error, sizeof error));
+        CHECK(strstr(error, "is damaged at byte") != NULL);
+        ir_module_free(&program);
+        compilation_close(&s);
+    }
+    text_free(&file);
+}
+
+/* T1455. The type table gives a public function another type than the IR of
+   the file. A caller lowers by that type, so antic crashed. */
+static void item_types_agree_with_the_ir(void)
+{
+    /* The count of the types, `void`, and `fn()` with no parameter, its
+       result and its flags. */
+    static const uint8_t plain[] = {2, 0, 0, 0, TYPE_VOID, TYPE_FN, 0, 0, 0, 0,
+                                    0, 0, 0, 0, 0};
+    /* The count of the types, `i32`, and `fn(i32) -> i32`. */
+    static const uint8_t of_c[] = {2, 0, 0, 0, TYPE_I32, TYPE_FN, 1, 0, 0, 0,
+                                   0, 0, 0, 0, 0, 0, 0, 0, 0};
+    static const char fn[] = "pub fn t() { }\n";
+    static const char extern_fn[] = "pub extern fn e(x: i32) -> i32;\n";
+
+    /* The result is a `c.ulong` or a `str` in place of nothing. */
+    type_turned(fn, plain, sizeof plain, 4, TYPE_CULONG);
+    type_turned(fn, plain, sizeof plain, 4, TYPE_STR);
+    /* The function has a context, as a value of function type has. */
+    type_turned(fn, plain, sizeof plain, 14, 16);
+    type_turned(extern_fn, of_c, sizeof of_c, 18, 16);
+    /* It never returns. */
+    type_turned(fn, plain, sizeof plain, 14, 32);
+    type_turned(extern_fn, of_c, sizeof of_c, 18, 32);
+    /* The function of C takes and gives a `str`. */
+    type_turned(extern_fn, of_c, sizeof of_c, 4, TYPE_I32 ^ TYPE_STR);
+}
+
+/* T1455. The mark `operator` stands on a function that is no hook: no hook has
+   its name, or its signature is another. A call of it had no type, so antic
+   crashed. */
+static void operator_marks(void)
+{
+    static const uint8_t sum[] = {'s', 'u', 'm', 3, 0, 0, 0, 0};
+    static const uint8_t eq[] = {2, 0, 0, 0, 'e', 'q', 3, 0, 0, 0, 0};
+
+    type_turned("pub struct P { a: int, pub fn sum(self) -> int"
+                " { return self.a; } }\n",
+                sum, sizeof sum, 7, 16);
+    type_turned("pub struct P { a: int, pub fn eq(self) -> int"
+                " { return self.a; } }\n",
+                eq, sizeof eq, 10, 16);
+}
+
 /* A function at module level of mg, which the later file of mg leaves
    out. */
 static void item_gone(void)
@@ -9089,5 +9163,7 @@ void test_modules(void)
     damaged_variables();
     damaged_relocations();
     damaged_signatures();
+    item_types_agree_with_the_ir();
+    operator_marks();
     pattern_lines();
 }

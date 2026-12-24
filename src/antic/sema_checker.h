@@ -555,9 +555,6 @@ bool sema_is_operator(const struct expr *e);
 /* The same for a `*T`, through the pointer. */
 const struct item *sema_hook(const struct type *t, const char *text);
 bool sema_is_iterator(const struct type *t);
-/* Whether the hook of the body of a type has the signature of `C-20` of
-   docs/v2-spec.md. */
-bool sema_hook_well_formed(const struct item *hook);
 /* The value of type t that a hidden operand or a value the caller holds
    stands for, `*p`, in the arena of the checker. It is checked already
    and never lowered. */
@@ -867,9 +864,6 @@ struct type *sema_infer_literal(struct checker *c, struct expr *e,
 /* The end of a refusal of the hook named hook on type t: what a struct
    or a class without `lt` declares, and "" for any other. */
 const char *sema_no_order(const struct type *t, const char *hook);
-/* Whether name is one of the twelve of the hook table, by `C-20` of
-   docs/v2-spec.md. */
-bool sema_operator_named(const struct name *name);
 /* Whether name is a hook whose whole signature `C-20` gives: `eq`, `lt`,
    `hash`, `add`, `sub`, `mul`, `div` or `neg`. */
 bool sema_operator_signs(const struct name *name);

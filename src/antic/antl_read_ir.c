@@ -1910,8 +1910,66 @@ void antl_read_generic_copies(struct reader *r)
     }
 }
 
+/* The function that the file gives the item sym: that of C as the file
+   declares it, or the function of the module of the item with the name. NULL
+   where it holds none, as for a generic. */
+static const struct ir_function *function_of(const struct reader *r,
+                                             const struct ir_module *program,
+                                             const struct ir_maps *maps,
+                                             size_t first_declaration,
+                                             const struct symbol *sym)
+{
+    bool of_c = sym->kind == SYMBOL_EXTERN_FN;
+    size_t count = of_c ? program->c_declaration_count - first_declaration
+                        : maps->function_count;
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        const struct ir_function *f =
+            of_c ? program->c_declarations[first_declaration + i]
+                 : program->functions[maps->functions[i]];
+        if (f->module != NULL && strcmp(f->module, r->iface->module) == 0 &&
+            antl_name_equals(&sym->name, f->name)) {
+            return f;
+        }
+    }
+    return NULL;
+}
+
+/* Hold the type of each function of the interface to the IR of the file. */
+static void check_signatures(struct reader *r, const struct ir_module *program,
+                             const struct ir_maps *maps,
+                             size_t first_declaration)
+{
+    const struct interface *iface = r->iface;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < iface->item_count + iface->declared_count; i++) {
+        const struct type *t =
+            i < iface->item_count ? NULL
+                                  : iface->declared[i - iface->item_count];
+        size_t count = t != NULL ? t->member_count : 1;
+        for (j = 0; j < count; j++) {
+            const struct symbol *sym =
+                t != NULL ? t->members[j]->symbol : iface->items[i];
+            const struct ir_function *f;
+            if (sym == NULL ||
+                (sym->kind != SYMBOL_FN && sym->kind != SYMBOL_EXTERN_FN)) {
+                continue;
+            }
+            f = function_of(r, program, maps, first_declaration, sym);
+            if (f != NULL && !antl_verify_signature(sym->type, f)) {
+                antl_damaged(r);
+                return;
+            }
+        }
+    }
+}
+
 void antl_read_ir(struct reader *r, struct ir_module *program)
 {
+    size_t first_declaration = program->c_declaration_count;
     struct ir_maps maps;
     struct relocs *relocs;
     bool *twins;
@@ -1940,5 +1998,8 @@ void antl_read_ir(struct reader *r, struct ir_module *program)
     }
     if (!r->failed) {
         read_table_writes(r);
+    }
+    if (!r->failed) {
+        check_signatures(r, program, &maps, first_declaration);
     }
 }

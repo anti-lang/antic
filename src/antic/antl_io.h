@@ -356,6 +356,9 @@ bool antl_verify_const(const struct ir_const *c);
    them. antl_verify.c has found every part of e that the kind of e
    needs. */
 bool antl_verify_expr_types(const struct expr *e);
+/* Whether the function type t of an item agrees with the function f of the
+   IR, which has the parameters of the item. */
+bool antl_verify_signature(const struct type *t, const struct ir_function *f);
 /* The same for the values of the statement s in a function of type fn. */
 bool antl_verify_stmt_types(const struct stmt *s, const struct type *fn);
 /* Whether the arms of the `switch` s, whose values the walk has taken, hold
