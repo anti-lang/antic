@@ -8108,6 +8108,16 @@ add_test(NAME runtime_lib_files
             "-DFILES=${ANTIC_RUNTIME_LIB_LIST}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/runtime-lib-files"
             -P "${ANTIC_RUNNERS}/run_runtime_lib_files.cmake")
+# The names of C count for the modules that a compile or a program holds.
+foreach(tool antic anti)
+    foreach(mode dev release)
+        add_test(NAME c_names_of_unimported_modules_${tool}_${mode}
+            COMMAND "${CMAKE_COMMAND}" ${ANTIC_AND_RUNTIME}
+                "-DANTI=$<TARGET_FILE:anti>" "-DTOOL=${tool}" "-DMODE=${mode}"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/c-names-unimported-${tool}-${mode}"
+                -P "${ANTIC_RUNNERS}/run_c_names_unimported.cmake")
+    endforeach()
+endforeach()
 # The names of C that the runtime calls. [P-11]
 add_test(NAME runtime_c_names
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"

@@ -1221,6 +1221,11 @@ name of a C function that raylib uses, and module `anti.raylib` links it".
 checks the module and its imports, so a library file that `antic -c` wrote without one
 is refused where it is used.
 
+The compile of a module counts the modules that it reaches by its imports, over any
+number of steps. It counts no other library file of the command line. A program or a
+library for C is linked with all of them. It counts what it reaches. Of the other files
+it counts the modules with an exported function or a pattern, each with its imports.
+
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves
 the line aside.

@@ -327,10 +327,128 @@ static void report_blocked(const struct paths *paths,
     say_antic("the library files import each other in a cycle\n");
 }
 
+/* Whether every file can load after the ones it imports. loaded has a mark for
+   each file that can. */
+static bool in_order(const struct paths *paths,
+                     const struct interface *headers, bool *loaded)
+{
+    size_t count = 0;
+    bool grew = true;
+    size_t i;
+    size_t j;
+    size_t k;
+
+    while (grew) {
+        grew = false;
+        for (i = 0; i < paths->count; i++) {
+            bool ready = !loaded[i];
+            for (j = 0; j < headers[i].import_count && ready; j++) {
+                ready = false;
+                for (k = 0; k < paths->count && !ready; k++) {
+                    ready = loaded[k] && strcmp(headers[k].module,
+                                                headers[i].imports[j]) == 0;
+                }
+            }
+            if (ready) {
+                loaded[i] = true;
+                count++;
+                grew = true;
+            }
+        }
+    }
+    return count == paths->count;
+}
+
+/* Mark the file of the module name, of length bytes, and those it reaches by
+   its imports. */
+static void reach_file(const struct paths *paths,
+                       const struct interface *headers, const char *name,
+                       size_t length, bool *reached)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < paths->count; i++) {
+        const struct interface *h = &headers[i];
+        if (reached[i] || strlen(h->module) != length ||
+            memcmp(h->module, name, length) != 0) {
+            continue;
+        }
+        reached[i] = true;
+        for (j = 0; j < h->import_count; j++) {
+            reach_file(paths, headers, h->imports[j], strlen(h->imports[j]),
+                       reached);
+        }
+    }
+}
+
+/* Take the files out of paths, headers and files that the module of tree
+   reaches by no import, or the first file where tree is NULL.
+   DESIGN: `anti build` names the library file of every module of the project
+   in each compile. A module holds nothing of one that it does not import, so
+   the names of C of the two may clash, and the check of the program decides
+   what stands beside what. `anti.lang` stays, and stands last where no import
+   reaches it, as driver_find_libraries leaves it. */
+static void keep_reached(struct paths *paths, const struct module *tree,
+                         struct interface *headers, struct text *files)
+{
+    size_t n = paths->count;
+    bool *reached = alloc_zeroed(n + 1, sizeof *reached);
+    size_t lang = n;
+    size_t kept = 0;
+    size_t i;
+
+    if (tree == NULL && n > 0) {
+        reach_file(paths, headers, headers[0].module,
+                   strlen(headers[0].module), reached);
+    }
+    for (i = 0; tree != NULL && i < tree->import_count; i++) {
+        reach_file(paths, headers, tree->imports[i].module.text,
+                   tree->imports[i].module.length, reached);
+    }
+    for (i = 0; i < n; i++) {
+        struct text file = files[i];
+        const char *path = paths->items[i];
+        struct interface header = headers[i];
+        if (!reached[i] && tree != NULL &&
+            strcmp(header.module, LANG_MODULE) == 0) {
+            lang = i;
+        }
+        if (reached[i]) {
+            /* The file that leaves takes the place of the one that stays. */
+            files[i] = files[kept];
+            paths->items[i] = paths->items[kept];
+            headers[i] = headers[kept];
+            if (lang == kept) {
+                lang = i;
+            }
+            files[kept] = file;
+            paths->items[kept] = path;
+            headers[kept] = header;
+            kept++;
+        }
+    }
+    if (lang < n) {
+        struct text file = files[lang];
+        const char *path = paths->items[lang];
+        struct interface header = headers[lang];
+        files[lang] = files[kept];
+        paths->items[lang] = paths->items[kept];
+        headers[lang] = headers[kept];
+        files[kept] = file;
+        paths->items[kept] = path;
+        headers[kept] = header;
+        kept++;
+        paths->lang_last = true;
+    }
+    paths->count = kept;
+    free(reached);
+}
+
 /* Read the library files and load each after the libraries it imports,
    whatever the order on the command line. The interfaces go to out in
    load order. */
-bool driver_load_libraries(const struct paths *paths, const char *module,
+bool driver_load_libraries(struct paths *paths, bool whole, const char *module,
                            const struct module *tree, const char *input,
                            struct arena *arena, struct types *types,
                            struct ir_module *program,
@@ -338,6 +456,7 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
                            struct ir_mark *before_lang)
 {
     size_t n = paths->count;
+    size_t file_count = n;
     struct text *files = alloc_zeroed(n + 1, sizeof *files);
     struct interface *headers = alloc_zeroed(n + 1, sizeof *headers);
     bool *loaded = alloc_zeroed(n + 1, sizeof *loaded);
@@ -378,8 +497,18 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
             }
         }
     }
+    /* A file that cannot load is refused whether the module reaches it or
+       not. */
+    if (ok && !in_order(paths, headers, loaded)) {
+        report_blocked(paths, headers, loaded, module, tree, input);
+        ok = false;
+    }
+    memset(loaded, 0, n * sizeof *loaded);
+    if (ok && !whole) {
+        keep_reached(paths, tree, headers, files);
+        n = paths->count;
+    }
     while (ok && count < n) {
-        size_t before = count;
         for (i = 0; i < n && ok; i++) {
             bool ready = !loaded[i] &&
                          (!paths->lang_last || i + 1 < n || count + 1 == n);
@@ -408,12 +537,8 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
                 count++;
             }
         }
-        if (ok && count == before) {
-            report_blocked(paths, headers, loaded, module, tree, input);
-            ok = false;
-        }
     }
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < file_count; i++) {
         text_free(&files[i]);
     }
     free(files);

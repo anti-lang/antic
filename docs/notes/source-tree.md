@@ -631,6 +631,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_classlib.cmake` | Compiles a library with a class and a client of it. |
 | `tests/runners/run_build_id_runtime.cmake` | Checks that the build id of a program follows each file of the runtime that its link takes. |
 | `tests/runners/run_c_names.cmake` | Writes `lib/c-names.txt` of the runtime archive again from the libraries in another order, compares the bytes and checks the names. |
+| `tests/runners/run_c_names_unimported.cmake` | Builds and runs programs of modules that do not all import each other, one with an `export fn` that has the name of a C function and one that imports the module that calls it, through `antic` and `anti build`. |
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |
 | `tests/runners/run_compare_self.cmake` | Tests that `expect_same_bytes` of `tests/program_output.cmake` names the first line where two texts differ. |

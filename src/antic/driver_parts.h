@@ -173,8 +173,10 @@ bool driver_find_libraries(const struct options *o, const struct module *tree,
                            struct paths *out);
 /* Read the files of paths into program and out, each after the ones it
    imports. before_lang, unless it is NULL, takes the counts of program
-   before the last file, which paths->lang_last names as `anti.lang`. */
-bool driver_load_libraries(const struct paths *paths, const char *module,
+   before the last file, which paths->lang_last names as `anti.lang`. Unless
+   whole is set, paths keeps only the files that the module reaches by its
+   imports, or that its first file reaches where tree is NULL. */
+bool driver_load_libraries(struct paths *paths, bool whole, const char *module,
                            const struct module *tree, const char *input,
                            struct arena *arena, struct types *types,
                            struct ir_module *program,

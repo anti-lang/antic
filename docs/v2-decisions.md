@@ -1478,6 +1478,12 @@ each, until Eddie reviews them.
   `anti.regex`, also through another module. They stand in sections of their own in
   `lib/c-names.txt`, for all targets as well. Reason: `read`, `time` and `log` are among
   them, plain words that a program without the library may export.
+- `[provisional]` `P-11`: a module that a program does not import counts for the names of
+  C where it has an exported function or a pattern. Reason: `anti build` links every
+  module of the project. C may call each exported function, and the start of the program
+  compiles each pattern, so antic keeps both. An `export fn read` that nothing imports
+  took the calls of raylib. No other code of such a module can run, so what it calls
+  does not count.
 - `[provisional]` `P-11`: the names that mimalloc calls are not taken. Every program for
   Linux links it, so they would be taken in every program or in none. Beyond the names
   of the runtime they are `access`, `clock`, `close`, `getrusage`, `madvise`, `mmap`,

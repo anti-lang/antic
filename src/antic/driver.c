@@ -523,14 +523,97 @@ static void name_c_function(struct text *out, const struct ir_function *d,
     }
 }
 
+/* The modules whose code a build holds: the compiled one, module, and those
+   of the libraries that held marks. */
+struct holding {
+    const char *module;
+    const struct interface *const *libraries;
+    size_t count;
+    bool *held;
+};
+
+static bool holds(const struct holding *h, const char *name)
+{
+    size_t i;
+
+    if (strcmp(name, h->module) == 0) {
+        return true;
+    }
+    for (i = 0; i < h->count; i++) {
+        if (strcmp(name, h->libraries[i]->module) == 0) {
+            return h->held[i];
+        }
+    }
+    return false;
+}
+
+/* Mark the library name and those it reaches by its imports. */
+static void hold(struct holding *h, const char *name)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < h->count; i++) {
+        const struct interface *library = h->libraries[i];
+        if (h->held[i] || strcmp(library->module, name) != 0) {
+            continue;
+        }
+        h->held[i] = true;
+        for (j = 0; j < library->import_count; j++) {
+            hold(h, library->imports[j]);
+        }
+    }
+}
+
+/* Make h of the count libraries. The caller frees h->held.
+   DESIGN: a compile of one module loads what that module imports, so all of
+   it counts. A program is linked with every library file of the command line,
+   and `anti build` names each module of the project. Of one that nothing
+   imports the program holds the functions with a C name, which C may call,
+   and the patterns, which the start of the program compiles, each with what
+   it reaches. ir_reach has the same roots. No other code of such a module can
+   run, so a C function that it calls does not count. */
+static void holding_make(struct holding *h, const char *module,
+                         const struct module *tree,
+                         const struct ir_module *program,
+                         const struct interface *const *libraries,
+                         size_t count)
+{
+    struct text name = {0};
+    size_t i;
+
+    h->module = module;
+    h->libraries = libraries;
+    h->count = count;
+    h->held = alloc_zeroed(count + 1, sizeof *h->held);
+    if (tree == NULL) {
+        memset(h->held, true, count * sizeof *h->held);
+        return;
+    }
+    for (i = 0; i < tree->import_count; i++) {
+        text_free(&name);
+        text_append_bytes(&name, tree->imports[i].module.text,
+                          tree->imports[i].module.length);
+        hold(h, text_cstr(&name));
+    }
+    text_free(&name);
+    for (i = 0; i < program->function_count; i++) {
+        const struct ir_function *f = program->functions[i];
+        if (!f->is_extern && f->module != NULL &&
+            (f->exported || ir_is_patterns_start(f))) {
+            hold(h, f->unit != NULL ? f->unit : f->module);
+        }
+    }
+}
+
 /* Refuse the function d of m, with a message, where it defines a function
-   of C that a module declares in declaring and it may not.
+   of C that a module of h declares in declaring and it may not.
    DESIGN: a module of the standard library calls the function of the C
    library, so a function of the user with that name would take its calls
    without a word. Every other `extern fn` and the function are one, where C
    passes them alike. The library files hold the `extern fn` of every
    module, the private ones too, so the check stands after the lowering. */
-static bool refuse_c_function(const char *input, const char *module,
+static bool refuse_c_function(const char *input, const struct holding *h,
                               const struct ir_module *m,
                               const struct ir_function *d,
                               const struct ir_module *declaring)
@@ -545,12 +628,12 @@ static bool refuse_c_function(const char *input, const char *module,
     for (i = 0; i < declaring->c_declaration_count; i++) {
         const struct ir_function *f = declaring->c_declarations[i];
         char other[sizeof what];
-        if (!ir_has_c_name(d, f->name)) {
+        if (!ir_has_c_name(d, f->name) || !holds(h, f->module)) {
             continue;
         }
         if (modpath_reserved(f->module) && !modpath_reserved(d->module)) {
             struct text named = {0};
-            name_c_function(&named, d, module);
+            name_c_function(&named, d, h->module);
             say_antic("%s: %s has the name of a C function that module "
                       "`%s` uses\n",
                       input, text_cstr(&named), f->module);
@@ -573,14 +656,14 @@ static bool refuse_c_function(const char *input, const char *module,
 }
 
 /* refuse_c_function for each function of m. */
-static bool refuse_c_functions(const char *input, const char *module,
+static bool refuse_c_functions(const char *input, const struct holding *h,
                                const struct ir_module *m,
                                const struct ir_module *declaring)
 {
     size_t i;
 
     for (i = 0; i < m->function_count; i++) {
-        if (refuse_c_function(input, module, m, m->functions[i], declaring)) {
+        if (refuse_c_function(input, h, m, m->functions[i], declaring)) {
             return true;
         }
     }
@@ -630,27 +713,11 @@ static bool section_names(struct text *list, const char *section,
     return named;
 }
 
-/* Whether one of the count libraries is the module. */
-static bool loads_module(const struct interface *const *libraries,
-                         size_t count, const char *module)
-{
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        if (strcmp(libraries[i]->module, module) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* Refuse the function d with the name of a C function that the runtime calls,
-   or a native library that the libraries bring. module is the compiled one,
-   and path names list. Returns false after the message. */
-static bool c_name_free(const struct options *o, const char *module,
-                        const struct ir_function *d,
-                        const struct interface *const *libraries,
-                        size_t library_count, struct text *list,
+   or a native library that a module of h links. path names list. Returns false
+   after the message. */
+static bool c_name_free(const struct options *o, const struct holding *h,
+                        const struct ir_function *d, struct text *list,
                         const char *path)
 {
     size_t i;
@@ -659,12 +726,11 @@ static bool c_name_free(const struct options *o, const char *module,
         const struct c_caller *caller = &c_callers[i];
         struct text named = {0};
         bool found;
-        if (caller->module != NULL &&
-            !loads_module(libraries, library_count, caller->module)) {
+        if (caller->module != NULL && !holds(h, caller->module)) {
             continue;
         }
         if (section_names(list, caller->section, d, &found)) {
-            name_c_function(&named, d, module);
+            name_c_function(&named, d, h->module);
             text_appendf(&named, " has the name of a C function that %s uses",
                          caller->name);
             if (caller->module != NULL) {
@@ -684,22 +750,19 @@ static bool c_name_free(const struct options *o, const char *module,
 }
 
 /* Refuse a function of m that crosses to C with the name of a C function that
-   the runtime calls, or a native library of the program. module is the
-   compiled one, and libraries are the library files it loaded. Returns false
-   after the message.
+   the runtime calls, or a native library that a module of h links. Returns
+   false after the message.
    DESIGN: the names come from RUNTIME_C_NAMES_FILE of the runtime archive and
    are those of every target, so a program that builds for one target builds
-   for each. Those of a native library count where the build loads the module
+   for each. Those of a native library count where the build holds the module
    that links it. The functions of the imported modules are checked too: `antic
    -c` checks nothing where it finds no runtime archive, T1459 of
    docs/audit/tests-findings.md, and a module that exports `read` may meet
    raylib in the program alone. The standard library is free of it. antic
    reads the list where another module defines such a function alone, and an
    archive that lacks it ends the run, as one without another file does. */
-static bool c_names_free(const struct options *o, const char *module,
-                         const struct ir_module *m,
-                         const struct interface *const *libraries,
-                         size_t library_count)
+static bool c_names_free(const struct options *o, const struct holding *h,
+                         const struct ir_module *m)
 {
     struct text path = {0};
     struct text list = {0};
@@ -720,21 +783,22 @@ static bool c_names_free(const struct options *o, const char *module,
             ok = read_text(text_cstr(&path), &list);
             text_append(&list, "\n");
         }
-        ok = ok && c_name_free(o, module, d, libraries, library_count, &list,
-                               text_cstr(&path));
+        ok = ok && c_name_free(o, h, d, &list, text_cstr(&path));
     }
     text_free(&path);
     text_free(&list);
     return ok;
 }
 
-/* Lower the module into ir and verify the result. file is the path that
-   an assertion and a check record, which is not the path a message
-   names. */
+/* Lower the module into ir, which holds the count libraries or nothing, and
+   verify the result. file is the path that an assertion and a check record,
+   which is not the path a message names. */
 static bool lower_checked(const char *input, const char *file,
                           struct module *tree, const char *module,
-                          struct ir_module *ir, bool dev)
+                          const struct interface *const *libraries,
+                          size_t count, struct ir_module *ir, bool dev)
 {
+    struct holding h;
     struct text errors = {0};
     const struct ir_function *first;
     bool ok;
@@ -747,7 +811,10 @@ static bool lower_checked(const char *input, const char *file,
                   input, ir->extern_clash);
         return false;
     }
-    if (refuse_c_functions(input, module, ir, ir)) {
+    holding_make(&h, module, tree, ir, libraries, count);
+    ok = !refuse_c_functions(input, &h, ir, ir);
+    free(h.held);
+    if (!ok) {
         return false;
     }
     ok = ir_verify_first(ir, &errors, &first);
@@ -799,13 +866,15 @@ static bool has_main(const struct ir_module *program, const char *module);
    program has been through the passes over the whole program where the
    build runs them. Returns 2, the status of a finished dump, on success. */
 static int dump_ir(const char *input, const char *file, struct module *tree,
-                   const char *module, struct ir_module *program,
-                   bool optimize, bool dev)
+                   const char *module,
+                   const struct interface *const *libraries, size_t count,
+                   struct ir_module *program, bool optimize, bool dev)
 {
     struct text out = {0};
     struct text errors = {0};
 
-    if (!lower_checked(input, file, tree, module, program, dev)) {
+    if (!lower_checked(input, file, tree, module, libraries, count, program,
+                       dev)) {
         return 1;
     }
     if (optimize) {
@@ -1283,13 +1352,20 @@ static int back_end(const struct options *o, struct module *tree,
                     const char *module, struct ir_module *program,
                     struct text *llvm_text, struct extras *extras)
 {
+    struct holding h;
+    bool ok;
+
     if (tree != NULL &&
         !lower_checked(o->input, recorded_file(o, program->arena), tree,
-                       module, program, o->dev)) {
+                       module, extras->libraries, extras->library_count,
+                       program, o->dev)) {
         return 1;
     }
-    if (!c_names_free(o, module, program, extras->libraries,
-                      extras->library_count)) {
+    holding_make(&h, module, tree, program, extras->libraries,
+                 extras->library_count);
+    ok = c_names_free(o, &h, program);
+    free(h.held);
+    if (!ok) {
         return 1;
     }
     /* DESIGN: the passes over the whole program run where the program is
@@ -1416,20 +1492,23 @@ static int write_library(const struct options *o, struct module *tree,
     struct interface iface;
     struct text bytes = {0};
     struct text path = {0};
+    struct holding h;
     int status = 1;
 
+    /* The libraries are those that the module reaches. */
+    holding_make(&h, module, NULL, imported, libraries, library_count);
     ir_module_init(&ir, arena, module);
     /* DESIGN: the file holds the functions of its module alone, so the
        module lowers into an IR of its own. The functions of C are compared
        with those of the imports, in both directions and between the imports,
        as lower_checked compares them in a program. */
-    if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
-                      o->dev) &&
-        !refuse_c_functions(o->input, module, &ir, imported) &&
-        !refuse_c_functions(o->input, module, imported, &ir) &&
-        !refuse_c_functions(o->input, module, imported, imported) &&
-        c_names_free(o, module, &ir, libraries, library_count) &&
-        c_names_free(o, module, imported, libraries, library_count) &&
+    if (lower_checked(o->input, recorded_file(o, arena), tree, module,
+                      libraries, library_count, &ir, o->dev) &&
+        !refuse_c_functions(o->input, &h, &ir, imported) &&
+        !refuse_c_functions(o->input, &h, imported, &ir) &&
+        !refuse_c_functions(o->input, &h, imported, imported) &&
+        c_names_free(o, &h, &ir) &&
+        c_names_free(o, &h, imported) &&
         own_interface(o, tree, module, arena, &iface)) {
         antl_note_uses(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
@@ -1453,6 +1532,7 @@ static int write_library(const struct options *o, struct module *tree,
         status = driver_write_file(text_cstr(&path), &bytes) ? 2 : 1;
     }
 done:
+    free(h.held);
     text_free(&bytes);
     text_free(&path);
     ir_module_free(&ir);
@@ -1580,9 +1660,13 @@ static int compile(const struct options *o, struct text *source,
         goto done;
     }
     libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
-    if (!driver_load_libraries(&paths, text_cstr(module), tree, o->input,
-                               &arena, &types, &program, libraries,
-                               &before_lang)) {
+    /* A program and a library for C hold every library file of the command
+       line. Any other compile is of its module alone. */
+    if (!driver_load_libraries(&paths,
+                               !o->library && (o->lib != LIB_NONE ||
+                                               defines_main(tree)),
+                               text_cstr(module), tree, o->input, &arena,
+                               &types, &program, libraries, &before_lang)) {
         goto done;
     }
     /* DESIGN: the front end compiles the copies of the generics as a build
@@ -1652,8 +1736,8 @@ static int compile(const struct options *o, struct text *source,
     }
     if (o->dump_ir || o->dump_opt) {
         status = dump_ir(o->input, recorded_file(o, program.arena), tree,
-                         text_cstr(module),
-                         &program, o->dump_opt, o->dev);
+                         text_cstr(module), libraries, paths.count, &program,
+                         o->dump_opt, o->dev);
         goto done;
     }
     if (o->lib != LIB_NONE && defines_main(tree)) {
@@ -1760,7 +1844,7 @@ static const struct interface *library_interface(const struct options *o,
         goto done;
     }
     libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
-    if (!driver_load_libraries(&paths, "", NULL, NULL, arena, types,
+    if (!driver_load_libraries(&paths, true, "", NULL, NULL, arena, types,
                                program, libraries, NULL)) {
         goto done;
     }
@@ -1845,8 +1929,8 @@ static int compile_library_file(const struct options *o,
         goto done;
     }
     libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
-    if (!driver_load_libraries(&paths, "", NULL, NULL, &arena, &types,
-                               &program, libraries, NULL)) {
+    if (!driver_load_libraries(&paths, false, "", NULL, NULL, &arena,
+                               &types, &program, libraries, NULL)) {
         goto done;
     }
     /* No module is lowered here, so lower_checked does not verify the
