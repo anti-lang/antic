@@ -1,0 +1,37 @@
+//! The type of a failing call does not fit its place. A `yield` of the type of
+//! the call or of the place is right, and one that fits neither has its own
+//! message.
+
+// [E-5]
+
+struct Point { x: int, }
+
+fn number() -> int may fail
+{
+	fail "no number";
+}
+
+fn half(n: int) -> int
+{
+	return n / 2;
+}
+
+fn point() -> ?*Point may fail
+{
+	fail "no point";
+}
+
+fn main() -> int
+{
+	let of_the_call: str = number() catch { yield 0; };
+	let of_the_place: str = number() catch { yield ""; };
+	let nothing: *Point = point() catch { yield none; };
+	let neither: str = number() catch { yield true; };
+	let unknown: str = number() catch { yield zork + 1; };
+	let argument: str = number() catch { yield half(""); };
+	let nested: str = number() catch {
+		let inner: str = number() catch { yield 1; };
+		yield inner;
+	};
+	return 0;
+}

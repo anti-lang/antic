@@ -467,6 +467,10 @@ each, until Eddie reviews them.
   type parameters of its own either, and the message names the kind: "a function
   of a struct takes no type parameters of its own". Reason: `G-11` names a class
   alone, and `T-7` gives the bodies of the three one form.
+- `[provisional]` `E-5`: a call that gives nothing, or a type its place cannot take, has
+  that message alone. The value of a `yield` in its handler may have the type
+  of the call or of the place. One that fits neither gets a message. Reason: one mistake
+  gets one message, and antic cannot tell which of the two types is wrong.
 - `[provisional]` `G-8`: a chain of copies that doubles its argument, `?*G<(T, T)>`, has
   the message of any other, "the copies of `G` name ever deeper copies of it". Where
   a signature or a body names the next copy, the name passes 65536 bytes first. The

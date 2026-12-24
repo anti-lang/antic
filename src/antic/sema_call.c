@@ -1495,9 +1495,11 @@ static void refuse_handler_end(struct checker *c, const struct handler *h,
    yields. The state of the handler around it comes back afterwards, so
    each `yield` belongs to the innermost handler that holds it. With
    dropped set the call stands as a statement. Otherwise a handler of a
-   call that gives a value must not reach its end. */
+   call that gives a value must not reach its end. unfit and gives are those
+   of the state. */
 static void check_handler(struct checker *c, struct handler *h,
-                          struct type *yields, bool dropped)
+                          struct type *yields, bool dropped, bool unfit,
+                          struct type *gives)
 {
     struct handler_state outer = c->handler;
     size_t first = c->diags->count;
@@ -1506,6 +1508,8 @@ static void check_handler(struct checker *c, struct handler *h,
     c->handler.depth = outer.depth + 1;
     c->handler.deferring = c->deferring;
     c->handler.dropped = dropped;
+    c->handler.unfit = unfit;
+    c->handler.gives = gives;
     sema_check_block(c, h->body);
     c->handler = outer;
     if (!dropped && yields->kind != TYPE_VOID && !sema_is_error(yields)) {
@@ -1528,6 +1532,28 @@ void sema_place_failing(struct expr *e)
     }
 }
 
+/* Whether the place of the failing call e, which takes a value of type
+   expected or any where it is NULL, takes the result of the call. The caller
+   reports one that does not fit. */
+static bool fits_place(struct checker *c, const struct expr *e,
+                       struct type *result, struct type *expected)
+{
+    struct expr probe = *e;
+    struct context quiet;
+    bool fits;
+
+    if (result->kind == TYPE_VOID) {
+        return false;
+    }
+    if (expected == NULL) {
+        return true;
+    }
+    sema_enter_quiet(c, &quiet);
+    fits = sema_require(c, &probe, result, expected);
+    sema_leave(c, &quiet);
+    return fits;
+}
+
 /* Check the handler of a call that can fail. Every such call carries
    one, because an error that nothing reads is a bug the checker can
    see. */
@@ -1539,6 +1565,9 @@ static struct type *check_handled(struct checker *c, struct expr *e,
     const struct symbol *callee = function_symbol(e->as.call.callee);
     struct type *yields = NULL;
     struct scope scope;
+    struct type *gives = result;
+    bool dropped = c->discarded == e;
+    bool unfit;
 
     if (!h->placed) {
         sema_error_at(c, e->pos, "a failing call stands as a statement, a "
@@ -1621,9 +1650,16 @@ static struct type *check_handled(struct checker *c, struct expr *e,
            binds is the `*Error` of that result and needs no check of its
            own. */
         declare_caught(c, h, sema_caught_error(c, fn->result));
+        unfit = !dropped && !fits_place(c, e, result, expected);
+        if (unfit && result->kind == TYPE_VOID) {
+            yields = sema_builtin(c, TYPE_ERROR);
+            gives = yields;
+        } else if (unfit) {
+            yields = expected;
+        }
         /* The value of an expression statement is taken by nothing,
            and its handler may reach its end. */
-        check_handler(c, h, yields, c->discarded == e);
+        check_handler(c, h, yields, dropped, unfit, gives);
         sema_leave_scope(c, &scope);
         return result;
     }

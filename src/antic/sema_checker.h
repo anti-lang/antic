@@ -107,6 +107,12 @@ struct handler_state {
     /* The call stands as a statement, which drops the value, so `yield;`
        ends the handler as its end does, by `E-5` of docs/v2-spec.md. */
     bool dropped;
+    /* The call gives nothing or a type its place cannot take, which has its
+       message. gives is the type of the call and yields that of the place,
+       and the value of a `yield` may have either. Both are the error type
+       for a call that gives nothing. */
+    bool unfit;
+    struct type *gives;
 };
 
 struct checker {
@@ -233,6 +239,10 @@ struct checker {
     /* The functions and the functions of class bodies have their types,
        so a call in a constant finds its callee. */
     bool fns_typed;
+    /* The messages that a trial at the quiet level trial_quiet would have
+       given, see yield_mistakes of sema_stmt.c. */
+    int trial_quiet;
+    size_t trial_mistakes;
     bool ok;
 };
 

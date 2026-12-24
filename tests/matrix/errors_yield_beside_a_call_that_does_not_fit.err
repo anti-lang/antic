@@ -1,0 +1,4 @@
+errors_yield_beside_a_call_that_does_not_fit.anti:20:18: error: expected `?Point`, found `*Point`
+errors_yield_beside_a_call_that_does_not_fit.anti:21:16: error: `step` returns no value
+errors_yield_beside_a_call_that_does_not_fit.anti:22:15: error: `step` returns no value
+errors_yield_beside_a_call_that_does_not_fit.anti:23:10: error: `step` returns no value

@@ -40,6 +40,7 @@ void sema_error_at(struct checker *c, struct pos pos, const char *format,
     va_list args;
 
     if (c->ctx.quiet > 0) {
+        c->trial_mistakes += c->ctx.quiet == c->trial_quiet;
         return;
     }
     va_start(args, format);

@@ -1660,6 +1660,67 @@ bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
     return true;
 }
 
+/* The value e of a `yield` that gives a value of type to. False where e has
+   another type, which is reported. */
+static bool check_yielded(struct checker *c, struct expr *e, struct type *to)
+{
+    struct type *t = sema_check_expr(c, e, to);
+
+    /* The error a handler binds is refused as by `let`. */
+    sema_refuse_escaping_error(c, e);
+    if (!sema_require(c, e, t, to)) {
+        return sema_is_error(t);
+    }
+    sema_refuse_class_copy(c, e, to);
+    return true;
+}
+
+/* How many messages the value e of a `yield` would get for the type to. fits
+   gets what check_yielded gives. */
+static size_t yield_mistakes(struct checker *c, struct expr *e,
+                             struct type *to, bool *fits)
+{
+    struct expr written = *e;
+    struct context quiet;
+    int outer = c->trial_quiet;
+    size_t mistakes;
+
+    sema_enter_quiet(c, &quiet);
+    c->trial_quiet = c->ctx.quiet;
+    c->trial_mistakes = 0;
+    *fits = check_yielded(c, e, to);
+    mistakes = c->trial_mistakes;
+    sema_leave(c, &quiet);
+    c->trial_quiet = outer;
+    *e = written;
+    return mistakes;
+}
+
+/* The value e, or NULL, of a `yield` whose call does not fit its place, by
+   `E-5` of docs/v2-spec.md. The mistake may be the type of the call or that
+   of the place, so a value that fits either is right. One that fits neither
+   is checked against the place. A mistake inside a value of the type of the
+   call has its own message alone. */
+static void check_unfit_yield(struct checker *c, struct expr *e)
+{
+    struct type *to = c->handler.yields;
+    size_t as_call;
+    bool fits;
+    bool placed;
+
+    if (e == NULL || (e->kind == EXPR_NONE && sema_is_error(to))) {
+        return;
+    }
+    /* A trial inside a trial would double the work at every level. */
+    if (!sema_is_error(to) && c->ctx.quiet == 0) {
+        as_call = yield_mistakes(c, e, c->handler.gives, &fits);
+        if (fits && as_call < yield_mistakes(c, e, to, &placed)) {
+            to = c->handler.gives;
+        }
+    }
+    check_yielded(c, e, to);
+}
+
 static void check_stmt(struct checker *c, struct stmt *s)
 {
     struct type *t;
@@ -1772,6 +1833,10 @@ static void check_stmt(struct checker *c, struct stmt *s)
             sema_refuse_in_deferred(c, s->pos, "yield");
             return;
         }
+        if (c->handler.unfit) {
+            check_unfit_yield(c, s->as.yielded);
+            return;
+        }
         if (s->as.yielded == NULL) {
             if (c->handler.yields->kind != TYPE_VOID && !c->handler.dropped) {
                 sema_error_at(c, s->pos, "`yield` gives a value of type `%s`",
@@ -1785,12 +1850,7 @@ static void check_stmt(struct checker *c, struct stmt *s)
             sema_check_expr(c, s->as.yielded, NULL);
             return;
         }
-        /* The error a handler binds is refused as by `let`. */
-        t = sema_check_expr(c, s->as.yielded, c->handler.yields);
-        sema_refuse_escaping_error(c, s->as.yielded);
-        if (sema_require(c, s->as.yielded, t, c->handler.yields)) {
-            sema_refuse_class_copy(c, s->as.yielded, c->handler.yields);
-        }
+        check_yielded(c, s->as.yielded, c->handler.yields);
         return;
     /* DESIGN: `for i in lo..hi` counts over an integer range, and
        `for x in slice` walks a slice or an array. The variable is
