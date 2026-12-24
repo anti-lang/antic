@@ -1,8 +1,8 @@
 //! [T-14] [T-17] [S-2] `==` and `!=` of a `?T` and a `T` where the operands are
 //! variables, calls, fields, elements and constants. Each operand runs once,
-//! the left before the right, and a `none` on the left skips none of the
-//! right. A pointer, a function, a `??T` and a type parameter compare by the
-//! same rule.
+//! the left before the right, and a `none` on the left skips none of the right.
+//! A pointer, a function, a `??T` and a type parameter compare by the same
+//! rule.
 
 import anti.c;
 import anti.lang;

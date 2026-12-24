@@ -1,8 +1,9 @@
 //! The text of a hidden window of raylib, which the suite opens on the screen
 //! of the Mac alone. The program draws each text once through `anti.graphics`
 //! and once as one piece through raylib, with no space between two lines, and
-//! compares the pixels. The width of a text is that of raylib's `MeasureTextEx`,
-//! and of two lines that of the wider one. The argument names the font of `text_ex`.
+//! compares the pixels. The width of a text is that of raylib's
+//! `MeasureTextEx`, and of two lines that of the wider one. The argument names
+//! the font of `text_ex`.
 // [LIB-22] [LIB-24] [W-4]
 import anti.c;
 import anti.graphics.{xy};

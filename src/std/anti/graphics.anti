@@ -597,7 +597,8 @@ class FrameText
 
 	/// Draw or measure the first `count` bytes in `face` and move the pen past
 	/// them, by the steps of raylib's `DrawTextEx`. Without a `face`, as under
-	/// `anti test`, the pen measures, and each character is `TESTED_WIDTH` wide.
+	/// `anti test`, the pen measures, and each character is `TESTED_WIDTH`
+	/// wide.
 	///
 	/// DESIGN: one walk draws and measures, so `text_width` cannot differ from
 	/// what `text` draws. `MeasureTextEx` of raylib needs the whole text in one
@@ -645,8 +646,8 @@ class FrameText
 		self.room[count] = after;
 	}
 
-	/// Draw or measure the first `count` bytes and keep the rest. A recorder has
-	/// no font and draws nothing.
+	/// Draw or measure the first `count` bytes and keep the rest. A recorder
+	/// has no font and draws nothing.
 	fn send(self, state: *WindowState, count: int)
 	{
 		if count > 0 {
@@ -1133,8 +1134,8 @@ pub struct Canvas
 		return none;
 	}
 
-	/// Fill the whole window with `color`, over all that was drawn before it, as
-	/// `ClearBackground`.
+	/// Fill the whole window with `color`, over all that was drawn before it,
+	/// as `ClearBackground`.
 	pub fn clear(self, color: Color)
 	{
 		let state = window_of(self.window, "Canvas.clear");
@@ -1318,8 +1319,8 @@ pub struct Canvas
 	/// The width that `text` gives `f` on this canvas, `size` high, in units of
 	/// this canvas. Of more than one line it is that of the widest.
 	///
-	/// Under `anti test` no font is there, and each character is half as wide as
-	/// the text is high.
+	/// Under `anti test` no font is there, and each character is half as wide
+	/// as the text is high.
 	pub fn text_width(self, size: f32, f: lang.Format) -> f32
 	{
 		return self.write_text(Pen {
@@ -1327,8 +1328,9 @@ pub struct Canvas
 		}, f);
 	}
 
-	/// The width that `text_ex` gives `f` on this canvas, `size` high in `font`,
-	/// in units of this canvas. Of more than one line it is that of the widest.
+	/// The width that `text_ex` gives `f` on this canvas, `size` high in
+	/// `font`, in units of this canvas. Of more than one line it is that of the
+	/// widest.
 	///
 	/// Under `anti test` no font is read, and each character is half as wide as
 	/// the text is high.

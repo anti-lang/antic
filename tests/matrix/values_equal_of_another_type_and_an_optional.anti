@@ -1,5 +1,5 @@
-//! [T-17] `==` of a value and a `?T` of another type names the two types in
-//! the order of the text. No number converts to another number type.
+//! [T-17] `==` of a value and a `?T` of another type names the two types in the
+//! order of the text. No number converts to another number type.
 
 fn same(n: i32, v: ?int) -> bool
 {

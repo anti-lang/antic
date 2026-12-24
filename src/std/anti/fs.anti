@@ -3,8 +3,8 @@
 //! `open` gives a `File`, a handle that is a `lang.Sink` as well, so an
 //! `f"..."` goes into it as it goes into a `text.Builder`. `read_file` and
 //! `write_file` take a whole file in one call. `list` gives the names of a
-//! directory, and `remove`, `rename`, `make_dir` and `remove_dir` change what
-//! a directory holds.
+//! directory, and `remove`, `rename`, `make_dir` and `remove_dir` change what a
+//! directory holds.
 //!
 //! A failure is an `os.SystemError` with the number of the system, whose
 //! message names the path. A path goes to the system as the program wrote it,
@@ -242,9 +242,9 @@ pub fn make_dir(path: str) may fail
 /// Remove the empty directory `path`.
 ///
 /// It fails with the code 17 when the directory holds an entry, and with the
-/// code 20 when `path` names a file or a link. On macOS a `/` after a link names
-/// the directory, which then goes, and the link stays. The root of the file
-/// system fails with the code 16.
+/// code 20 when `path` names a file or a link. On macOS a `/` after a link
+/// names the directory, which then goes, and the link stays. The root of the
+/// file system fails with the code 16.
 pub fn remove_dir(path: str) may fail
 {
 	if anti_rt_fs_remove_dir(path.ptr, path.len) != 0 {

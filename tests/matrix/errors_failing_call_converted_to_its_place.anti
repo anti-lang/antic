@@ -1,7 +1,7 @@
 //! T1443: a call whose value converts to the type of the place that takes it.
 //! Every place holds `none` or another value before the call, in each round of
-//! a loop, so a flag or a word that the call leaves out shows. A line gives
-//! the rounds of 4 that read a wrong value, which is 0.
+//! a loop, so a flag or a word that the call leaves out shows. A line gives the
+//! rounds of 4 that read a wrong value, which is 0.
 
 import anti.io;
 import anti.lang;

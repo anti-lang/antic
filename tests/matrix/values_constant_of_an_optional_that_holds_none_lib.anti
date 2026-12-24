@@ -1,5 +1,5 @@
-//! Constants, a field default and a parameter default of the type `??int`
-//! that hold a `?int` of `none`.
+//! Constants, a field default and a parameter default of the type `??int` that
+//! hold a `?int` of `none`.
 
 pub const NOTHING: ?int = none;
 pub const EMPTY: ??int = none;
