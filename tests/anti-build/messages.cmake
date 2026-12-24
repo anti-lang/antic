@@ -299,6 +299,17 @@ anti_message(dist_is_a_file
           dist "A file where the directory of the programs belongs.\n"
     ARGS build ${tools}
     ERR "anti: ./dist is a file where a directory belongs")
+# A program with the name of a directory of the build linked there before
+# T1426 of docs/audit/tests-findings.md, and its file stays.
+foreach(directory lib obj)
+    anti_message(${directory}_of_the_build_is_a_file
+        FILES anti.toml "${manifest_package}"
+              ${app_source} "import com.example.app.one;\n\nfn main() -> int\n{\n\treturn one.one();\n}\n"
+              src/com/example/app/one.anti "//! One.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+              build/${HOST}/dev/${directory} "A program of an older anti.\n"
+        ARGS build ${tools}
+        ERR "anti: ./build/${HOST}/dev/${directory} is a file where a directory belongs" "anti: remove ./build and build again")
+endforeach()
 anti_message(program_is_a_directory
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
           dist/${HOST}/dev/app${EXE}/notes.txt "A directory where the program belongs.\n"

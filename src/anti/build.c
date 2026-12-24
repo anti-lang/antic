@@ -471,6 +471,21 @@ done:
     return ok;
 }
 
+/* Say after a failed step what to do where dir, a directory below the one of
+   the build, is a file, which the step has named.
+
+   DESIGN: an older anti linked a program with the name `lib` or `obj` there.
+   The build directory holds nothing that a build cannot write again. Always
+   false, for the caller to pass on. */
+static bool build_place_taken(const struct build *b, const struct text *dir)
+{
+    if (platform_kind(text_cstr(dir), true) == PLATFORM_FILE) {
+        say_anti("remove %s/%s and build again\n", b->r->root,
+                 text_cstr(&b->m.build));
+    }
+    return false;
+}
+
 /* Write the object of one library file of the build b, unless the cache
    holds it. libraries are the library files every compile names, and
    graph those of the dependency graph. */
@@ -497,7 +512,8 @@ static bool module_object(struct build *b, const char *library, enum target t,
     c.graph_count = graph->count;
     c.libraries = libraries->items;
     c.library_count = libraries->count;
-    return object_compile(&c, library, out, hex);
+    return object_compile(&c, library, out, hex) ||
+           build_place_taken(b, &b->obj_dir);
 }
 
 /* Copy the file from into the directory to, under the name it carries. */
@@ -1529,12 +1545,16 @@ static bool build_target(struct build *b, const char *manifest_path,
         }
         if (!module_library(b, &b->units[b->order[i]], t, cpu, &libraries,
                             &files[b->order[i]])) {
+            build_place_taken(b, &b->lib_dir);
             goto done;
         }
     }
     ccode_free(&b->c);
     if (!ccode_build(&b->m, manifest_path, t, text_cstr(&b->obj_dir),
                      &b->c)) {
+        if (b->m.c.source_count > 0) {
+            build_place_taken(b, &b->obj_dir);
+        }
         goto done;
     }
     if (b->r->tested != NULL) {
