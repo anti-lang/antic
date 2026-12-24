@@ -537,7 +537,7 @@ static void read_from_an_own_field(void)
     refuses("fn f() -> *int { let o = Below { xs: alloc [1]int };\n"
             "  return same(&o.xs[0]); }", 2, 10,
             "`same(...)` may hold `o.xs`, which a call was given, and the "
-            "local `o` ends at line 22, give the field another value after "
+            "local `o` ends at line 22, give the element another value after "
             "the read");
     /* A block that may not run, and a loop left before the `=`. */
     refuses("fn f(c: bool) -> ?*int { let o = Owner { }; let t = o.p;\n"
