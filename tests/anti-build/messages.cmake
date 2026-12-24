@@ -138,6 +138,27 @@ anti_message(c_flag_of_a_file_of_flags
     FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-O2\", \"@flags.txt\"]\n"
     ARGS build
     ERR "anti: ./anti.toml: the flag @flags.txt of [c] names a file of flags, and anti would not see a change of it. Write its flags in `flags`")
+# clang leaves a header of -isystem out of the dep file with the first four.
+anti_message(c_flag_of_a_dep_file
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-O2\", \"-MMD\", \"-MP\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `-MMD` of [c] changes the dep file, which anti asks for itself. Leave it out")
+anti_message(c_long_flag_of_a_dep_file
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"--write-user-dependencies\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `--write-user-dependencies` of [c] changes the dep file, which anti asks for itself. Leave it out")
+anti_message(c_dep_flag_for_the_preprocessor
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-Wp,-DX,-MMD,x.d\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `-Wp,-DX,-MMD,x.d` of [c] changes the dep file, which anti asks for itself. Leave it out")
+anti_message(c_dep_flag_after_xarch
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-Xarch_arm64\", \"-MMD\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `-MMD` of [c] changes the dep file, which anti asks for itself. Leave it out")
+anti_message(c_dep_file_after_xclang
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-Xclang\", \"-dependency-file\", \"-Xclang\", \"x.d\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `-dependency-file` of [c] changes the dep file, which anti asks for itself. Leave it out")
 anti_message(c_source_twice_in_two_spellings
     FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/blur.c\", \"./c//./blur.c\"]\n"
     ARGS build
@@ -2002,7 +2023,7 @@ anti_message(c_compiler_writes_no_dep_file STATUS 0
     ARGS build ${tools}
     ERR "anti: c/twice.c is compiled at every build: the C compiler wrote no dep file that anti can read")
 anti_message(c_dep_file_names_no_file STATUS 0
-    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}flags = [\"-MT\", \"twice.o: ghost.h \"]\n"
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}flags = [\"-Xclang\", \"-fdepfile-entry=ghost.h\"]\n"
           ${app_source} "${c_app}" c/twice.c "${c_twice}"
     ARGS build ${tools}
     ERR "anti: c/twice.c is compiled at every build: its dep file names `ghost.h`, which anti cannot read")

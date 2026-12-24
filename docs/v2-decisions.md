@@ -1406,13 +1406,19 @@ each, until Eddie reviews them.
   program says that it runs on 11.0, and clang alone builds C for the macOS of the
   machine. It is no flag, so the flags stay those of the manifest.
 - `[provisional]` `TOOL-17`: the key of an object names each file that an include could
-  have taken instead of the one it took, in the directories of `-I`,
-  `--include-directory`, `-iquote`, `-isystem` and `-idirafter` and in those of the
-  including files. Reason: a new header before the old one changes no byte that the
-  compile read. The order of the directories is that of the compiler, so a new file in
-  a later one compiles once too often. A file that `__has_include` looked for and did
-  not find stays unseen. So does a new header in a directory that the compiler gets in
-  another way, such as `-F`, `CPATH` or its own configuration.
+  have taken instead of the one it took. It looks in the directories of the include
+  flags of clang, in those of the including files and in the directory of the project
+  for `-include` and `-imacros`. Reason: a new header before the old one changes no
+  byte that the compile read. The order of the directories is that of the compiler, so
+  a new file in a later one compiles once too often. A file that `__has_include` looked
+  for and did not find stays unseen. So does a new header in a directory of `-F` or its
+  forms, in one that starts from a sysroot, and in one of `CPATH` or of the compiler
+  itself. The same holds for what `-ivfsoverlay`, `-fmodules`, `--config` and a
+  precompiled header hide.
+- `[provisional]` `TOOL-17`: a flag that asks for a dep file or changes it is refused:
+  each that starts with `-M`, its long names and `-dependency-file`, also behind
+  `-Wp,`, `-Xclang`, `-Xpreprocessor` and `-Xarch_<arch>`. Reason: `-MMD` leaves the
+  headers of `-isystem` out of the dep file, and a later `-MD` does not undo it.
 - `[provisional]` `TOOL-17`: a flag that starts with `@` and a thin archive in `objects`
   are refused. Reason: the file behind the flag stands in no dep file, and the bytes
   of a thin archive do not change with its objects.

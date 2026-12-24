@@ -1343,6 +1343,7 @@ Every path starts from the directory of the project. The compiler runs there as 
 ```
 
 - `anti` adds no other flag. For a macOS target it sets the variable `MACOSX_DEPLOYMENT_TARGET` of the compiler to 11.0, the oldest macOS that a program of Anti runs on. A value that you set yourself stays, and `-mmacosx-version-min` in `flags` wins over both.
+- Leave out the `-MMD -MP` of a makefile. `anti` asks for the dep file itself and refuses a flag that changes it.
 - Write `-g` for the lines of C in a debugger, and `-O2` for fast code. Write `-fPIC` for the shared library of a Linux target.
 - `anti build`, `anti run` and `anti test` of a project link the C code, in dev mode and in release mode. `--lib static` and `--lib shared` put it into the library.
 - `anti check`, `anti doc` and `anti fmt` compile no C.
@@ -1374,6 +1375,7 @@ Only the `[c]` of the project that you build counts. A dependency with a `[c]` i
 | no program `clnag` | ``anti: ./anti.toml: `compiler` of [c] names `clnag`, which is no program that runs`` |
 | an error in the C file | the lines of the compiler, and then `anti: the C compiler failed on c/soften.c` |
 | a flag `@flags.txt` | `` anti: ./anti.toml: the flag @flags.txt of [c] names a file of flags, and anti would not see a change of it. Write its flags in `flags` `` |
+| a flag `-MMD` | ``anti: ./anti.toml: the flag `-MMD` of [c] changes the dep file, which anti asks for itself. Leave it out`` |
 | an archive made with the `T` of `ar` | ``anti: ./anti.toml: `lib/libblur.a` of [c] is a thin archive, which holds no object itself. Make it without the `T` of ar`` |
 | an object that is not there | ``anti: ./anti.toml: cannot read `lib/blur.o`, an object of [c]`` |
 | `--target linux-x86_64` without its table | ``anti: ./anti.toml: [c] has sources, so a build for linux-x86_64 needs a `compiler` in [c.linux-x86_64]`` |
@@ -1410,7 +1412,7 @@ For a Java programmer:
 For a C programmer:
 
 - A change of a variable of the environment, such as `CPATH`, compiles nothing again. `MACOSX_DEPLOYMENT_TARGET` is the exception.
-- A file that `__has_include` did not find and that appears later compiles nothing again. Nor does a new header in a directory that the compiler knows in another way, such as `-F` or its own configuration. Remove `build/` after such a change.
+- A file that `__has_include` did not find and that appears later compiles nothing again. Nor does a new header in a directory that the compiler knows in another way, such as `-F`, `-fmodules` or its own configuration. Remove `build/` after such a change.
 - The entry function is `main` of Anti, so no C file of the project defines `main`.
 
 For a C++ programmer:

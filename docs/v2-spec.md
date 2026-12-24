@@ -2074,7 +2074,8 @@ or that variable changed. It is also compiled again when a new file stands
 where an include could find it in place of the one it took. That covers the
 directories of the flags `-I`, `-iquote`, `-isystem` and `-idirafter` and
 those of the including files. A flag `@<file>` and a thin archive are
-refused, since anti would not see a change behind them.
+refused, since anti would not see a change behind them. So is a flag that
+asks for a dep file, such as `-MMD`, since anti asks for its own.
 
 `anti build`, `anti run` and `anti test` link the objects in both modes, and
 `--lib static` and `--lib shared` put them into the library. `anti check`,

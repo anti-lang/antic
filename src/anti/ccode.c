@@ -248,39 +248,97 @@ static size_t directory_of(struct ccode *c, const char *path, size_t length)
     return c->directory_count++;
 }
 
-/* The include directories of the flags, in the forms that clang and gcc
-   read: the directory in the same flag or in the next one. */
+/* Whether flag starts with name. value then takes what follows it. */
+static bool starts_with(const char *flag, const char *name,
+                        const char **value)
+{
+    size_t length = strlen(name);
+
+    *value = flag + length;
+    return strncmp(flag, name, length) == 0;
+}
+
+/* The include directories of the flags. Each name stands in the same flag as
+   its directory or before it.
+
+   DESIGN: the list is that of clang 23, whose flags hold those of gcc for C.
+   What stays unseen is `-F` and its forms for a framework, a directory that
+   starts from a sysroot, `-ivfsoverlay`, the modules of `-fmodules`, a
+   precompiled header and the file of `--config`. */
 static void flag_directories(struct ccode *c,
                              const struct manifest_c_keys *flags)
 {
-    static const char *const names[] = {
-        "-iquote", "-isystem", "-idirafter", "--include-directory=",
-        "--include-directory", "-I"};
+    enum use { DIRECTORY, PREFIX, PREFIXED };
+    /* A name that starts with another one comes first. */
+    static const struct {
+        const char *name;
+        enum use use;
+    } names[] = {
+        {"-iquote", DIRECTORY},
+        {"-isystem", DIRECTORY},
+        {"-idirafter", DIRECTORY},
+        {"-iwithsysroot", DIRECTORY},
+        {"-internal-isystem", DIRECTORY},
+        {"-internal-externc-isystem", DIRECTORY},
+        {"-c-isystem", DIRECTORY},
+        {"--embed-dir=", DIRECTORY},
+        {"--embed-dir", DIRECTORY},
+        {"--include-directory-after=", DIRECTORY},
+        {"--include-directory-after", DIRECTORY},
+        {"--include-directory=", DIRECTORY},
+        {"--include-directory", DIRECTORY},
+        {"-iprefix", PREFIX},
+        {"--include-prefix=", PREFIX},
+        {"--include-prefix", PREFIX},
+        {"-iwithprefixbefore", PREFIXED},
+        {"-iwithprefix", PREFIXED},
+        {"--include-with-prefix-before=", PREFIXED},
+        {"--include-with-prefix-before", PREFIXED},
+        {"--include-with-prefix-after=", PREFIXED},
+        {"--include-with-prefix-after", PREFIXED},
+        {"--include-with-prefix=", PREFIXED},
+        {"--include-with-prefix", PREFIXED},
+        {"-I", DIRECTORY}};
+    /* The compiler looks for the file of these in its own directory first. */
+    static const char *const files[] = {"-include", "-imacros", "--include",
+                                        "--imacros"};
+    struct files_list words = {0};
+    struct text prefix = {0};
     size_t i;
     size_t j;
 
-    for (i = 0; i < flags->flag_count; i++) {
-        const char *flag = text_cstr(&flags->flags[i]);
-        /* The compiler looks for the file of `-include` in its own
-           directory first. */
-        if (strncmp(flag, "-include", 8) == 0 ||
-            strncmp(flag, "-imacros", 8) == 0) {
-            directory_of(c, "", 0);
+    manifest_c_words(flags->flags, flags->flag_count, &words);
+    for (i = 0; i < words.count; i++) {
+        const char *flag = text_cstr(&words.items[i]);
+        const char *value;
+        for (j = 0; j < sizeof files / sizeof *files; j++) {
+            if (starts_with(flag, files[j], &value)) {
+                directory_of(c, "", 0);
+            }
         }
         for (j = 0; j < sizeof names / sizeof *names; j++) {
-            size_t length = strlen(names[j]);
-            if (strncmp(flag, names[j], length) != 0) {
+            if (!starts_with(flag, names[j].name, &value)) {
                 continue;
             }
-            if (flag[length] != '\0') {
-                directory_of(c, flag + length, strlen(flag + length));
-            } else if (i + 1 < flags->flag_count) {
-                const struct text *given = &flags->flags[++i];
-                directory_of(c, text_cstr(given), given->length);
+            if (*value == '\0' && i + 1 < words.count) {
+                value = text_cstr(&words.items[++i]);
+            }
+            if (names[j].use == DIRECTORY) {
+                directory_of(c, value, strlen(value));
+            } else if (names[j].use == PREFIX) {
+                prefix.length = 0;
+                text_append(&prefix, value);
+            } else {
+                struct text whole = {0};
+                text_appendf(&whole, "%s%s", text_cstr(&prefix), value);
+                directory_of(c, text_cstr(&whole), whole.length);
+                text_free(&whole);
             }
             break;
         }
     }
+    files_list_free(&words);
+    text_free(&prefix);
     c->flag_directories = c->directory_count;
 }
 

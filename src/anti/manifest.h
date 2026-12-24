@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "files.h"
 #include "target.h"
 #include "text.h"
 
@@ -96,6 +97,12 @@ struct manifest_c_keys {
     size_t object_count;
     bool objects_given;
 };
+
+/* Append to out what a C compiler reads as flags in count flags: a flag that
+   another one hands on stands alone, and `-Wp,` gives one for each part. So
+   `-Xclang -MMD` gives `-MMD`. */
+void manifest_c_words(const struct text *flags, size_t count,
+                      struct files_list *out);
 
 /* The table `[c]`, the C code of the project, by `TOOL-17` of
    docs/v2-spec.md. given says that the file has the table, in whatever

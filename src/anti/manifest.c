@@ -453,6 +453,71 @@ static bool c_text_valid(const char *path, const char *what,
     return true;
 }
 
+static void add_word(struct files_list *out, const char *bytes, size_t length)
+{
+    if (out->count == out->capacity) {
+        out->items = files_grow(out->items, &out->capacity,
+                                sizeof *out->items);
+    }
+    memset(&out->items[out->count], 0, sizeof *out->items);
+    text_append_bytes(&out->items[out->count++], bytes, length);
+}
+
+void manifest_c_words(const struct text *flags, size_t count,
+                      struct files_list *out)
+{
+    static const char wp[] = "-Wp,";
+    static const char xclang[] = "-Xclang=";
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        const char *flag = text_cstr(&flags[i]);
+        if (strcmp(flag, "-Xclang") == 0 ||
+            strcmp(flag, "-Xpreprocessor") == 0 ||
+            strncmp(flag, "-Xarch_", 7) == 0) {
+            continue;
+        }
+        if (strncmp(flag, xclang, sizeof xclang - 1) == 0) {
+            flag += sizeof xclang - 1;
+        } else if (strncmp(flag, wp, sizeof wp - 1) == 0) {
+            flag += sizeof wp - 1;
+            while (strchr(flag, ',') != NULL) {
+                size_t length = strcspn(flag, ",");
+                add_word(out, flag, length);
+                flag += length + 1;
+            }
+        }
+        add_word(out, flag, strlen(flag));
+    }
+}
+
+/* Whether flag asks for a dep file or changes the one that anti asks for.
+
+   DESIGN: a later `-MD` does not undo `-MMD`, which leaves each header of a
+   system directory out of the dep file, those of `-isystem` too. A change of
+   one would go unseen. So anti takes no flag of the family. */
+static bool asks_for_deps(const struct text *flag)
+{
+    static const char *const names[] = {
+        "-M", "--dependencies", "--user-dependencies", "--write-dependencies",
+        "--write-user-dependencies", "--print-missing-file-dependencies",
+        "-dependency-file"};
+    struct files_list words = {0};
+    bool asks = false;
+    size_t i;
+    size_t j;
+
+    manifest_c_words(flag, 1, &words);
+    for (i = 0; i < words.count; i++) {
+        for (j = 0; j < sizeof names / sizeof *names; j++) {
+            asks = asks || strncmp(text_cstr(&words.items[i]), names[j],
+                                   strlen(names[j])) == 0;
+        }
+    }
+    files_list_free(&words);
+    return asks;
+}
+
 /* The keys that `[c]` and a `[c.<target>]` share, of the table table. */
 static bool read_c_keys(const char *path, const struct anti_toml *doc,
                         const char *table, struct manifest_c_keys *out)
@@ -483,6 +548,10 @@ static bool read_c_keys(const char *path, const struct anti_toml *doc,
             say_anti("%s: the flag %s of [c] names a file of flags, and "
                      "anti would not see a change of it. Write its flags in "
                      "`flags`\n", path, flag);
+            ok = false;
+        } else if (ok && asks_for_deps(&out->flags[i])) {
+            say_anti("%s: the flag `%s` of [c] changes the dep file, which "
+                     "anti asks for itself. Leave it out\n", path, flag);
             ok = false;
         }
     }

@@ -6894,7 +6894,11 @@ foreach(case dev release run test test_release lib_static lib_shared unchanged
         minimum_changed arch leading_dash
         shadow_joined shadow_separate shadow_iquote shadow_isystem
         shadow_idirafter shadow_long shadow_quoted shadow_nested shadow_own
-        shadow_unrelated same_names object
+        shadow_unrelated shadow_after shadow_prefix shadow_long_prefix
+        shadow_sysroot shadow_embed shadow_preprocessor shadow_xclang
+        shadow_wp shadow_include shadow_include_long
+        shadow_include_long_apart shadow_imacros shadow_imacros_long
+        same_names object
         archive object_changed target target_no_objects host_table no_compile
         guide dependency)
     add_test(NAME anti_build_c_${case}

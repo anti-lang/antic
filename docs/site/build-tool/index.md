@@ -149,7 +149,7 @@ objects = ["lib/linux/blur.o"]
 
 - `sources` are the `.c` files, each compiled by one run of `compiler`. A `sources` without a `compiler` is refused, since the tool looks for none.
 - `compiler` is a path, or a name that the tool finds through `PATH`.
-- `flags` holds one flag per string. No shell reads them, and a flag `@file` is refused.
+- `flags` holds one flag per string. No shell reads them, and a flag `@file` is refused. So is a flag that asks for a dep file, such as `-MMD`.
 - `objects` are compiled objects and archives, which the link takes as they stand. A thin archive is refused.
 - `[c.<target>]` replaces `compiler`, `flags` and `objects` for one target, key by key. The `compiler` and the `objects` of `[c]` serve the host alone, and its `flags` serve every target.
 
