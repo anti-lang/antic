@@ -34,9 +34,6 @@ and stand under "Not in this note".
 |---|---|---|
 | `image_slide` | A Mach-O image without a `__TEXT` segment, which gives the slide 0. | Every image that dyld maps has a `__TEXT` segment. |
 | `symbolize_macho` | A Mach-O image without `LC_SYMTAB` or `__LINKEDIT`, which gives no function. | Every image that dyld maps has both. |
-| `add_line` | A line that `snprintf` failed to write or cut short, which frees the text. | Every line of `anti_rt_trace_text` is at most 60 bytes of formatted numbers, below the room of 128. |
-| `add` | A text that `add_line` freed. | `add_line` never frees it. |
-| `anti_rt_trace_text` | The three returns of NULL after `add_line` gave 0. | `add_line` never gives 0. |
 | `anti_rt_trace_module` | The last `return -1`, after the loop over the frames. | The loop returns for every frame with a base, and a frame without one returns before the loop. |
 
 ## `src/rt/object.c`
@@ -800,8 +797,6 @@ to `src/anti/fmt.c`. The rows of the sections of `trace.c` and
 | `macho_id` of `trace.c` | An image outside the shared cache without a symbol table or without `anti_licenses`. | Every image outside the cache that a trace of the suite meets is a binary of Anti, which has both. |
 | `symbolize_macho` of `trace.c` | An image without a symbol table, an address outside every function and a line without its file. | dyld maps every image with its table, a return address lies inside the function that called, and `anti_rt_macho_object_line` gives a file with every line it finds. |
 | `module_id` and `anti_rt_trace_symbolize` of `trace.c` | A notice the platform layer read, and the arms of ELF and PE. | Those are the paths of Linux and Windows. |
-| `add` of `trace.c` | A size past `INT64_MAX`. | A trace holds a few hundred bytes per frame. |
-| `anti_rt_trace_text` of `trace.c` | A trace whose every frame lies outside every module, so that no line of a module stands first. | A capture starts inside the program, which is a module. |
 | `range_start` of `lower_stmt.c` | A range of no integer type, and a constant low bound of a type whose width follows the target. | The checker types every range with an integer type, and lowering writes `0 as c.long` as a conversion rather than as a constant. |
 | `token_ahead` and `piece_is_word` of `src/anti/fmt.c` | No token after a line break in the body of a class or an enum, a dropped piece, and a piece that is none. | The body closes with `}` after the line, the dropped pieces are the parentheses of a condition, which no line of a body opens with, and each caller passes a piece it found. |
 | `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `operator` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |

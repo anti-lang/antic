@@ -156,7 +156,11 @@ static void close_all(void)
     struct entry e;
 
     for (;;) {
-        anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
+        /* A handler of a signal that ends the program inside a call of
+           this table leaves the handles open. */
+        if (!anti_rt_fail_lock(ANTI_RT_LOCK_HANDLES)) {
+            return;
+        }
         exiting = true;
         closer = anti_rt_thread_number();
         if (newest == NONE) {

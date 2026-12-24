@@ -28,15 +28,20 @@ ANTI_RT_PRINTF(1, 2) _Noreturn void anti_rt_fail_abort(const char *format,
 void anti_rt_fail_name_test(void);
 
 /* Write the start of a trap: the line of the running test, then head and
-   the text that format gives. From here on, memory that runs out on this
-   thread aborts without a line. */
+   the text that format gives. */
 ANTI_RT_PRINTF(2, 0) void anti_rt_fail_trap(const char *head,
                                             const char *format,
                                             va_list rest);
 
-/* Write the text of the frames, which a NUL ends and which the call
-   changes, or nothing for NULL. Then abort. */
-_Noreturn void anti_rt_fail_trap_end(unsigned char *frames);
+/* Abort after the frames of a trap. */
+_Noreturn void anti_rt_fail_trap_end(void);
+
+/* Take the lock which for a program that ends, or give false after a second.
+
+   DESIGN: a handler of a signal may end the program on a thread that holds
+   the lock, which would then wait for itself without end. The runtime holds
+   these locks for a few steps alone, so a second means that. */
+bool anti_rt_fail_lock(enum anti_rt_lock which);
 
 /* The failure of a check, in src/rt/trap.c:
    `trap: `, the text that format gives and the frames in a dev build, and

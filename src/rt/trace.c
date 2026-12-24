@@ -18,13 +18,13 @@
 
 #include <errno.h>
 #include <inttypes.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "fail.h"
 #include "fault.h"
-#include "grow.h"
 #include "license.h"
 #include "platform.h"
 #include "std.h"
@@ -238,14 +238,28 @@ static struct known_id *known;
 
 /* The build id of the Mach-O image at header, read by the symbol
    `anti_licenses`, which only an Anti binary has. An image of the system
-   cache has none, and its table is not read. */
-static struct anti_text macho_id(const uint8_t *header)
+   cache has none, and its table is not read. It points into the image. */
+static struct anti_text macho_notice(const uint8_t *header)
 {
     struct anti_macho_table t;
-    struct anti_text id = text_of(NULL);
     uint32_t flags;
     uint64_t vaddr;
-    intptr_t slide;
+    intptr_t slide = image_slide(header);
+
+    memcpy(&flags, header + 24, 4);
+    if ((flags & 0x80000000u) == 0 &&
+        anti_rt_macho_table(header, SIZE_MAX, true, slide, &t) &&
+        anti_rt_macho_symbol(&t, "anti_licenses", &vaddr)) {
+        return notice_id((const char *)(uintptr_t)(vaddr + (uint64_t)slide),
+                         SIZE_MAX);
+    }
+    return text_of(NULL);
+}
+
+/* The same id as a kept copy, read once per image. */
+static struct anti_text macho_id(const uint8_t *header)
+{
+    struct anti_text id;
     struct known_id *k;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_TRACE_FILES);
@@ -256,13 +270,8 @@ static struct anti_text macho_id(const uint8_t *header)
             return id;
         }
     }
-    memcpy(&flags, header + 24, 4);
-    slide = image_slide(header);
-    if ((flags & 0x80000000u) == 0 &&
-        anti_rt_macho_table(header, SIZE_MAX, true, slide, &t) &&
-        anti_rt_macho_symbol(&t, "anti_licenses", &vaddr)) {
-        id = notice_id((const char *)(uintptr_t)(vaddr + (uint64_t)slide),
-                       SIZE_MAX);
+    id = macho_notice(header);
+    if (id.len > 0) {
         id = keep_in(&kept_paths, (const char *)id.ptr, (size_t)id.len);
     }
     k = ANTI_FAULT(ALLOC, NULL, malloc(sizeof *k));
@@ -279,17 +288,16 @@ static struct anti_text macho_id(const uint8_t *header)
 }
 
 /* The build id of an ELF module, read by the symbol `anti_licenses` of
-   its file, which only an Anti binary has. The file on disk may no
-   longer be the one mapped, so the notice is read only inside a loaded
-   segment of the module. */
-static struct anti_text elf_id(const struct anti_rt_module *m)
+   its file, whose size bytes stand at file. Only an Anti binary has it. The
+   file on disk may no longer be the one mapped, so the notice is read only
+   inside a loaded segment of the module, which the id points into. */
+static struct anti_text elf_notice(const struct anti_rt_module *m,
+                                   const uint8_t *file, size_t size)
 {
-    const struct loaded *l = load(m->path, false);
     uint64_t vaddr;
     uint64_t room;
 
-    if (l == NULL || !anti_rt_elf_symbol(l->bytes, l->size, "anti_licenses",
-                                         &vaddr)) {
+    if (!anti_rt_elf_symbol(file, size, "anti_licenses", &vaddr)) {
         return text_of(NULL);
     }
     room = anti_rt_elf_loaded_room((const uint8_t *)m->headers,
@@ -299,6 +307,14 @@ static struct anti_text elf_id(const struct anti_rt_module *m)
     }
     return notice_id((const char *)(uintptr_t)(m->base + vaddr),
                      room < SIZE_MAX ? (size_t)room : SIZE_MAX);
+}
+
+/* The same id from the file that `load` keeps. */
+static struct anti_text elf_id(const struct anti_rt_module *m)
+{
+    const struct loaded *l = load(m->path, false);
+
+    return l != NULL ? elf_notice(m, l->bytes, l->size) : text_of(NULL);
 }
 
 /* The build id of the module, from the notice the platform layer found
@@ -450,48 +466,6 @@ void anti_rt_trace_symbolize(const struct anti_raw_frame *frame,
     }
 }
 
-/* A text that grows, for the text of a trace. Memory that runs out for
-   it stops the program. */
-struct growing {
-    unsigned char *bytes;
-    int64_t used;
-    int64_t room;
-};
-
-/* The room of one formatted line of the text of a trace. */
-enum { LINE_ROOM = 128 };
-
-static void add(struct growing *g, const void *bytes, int64_t n)
-{
-    unsigned char *more;
-
-    if (g->bytes == NULL) {
-        return;
-    }
-    more = anti_rt_reserve(g->bytes, &g->room, g->used + 1, n, 256);
-    if (more == NULL) {
-        anti_rt_out_of_memory(n > INT64_MAX - g->used - 1 ? INT64_MAX
-                                                          : g->used + 1 + n);
-    }
-    g->bytes = more;
-    memcpy(g->bytes + g->used, bytes, (size_t)n);
-    g->used += n;
-    g->bytes[g->used] = 0;
-}
-
-/* Add the line snprintf wrote when it gave n, or give the bytes back
-   and 0 when it failed or cut the line short. */
-static int add_line(struct growing *g, const char *line, int n)
-{
-    if (n < 0 || (size_t)n >= LINE_ROOM) {
-        free(g->bytes);
-        g->bytes = NULL;
-        return 0;
-    }
-    add(g, line, n);
-    return 1;
-}
-
 int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i)
 {
     int64_t seen = 0;
@@ -518,65 +492,134 @@ int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i)
     return -1;
 }
 
+/* The room of one line of a trap, and of the numbers in it. */
+enum { LINE_ROOM = 1024, NUMBERS_ROOM = 64 };
+
+/* One line of a trap. A line that has no room for its rest leaves in parts.
+
+   DESIGN: a line is one write, as in write_line of assert.c. Another thread
+   may abort between two writes, and the program would end inside a line. */
+struct trap_line {
+    size_t used;
+    char bytes[LINE_ROOM];
+};
+
+static void line_add(struct trap_line *l, const char *bytes, size_t n)
+{
+    if (n > sizeof l->bytes - l->used) {
+        fwrite(l->bytes, 1, l->used, stderr);
+        l->used = 0;
+    }
+    if (n > sizeof l->bytes) {
+        fwrite(bytes, 1, n, stderr);
+        return;
+    }
+    memcpy(l->bytes + l->used, bytes, n);
+    l->used += n;
+}
+
+/* Add numbers in a form that fits NUMBERS_ROOM. */
+ANTI_RT_PRINTF(2, 3) static void line_add_numbers(struct trap_line *l,
+                                                  const char *format, ...)
+{
+    char numbers[NUMBERS_ROOM];
+    va_list rest;
+
+    va_start(rest, format);
+    vsnprintf(numbers, sizeof numbers, format, rest);
+    va_end(rest);
+    line_add(l, numbers, strlen(numbers));
+}
+
+static void line_end(struct trap_line *l)
+{
+    line_add(l, "\n", 1);
+    fwrite(l->bytes, 1, l->used, stderr);
+    l->used = 0;
+}
+
+/* The build id of the module m for the line of a trap, from memory or from
+   pages of the system. */
+static struct anti_text trap_id(const struct anti_rt_module *m)
+{
+    struct anti_rt_pages file;
+    struct anti_text id = text_of(NULL);
+
+    if (m->notice_read) {
+        return notice_id(m->notice, SIZE_MAX);
+    }
+    if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_MACHO) {
+        return macho_notice((const uint8_t *)(uintptr_t)m->base);
+    }
+    if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_ELF &&
+        anti_rt_pages_read(m->path, &file)) {
+        id = elf_notice(m, file.bytes, file.size);
+        anti_rt_pages_free(&file);
+    }
+    return id;
+}
+
 /* DESIGN: the text of a trace names every module once, in the order the
    frames reach them, as `module <n> <build id> <base> <path>`. Each frame
    follows as its address and `<n>+<offset>` into its module, or `-`
    outside every module. That is the raw form a resolver matches to the
    symbols of a build by the id. The runtime writes it for a trap alone,
    and put_frames of src/std/anti/lang.anti writes the same lines for an
-   error and for StackTrace.text. */
-unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
-                                  int64_t count)
+   error and for StackTrace.text.
+
+   DESIGN: a trap may come from a handler of a signal, on a thread that
+   holds a lock of the runtime or of the heap, and after the program
+   damaged its heap. So this takes no memory of the heap, no lock of the
+   runtime and no text that a capture kept. It asks the loader for each
+   module again, reads a file into pages of the system and writes each line
+   as it goes. The one lock is that of the stream, which a thread may take
+   again, by the DESIGN of write_line in assert.c. It keeps the frames of
+   two threads apart. */
+void anti_rt_trace_write(const uint64_t *addresses, int64_t count)
 {
-    struct growing g;
-    char line[LINE_ROOM];
+    struct anti_raw_frame frames[ANTI_RT_TRACE_FRAMES];
+    struct anti_rt_module m;
+    struct trap_line line;
     int64_t modules = 0;
     int64_t i;
-    int n;
 
-    g.room = 256;
-    g.used = 0;
-    g.bytes = ANTI_FAULT(ALLOC, NULL, malloc((size_t)g.room));
-    if (g.bytes == NULL) {
-        anti_rt_out_of_memory(g.room);
+    if (count > ANTI_RT_TRACE_FRAMES) {
+        count = ANTI_RT_TRACE_FRAMES;
     }
-    g.bytes[0] = 0;
+    line.used = 0;
+    anti_rt_stream_hold(stderr);
+    /* A return address follows the call, so the module is the one of the
+       byte before it, as in anti_rt_trace_frame. */
     for (i = 0; i < count; i++) {
-        const struct anti_raw_frame *f = &frames[i];
+        struct anti_text id;
+        memset(&frames[i], 0, sizeof frames[i]);
+        frames[i].address = addresses[i];
+        if (addresses[i] == 0 || !anti_rt_module_at(addresses[i] - 1, &m)) {
+            continue;
+        }
+        frames[i].base = m.base;
         if (anti_rt_trace_module(frames, i) != modules) {
             continue;
         }
-        n = snprintf(line, sizeof line, "%smodule %" PRId64 " ",
-                     g.used > 0 ? "\n" : "", modules++);
-        if (!add_line(&g, line, n)) {
-            return NULL;
-        }
-        if (f->build_id.len > 0) {
-            add(&g, f->build_id.ptr, f->build_id.len);
-        } else {
-            add(&g, "-", 1);
-        }
-        n = snprintf(line, sizeof line, " 0x%016" PRIx64 " ", f->base);
-        if (!add_line(&g, line, n)) {
-            return NULL;
-        }
-        add(&g, f->module.ptr, f->module.len);
+        id = trap_id(&m);
+        line_add_numbers(&line, "module %" PRId64 " ", modules++);
+        line_add(&line, id.len > 0 ? (const char *)id.ptr : "-",
+                 id.len > 0 ? (size_t)id.len : 1);
+        line_add_numbers(&line, " 0x%016" PRIx64 " ", m.base);
+        line_add(&line, m.path, strlen(m.path));
+        line_end(&line);
     }
     for (i = 0; i < count; i++) {
         const struct anti_raw_frame *f = &frames[i];
         int64_t number = anti_rt_trace_module(frames, i);
         if (number < 0) {
-            n = snprintf(line, sizeof line, "%s0x%016" PRIx64 " -",
-                         g.used > 0 ? "\n" : "", f->address);
+            line_add_numbers(&line, "0x%016" PRIx64 " -", f->address);
         } else {
-            n = snprintf(line, sizeof line,
-                         "%s0x%016" PRIx64 " %" PRId64 "+0x%" PRIx64,
-                         g.used > 0 ? "\n" : "", f->address, number,
-                         f->address - f->base);
+            line_add_numbers(&line, "0x%016" PRIx64 " %" PRId64 "+0x%" PRIx64,
+                             f->address, number, f->address - f->base);
         }
-        if (!add_line(&g, line, n)) {
-            return NULL;
-        }
+        line_end(&line);
     }
-    return g.bytes;
+    fflush(stderr);
+    anti_rt_stream_release(stderr);
 }

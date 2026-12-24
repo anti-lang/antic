@@ -1,0 +1,72 @@
+//! A handler of a signal that ends the program, wherever the signal comes. The
+//! runner sends it from inside the allocations of the runtime, some of which
+//! stand under a lock. The argument names what the handler does, or asks for a
+//! trap over a damaged heap. [B-2] [E-6]
+
+import anti.lang;
+
+/// Run `handler` for the signal `number`, by C.
+extern fn signal(number: i32, handler: fn(i32)) -> ?*byte;
+extern fn malloc(size: u64) -> ?*byte;
+extern fn free(block: ?*byte);
+extern fn memset(block: ?*byte, value: i32, count: u64) -> ?*byte;
+extern fn anti_rt_handle_open(keep kind: ?*byte, keep value: ?*byte,
+	close: fn(?*byte), keep report: ?*byte, report_length: int) -> lang.Handle;
+
+/// SIGWINCH, which macOS and Linux give one number. A program without a handler
+/// for it ignores it.
+const WINDOW_CHANGE: i32 = 28;
+
+fn pick(a: []int, i: int) -> int
+{
+	return a[i];
+}
+
+fn trap_on(number: i32)
+{
+	let a = [1, 2];
+	pick(a[0..2], number as int);
+}
+
+fn exit_on(number: i32)
+{
+	let e = lang.Error(number as int, "a signal came");
+	e.fatal();
+}
+
+fn close_nothing(value: ?*byte)
+{
+}
+
+/// Write past the end of blocks of the heap, half of which are free.
+fn damage()
+{
+	let blocks: [64]?*byte = [none; 64];
+	for i in 0..64 {
+		blocks[i] = malloc(256);
+	}
+	for i in 0..32 {
+		free(blocks[2 * i]);
+	}
+	for i in 0..64 {
+		memset(blocks[i], 0x41, 320);
+	}
+}
+
+fn main(args: []str) -> int
+{
+	if args[1] == "trap" {
+		signal(WINDOW_CHANGE, trap_on);
+		let t = lang.StackTrace.capture(0);
+		delete(t);
+	} else if args[1] == "damage" {
+		damage();
+		trap_on(WINDOW_CHANGE);
+	} else {
+		signal(WINDOW_CHANGE, exit_on);
+		for i in 0..40 {
+			anti_rt_handle_open(none, none, close_nothing, none, 0);
+		}
+	}
+	return 0;
+}

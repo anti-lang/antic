@@ -29,17 +29,9 @@ bool anti_rt_backtrace_on(void)
     return false;
 }
 
-void anti_rt_trace_frame(uint64_t address, struct anti_raw_frame *out)
+void anti_rt_trace_write(const uint64_t *addresses, int64_t count)
 {
-    memset(out, 0, sizeof *out);
-    out->address = address;
-}
-
-unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
-                                  int64_t count)
-{
-    CHECK(frames != NULL && count >= 0);
-    return NULL;
+    CHECK(addresses == NULL && count > 0);
 }
 
 enum { THREADS = 4, ROUNDS = 2000, HELD = 8, FIRST_ROOM = 16 };

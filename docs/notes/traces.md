@@ -45,6 +45,22 @@ Windows sets `rbp` at an offset into the frame, so there is no chain to follow
 through C code. `RtlCaptureStackBackTrace` follows the chain of frame records
 on ARM64 and loses the caller of every function that builds none.
 
+## The frames of a trap
+
+A trap may come from a handler of a signal, on a thread that holds a lock, and
+after the program damaged its heap. `anti_rt_trace_write` of `src/rt/trace.c`
+therefore writes the frames of a trap from the stack. It takes no memory of the
+heap, no lock of the runtime and no text that a capture kept. A file that it
+needs goes into pages of the system through `anti_rt_pages_read`. It holds the
+stream of the standard error, which a thread may take again, and writes each
+line at once.
+
+A capture in a program that lives on keeps its texts under a lock, as below. A
+handler of a signal that captures, as `fail` does in a dev build, may still wait
+for that lock. An exit waits a second for the lock of the handles, by
+`anti_rt_fail_lock`, and leaves them open then. T1540 of
+`docs/audit/tests-findings.md` holds the case.
+
 ## The module of a frame
 
 macOS asks `dladdr`, which gives the path and the header of the image.

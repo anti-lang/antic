@@ -204,6 +204,10 @@ void anti_rt_monitor_free(struct anti_rt_monitor *m);
    that holds it already must not take it again. */
 void anti_rt_monitor_hold(struct anti_rt_monitor *m);
 
+/* Take the lock of m and give true, or give false at once while a thread
+   holds it, this one too. */
+bool anti_rt_monitor_try(struct anti_rt_monitor *m);
+
 /* Give back the lock of m, which the thread holds. */
 void anti_rt_monitor_release(struct anti_rt_monitor *m);
 
@@ -364,6 +368,22 @@ int anti_rt_directory_list(const char *path,
    gives the room of the frames it keeps. */
 int64_t anti_rt_trace_walk(uint64_t *into, int64_t room, int64_t skip);
 
+/* The bytes of a file in pages of the system. */
+struct anti_rt_pages {
+    uint8_t *bytes;
+    size_t size;
+};
+
+/* Read the file at path whole into pages of the system, which the caller
+   may change and gives back with anti_rt_pages_free. false for a path that
+   is no regular file with bytes, and for a read that fails.
+
+   DESIGN: a trap reads its files through this, since it may come while the
+   heap is damaged or its lock is held. Windows gives false: no file is read
+   there, since DbgHelp reads the PDB. */
+bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out);
+void anti_rt_pages_free(struct anti_rt_pages *p);
+
 enum anti_rt_image_format {
     /* The header of the image lies at base, and its symbol table is read
        in memory. The line table stands in the objects of its debug map. */
@@ -374,6 +394,18 @@ enum anti_rt_image_format {
     /* The debugger library reads the PDB, through anti_rt_debug_lookup. */
     ANTI_RT_IMAGE_PE
 };
+
+/* DESIGN: every module of one system has one format, so anti_rt_module_at
+   gives this value alone. The frames of a trap choose their reader by it and
+   not by the value of the run. A release program that links a trap then
+   leaves the readers of the other two formats out, 2.5 KB on macOS. */
+#if defined(__APPLE__)
+#define ANTI_RT_IMAGE_SYSTEM ANTI_RT_IMAGE_MACHO
+#elif defined(_WIN32)
+#define ANTI_RT_IMAGE_SYSTEM ANTI_RT_IMAGE_PE
+#else
+#define ANTI_RT_IMAGE_SYSTEM ANTI_RT_IMAGE_ELF
+#endif
 
 /* The room of a path the layer gives, its NUL included. */
 #define ANTI_RT_PATH_ROOM 4096

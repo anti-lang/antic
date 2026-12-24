@@ -2034,6 +2034,24 @@ if(ANTIC_FAULTS)
     set_property(TEST check_trap_out_of_memory PROPERTY FIXTURES_REQUIRED
         ${trap_form_fixtures})
 endif()
+# A program that ends inside a handler of a signal, and one that traps over a
+# damaged heap. Windows has no SIGWINCH.
+if(ANTIC_FAULTS AND NOT ANTIC_HOST_OS STREQUAL "windows")
+    antic_dev_inputs(trap_signal_objects trap_signal_fixtures lang)
+    foreach(case trap exit damage)
+        add_test(NAME check_trap_signal_${case}
+            COMMAND "${CMAKE_COMMAND}"
+                "-DANTIC=$<TARGET_FILE:antic>"
+                "-DRUNTIME=${ANTIC_FAULTS_RUNTIME_DIR}"
+                "-DCASE=${case}"
+                "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/trap_signal.anti"
+                "-DOBJECTS=${trap_signal_objects}"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-signal-${case}"
+                -P "${ANTIC_RUNNERS}/run_trap_signal.cmake")
+        set_property(TEST check_trap_signal_${case} PROPERTY FIXTURES_REQUIRED
+            ${trap_signal_fixtures})
+    endforeach()
+endif()
 add_test(NAME checks_of_a_library
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}

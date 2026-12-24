@@ -14,9 +14,11 @@
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -124,6 +126,11 @@ void anti_rt_monitor_free(struct anti_rt_monitor *m)
 void anti_rt_monitor_hold(struct anti_rt_monitor *m)
 {
     pthread_mutex_lock(&m->lock);
+}
+
+bool anti_rt_monitor_try(struct anti_rt_monitor *m)
+{
+    return pthread_mutex_trylock(&m->lock) == 0;
 }
 
 void anti_rt_monitor_release(struct anti_rt_monitor *m)
@@ -402,6 +409,54 @@ int anti_rt_directory_list(const char *path,
     return status;
 }
 
+bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
+{
+    struct stat info;
+    void *room = MAP_FAILED;
+    size_t used = 0;
+    /* A FIFO at the path must not stop the open. */
+    int file = ANTI_FAULT(OPEN, -1, open(path, O_RDONLY | O_CLOEXEC |
+                                                   O_NONBLOCK));
+
+    out->bytes = NULL;
+    out->size = 0;
+    if (file < 0) {
+        return false;
+    }
+    if (ANTI_FAULT(STAT, -1, fstat(file, &info)) == 0 &&
+        S_ISREG(info.st_mode) && info.st_size > 0) {
+        out->size = (size_t)info.st_size;
+        room = ANTI_FAULT(ALLOC, MAP_FAILED,
+                          mmap(NULL, out->size, PROT_READ | PROT_WRITE,
+                               MAP_PRIVATE | MAP_ANON, -1, 0));
+    }
+    if (room != MAP_FAILED) {
+        out->bytes = room;
+        while (used < out->size) {
+            ssize_t n = ANTI_FAULT(
+                READ, -1, read(file, out->bytes + used, out->size - used));
+            if (n < 0 && errno == EINTR) {
+                continue;
+            }
+            if (n <= 0) {
+                break;
+            }
+            used += (size_t)n;
+        }
+        if (used < out->size) {
+            anti_rt_pages_free(out);
+        }
+    }
+    close(file);
+    return out->bytes != NULL;
+}
+
+void anti_rt_pages_free(struct anti_rt_pages *p)
+{
+    munmap(p->bytes, p->size);
+    p->bytes = NULL;
+}
+
 /* The lowest and the highest address of the stack of this thread. */
 static void stack_bounds(uintptr_t *low, uintptr_t *high)
 {
@@ -479,10 +534,9 @@ static void copy_path(struct anti_rt_module *out, const char *name)
     memcpy(out->path, name, length + 1);
 }
 
-static void module_init(struct anti_rt_module *out,
-                        enum anti_rt_image_format format)
+static void module_init(struct anti_rt_module *out)
 {
-    out->format = format;
+    out->format = ANTI_RT_IMAGE_SYSTEM;
     out->base = 0;
     out->headers = NULL;
     out->header_count = 0;
@@ -500,7 +554,7 @@ bool anti_rt_module_at(uint64_t address, struct anti_rt_module *out)
 {
     Dl_info info;
 
-    module_init(out, ANTI_RT_IMAGE_MACHO);
+    module_init(out);
     if (dladdr((const void *)(uintptr_t)address, &info) == 0 ||
         info.dli_fbase == NULL) {
         return false;
@@ -589,7 +643,7 @@ bool anti_rt_module_at(uint64_t address, struct anti_rt_module *out)
     struct module_of m;
     struct module_of self;
 
-    module_init(out, ANTI_RT_IMAGE_ELF);
+    module_init(out);
     if (!find_module((uintptr_t)address, &m)) {
         return false;
     }

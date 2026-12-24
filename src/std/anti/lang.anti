@@ -862,7 +862,7 @@ fn put_format(out: *Sink, line: Format)
 ///
 /// DESIGN: the lines go out one by one and take no memory of the heap, so an
 /// error with frames prints when the heap is full. `StackTrace.text` collects
-/// the same lines. A trap runs no code of Anti, so `anti_rt_trace_text` of the
+/// the same lines. A trap runs no code of Anti, so `anti_rt_trace_write` of the
 /// runtime writes them for it, and the test `trace_trap_form` holds the two
 /// forms together. The fields of a frame are public, so its base may lie above
 /// its address, and the offset wraps.

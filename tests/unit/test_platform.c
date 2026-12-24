@@ -578,6 +578,34 @@ static int64_t walk_deep(int depth, uint64_t *into, int64_t room)
     return n;
 }
 
+/* A file goes into pages whole, and what is no file with bytes into none.
+   Windows reads no file so. */
+static void pages(void)
+{
+    static const char bytes[] = "a file of pages";
+    static const char path[] = "pages.bin";
+    struct anti_rt_pages p;
+    struct anti_rt_monitor *m = anti_rt_monitor_of(ANTI_RT_LOCK_TEST);
+    FILE *f = anti_rt_file_open(path, ANTI_FILE_WRITE);
+
+    CHECK(f != NULL && fwrite(bytes, 1, sizeof bytes, f) == sizeof bytes);
+    CHECK(f != NULL && fclose(f) == 0);
+#if defined(_WIN32)
+    CHECK(!anti_rt_pages_read(path, &p));
+#else
+    CHECK(anti_rt_pages_read(path, &p) && p.size == sizeof bytes);
+    CHECK(p.bytes != NULL && memcmp(p.bytes, bytes, sizeof bytes) == 0);
+    anti_rt_pages_free(&p);
+#endif
+    CHECK(anti_rt_file_remove(path) == 0);
+    CHECK(!anti_rt_pages_read(path, &p) && p.bytes == NULL);
+    CHECK(!anti_rt_pages_read(".", &p) && p.bytes == NULL);
+    /* The lock that a thread holds is refused to this one as well. */
+    CHECK(anti_rt_monitor_try(m));
+    CHECK(!anti_rt_monitor_try(m));
+    anti_rt_monitor_release(m);
+}
+
 /* The walk keeps as many frames as its room holds, on every system, and
    counts a skip below zero as zero. Windows stopped at 64 and gave
    nothing for a skip below zero. */
@@ -821,6 +849,7 @@ int main(int argc, char **argv)
 #endif
     traces();
     deep_traces();
+    pages();
     aligned_memory();
     process_arguments(argc, argv);
     process_environment();

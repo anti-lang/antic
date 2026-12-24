@@ -1104,7 +1104,7 @@ The module of a function that fails declares the two functions it calls. A funct
 
 In a release build `opt` inlines small functions, and an inlined function has no frame. A trace of a release build lists the functions that still have one.
 
-Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and the question. `anti_rt_backtrace_on` is in `src/rt/backtrace.c`, and `whole_write_backtrace_default` of `src/antic/whole_tables.c` writes the default. `StackTrace` is in `src/std/anti/lang.anti`. `anti_rt_trace_walk` is in `src/rt/platform_posix.c` and `src/rt/platform_windows.c`, and `anti_rt_trace_frame`, `anti_rt_trace_text` and `anti_rt_trace_symbolize` are in `src/rt/trace.c`.
+Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and the question. `anti_rt_backtrace_on` is in `src/rt/backtrace.c`, and `whole_write_backtrace_default` of `src/antic/whole_tables.c` writes the default. `StackTrace` is in `src/std/anti/lang.anti`. `anti_rt_trace_walk` is in `src/rt/platform_posix.c` and `src/rt/platform_windows.c`, and `anti_rt_trace_frame`, `anti_rt_trace_write` and `anti_rt_trace_symbolize` are in `src/rt/trace.c`.
 
 ### What it costs
 

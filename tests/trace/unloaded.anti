@@ -15,7 +15,6 @@ extern fn dlclose(handle: ?*byte) -> c.int;
 extern fn strstr(text: ?*byte, part: ?*byte) -> ?*byte;
 extern fn dladdr(address: u64, info: ?*DlInfo) -> c.int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*lang.RawFrame);
-extern fn anti_rt_trace_text(frames: ?*lang.RawFrame, count: int) -> ?*byte;
 extern fn anti_rt_trace_symbolize(frame: ?*lang.RawFrame, out: ?*lang.Frame);
 
 /// `Dl_info` of the C library.
@@ -63,7 +62,9 @@ fn main(args: []str) -> int
 	line(text.format(f"module the same {text.equal(module, raw.module)}"));
 	line(text.format(f"build id the same {text.equal(id, raw.build_id)}"));
 	line(text.format(f"function the same {text.equal(function, named.function)}"));
-	let whole = anti_rt_trace_text(&raw, 1);
-	line(text.format(f"the text names the build id {strstr(whole, id.ptr) != none}"));
+	let t = lang.StackTrace.capture(0);
+	defer delete(t);
+	t.frames[0] = raw;
+	line(text.format(f"the text names the build id {strstr(t.text().ptr, id.ptr) != none}"));
 	return 0;
 }

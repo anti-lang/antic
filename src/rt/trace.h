@@ -52,12 +52,13 @@ void anti_rt_trace_frame(uint64_t address, struct anti_raw_frame *out);
    every module. */
 int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i);
 
-/* The text of count frames: one line per module, then one per frame,
-   ended by a NUL and without a last newline. The caller frees it, and
-   NULL means a line did not fit its room. Memory that runs out stops the
-   program. */
-unsigned char *anti_rt_trace_text(const struct anti_raw_frame *frames,
-                                  int64_t count);
+/* The most frames that a trap writes, as anti.lang.StackTrace keeps. */
+#define ANTI_RT_TRACE_FRAMES 64
+
+/* Write the frames of the count return addresses to standard error, at
+   most ANTI_RT_TRACE_FRAMES: one line per module, then one per frame. It
+   takes no memory of the heap and no lock of the runtime. */
+void anti_rt_trace_write(const uint64_t *addresses, int64_t count);
 
 /* Fill out with the function of the frame from the symbol table. Its
    file and line come from the line table when the build carries one.

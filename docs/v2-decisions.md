@@ -1568,3 +1568,7 @@ each, until Eddie reviews them.
   was, and `dist/` is the same for all. Reason: the build directory holds directories of
   those two names. A program cannot have the name `.program`, since a name that starts
   with a dot is refused.
+- `[provisional]` `B-2`, `E-6`: a program that ends takes no lock of the runtime that its
+  own thread may hold. A trap reads its frames without one, and an exit waits a second for
+  the lock of the handles and then leaves them open. Reason: a handler of a signal may trap
+  or call `fatal` inside a call of the runtime, which waited for itself without end.

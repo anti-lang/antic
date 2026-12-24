@@ -85,18 +85,13 @@ void anti_rt_fail_abort(const char *format, ...)
     abort();
 }
 
-/* Whether this thread wrote the line of its trap and collects the frames. */
-static _Thread_local bool trapping;
-
 void anti_rt_fail_memory(const char *format, ...)
 {
     va_list rest;
 
-    if (!trapping) {
-        va_start(rest, format);
-        write_line("anti: out of memory ", format, rest);
-        va_end(rest);
-    }
+    va_start(rest, format);
+    write_line("anti: out of memory ", format, rest);
+    va_end(rest);
     WRITE_COUNTS();
     abort();
 }
@@ -156,12 +151,30 @@ int anti_rt_test_is_running(void)
     return running;
 }
 
+/* The tries of anti_rt_fail_lock and the nanoseconds between two. */
+enum { LOCK_TRIES = 100, LOCK_WAIT = 10000000 };
+
+bool anti_rt_fail_lock(enum anti_rt_lock which)
+{
+    int i;
+
+    for (i = 0; i < LOCK_TRIES; i++) {
+        if (anti_rt_monitor_try(anti_rt_monitor_of(which))) {
+            return true;
+        }
+        anti_rt_sleep(LOCK_WAIT);
+    }
+    return false;
+}
+
 void anti_rt_fail_name_test(void)
 {
     const unsigned char *name;
     int64_t length;
 
-    anti_rt_lock_hold(ANTI_RT_LOCK_TEST);
+    if (!anti_rt_fail_lock(ANTI_RT_LOCK_TEST)) {
+        return;
+    }
     name = running_name;
     length = running_length;
     anti_rt_lock_release(ANTI_RT_LOCK_TEST);
@@ -175,19 +188,10 @@ void anti_rt_fail_trap(const char *head, const char *format, va_list rest)
 {
     anti_rt_fail_name_test();
     write_line(head, format, rest);
-    trapping = true;
 }
 
-void anti_rt_fail_trap_end(unsigned char *frames)
+void anti_rt_fail_trap_end(void)
 {
-    size_t length = frames != NULL ? strlen((const char *)frames) : 0;
-
-    if (length > 0) {
-        /* The newline takes the place of the NUL, for one write. */
-        frames[length] = '\n';
-        fwrite(frames, 1, length + 1, stderr);
-        fflush(stderr);
-    }
     WRITE_COUNTS();
     abort();
 }

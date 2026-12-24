@@ -91,6 +91,11 @@ void anti_rt_monitor_hold(struct anti_rt_monitor *m)
     AcquireSRWLockExclusive(&m->lock);
 }
 
+bool anti_rt_monitor_try(struct anti_rt_monitor *m)
+{
+    return TryAcquireSRWLockExclusive(&m->lock) != 0;
+}
+
 void anti_rt_monitor_release(struct anti_rt_monitor *m)
 {
     ReleaseSRWLockExclusive(&m->lock);
@@ -561,6 +566,20 @@ int anti_rt_directory_list(const char *path,
     return status < 0 ? -1 : 0;
 }
 
+bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
+{
+    /* No format of Windows has its tables read from a file. */
+    (void)path;
+    out->bytes = NULL;
+    out->size = 0;
+    return false;
+}
+
+void anti_rt_pages_free(struct anti_rt_pages *p)
+{
+    p->bytes = NULL;
+}
+
 /* The module that holds the byte at address, as the loader knows it, or
    NULL outside every module. */
 static HMODULE module_holding(const void *address)
@@ -654,7 +673,7 @@ bool anti_rt_module_at(uint64_t address, struct anti_rt_module *out)
     wchar_t name[1024];
     DWORD n;
 
-    out->format = ANTI_RT_IMAGE_PE;
+    out->format = ANTI_RT_IMAGE_SYSTEM;
     out->base = 0;
     out->headers = NULL;
     out->header_count = 0;
