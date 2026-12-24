@@ -1,0 +1,13 @@
+//! `Object` is never made, so no slice holds values of it, wherever a body
+//! writes the type. A slice of pointers to it passes. [C-19]
+
+import anti.lang;
+
+fn main() -> int
+{
+	let right = []?*Object { ptr: none, len: 0 };
+	let literal = []Object { ptr: none, len: 0 };
+	let declared: ?*[]lang.Object = none;
+	let size = size_of([]Object);
+	return right.len;
+}

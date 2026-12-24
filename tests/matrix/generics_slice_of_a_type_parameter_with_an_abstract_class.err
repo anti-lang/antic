@@ -1,0 +1,2 @@
+generics_slice_of_a_type_parameter_with_an_abstract_class.anti:31:25: error: `length<T>` copies `T`, so `Shape` is no type argument of it
+generics_slice_of_a_type_parameter_with_an_abstract_class.anti:37:19: error: `Shelf<T>` copies `T` in `length`, so `Shape` is no type argument of it, write `Shelf<*Shape>`

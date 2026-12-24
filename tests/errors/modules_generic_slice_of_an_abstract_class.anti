@@ -1,0 +1,21 @@
+//! A generic of a library that makes a `[]T` takes a pointer to an abstract
+//! class and no abstract class, whose slice holds no complete values. [C-6]
+//! [G-7]
+
+import com.example.items;
+
+abstract class Shape
+{
+	abstract fn area(self) -> int;
+}
+
+fn count(s: *Shape) -> int
+{
+	let held = s;
+	return items.slice_of(&held, 1) + items.slice_of(s, 1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

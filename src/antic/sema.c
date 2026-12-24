@@ -741,6 +741,22 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     return t->nullable ? types_with_none(c->types, fn) : fn;
 }
 
+/* DESIGN: a class below an abstract one may be larger, so a walk of a slice
+   of the abstract class would read other memory than the values. Every slice
+   type that a program writes passes here, in a type and in the literal
+   `[]T { }`, so it is refused here alone. */
+struct type *sema_slice_of(struct checker *c, struct pos pos,
+                           struct type *element)
+{
+    if (sema_has_no_value(element)) {
+        sema_error_at(c, pos, "`[]%s` holds no complete values, use `[]*%s`",
+                      sema_tn(element), sema_tn(element));
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    return sema_is_error(element) ? element
+                                  : types_slice(c->types, element);
+}
+
 static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
 {
     struct type *element;
@@ -772,11 +788,18 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
                    ? element
                    : types_pointer_of(c->types, element, t->nullable);
     case TYPEX_SLICE:
-        element = sema_resolve_type(c, t->element);
-        return sema_is_error(element) ? element : types_slice(c->types,
-                                                              element);
+        return sema_slice_of(c, t->pos, sema_resolve_type(c, t->element));
     case TYPEX_ARRAY:
-        return sema_array_of(c, t->length, sema_resolve_type(c, t->element));
+        element = sema_resolve_type(c, t->element);
+        if (sema_refuse_root(c, t->pos, element)) {
+            return sema_builtin(c, TYPE_ERROR);
+        }
+        if (sema_has_no_value(element)) {
+            sema_error_at(c, t->pos, "`%s` is abstract and has no complete "
+                          "value", sema_tn(element));
+            return sema_builtin(c, TYPE_ERROR);
+        }
+        return sema_array_of(c, t->length, element);
     case TYPEX_FN:
         return resolve_fn_type(c, t);
     case TYPEX_TUPLE: {

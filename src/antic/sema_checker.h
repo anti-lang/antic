@@ -384,6 +384,10 @@ void sema_end_narrowing_in_loop(struct checker *c, const struct block *body);
 /* Give the current scope, that of a `defer`, the declared type of each
    name that the statements after it assign. */
 void sema_widen_deferred(struct checker *c, const struct block *after);
+/* The type `[]element` that stands at pos, or the error type after a
+   refusal. */
+struct type *sema_slice_of(struct checker *c, struct pos pos,
+                           struct type *element);
 struct type *sema_array_of(struct checker *c, struct expr *e,
                            struct type *element);
 struct type *sema_imported_struct(struct checker *c,

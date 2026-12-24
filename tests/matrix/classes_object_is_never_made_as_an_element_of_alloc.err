@@ -1,3 +1,3 @@
 classes_object_is_never_made_as_an_element_of_alloc.anti:6:10: error: `Object` is never made
 classes_object_is_never_made_as_an_element_of_alloc.anti:7:10: error: `Object` is never made
-classes_object_is_never_made_as_an_element_of_alloc.anti:8:10: error: `Object` is never made
+classes_object_is_never_made_as_an_element_of_alloc.anti:8:19: error: `Object` is never made

@@ -1,0 +1,37 @@
+//! A class below an abstract one may be larger, so no slice holds values of the
+//! abstract class, wherever a body writes the type. A slice of pointers to it
+//! passes. [C-6] [M-2]
+
+import anti.collection.{List};
+
+abstract class Shape
+{
+	sides: int,
+
+	abstract fn area(self) -> int;
+}
+
+fn sum(values: []int, by: fn([]int) -> int) -> int
+{
+	return by(values);
+}
+
+fn main() -> int
+{
+	let p: ?*Shape = none;
+	let many = alloc [2]?*Shape;
+	defer delete(many);
+	let right = []?*Shape { ptr: none, len: 0 };
+	let literal = []Shape { ptr: p, len: 3 };
+	let declared: ?*[]Shape = none;
+	let cast = p as ?*[]Shape;
+	let made = alloc [2][]Shape;
+	let list = List<[]Shape> { };
+	let heap = alloc List<[]Shape> { };
+	let size = size_of([]Shape);
+	let function: ?fn([]Shape) -> int = none;
+	let arrays: ?*[2][]Shape = none;
+	let deep: ?*[][2]Shape = none;
+	const COUNT: int = size_of([]Shape);
+	return sum([]int { ptr: none, len: 0 }, fn(a: []Shape) -> int { return a.len; });
+}

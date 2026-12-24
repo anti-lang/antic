@@ -1973,14 +1973,12 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
     struct type *t = sema_resolve_type(c, e->as.alloc.type);
     struct type *count = sema_builtin(c, TYPE_I64);
     struct type *got = sema_check_expr(c, e->as.alloc.count, count);
-    const struct type *made = sema_class_of_value(t);
 
     if (!sema_require(c, e->as.alloc.count, got, count) || sema_is_error(t) ||
         sema_count_below_zero(c, e->as.alloc.count)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (made != NULL &&
-        sema_refuse_abstract_value(c, e->pos, "`alloc`", made)) {
+    if (sema_refuse_abstract_value(c, e->pos, "`alloc`", t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (!sema_type_has_default(t)) {
@@ -2384,10 +2382,10 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
     case EXPR_SLICE_LIT: {
         struct struct_field fields[2];
         struct type *element = sema_resolve_type(c, e->as.slice_lit.element);
-        if (sema_is_error(element)) {
-            return element;
+        t = sema_slice_of(c, e->pos, element);
+        if (sema_is_error(t)) {
+            return t;
         }
-        t = types_slice(c->types, element);
         memset(fields, 0, sizeof fields);
         fields[0].name.text = "ptr";
         fields[0].name.length = 3;

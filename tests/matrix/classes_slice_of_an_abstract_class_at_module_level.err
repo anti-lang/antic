@@ -1,0 +1,4 @@
+classes_slice_of_an_abstract_class_at_module_level.anti:10:22: error: `[]Shape` holds no complete values, use `[]*Shape`
+classes_slice_of_an_abstract_class_at_module_level.anti:17:22: error: `[]Shape` holds no complete values, use `[]*Shape`
+classes_slice_of_an_abstract_class_at_module_level.anti:5:27: error: `[]Shape` holds no complete values, use `[]*Shape`
+classes_slice_of_an_abstract_class_at_module_level.anti:6:15: error: `[]Shape` holds no complete values, use `[]*Shape`

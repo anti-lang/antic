@@ -1,0 +1,33 @@
+//! A slice of an abstract class is refused in a constant, a module variable and
+//! the functions of an interface and of an enum, as in a signature. The class
+//! may stand after its use. [C-6] [M-2]
+
+const SIZE: int = size_of([]Shape);
+let shapes: ?*[]Shape = none;
+
+interface Painter
+{
+	fn paint(self, all: []Shape);
+}
+
+enum Side
+{
+	Left,
+
+	fn count(self, all: []Shape) -> int
+	{
+		return all.len;
+	}
+}
+
+abstract class Shape
+{
+	sides: int,
+
+	abstract fn area(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

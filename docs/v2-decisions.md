@@ -979,9 +979,10 @@ each, until Eddie reviews them.
   either way, and the compiler finds both by their names in the library file.
 - `[provisional]` `E-8`: a cause gives its code and its message to the text of the error
   above it, and no frames. Reason: "then the frames" stands once, after the causes.
-- `[provisional]` `C-19`: `[]Object` as a parameter, a result or a field is refused as
-  a slice of an abstract class is: "`[]Object` holds no complete values, use
-  `[]*Object`". Reason: no program makes an element of one.
+- `[provisional]` `C-6`, `C-19`: `[]Shape` of an abstract class and `[]Object` are
+  refused wherever a program writes the type: "`[]Shape` holds no complete values,
+  use `[]*Shape`". Reason: no program makes an element of one, and a class below
+  the abstract one may be larger, so a walk would read other memory.
 - `[provisional]` `C-19`: a copy of a generic class is named with the paths of its
   arguments, as `anti.collection.List<app.Spot>`, and `json.write` writes that name in
   `$type`. The rule shows a class without arguments alone. Reason: the symbols of the copy

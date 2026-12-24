@@ -1,0 +1,20 @@
+//! `own` on a field that holds an array of an abstract class or of `Object` is
+//! one mistake with one message. [C-6] [C-19] [M-7]
+
+abstract class Shape
+{
+	sides: int,
+
+	abstract fn area(self) -> int;
+}
+
+class Crate
+{
+	own shapes: [2]Shape,
+	own roots: [2]Object,
+}
+
+fn main() -> int
+{
+	return 0;
+}

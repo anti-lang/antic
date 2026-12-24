@@ -3985,6 +3985,7 @@ foreach(case
         "modules_function_as_a_type|items"
         "modules_generic_class_built_without_its_argument|items"
         "modules_generic_out_of_a_lock|locks"
+        "modules_generic_slice_of_an_abstract_class|items"
         "modules_generic_view_of_a_class|items"
         "modules_generic_without_its_two_arguments|items"
         "modules_keep_of_a_library|items"

@@ -159,3 +159,10 @@ pub fn first_byte<T>(p: *T) -> byte
 {
 	return *(p as *byte);
 }
+
+/// The length of a slice that starts at `p`.
+pub fn slice_of<T>(p: *T, n: int) -> int
+{
+	let all = []T { ptr: p, len: n };
+	return all.len;
+}

@@ -864,103 +864,14 @@ static void require_base_construct(struct checker *c, const struct item *it,
    "Inheritance" in docs/anti-object-model.md and T078 of
    docs/audit/tests-findings.md. No class value is a parameter, a result,
    a part of a tuple or of a `?T` or a type argument, by `M-2` of
-   docs/v2-spec.md, whose message stands for those, so the elements of a
-   slice and of an array are left here. A plain field, a local, a literal
-   and `alloc` have a refusal of their own, which names what needs the
-   value. `Object` has no complete value either. */
+   docs/v2-spec.md, whose message stands for those. The elements of a slice
+   and of an array are refused where their type is resolved, in sema.c. A
+   plain field, a local, a literal and `alloc` have a refusal of their own,
+   which names what needs the value. `Object` has no complete value either. */
 bool sema_has_no_value(const struct type *t)
 {
     return t != NULL && t->kind == TYPE_CLASS &&
            (t->has_abstract || types_is_declared(t));
-}
-
-static void refuse_abstract_part(struct checker *c, const struct type_expr *x)
-{
-    const struct type *element;
-    size_t i;
-
-    if (x == NULL) {
-        return;
-    }
-    element = x->element != NULL ? x->element->type : NULL;
-    switch (x->kind) {
-    case TYPEX_NAMED:
-        for (i = 0; i < x->arg_count; i++) {
-            refuse_abstract_part(c, x->args[i]);
-        }
-        return;
-    case TYPEX_SLICE:
-        if (sema_has_no_value(element)) {
-            sema_error_at(c, x->pos, "`%s` holds no complete values, use "
-                          "`[]*%s`", sema_tn(x->type), sema_tn(element));
-            return;
-        }
-        refuse_abstract_part(c, x->element);
-        return;
-    case TYPEX_ARRAY:
-        if (sema_refuse_root(c, x->pos, element)) {
-            return;
-        }
-        if (sema_has_no_value(element)) {
-            sema_error_at(c, x->pos, "`%s` is abstract and has no complete "
-                          "value", sema_tn(element));
-            return;
-        }
-        refuse_abstract_part(c, x->element);
-        return;
-    case TYPEX_POINTER:
-    case TYPEX_OPTIONAL:
-        refuse_abstract_part(c, x->element);
-        return;
-    case TYPEX_TUPLE:
-    case TYPEX_FN:
-        for (i = 0; i < x->param_count; i++) {
-            refuse_abstract_part(c, x->params[i]);
-        }
-        refuse_abstract_part(c, x->result);
-        return;
-    default:
-        return;
-    }
-}
-
-/* The parameters and the result of the function it. */
-static void refuse_abstract_signature(struct checker *c, const struct item *it)
-{
-    size_t j;
-
-    for (j = 0; j < it->param_count; j++) {
-        refuse_abstract_part(c, it->params[j].type);
-    }
-    refuse_abstract_part(c, it->result);
-}
-
-/* Every signature and every field of the module. */
-static void refuse_abstract_values(struct checker *c)
-{
-    const struct module *module = c->module;
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < module->item_count; i++) {
-        const struct item *it = module->items[i];
-        if (it->kind == ITEM_FN || it->kind == ITEM_EXTERN_FN) {
-            refuse_abstract_signature(c, it);
-            continue;
-        }
-        if (it->kind != ITEM_STRUCT && it->kind != ITEM_CLASS &&
-            it->kind != ITEM_UNION) {
-            continue;
-        }
-        for (j = 0; j < it->param_count; j++) {
-            refuse_abstract_part(c, it->params[j].type);
-        }
-        for (j = 0; j < it->member_count; j++) {
-            if (it->members[j]->kind == ITEM_FN) {
-                refuse_abstract_signature(c, it->members[j]);
-            }
-        }
-    }
 }
 
 /* The function that t, or a class above it, gives for the function f of
@@ -1110,7 +1021,6 @@ void sema_check_classes(struct checker *c)
             refuse_abstract_fields(c, t);
         }
     }
-    refuse_abstract_values(c);
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
         struct type *t = it->symbol != NULL ? it->symbol->type : NULL;

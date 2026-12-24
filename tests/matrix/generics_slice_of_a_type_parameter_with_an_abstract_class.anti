@@ -1,0 +1,39 @@
+//! A generic that makes a `[]T` reads its elements as whole values, so no
+//! abstract class is an argument of it. A pointer to one passes. [C-6] [G-7]
+
+abstract class Shape
+{
+	sides: int,
+
+	abstract fn area(self) -> int;
+}
+
+fn length<T>(p: *T) -> int
+{
+	let all = []T { ptr: p, len: 3 };
+	return all.len;
+}
+
+class Shelf<T>
+{
+	first: ?*T = none,
+
+	fn length(self) -> int
+	{
+		let all = []T { ptr: self.first, len: 0 };
+		return all.len;
+	}
+}
+
+fn count(s: *Shape) -> int
+{
+	let held: *Shape = s;
+	return length(&held) + length(s);
+}
+
+fn main() -> int
+{
+	let pointers = Shelf<*Shape> { };
+	let shelf = Shelf<Shape> { };
+	return pointers.length();
+}
