@@ -219,6 +219,15 @@ When it is empty v == 5 will be false. 6. yes
    compiler of the user compiles. Eddie said "yes build B".
    The compiler is one that the project names, and a project without `.c`
    files needs none.
+7. The C header is one that C and C++ both read. A name that C23 or C++20
+   reserves, such as `typeof` or `concept`, gets the trailing `_` that the older
+   words get. Eddie said "Do what makes it compatible with c & c++. We don't
+   need to compile c & c++ but we do want to link against any c & c++ object
+   files", and then "Maybe we restrict it to C only not C++ if that causes
+   problems".
+   It does. An object of C++ links when it needs nothing of the C++ library. One
+   with `new`, a virtual function or an exception needs that library, which antic
+   does not link. Anti therefore links objects of C. The header stays one for both.
 
 ## Provisional
 
