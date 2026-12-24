@@ -34,6 +34,12 @@
 #define RUNTIME_LIB_DIR "lib"
 #define RUNTIME_SYSROOT_DIR "sysroot"
 #define RUNTIME_BIN_DIR "bin"
+/* The names of C that the runtime calls, one per line, in
+   <runtime>/RUNTIME_LIB_DIR/RUNTIME_C_NAMES_FILE after the line
+   [RUNTIME_C_NAMES_SECTION]. The next `[` ends the section.
+   tools/c-names.cmake reads both names here and writes the file. */
+#define RUNTIME_C_NAMES_FILE "c-names.txt"
+#define RUNTIME_C_NAMES_SECTION "runtime"
 /* The library files of the standard library, a search root of antic. */
 #define RUNTIME_STD_DIR "std"
 /* The licence texts of the runtime archive, one file per component in

@@ -1,0 +1,1 @@
+antic: modules_export_function_named_as_one_that_the_back_end_calls.anti: `export fn memset_pattern16` has the name of a C function that the runtime uses

@@ -32,6 +32,11 @@ foreach(entry IN LISTS entries)
     endif()
 endforeach()
 
+# The names of C that the runtime calls stand beside the targets.
+include("${CMAKE_CURRENT_LIST_DIR}/c-names.cmake")
+antic_c_names_file(c_names)
+link_entry("${FROM}/lib/${c_names}" "${TO}/lib/${c_names}")
+
 include("${CMAKE_CURRENT_LIST_DIR}/cpu-levels.cmake")
 antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/cpu-levels")
 file(GLOB entries RELATIVE "${FROM}/lib/${TARGET}" "${FROM}/lib/${TARGET}/*")

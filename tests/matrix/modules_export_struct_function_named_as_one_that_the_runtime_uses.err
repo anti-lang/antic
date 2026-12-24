@@ -1,0 +1,1 @@
+antic: modules_export_struct_function_named_as_one_that_the_runtime_uses.anti: `pthread.create` has the name of a C function that the runtime uses

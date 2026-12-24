@@ -20,6 +20,7 @@
 #   lib/<t>/<l>/ the runtime library of all six targets, per processor level
 #   include/    the headers of the native libraries, one directory each
 #   std/        the standard library
+#   lib/c-names.txt the names of C that the runtime calls
 #   lib/<t>-glibc/ the runtime of both Linux targets against glibc
 #   sysroot/    the two Linux sysroots of musl, their two -glibc twins with
 #               the X11 and OpenGL packages, the two macOS sysroots of
@@ -53,6 +54,8 @@ foreach(name IN LISTS needed)
     endif()
 endforeach()
 
+include("${CMAKE_CURRENT_LIST_DIR}/c-names.cmake")
+antic_c_names_file(c_names)
 include("${CMAKE_CURRENT_LIST_DIR}/cpu-levels.cmake")
 antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/cpu-levels")
 
@@ -388,6 +391,9 @@ foreach(host IN LISTS HOSTS)
     foreach(target IN LISTS ANTIC_TARGETS)
         file(COPY "${RUNTIME}/lib/${target}" DESTINATION "${tree}/lib")
     endforeach()
+    # The names of C that the runtime calls, which antic refuses for an
+    # `export fn`. [P-11]
+    file(COPY "${RUNTIME}/lib/${c_names}" DESTINATION "${tree}/lib")
     file(COPY "${RUNTIME}/std" DESTINATION "${tree}")
     # DESIGN: the headers of the native libraries go in as include/ of the
     # runtime archive holds them, one directory per library, which Eddie

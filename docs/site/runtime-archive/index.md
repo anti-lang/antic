@@ -18,6 +18,7 @@ A package of Anti builds a program for any of the six targets with nothing besid
 |---|---|
 | `bin/` | `antic` and `anti`, with the LLVM tools they run: `opt`, `llc`, `lld` under the name of each format, `llvm-ar` and the readers of object files |
 | `lib/<target>/<level>/` | the runtime of Anti, `libanti_rt.a` or `anti_rt.lib`, one for each target and processor level |
+| `lib/c-names.txt` | the names of the C functions that the runtime calls on any target, which no `export fn` may have |
 | `lib/<target>/` | the native libraries that a module of the standard library binds, such as PCRE2 and raylib |
 | `include/<library>/` | the headers of those libraries, for a C program and for `anti bind --clang` |
 | `std/` | the standard library, one library file per module for all targets |

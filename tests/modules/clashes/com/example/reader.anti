@@ -1,8 +1,8 @@
-//! A library that defines `fread`, a function of the C library.
+//! A library that defines `ferror`, a function of the C library.
 
 import anti.c;
 
-export fn fread(n: c.int) -> c.int
+export fn ferror(n: c.int) -> c.int
 {
 	return n;
 }

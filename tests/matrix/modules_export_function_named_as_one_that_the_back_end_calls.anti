@@ -1,0 +1,9 @@
+//! The back end writes calls of C functions that no module and no part of the
+//! runtime names, as `memset_pattern16`. An `export fn` with such a name is
+//! refused on every target. [P-11]
+
+import anti.c;
+
+export fn memset_pattern16(x: c.int) -> c.int { return x; }
+
+fn main() -> int { return 0; }

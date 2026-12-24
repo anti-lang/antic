@@ -141,6 +141,8 @@ The declaration and the definition are one function, so a call through the `exte
 
 The C functions that the standard library calls are taken. `anti.fs` calls `fclose`, so a program that imports it gets `` `export fn fclose` has the name of a C function that module `anti.fs` uses ``. The names of raylib are taken in a program that imports `anti.raylib`.
 
+The runtime calls C as well, and so does the code that LLVM writes. Those names are taken in every module, whatever it imports: `` `export fn strlen` has the name of a C function that the runtime uses ``. The names of all six targets count, so `Sleep` of Windows is taken in a program for macOS too. `lib/c-names.txt` of the package lists them. The names of the native libraries are not in it. An `export fn dlopen` therefore builds in a program with `anti.audio`, and it takes the calls of the sound library.
+
 The symbol comes from the C library of the target, which every program links. It may also come from an object or an archive on the command line of antic, `antic main.anti helper.o libshapes.a`, from the table `[c]` of `anti.toml`, or from a library that a `link` line names.
 
 ```anti
@@ -453,7 +455,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- antic links objects of C. An object of C++ links only when it needs nothing of the C++ library. One that throws an exception or has a virtual function ends in an undefined symbol, and so does one with `new` for macOS or Windows.
+- antic links objects of C. An object of C++ that uses the C++ library is not supported, and `new`, exceptions and virtual functions use it.
 - No `extern "C"` block exists. Each function is declared on its own line, and `anti bind` writes the lines from a header.
 - A closure never passes to C. C code that takes a callback and a `void *` context receives a named function and a pointer to the state.
 - `extern fn puts(s: str)` is refused. A `str` is two words, the pointer and the length, and C takes one pointer.

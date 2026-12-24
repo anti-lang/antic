@@ -1,4 +1,4 @@
-//! A library defines `fread`, and the program imports `anti.fs`, which calls
+//! A library defines `ferror`, and the program imports `anti.fs`, which calls
 //! that of C. [P-11]
 
 import anti.fs;
@@ -6,5 +6,5 @@ import com.example.reader;
 
 fn main() -> int
 {
-	return reader.fread(0) as int;
+	return reader.ferror(0) as int;
 }

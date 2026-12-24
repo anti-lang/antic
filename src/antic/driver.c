@@ -578,6 +578,68 @@ static bool refuse_c_functions(const char *input, const char *module,
     return false;
 }
 
+/* Refuse a function of the module that crosses to C with the name of a C
+   function that the runtime calls. Returns false after the message.
+   DESIGN: the names come from RUNTIME_C_NAMES_FILE of the runtime archive and
+   are those of every target, so a program that builds for one target builds
+   for each. A library file was checked when it was compiled. antic reads the
+   list where the module defines such a function alone, and an archive that
+   lacks it ends the run, as one without another file does. */
+static bool runtime_names_free(const struct options *o, const char *module,
+                               const struct ir_module *m)
+{
+    static const char section[] = "[" RUNTIME_C_NAMES_SECTION "]";
+    struct text path = {0};
+    struct text list = {0};
+    char *line = NULL;
+    bool within = false;
+    bool found = false;
+    bool taken = false;
+    bool ok = true;
+    size_t i;
+
+    if (o->runtime == NULL || modpath_reserved(module)) {
+        return true;
+    }
+    for (i = 0; ok && !taken && i < m->function_count; i++) {
+        const struct ir_function *d = m->functions[i];
+        if (d->is_extern || !d->exported ||
+            !ir_in_unit(d->module, d->unit, module)) {
+            continue;
+        }
+        if (list.length == 0) {
+            text_appendf(&path, "%s/%s/%s", o->runtime, RUNTIME_LIB_DIR,
+                         RUNTIME_C_NAMES_FILE);
+            ok = read_text(text_cstr(&path), &list);
+            text_append(&list, "\n");
+        }
+        within = false;
+        for (line = list.data; ok && !taken && *line != '\0';) {
+            char *end = strchr(line, '\n');
+            *end = '\0';
+            if (line[0] == '[') {
+                within = strcmp(line, section) == 0;
+                found = found || within;
+            } else if (within && ir_has_c_name(d, line)) {
+                say_antic("%s: `%s%s` has the name of a C function that the "
+                          "runtime uses\n", o->input,
+                          strchr(d->name, '.') == NULL ? "export fn " : "",
+                          d->name);
+                taken = true;
+            }
+            *end = '\n';
+            line = end + 1;
+        }
+        if (ok && !found) {
+            say_antic("%s holds no section %s\n", text_cstr(&path), section);
+            ok = false;
+        }
+    }
+    text_free(&path);
+    text_free(&list);
+    return ok && !taken;
+}
+
 /* Lower the module into ir and verify the result. file is the path that
    an assertion and a check record, which is not the path a message
    names. */
@@ -1138,6 +1200,9 @@ static int back_end(const struct options *o, struct module *tree,
                        module, program, o->dev)) {
         return 1;
     }
+    if (tree != NULL && !runtime_names_free(o, module, program)) {
+        return 1;
+    }
     /* DESIGN: the passes over the whole program run where the program is
        whole. That is every build in release mode. In dev mode it is the
        module that links, which has main, and a library for C. A dev
@@ -1274,6 +1339,7 @@ static int write_library(const struct options *o, struct module *tree,
         !refuse_c_functions(o->input, module, &ir, imported) &&
         !refuse_c_functions(o->input, module, imported, &ir) &&
         !refuse_c_functions(o->input, module, imported, imported) &&
+        runtime_names_free(o, module, &ir) &&
         own_interface(o, tree, module, arena, &iface)) {
         antl_note_uses(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {

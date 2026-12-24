@@ -630,6 +630,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_checks.cmake` | Checks a library whose checks follow the build that links it. |
 | `tests/runners/run_classlib.cmake` | Compiles a library with a class and a client of it. |
 | `tests/runners/run_build_id_runtime.cmake` | Checks that the build id of a program follows each file of the runtime that its link takes. |
+| `tests/runners/run_c_names.cmake` | Writes `lib/c-names.txt` of the runtime archive again from the libraries in another order, compares the bytes and checks the names. |
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |
 | `tests/runners/run_compare_self.cmake` | Tests that `expect_same_bytes` of `tests/program_output.cmake` names the first line where two texts differ. |
@@ -868,6 +869,7 @@ the data the scripts read.
 
 | File | Purpose |
 |---|---|
+| `tools/c-names.cmake` | Writes `lib/c-names.txt` of the runtime archive, the names of C that the runtime and the back end call, from the libraries of the runtime with `llvm-readobj`. |
 | `tools/check-cpu.cmake` | Refuses a package whose runtime levels are not those of `tools/cpu-levels`. |
 | `tools/check-libc.cmake` | Refuses a Linux program that needs a glibc above 2.35. |
 | `tools/check-llvm.cmake` | Checks that the LLVM tools of a directory are the release of `tools/llvm-version`. |

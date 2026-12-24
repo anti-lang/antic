@@ -70,7 +70,8 @@ No test of the suite makes a sound:
   set the master volume to 0 as well, before the first play. raylib hands them the mix of
   every sound, which they measure. Each prints that its `dlopen` was called.
 - `std_audio_no_device` refuses the thread of the null device too, so no device
-  opens at all.
+  opens at all. An object of C, `tests/std/audio_no_device.c`, holds that
+  `pthread_create`, since the runtime calls it and an `export fn` may not have its name.
 
 A test that opens the device of the system is wrong.
 

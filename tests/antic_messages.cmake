@@ -746,3 +746,58 @@ if(CMAKE_HOST_APPLE)
         ERR "antic: cannot find the directory of ${RUNTIME}/lib/${HOST}")
 endif()
 
+# T1456: an `export fn` with the name of a C function that the runtime calls
+# is refused by each form of a build, from the list in lib/ of the runtime
+# archive. An archive without the list, or with one that lacks the section, is
+# refused where the module exports a function, as one without another file is.
+# A module that exports none builds with it. [P-11]
+include("${CMAKE_CURRENT_LIST_DIR}/../tools/c-names.cmake")
+antic_c_names_file(c_names)
+set(taken "//! A library.\n\nimport anti.c;\n\nexport fn strlen(x: c.int) -> c.int\n{\n\treturn x;\n}\n")
+set(taken_error "antic: ${PROJECT}/com/example/lib.anti: `export fn strlen` has the name of a C function that the runtime uses")
+foreach(form IN ITEMS "library_file|-c" "static_library|--lib|static"
+        "shared_library|--lib|shared" "dev_object|--dev")
+    string(REPLACE "|" ";" form "${form}")
+    list(POP_FRONT form name)
+    anti_message(runtime_name_in_a_${name}
+        FILES com/example/lib.anti "${taken}"
+        ARGS ${tools} ${form} -I "${PROJECT}" -o out
+             "${PROJECT}/com/example/lib.anti"
+        ERR "${taken_error}")
+endforeach()
+# The stand-in archive links every part of the real one but the list.
+set(no_names "${WORK}/no-names")
+function(stand_in_without_c_names)
+    file(MAKE_DIRECTORY "${no_names}/lib")
+    foreach(directory "" "lib/")
+        file(GLOB parts RELATIVE "${RUNTIME}/${directory}"
+             "${RUNTIME}/${directory}*")
+        foreach(part IN LISTS parts)
+            if(NOT part STREQUAL "lib" AND NOT part STREQUAL c_names)
+                file(CREATE_LINK "${RUNTIME}/${directory}${part}"
+                     "${no_names}/${directory}${part}" SYMBOLIC)
+            endif()
+        endforeach()
+    endforeach()
+endfunction()
+function(stand_in_without_the_section)
+    stand_in_without_c_names()
+    file(WRITE "${no_names}/lib/${c_names}" "[other]\nstrlen\n")
+endfunction()
+anti_message(runtime_without_c_names
+    FILES com/example/lib.anti "${exporting}"
+    SETUP stand_in_without_c_names
+    ARGS --runtime "${no_names}" -c -I "${PROJECT}" -o out
+         "${PROJECT}/com/example/lib.anti"
+    ERR "antic: cannot open ${no_names}/lib/${c_names}")
+anti_message(runtime_without_the_section_of_c_names
+    FILES com/example/lib.anti "${exporting}"
+    SETUP stand_in_without_the_section
+    ARGS --runtime "${no_names}" -c -I "${PROJECT}" -o out
+         "${PROJECT}/com/example/lib.anti"
+    ERR "antic: ${no_names}/lib/${c_names} holds no section [runtime]")
+anti_message(runtime_without_c_names_and_no_export STATUS 0
+    FILES com/example/lib.anti "${library}"
+    SETUP stand_in_without_c_names
+    ARGS --runtime "${no_names}" -c -I "${PROJECT}" -o out
+         "${PROJECT}/com/example/lib.anti")

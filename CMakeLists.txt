@@ -232,6 +232,7 @@ set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 # the test runtime_lib_files.
 set(ANTIC_RUNTIME_LIB_LIST "${CMAKE_BINARY_DIR}/runtime-lib-files.txt")
 include(tools/runtime-lib.cmake)
+include(tools/c-names.cmake)
 # DESIGN: one list of runtime sources. The cross build of every target
 # reads it, so a new source reaches every target at once. license_stub.c
 # is not here, because it sits beside the library. The two of
@@ -809,6 +810,39 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
         antic_cross_runtime(${target} ${triple} ${c_options} ${code_options}
             ${ANTIC_FP_OPTIONS})
     endforeach()
+endif()
+
+# The names of C that the runtime calls, read from its finished libraries of
+# every target. antic refuses an `export fn` with one of them, by P-11.
+get_property(antic_runtime_files GLOBAL PROPERTY ANTIC_RUNTIME_LIB_FILES)
+antic_c_names_libraries(antic_c_names_from ${antic_runtime_files})
+if(antic_c_names_from)
+    antic_c_names_file(antic_c_names)
+    set(antic_c_names "${ANTIC_RUNTIME_DIR}/lib/${antic_c_names}")
+    set(antic_c_names_list "${CMAKE_BINARY_DIR}/c-names-from.txt")
+    list(JOIN antic_c_names_from "\n" text)
+    file(GENERATE OUTPUT "${antic_c_names_list}" CONTENT "${text}\n")
+    add_custom_command(OUTPUT "${antic_c_names}"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DREADOBJ=${ANTIC_LLVM_DIR}/bin/llvm-readobj${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DLIST=${antic_c_names_list}" "-DOUT=${antic_c_names}"
+            -P "${PROJECT_SOURCE_DIR}/tools/c-names.cmake"
+        DEPENDS ${antic_c_names_from} "${antic_c_names_list}"
+            "${PROJECT_SOURCE_DIR}/tools/c-names.cmake"
+            "${PROJECT_SOURCE_DIR}/src/antic/shared.h"
+        VERBATIM)
+    add_custom_target(anti_rt_c_names ALL DEPENDS "${antic_c_names}")
+    # The libraries belong to targets of their own. Without the order two
+    # makes would write one library at a time.
+    foreach(target IN LISTS ANTIC_TARGETS ANTIC_GLIBC_TARGETS)
+        antic_cpu_levels(levels "${target}")
+        foreach(level IN LISTS levels)
+            if(TARGET anti_rt_${target}_${level})
+                add_dependencies(anti_rt_c_names anti_rt_${target}_${level})
+            endif()
+        endforeach()
+    endforeach()
+    antic_runtime_lib_file("${antic_c_names}")
 endif()
 
 # DESIGN: --memory-checks links the runtime of AddressSanitizer of the

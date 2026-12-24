@@ -1,0 +1,13 @@
+//! A public function of an exported struct is `<Type>_<name>` in C. One whose
+//! whole name is that of a C function that the runtime calls is refused. [P-11]
+
+import anti.c;
+
+export struct pthread
+{
+	x: c.int,
+
+	pub fn create(self) -> c.int { return self.x; }
+}
+
+fn main() -> int { return 0; }

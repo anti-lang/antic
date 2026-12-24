@@ -1463,3 +1463,14 @@ each, until Eddie reviews them.
   function, a field, a parameter and a value of that name keep it. Reason: no
   standard reserves the word, but C++20 reads a line that starts with it as a module
   declaration, and the header starts a function with the type of its result.
+- `[provisional]` `P-11`: no `export fn` and no public function of an exported type has
+  the name of a C function that the runtime or the back end calls. One list,
+  `lib/c-names.txt` of the runtime archive, serves all targets, and the build reads it
+  from the finished libraries of the runtime. The names that the back end calls by
+  itself stand by hand in `tools/c-names.cmake`. A runtime archive without the list
+  stops the build of a module that exports a function. Reason: the calls of the runtime
+  would run the function of the user without a word, and a program that builds for one
+  target builds for each. mimalloc and the native libraries are not covered. mimalloc
+  calls `read` on linux-arm64 alone, a name that programs and the guide export. The
+  tests of `anti.audio` give miniaudio an `export fn dlopen` that refuses, so no device
+  opens, and they need an object of C for it first.

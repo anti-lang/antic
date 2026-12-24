@@ -1194,7 +1194,17 @@ add_test(NAME std_audio_stale
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-audio-stale"
         -P "${ANTIC_RUNNERS}/run_audio_stale.cmake")
 if(ANTIC_HOST_OS STREQUAL "macos")
-    foreach(name device music no_device)
+    # No device opens without a thread. The object of C holds the
+    # pthread_create that refuses each one, T1456.
+    add_library(audio_no_device OBJECT std/audio_no_device.c)
+    target_compile_options(audio_no_device PRIVATE ${ANTIC_REFERENCE_C_FLAGS}
+        -mmacosx-version-min=11.0 -fno-sanitize=all)
+    antic_program_test(std_audio_no_device
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_no_device.anti"
+        OBJECTS "$<JOIN:$<TARGET_OBJECTS:audio_no_device>,,>"
+        ARGUMENTS "${antic_sound_files}"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
+    foreach(name device music)
         antic_program_test(std_audio_${name}
             "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_${name}.anti"
             ARGUMENTS "${antic_sound_files}"
@@ -8062,6 +8072,13 @@ add_test(NAME runtime_lib_files
             "-DFILES=${ANTIC_RUNTIME_LIB_LIST}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/runtime-lib-files"
             -P "${ANTIC_RUNNERS}/run_runtime_lib_files.cmake")
+# The names of C that the runtime calls. [P-11]
+add_test(NAME runtime_c_names
+    COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DREADOBJ=${ANTIC_RUNTIME_DIR}/bin/llvm-readobj${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/runtime-c-names"
+            -P "${ANTIC_RUNNERS}/run_c_names.cmake")
 # The package of this host, packed from the antic of this build. It needs
 # the sysroots of every target, which every package carries.
 # package_pack packs and unpacks it in package/, the tests package_* read

@@ -1209,6 +1209,10 @@ The names of C that a module of the standard library in the program declares as
 `extern fn` are taken, those of `anti.raylib` too. An `export fn` or a public
 function of an exported type with such a name is refused, whatever its signature:
 "`export fn fclose` has the name of a C function that module `anti.fs` uses".
+So are the names of the C functions that the runtime or the back end calls on any
+target, in every program and library: "`export fn strlen` has the name of a C
+function that the runtime uses". `lib/c-names.txt` of the package lists them. The
+module that defines the function is refused where it is compiled.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves

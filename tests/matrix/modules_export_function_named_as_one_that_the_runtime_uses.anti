@@ -1,0 +1,8 @@
+//! An `export fn` with the name of a C function that the runtime calls is
+//! refused, also where no module of the program declares that function. [P-11]
+
+import anti.c;
+
+export fn strlen(x: c.int) -> c.int { return x; }
+
+fn main() -> int { return strlen(1) as int; }

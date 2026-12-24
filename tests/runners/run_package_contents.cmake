@@ -21,13 +21,17 @@ include("${CMAKE_CURRENT_LIST_DIR}/../package_tree.cmake")
 # package.
 include("${ROOT}/tools/pinned-tools.cmake")
 antic_llvm_archive_tools(tools "${HOST}")
+# The names of C that the runtime calls, which antic reads. [P-11]
+include("${ROOT}/tools/c-names.cmake")
+antic_c_names_file(c_names)
 set(expected anti/bin/antic${suffix}
              anti/bin/anti${suffix} anti/bin/llvm-version anti/VERSION
              anti/sysroot/macos-arm64/usr/lib/libSystem.tbd
              anti/sysroot/macos-x86_64/usr/lib/libSystem.tbd
              anti/sysroot/macos-arm64/sdk-version
              anti/licenses/zig.txt anti/licenses/apsl.txt
-             anti/licenses/sources.txt anti/licenses/mingw-w64.txt)
+             anti/licenses/sources.txt anti/licenses/mingw-w64.txt
+             "anti/lib/${c_names}")
 # DESIGN: every package carries the two Windows sysroots of mingw-w64 as
 # the runtime archive holds them: the headers, the import libraries that
 # llvm-dlltool wrote from the .def files and the builtins of the pinned
