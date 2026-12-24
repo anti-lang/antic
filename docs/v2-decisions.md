@@ -1563,3 +1563,8 @@ each, until Eddie reviews them.
   attribute stops both for that name alone, and needs no list of the names that LLVM
   knows. A program without such a function keeps its bytes. One whose names LLVM does
   not know keeps its code, and its build id changes, since that digests the text.
+- `[provisional]` `TOOL-3`: a program with the name `lib` or `obj`, in any case, links in
+  `.program/` below the build directory of its mode. Every other program stays where it
+  was, and `dist/` is the same for all. Reason: the build directory holds directories of
+  those two names. A program cannot have the name `.program`, since a name that starts
+  with a dot is refused.
