@@ -1,0 +1,25 @@
+//! `elif let` is `else if let`, and the words after the `let` give no second
+//! message. [S-13]
+
+fn first(a: ?int, b: ?int) -> int
+{
+	if let v = a {
+		return v;
+	} elif let v = b {
+		return v;
+	} else {
+		return 0;
+	}
+	return 1;
+}
+
+fn short(a: bool, b: ?int) -> int
+{
+	if a { } elif let v = b { }
+		return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}
