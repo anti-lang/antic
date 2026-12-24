@@ -481,8 +481,15 @@ void parser_sync_statement(struct parser *p, size_t from)
             }
             p->panic = false;
             return;
-        case TOKEN_RBRACE:
         case TOKEN_LET:
+            /* The `let` of `elif let` belongs to the refused `if`. */
+            if (parser_is_word(p, &p->tokens[p->pos - 1], "elif")) {
+                parser_next(p);
+                break;
+            }
+            p->panic = false;
+            return;
+        case TOKEN_RBRACE:
         case TOKEN_CONST:
         case TOKEN_IF:
         case TOKEN_RETURN:

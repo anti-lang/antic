@@ -1,0 +1,41 @@
+//! An `elif let` after another `elif` or `elif let` belongs to the chain that
+//! had its message, and so does what follows it. The next statement is read
+//! again. [S-13]
+
+fn after_elif(a: bool, b: ?int) -> int
+{
+	if a {
+		return 1;
+	} elif !a {
+		return 2;
+	} elif let v = b {
+		return v;
+	} else {
+		return 3;
+	}
+	let after =;
+	return 4;
+}
+
+fn after_elif_let(a: ?int, b: ?int, c: bool) -> int
+{
+	if c { } elif let v = a { } elif let v = b { } elif c { } elif let v = a { } else { }
+	return 0;
+}
+
+fn after_if_let(a: ?int, b: ?int) -> int
+{
+	if let v = a {
+		return v;
+	} elif let v = b {
+		return v;
+	} elif let v = a {
+		return v;
+	}
+		return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

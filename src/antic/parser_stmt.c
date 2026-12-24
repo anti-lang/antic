@@ -195,9 +195,7 @@ static bool elif_condition(const struct parser *p)
 }
 
 /* Refuse `elif` and a condition after the block of an `if`. No statement
-   starts with a name and one of these tokens after it. The `let` of
-   `elif let` passes as well, since the recovery stops at a `let` and would
-   read it as a statement. */
+   starts with a name and one of these tokens after it. */
 static bool refuse_elif(struct parser *p)
 {
     enum token_kind after = parser_peek_at(p, 1)->kind;
@@ -227,10 +225,6 @@ static bool refuse_elif(struct parser *p)
         return false;
     }
     parser_error_here(p, "`elif` is no word of Anti, write `else if`");
-    if (after == TOKEN_LET) {
-        parser_next(p);
-        parser_next(p);
-    }
     return true;
 }
 

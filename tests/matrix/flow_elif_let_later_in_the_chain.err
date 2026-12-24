@@ -1,0 +1,4 @@
+flow_elif_let_later_in_the_chain.anti:9:4: error: `elif` is no word of Anti, write `else if`
+flow_elif_let_later_in_the_chain.anti:16:13: error: expected an expression
+flow_elif_let_later_in_the_chain.anti:22:11: error: `elif` is no word of Anti, write `else if`
+flow_elif_let_later_in_the_chain.anti:30:4: error: `elif` is no word of Anti, write `else if`
