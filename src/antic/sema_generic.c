@@ -634,7 +634,8 @@ static void refuse_unlocked(struct checker *c, const struct type *t,
         text_appendf(&form, " in `%.*s`", (int)in->length, in->text);
     }
     sema_error_at(c, pos, "`%s` hands a `%.*s` out of `with`%s, so `%s`, which "
-                  "holds a pointer, is no type argument of it",
+                  "holds a pointer, is no type argument of it, use a number, a "
+                  "struct without pointers or a `*Channel`",
                   text_cstr(&label), (int)p->name.length, p->name.text,
                   text_cstr(&form), sema_tn(t));
     text_free(&label);

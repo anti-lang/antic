@@ -1001,7 +1001,7 @@ type argument only at a parameter that is in place: "`List<T>` copies `T`
 in `push`, so `Enemy` is no type argument of it". A generic whose body hands a
 `T` out of a lock, by `M-14`, takes no type that holds a pointer: "`pop<T>`
 hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument
-of it". The library file carries
+of it, use a number, a struct without pointers or a `*Channel`". The library file carries
 the flag, and the flag is part of its digest, so a change of it makes `anti
 build` compile every importer again. Generics of one module that use each other start
 in place, and each copying use removes the flag until none changes.
