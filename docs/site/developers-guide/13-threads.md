@@ -912,15 +912,68 @@ fn main() -> int
 1 names, 1
 ```
 
-Inside `f` you may collect parts in a `List`, a `Map` or a `Set` that you make there. You may also assign a part to a field of a local object. A part is refused at a `keep` parameter of any other function, also of a `construct`, since that function may store it anywhere. Assign the field yourself instead, as `cursor.at = s.first`.
+Inside `f` you may collect parts in a `List`, a `Map` or a `Set` that you make there. You may also assign a part to a field of a local object, or of one that you make with `alloc`. Such an object may then go into the value and nowhere else. So a new first element of a linked list needs no more than this:
 
-A generic function that hands a `T` out of `f` takes a type without a pointer. `pop<int>` compiles, and `pop<str>` is refused where you write it.
+```anti
+//! name: linkedlock
+import anti.io;
+import anti.thread;
 
-The compiler misses a part of the value in three cases, so take care there:
+class Node
+{
+	pub n: int = 0,
+	pub next: ?*Node = none,
+}
+
+class Chain
+{
+	pub first: ?*Node = none,
+}
+
+fn main() -> int
+{
+	let chain = thread.Locked<Chain> { };
+	let sum = 0;
+	chain.with(fn(c) {
+		for i in 1..4 {
+			let node = alloc Node { n: i };
+			node.next = c.first;
+			c.first = node;
+		}
+	});
+	chain.with(fn(c) {
+		while c.first != none do {
+			let node = c.first else { break; };
+			sum = sum * 10 + node.n;
+			c.first = node.next;
+			delete(node);
+		}
+	});
+	io.println(f"{sum}");
+	return 0;
+}
+```
+
+```text
+321
+```
+
+Fill the object before anything else holds it. After `also = node` the compiler refuses a part in `node`.
+
+A part is refused at a `keep` parameter of any other function, also of a `construct`, since that function may store it anywhere. The `push` of your own class below `List` is refused too. Assign the field yourself instead, as `node.next = c.first` does. A private field of a class from another module leaves no such way.
+
+The same rules hold for a function that you write inside `f`. In `s.each(fn(x) { })` the `x` is a part, so `x.next` may not leave either.
+
+A generic function that hands a `T` out of `f` takes a number, a struct without pointers or a `*Channel`. `pop<int>` compiles, and `pop<str>` is refused where you write it.
+
+The compiler misses a part of the value in six cases, so take care there:
 
 - You pass a named function to `with`. Write `f` in the call, as every example here does.
 - Your own function takes a function and hands it on to `with`.
 - You pass the value to a function that stores a part of it, in another argument or in a module variable.
+- The value holds a `*List` that leads to your own class below `List`. Its `push` stores the element elsewhere.
+- A pointer leads to a part of the value on one path and outside the lock on another. You store a part through it.
+- A local holds parts of two values, each behind a lock of its own. You put them into one of the two.
 
 ```anti
 //! name: queue

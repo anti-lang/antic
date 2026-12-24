@@ -29,6 +29,8 @@ class Office
 	pub ring: Ring,
 	pub line: ?*Line = none,
 	pub others: List<*Desk>,
+
+	pub fn each(self, f: fn(Line)) { f(Line { chan: &self.desk.chan }); }
 }
 
 struct Line
@@ -85,6 +87,24 @@ fn gathered(o: *Locked<Office>)
 		let all = List<*Channel<int>> { };
 		all.push(v.desk.line());
 		for x in all { c = x; }
+	});
+}
+
+fn a_line(o: *Office) -> Line
+{
+	return Line { chan: o.desk.line() };
+}
+
+fn copied(o: *Locked<Office>, n: int)
+{
+	let c: ?*Channel<int> = none;
+	o.with(fn(v) {
+		c = a_line(v).chan;
+		let l = a_line(v);
+		c = l.chan;
+		let two = [Line { chan: v.desk.line() }, l];
+		c = two[n].chan;
+		v.each(fn(x) { c = x.chan; });
 	});
 }
 

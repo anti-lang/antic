@@ -1,0 +1,98 @@
+//! A part of a value behind a `Locked` that a second function literal gets,
+//! inside the one that `with` runs. The function that calls it was given a
+//! part, as its receiver or as an argument, so what it hands on is one. [M-14]
+
+import anti.collection.{List, sort_by};
+import anti.thread.{Locked};
+
+class Item
+{
+	pub n: int = 0,
+	pub next: ?*Item = none,
+	pub parts: List<*Item>,
+
+	pub fn each(self, f: fn(*Item))
+	{
+		for x in self.parts { f(x); }
+	}
+}
+
+class Box
+{
+	pub items: List<*Item>,
+
+	pub fn each(self, f: fn(*Item))
+	{
+		for x in self.items { f(x); }
+	}
+}
+
+fn visit(f: fn(*Item), items: []*Item)
+{
+	for x in items { f(x); }
+}
+
+fn from_a_receiver(l: *Locked<Box>)
+{
+	let out: ?*Item = none;
+	l.with(fn(v) {
+		v.each(fn(x) { out = x.next; });
+	});
+}
+
+fn from_an_argument(l: *Locked<List<*List<int>>>)
+{
+	let seen: ?*int = none;
+	l.with(fn(v) {
+		sort_by(v.items(), fn(a, b) {
+			for q in a.refs() { seen = q; }
+			return a.len() < b.len();
+		});
+	});
+}
+
+fn from_a_later_argument(l: *Locked<Box>)
+{
+	let out: ?*Item = none;
+	l.with(fn(v) {
+		visit(fn(x) { out = x.next; }, v.items.items());
+	});
+}
+
+fn from_a_local(l: *Locked<Box>)
+{
+	let out: ?*Item = none;
+	l.with(fn(v) {
+		let hot = Box { };
+		for x in v.items { hot.items.push(x); }
+		hot.each(fn(x) { out = x.next; });
+	});
+}
+
+fn picked(f: fn(*Item) -> ?*Item, items: []*Item) -> ?*Item
+{
+	return f(items[0]);
+}
+
+fn from_a_result(l: *Locked<Box>)
+{
+	let out: ?*Item = none;
+	l.with(fn(v) {
+		out = picked(fn(x) { return x.next; }, v.items.items());
+	});
+}
+
+fn two_deep(l: *Locked<Box>)
+{
+	let out: ?*Item = none;
+	l.with(fn(v) {
+		v.each(fn(x) {
+			x.each(fn(y) { out = y.next; });
+		});
+	});
+}
+
+fn main() -> int
+{
+	return 0;
+}

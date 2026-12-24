@@ -1,6 +1,7 @@
 //! A pointer to a `Channel`, a `Locked` or an `Atomic` that stands in a value
 //! behind a lock. Each guards itself, so the pointer leaves once it is read, by
-//! a call, a field, an element and a loop. [M-14] [K-1]
+//! a call, a field, an element and a loop, and out of a struct that was copied.
+//! [M-14] [K-1]
 
 import anti.collection.{List, Map};
 import anti.io;
@@ -11,12 +12,24 @@ class Inner
 	pub count: ?*Atomic<int> = none,
 }
 
+struct Peer
+{
+	ch: *Channel<int>,
+	id: int,
+}
+
 class Board
 {
+	pub peers: List<Peer>,
 	pub by_number: Map<int, *Channel<int>>,
 	pub locks: List<*Locked<int>>,
 	pub inner: Inner,
 	pub last: ?*Channel<int> = none,
+
+	pub fn each(self, f: fn(Peer))
+	{
+		for p in self.peers { f(p); }
+	}
 }
 
 fn channels(b: *Locked<Board>)
@@ -31,6 +44,28 @@ fn channels(b: *Locked<Board>)
 	});
 	if let x = c { x.send(5); }
 	if let x = d { io.println(f"channel {x.recv() ?? 0} {d == e}"); }
+}
+
+fn peers(b: *Locked<Board>)
+{
+	let c: ?*Channel<int> = none;
+	let d: ?*Channel<int> = none;
+	let e: ?*Channel<int> = none;
+	let f: ?*Channel<int> = none;
+	b.with(fn(v) {
+		if let p = v.peers.get(0) { c = p.ch; }
+		for p in v.peers {
+			if p.id == 3 { d = p.ch; }
+		}
+		let q = v.peers[0];
+		let ch = q.ch;
+		e = ch;
+		f = v.peers[0].ch;
+	});
+	b.with(fn(v) {
+		v.each(fn(x) { e = x.ch; });
+	});
+	io.println(f"peers {c != none} {c == d} {d == e} {e == f}");
 }
 
 fn locks(b: *Locked<Board>)
@@ -62,10 +97,12 @@ fn main() -> int
 	b.with(fn(v) {
 		v.by_number.set(1, c);
 		v.last = c;
+		v.peers.push(Peer { ch: c, id: 3 });
 		v.locks.push(l);
 		v.inner.count = a;
 	});
 	channels(&b);
+	peers(&b);
 	locks(&b);
 	atomics(&b);
 	delete(c);

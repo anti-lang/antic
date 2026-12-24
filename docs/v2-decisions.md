@@ -226,7 +226,8 @@ each, until Eddie reviews them.
   `c = v.get(1)` of a `Locked<Map<int, *Channel<int>>>`. Reason: the three guard
   themselves, and `K-1` sends such pointers between threads. `&v.chan` of a field
   stays refused, since it is the address of a part. So does what a call gives out
-  of an object that holds one of the three itself.
+  of an object that holds one of the three itself. A pointer in a struct that was
+  copied out of the value leaves as well, `c = v.peers[0].ch`.
 - `[provisional]` `M-14`: a part of a locked value goes by `keep` into a collection
   of `anti.collection` alone, where the collection is a local of the function that
   `with` runs or a part of the value. The local then holds a part. Reason: the local
@@ -234,18 +235,44 @@ each, until Eddie reviews them.
   function may store its argument and not where. A body may put it in a module
   variable, so a `construct`, a method and any other function with `keep` refuse
   the part. A mark for "stores it in `self` alone" would let more pass. It needs a
-  pass over the bodies of a module and a field in the library file.
+  pass over the bodies of a module and a field in the library file. Until then a
+  private field of a class of another module has no way round the refusal: only
+  a function of that module can set the field, and it takes the part by `keep`.
+- `[provisional]` `M-14`: a `push` with a part passes where the local, the field or
+  the `alloc` that the receiver leads to is a class of `anti.collection` itself. A
+  class below `List` is refused, also one that replaces no function. Reason: the
+  class may replace `push` by one that stores its argument anywhere, and the type
+  `*List` does not show it.
+- `[provisional]` `M-14`: an object that the function literal makes with `alloc`
+  takes a part by `=`, and by `push` where it is a collection. From then on its
+  local holds a part, so the object goes into the value and nowhere else. Reason:
+  `c.at = s.best; s.best = c;` is the insert into a linked list. The store is
+  refused once another place may hold the object: a second local, a `keep`
+  parameter, the result of a call that got it, or a function literal that names
+  it. It is refused too where a `=` gives the local another value.
+- `[provisional]` `M-14`: the parameters of a function literal hold parts where the
+  call that it stands in gets a part, as receiver or argument. Reason: `v.each(f)`
+  hands its elements to `f`, and no signature says so. Such a literal may
+  `return` a part, since the result of the call counts as one. `F-6` lets a
+  literal stand as an argument alone, so none reaches a call through a local.
 - `[provisional]` `G-7`: a generic that hands a `T` out of a lock is judged at each
   use, by a flag of the parameter beside those of a class argument. Reason: the
   body does not know whether `T` holds a pointer. The flag counts for the whole
   generic, so a class with one such function takes no `str`, whether the program
   calls that function or not.
-- `[provisional]` `M-14`: antic misses a part of a locked value in three forms: a
-  named function given to `with`, a function that hands its own parameter on to
-  `with`, and a function that gets the value and stores a part of it, in `self`,
-  in another argument or in a module variable. Reason: each
+- `[provisional]` `M-14`: antic misses a part of a locked value in six forms. The
+  first three are a named function given to `with`, a function that hands its own
+  parameter on to `with`, and a function that gets the value and stores a part of
+  it, in `self`, in another argument or in a module variable. Reason: each
   body is checked against its own signature, and no signature says any of the
-  three. A function that gives new memory, `s = v.line()`, is refused, since its
+  three. The fourth is a `push` through a `*List` that was read out of the value
+  and is a class below `List` with a `push` of its own. Reason: the exact class is
+  not known, and the usual program is correct. The fifth is a store through a
+  pointer that is a part on one path and an object outside the lock on another,
+  `p = far; if c { p = v.best; } p.at = v.best;`. The sixth is a local with parts
+  of two locks, whose parts may go into the value of the inner one. Reason: the
+  check notes one lock per value and not whether it is a part on every path. A
+  function that gives new memory, `s = v.line()`, is refused, since its
   signature does not say that the memory is new.
 - `[provisional]` `M-14`: a call hands on what a parameter lends for the function
   literal that `with` of a `thread.Locked` runs alone, and not for every parameter

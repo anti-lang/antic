@@ -540,12 +540,16 @@ held to more. Every value with a pointer that is read out of it is a part of
 it, through a call, a field, an element and a loop. No part leaves the
 literal: "`q` may be a part of `v`, which `with` unlocks at line 9". It may go
 back into the value of its own lock and into a local of the literal, by `=` or
-by a function of `anti.collection`. The local then holds a part. Any other
+by a function of `anti.collection`. The local then holds a part. So does an
+object that the literal makes with `alloc`, as in `c.at = v.best; v.best = c;`,
+until something other than its local and the value may hold it. Any other
 parameter with `keep` refuses a part, that of a `construct` too: "`p` may be a
 part of `v`, which `with` unlocks at line 9, and `put` may store it anywhere, so
-assign it to a field or put it in a `List`". A number and a `text.copy`
-leave. So does a `*Channel`, a `*Locked` or a `*Atomic` that stood in the
-value, since each guards itself. The address of one that is a part of the
+assign it to a field or put it in a `List`". The `push` of a class below `List`
+is such a function, also through a `*List`. A function literal that stands in a
+call beside a part gets parts as well, as in `v.each(fn(x) { })`. A number and a
+`text.copy` leave. So does a `*Channel`, a `*Locked` or a `*Atomic` that stood in
+the value, since each guards itself. The address of one that is a part of the
 value stays. A `T` leaves a generic, and `G-7` judges its argument.
 
 ```anti

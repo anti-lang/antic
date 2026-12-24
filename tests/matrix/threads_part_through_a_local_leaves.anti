@@ -159,6 +159,95 @@ fn one_of_many(l: *Locked<Stock>, n: int)
 	});
 }
 
+class Node
+{
+	pub n: int = 0,
+	pub at: ?*Node = none,
+	pub fn set(self, n: int) { self.n = n; }
+}
+
+class Chain
+{
+	pub best: ?*Node = none,
+	pub names: List<str>,
+	pub cells: List<*Node>,
+}
+
+class Told
+{
+	pub at: ?*Node = none,
+	pub fn construct(keep self) { told = self; }
+	pub fn me(self) -> *Told { return self; }
+}
+
+let told: ?*Told = none;
+
+fn an_object_with_a_part(l: *Locked<Chain>)
+{
+	let out: ?*Node = none;
+	l.with(fn(s) {
+		let c = alloc Node { at: s.best };
+		out = c;
+		let d = alloc Node { };
+		d.at = s.best;
+		out = d;
+		let names = alloc List<str> { };
+		for x in s.names { names.push(x); }
+		last = names.get(0) ?? "";
+	});
+}
+
+let last: str = "";
+
+fn an_object_handed_out(l: *Locked<Chain>, other: *Locked<Chain>)
+{
+	let out: ?*Node = none;
+	l.with(fn(s) {
+		let c = alloc Node { };
+		out = c;
+		c.at = s.best;
+		let d = alloc Node { };
+		let also = d;
+		d.at = s.best;
+		out = also;
+		let e = alloc Told();
+		e.at = s.best;
+		let names = alloc List<str> { };
+		let same = names;
+		for x in s.names { names.push(x); }
+		last = same.get(0) ?? "";
+	});
+	l.with(fn(s) {
+		let c = alloc Node { };
+		s.best = c;
+		other.with(fn(o) { c.at = o.best; });
+		other.with(fn(o) {
+			let d = alloc Node { };
+			s.best = d;
+			d.at = o.best;
+		});
+	});
+}
+
+fn an_object_of_another_turn(l: *Locked<Chain>, keep other: *Node)
+{
+	let out: ?*Node = none;
+	l.with(fn(s) {
+		let c = alloc Node { };
+		let d = alloc Node { };
+		for x in s.cells {
+			out = c;
+			c.at = x;
+			out = d;
+			d.set(1);
+			d.at = x;
+		}
+		let e = alloc Node { };
+		if s.cells.len() > 3 { e = other; }
+		e.at = s.best;
+	});
+}
+
 fn main() -> int
 {
 	return 0;

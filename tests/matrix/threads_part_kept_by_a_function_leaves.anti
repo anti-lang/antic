@@ -1,7 +1,9 @@
 //! A part of a value behind a `Locked` at a parameter with `keep`. The function
 //! may store it in a module variable, as the three below do, and no message
 //! stands at that store. So a `construct`, a method and a function without a
-//! receiver each refuse the part, and a collection alone takes it. [M-14]
+//! receiver each refuse the part, and a collection alone takes it. A class
+//! below `List` may replace `push`, so a pointer to one takes no part either.
+//! [M-14]
 
 import anti.collection.{List};
 import anti.lang.{SourceLocation};
@@ -25,9 +27,37 @@ class Shelf
 	pub fn put(self, keep i: *Item) { kept = i; }
 }
 
+class Log inherits List<*Item>
+{
+	pub first: ?*Item = none,
+	pub concrete fn push(self, keep v: *Item, keep at: SourceLocation)
+	{
+		kept = v;
+	}
+}
+
+class Logs
+{
+	pub log: Log,
+}
+
 fn note(keep i: *Item)
 {
 	kept = i;
+}
+
+class Shop
+{
+	pub log: Log,
+	pub first: ?*Item = none,
+}
+
+fn into_the_value(l: *Locked<Shop>)
+{
+	l.with(fn(s) {
+		let i = s.first else { return; };
+		(&s.log as *List<*Item>).push(i);
+	});
 }
 
 fn main() -> int
@@ -43,6 +73,20 @@ fn main() -> int
 			note(i);
 			row.push(i);
 			numbers.push(1, i.at);
+		}
+		let log = Log { };
+		let to: *List<*Item> = &log;
+		let logs = Logs { };
+		let part: *List<*Item> = &logs.log;
+		let made: *List<*Item> = alloc Log { };
+		let full = alloc Log { };
+		full.first = v.get(0);
+		let also: *List<*Item> = full;
+		for i in v {
+			to.push(i);
+			part.push(i);
+			made.push(i);
+			also.push(i);
 		}
 	});
 	return 0;

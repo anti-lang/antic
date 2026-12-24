@@ -1,0 +1,6 @@
+threads_part_through_a_function_literal_leaves.anti:39:24: error: `x.next` may be a part of `v`, which `with` unlocks at line 40 [escaping-local]
+threads_part_through_a_function_literal_leaves.anti:48:31: error: `q` may be a part of `v`, which `with` unlocks at line 51 [escaping-local]
+threads_part_through_a_function_literal_leaves.anti:58:23: error: `x.next` may be a part of `v`, which `with` unlocks at line 59 [escaping-local]
+threads_part_through_a_function_literal_leaves.anti:68:26: error: `x.next` may be a part of `v`, which `with` unlocks at line 69 [escaping-local]
+threads_part_through_a_function_literal_leaves.anti:81:9: error: `picked(...)` may be a part of `v`, which `with` unlocks at line 82 [escaping-local]
+threads_part_through_a_function_literal_leaves.anti:90:25: error: `y.next` may be a part of `v`, which `with` unlocks at line 92 [escaping-local]

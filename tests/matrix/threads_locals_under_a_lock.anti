@@ -1,14 +1,16 @@
 //! What a function that `with` runs keeps in a local of its own. A collection
 //! and an object with a `keep` parameter end before the lock does, so they hold
-//! parts of the value. [M-14]
+//! parts of the value. An object of `alloc` holds one too, and goes back into
+//! the value. [M-14]
 
-import anti.collection.{List, Set};
+import anti.collection.{List, Map, Set};
 import anti.io;
 import anti.thread.{Locked};
 
 class Item
 {
 	pub n: int = 0,
+	pub next: ?*Item = none,
 }
 
 class Stock
@@ -16,6 +18,11 @@ class Stock
 	pub names: List<str>,
 	pub items: List<*Item>,
 	pub first: ?*Item = none,
+
+	pub fn each(self, f: fn(*Item))
+	{
+		for x in self.items { f(x); }
+	}
 }
 
 struct Cursor
@@ -84,6 +91,134 @@ fn made(l: *Locked<Stock>)
 	io.println(f"made {n}");
 }
 
+class Node
+{
+	pub n: int = 0,
+	pub at: ?*Node = none,
+	pub fn construct(self, keep at: ?*Node) { self.at = at; }
+}
+
+class Plain
+{
+	pub n: int = 0,
+	pub at: ?*Node = none,
+	pub fn set(self, n: int) { self.n = n; }
+}
+
+class Chain
+{
+	pub best: ?*Node = none,
+	pub cells: List<*Plain>,
+}
+
+fn nothing() -> ?*Plain { return none; }
+
+fn linked()
+{
+	let l = Locked<Chain> { };
+	let sum = 0;
+	l.with(fn(s) {
+		for i in 1..4 {
+			let c = alloc Node(none);
+			c.n = i;
+			c.at = s.best;
+			s.best = c;
+		}
+		let a = alloc Plain { };
+		a.set(10);
+		if a != nothing() { a.at = s.best; }
+		s.cells.push(a);
+		let b = alloc Plain { };
+		s.cells.push(b);
+		b.at = s.best;
+		s.cells.push(alloc Plain { at: s.best });
+	});
+	l.with(fn(s) {
+		for c in s.cells {
+			sum += c.n;
+			if let at = c.at { sum += at.n; }
+			delete(c);
+		}
+		while s.best != none do {
+			let c = s.best else { break; };
+			sum = sum * 10 + c.n;
+			s.best = c.at;
+			delete(c);
+		}
+	});
+	io.println(f"linked {sum}");
+}
+
+fn on_the_heap(l: *Locked<Stock>)
+{
+	let n = 0;
+	l.with(fn(s) {
+		let names = alloc List<str> { };
+		for x in s.names { names.push(x); }
+		let two = alloc [2]?*Item;
+		two[0] = s.first;
+		two[1] = s.items.get(0);
+		n = names.len() + two.len;
+		delete(two);
+		delete(names);
+	});
+	io.println(f"on the heap {n}");
+}
+
+fn in_a_row(l: *Locked<Stock>)
+{
+	let n = 0;
+	l.with(fn(s) {
+		let rows = [List<*Item> { }; 2];
+		for row in &rows {
+			for x in s.items { row.push(x); }
+		}
+		n = rows[0].len() + rows[1].len();
+	});
+	io.println(f"in a row {n}");
+}
+
+fn in_a_map(l: *Locked<Stock>)
+{
+	let n = 0;
+	l.with(fn(s) {
+		let by = Map<int, *Item> { };
+		for x in s.items { by.set(x.n, x); }
+		if let x = by.get(5) { n = x.n; }
+	});
+	io.println(f"in a map {n}");
+}
+
+fn picked(f: fn(*Item) -> ?*Item, items: []*Item) -> ?*Item
+{
+	return f(items[0]);
+}
+
+fn from_a_result(l: *Locked<Stock>)
+{
+	let n = 0;
+	l.with(fn(s) {
+		s.first = picked(fn(x) { return x.next; }, s.items.items());
+		if let x = s.first { n = x.n; }
+	});
+	io.println(f"from a result {n}");
+}
+
+fn collected(l: *Locked<Stock>)
+{
+	let sum = 0;
+	l.with(fn(s) {
+		let after = List<*Item> { };
+		s.each(fn(x) {
+			sum += x.n;
+			if let y = x.next { after.push(y); }
+			s.first = x.next;
+		});
+		for x in after { sum += x.n; }
+	});
+	io.println(f"collected {sum}");
+}
+
 fn main() -> int
 {
 	let l = Locked<Stock> { };
@@ -102,6 +237,13 @@ fn main() -> int
 	chosen(&l);
 	in_a_field(&l, a);
 	made(&l);
+	linked();
+	on_the_heap(&l);
+	in_a_row(&l);
+	in_a_map(&l);
+	a.next = c;
+	from_a_result(&l);
+	collected(&l);
 	delete(a);
 	delete(b);
 	delete(c);

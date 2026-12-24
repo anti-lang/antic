@@ -1,0 +1,134 @@
+//! An object of `alloc` that a function under a lock makes, and that another
+//! place may hold when a part of the value goes into it. One line per way that
+//! the object is handed out. [M-14]
+
+import anti.collection.{List};
+import anti.thread.{Locked};
+
+class Node
+{
+	pub n: int = 0,
+	pub at: ?*Node = none,
+	pub row: [2]?*Node = [none; 2],
+	pub inner: In = In { },
+
+	pub fn me(self) -> *Node { return self; }
+	pub fn visit(self, f: fn(*Node)) { f(self); }
+}
+
+struct In
+{
+	p: ?*Node = none,
+	n: int = 0,
+}
+
+class Chain
+{
+	pub best: ?*Node = none,
+	pub cells: List<*Node>,
+}
+
+let kept: ?*Node = none;
+
+fn note(keep n: *Node)
+{
+	kept = n;
+}
+
+fn by_a_call(l: *Locked<Chain>)
+{
+	let out: ?*Node = none;
+	l.with(fn(s) {
+		let c = alloc Node { };
+		note(c);
+		c.at = s.best;
+		let d = alloc Node { };
+		out = d.me();
+		d.at = s.best;
+		let e = alloc Node { };
+		e.visit(fn(x) { out = x.me(); });
+		e.at = s.best;
+	});
+}
+
+fn by_a_second_name(l: *Locked<Chain>)
+{
+	let out: ?*Node = none;
+	l.with(fn(s) {
+		let c = alloc Node { };
+		let also = c;
+		also.at = s.best;
+		out = c;
+		let d = alloc Node { };
+		let pair = [d, d];
+		d.at = s.best;
+		out = pair[0];
+	});
+}
+
+fn by_an_address(l: *Locked<Chain>)
+{
+	let out: ?*Node = none;
+	l.with(fn(s) {
+		let c = alloc Node { };
+		let row = c.row[0..2];
+		c.row[0] = s.best;
+		out = row[0];
+		let d = alloc Node { };
+		let to = &d.inner;
+		d.inner.p = s.best;
+		out = to.p;
+		let e = alloc Node { };
+		let last = &out;
+		for p in &e.row { last = p; }
+		e.row[1] = s.best;
+		out = *last;
+		let f = alloc [2]?*Node;
+		let first = f.ptr;
+		f[0] = s.best;
+		out = f[0];
+	});
+}
+
+fn by_another_value(l: *Locked<Chain>, keep far: *Node)
+{
+	l.with(fn(s) {
+		let c = alloc Node { };
+		let d = alloc Node { };
+		for x in s.cells {
+			c.at = x;
+			c = far;
+			d.at = x;
+			let to = &d;
+			*to = far;
+		}
+	});
+}
+
+fn by_a_literal(l: *Locked<Chain>) -> *Node
+{
+	let c = alloc Node { };
+	l.with(fn(s) { c.at = s.best; });
+	return c;
+}
+
+fn into_another_lock(l: *Locked<Chain>, other: *Locked<Chain>)
+{
+	l.with(fn(s) {
+		other.with(fn(o) {
+			let c = alloc Node { };
+			c.at = o.best;
+			c.inner.p = s.best;
+			o.best = c;
+			let d = alloc Node { };
+			s.best = d;
+			o.best = d;
+			d.at = o.best;
+		});
+	});
+}
+
+fn main() -> int
+{
+	return 0;
+}
