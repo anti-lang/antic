@@ -309,57 +309,71 @@ static bool read_form(struct cursor *c, uint64_t form, bool wide,
     return !c->bad;
 }
 
-/* The name of entry index in a table of the files or, in DWARF 5, of the
-   directories of a unit, and the number of its directory in directory.
-   DWARF 5 counts from 0 and earlier versions count from 1. antic names a
-   file by its path under the search root, which LLVM parts into the
-   directory and the name. */
+/* Walk a table of the directories or the files of DWARF 5 up to entry index,
+   or whole for an index past its end. The name of that entry goes to name and
+   the number of its directory to directory. Gives false for a table that it
+   cannot read. */
+static bool walk_entries(struct cursor *table, uint64_t index, bool wide,
+                         const struct line_sections *s, const char **name,
+                         uint64_t *directory)
+{
+    uint8_t formats = (uint8_t)take(table, 1);
+    uint64_t kinds[16];
+    uint64_t forms[16];
+    uint64_t count;
+    uint64_t i;
+    uint8_t k;
+
+    *name = NULL;
+    *directory = 0;
+    if (formats > 16) {
+        return false;
+    }
+    for (k = 0; k < formats; k++) {
+        kinds[k] = uleb(table);
+        forms[k] = uleb(table);
+    }
+    count = uleb(table);
+    /* Entries of no format take no bytes, so a count of them would loop
+       without reading. */
+    if (formats == 0 && count != 0) {
+        return false;
+    }
+    for (i = 0; i < count && i <= index && !table->bad; i++) {
+        for (k = 0; k < formats; k++) {
+            const char *text;
+            uint64_t number;
+            if (!read_form(table, forms[k], wide, s, &text, &number)) {
+                return false;
+            }
+            if (i == index && kinds[k] == 1) {
+                *name = text;
+            } else if (i == index && kinds[k] == 2) {
+                *directory = number;
+            }
+        }
+    }
+    return true;
+}
+
+/* The name of file index in the table of a unit, and the number of its
+   directory in directory. DWARF 5 counts from 0 and earlier versions count
+   from 1. antic names a file by its path under the search root, which LLVM
+   parts into the directory and the name. */
 static const char *file_name(struct cursor table, int version, uint64_t index,
                              bool wide, const struct line_sections *s,
                              uint64_t *directory)
 {
+    const char *name;
     uint64_t i;
 
-    *directory = 0;
     if (version >= 5) {
-        uint8_t formats = (uint8_t)take(&table, 1);
-        uint64_t kinds[16];
-        uint64_t forms[16];
-        uint64_t count;
-        uint8_t k;
-        if (formats > 16) {
-            return NULL;
-        }
-        for (k = 0; k < formats; k++) {
-            kinds[k] = uleb(&table);
-            forms[k] = uleb(&table);
-        }
-        count = uleb(&table);
-        if (formats == 0 && count != 0) {
-            return NULL;
-        }
-        for (i = 0; i < count && !table.bad; i++) {
-            const char *path = NULL;
-            for (k = 0; k < formats; k++) {
-                const char *text;
-                uint64_t number;
-                if (!read_form(&table, forms[k], wide, s, &text, &number)) {
-                    return NULL;
-                }
-                if (kinds[k] == 1) {
-                    path = text;
-                } else if (kinds[k] == 2 && i == index) {
-                    *directory = number;
-                }
-            }
-            if (i == index) {
-                return path;
-            }
-        }
-        return NULL;
+        return walk_entries(&table, index, wide, s, &name, directory) ? name
+                                                                      : NULL;
     }
+    *directory = 0;
     for (i = 1; !table.bad; i++) {
-        const char *name = string_at(&table);
+        name = string_at(&table);
         if (name == NULL || name[0] == 0) {
             return NULL;
         }
@@ -388,7 +402,7 @@ static const char *directory_name(struct cursor table, int version,
         return NULL;
     }
     if (version >= 5) {
-        name = file_name(table, version, index, wide, s, &none);
+        walk_entries(&table, index, wide, s, &name, &none);
     } else {
         for (i = 1; i <= index; i++) {
             name = string_at(&table);
@@ -441,38 +455,13 @@ struct line_header {
 static bool skip_file_table(struct cursor *unit, const struct line_header *h,
                             const struct line_sections *s)
 {
+    const char *dir;
+    uint64_t none;
+
     if (h->version >= 5) {
-        uint8_t formats = (uint8_t)take(unit, 1);
-        uint64_t forms[16];
-        uint64_t count;
-        uint8_t k;
-        uint64_t j;
-        if (formats > 16) {
-            return false;
-        }
-        for (k = 0; k < formats; k++) {
-            uleb(unit);
-            forms[k] = uleb(unit);
-        }
-        count = uleb(unit);
-        /* Entries of no format take no bytes, so a count of them would
-           loop without reading. */
-        if (formats == 0 && count != 0) {
-            return false;
-        }
-        for (j = 0; j < count && !unit->bad; j++) {
-            for (k = 0; k < formats; k++) {
-                const char *text;
-                uint64_t number;
-                if (!read_form(unit, forms[k], h->wide, s, &text, &number)) {
-                    return false;
-                }
-            }
-        }
-    } else {
-        const char *dir;
-        while ((dir = string_at(unit)) != NULL && dir[0] != 0) {
-        }
+        return walk_entries(unit, UINT64_MAX, h->wide, s, &dir, &none);
+    }
+    while ((dir = string_at(unit)) != NULL && dir[0] != 0) {
     }
     return true;
 }
