@@ -386,6 +386,8 @@ struct anti_rt_pages {
    heap is damaged or its lock is held. Windows gives false: no file is read
    there, since DbgHelp reads the PDB. */
 bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out);
+
+/* Give the pages of p back, whose bytes are NULL after it. */
 void anti_rt_pages_free(struct anti_rt_pages *p);
 
 enum anti_rt_image_format {

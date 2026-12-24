@@ -409,14 +409,17 @@ int anti_rt_directory_list(const char *path,
     return status;
 }
 
+/* DESIGN: antic refuses an `export fn` with the name of a C function that
+   the runtime calls. So this calls `openat` and `pread`, since a program may
+   well export an `open` or a `read`. */
 bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
 {
     struct stat info;
     void *room = MAP_FAILED;
     size_t used = 0;
     /* A FIFO at the path must not stop the open. */
-    int file = ANTI_FAULT(OPEN, -1, open(path, O_RDONLY | O_CLOEXEC |
-                                                   O_NONBLOCK));
+    int file = ANTI_FAULT(OPEN, -1, openat(AT_FDCWD, path,
+                                           O_RDONLY | O_CLOEXEC | O_NONBLOCK));
 
     out->bytes = NULL;
     out->size = 0;
@@ -434,7 +437,8 @@ bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
         out->bytes = room;
         while (used < out->size) {
             ssize_t n = ANTI_FAULT(
-                READ, -1, read(file, out->bytes + used, out->size - used));
+                READ, -1, pread(file, out->bytes + used, out->size - used,
+                                (off_t)used));
             if (n < 0 && errno == EINTR) {
                 continue;
             }

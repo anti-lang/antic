@@ -47,7 +47,9 @@ set(ended 0)
 foreach(n RANGE 1 24)
     set(ENV{ANTI_FAULT} "${call}:${n}:RUN")
     execute_process(COMMAND "${WORK}/dev" ${CASE} RESULT_VARIABLE code
-                    OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 10)
+                    OUTPUT_FILE "${WORK}/out" ERROR_FILE "${WORK}/err"
+                    TIMEOUT 10)
+    file(READ "${WORK}/err" err)
     if(code STREQUAL "0" AND err STREQUAL "")
         continue()
     endif()

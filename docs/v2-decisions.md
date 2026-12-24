@@ -1571,7 +1571,9 @@ each, until Eddie reviews them.
 - `[provisional]` `B-2`, `E-6`: a program that ends takes no lock of the runtime that its
   own thread may hold. A trap reads its frames without one, and an exit waits a second for
   the lock of the handles and then leaves them open. Reason: a handler of a signal may trap
-  or call `fatal` inside a call of the runtime, which waited for itself without end.
+  or call `fatal` inside a call of the runtime, which waited for itself without end. The
+  runtime calls `openat`, `pread`, `close`, `mmap`, `munmap` and `pthread_mutex_trylock`
+  for it on macOS and Linux, so a program exports none of these names.
 - `[provisional]` `TOOL-15`, `B-6`: the file of a frame is its path under the search root, as
   `com/example/app.anti:6`, in `anti symbols resolve`, in the map of a symbols archive and
   in `StackTrace.symbolize()`. They gave `app.anti:6` before. A directory that the line

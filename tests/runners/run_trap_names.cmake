@@ -144,8 +144,9 @@ elseif(CASE STREQUAL "stack")
     foreach(n RANGE 100 4000 100)
         execute_process(COMMAND sh -c "ulimit -s 512 && exec \"$0\" stack ${n}"
                                 "${program}"
-                        RESULT_VARIABLE status OUTPUT_VARIABLE out
-                        ERROR_VARIABLE err TIMEOUT 10)
+                        RESULT_VARIABLE status OUTPUT_FILE "${WORK}/out"
+                        ERROR_FILE "${WORK}/err" TIMEOUT 10)
+        file(READ "${WORK}/err" err)
         if(NOT status STREQUAL "Subprocess aborted")
             break()
         elseif(err MATCHES "^${trap}${modules}${picked}")
