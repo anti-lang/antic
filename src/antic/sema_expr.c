@@ -1878,8 +1878,7 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
             return sema_builtin(c, TYPE_ERROR);
         }
     }
-    if (types_is_declared(t)) {
-        sema_error_at(c, e->pos, "`" LANG_OBJECT "` is never made");
+    if (sema_refuse_root(c, e->pos, t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     /* The inference reads the fields of the generic, and a copy takes its
@@ -1974,7 +1973,9 @@ static struct type *check_alloc_many(struct checker *c, struct expr *e)
         sema_count_below_zero(c, e->as.alloc.count)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (sema_refuse_abstract_value(c, e->pos, "`alloc`", t)) {
+    const struct type *made = sema_class_of_value(t);
+    if (made != NULL &&
+        sema_refuse_abstract_value(c, e->pos, "`alloc`", made)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (!sema_type_has_default(t)) {

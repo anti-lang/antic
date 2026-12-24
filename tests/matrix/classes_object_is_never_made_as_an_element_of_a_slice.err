@@ -1,0 +1,2 @@
+classes_object_is_never_made_as_an_element_of_a_slice.anti:7:7: error: `[]Object` holds no complete values, use `[]*Object`
+classes_object_is_never_made_as_an_element_of_a_slice.anti:10:15: error: `[]Object` holds no complete values, use `[]*Object`

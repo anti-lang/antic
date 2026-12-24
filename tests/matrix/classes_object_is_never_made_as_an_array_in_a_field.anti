@@ -1,0 +1,17 @@
+//! A field of a class whose type is an array of `Object` holds values of it,
+//! and `Object` is never made. An array of pointers to `Object` holds none.
+//! [C-19] [C-3]
+
+class Crate
+{
+	next: [2]?*Object = [none; 2],
+	roots: [2]Object,
+	others: [2]lang.Object,
+	deep: [2][2]Object,
+}
+
+fn main() -> int
+{
+	let c = Crate { };
+	return 0;
+}

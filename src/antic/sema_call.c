@@ -49,12 +49,26 @@ static bool refuse_abstract_call(struct checker *c, struct pos pos,
     return true;
 }
 
+bool sema_refuse_root(struct checker *c, struct pos pos, const struct type *t)
+{
+    if (!types_is_declared(t)) {
+        return false;
+    }
+    sema_error_at(c, pos, "`" LANG_OBJECT "` is never made");
+    return true;
+}
+
 /* DESIGN: a class with an open function is never a complete value. It
    appears as a base and behind a pointer, and nowhere else. A local, a
-   plain field, an `alloc` and a literal of it are all refused. */
+   plain field, an `alloc` and a literal of it are all refused. So is one of
+   `Object`, which has no open function and is never made, by `C-19` of
+   docs/v2-spec.md. */
 bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
                                 const char *what, const struct type *t)
 {
+    if (sema_refuse_root(c, pos, t)) {
+        return true;
+    }
     if (!types_has_fields(t) || !t->has_abstract) {
         return false;
     }
@@ -1727,9 +1741,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
     size_t i;
     bool ok = true;
 
-    if (types_is_declared(t)) {
-        sema_error_at(c, e->as.call.callee->pos,
-                      "`" LANG_OBJECT "` is never made");
+    if (sema_refuse_root(c, e->as.call.callee->pos, t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (m == NULL) {

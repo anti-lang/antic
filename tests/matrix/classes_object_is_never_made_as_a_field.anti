@@ -1,0 +1,15 @@
+//! A field of a class of the type `Object` holds a value of it, and `Object` is
+//! never made. A pointer to one is a field like any other. [C-19] [C-3]
+
+class Crate
+{
+	next: ?*Object = none,
+	root: Object,
+	other: lang.Object,
+}
+
+fn main() -> int
+{
+	let c = Crate { };
+	return 0;
+}

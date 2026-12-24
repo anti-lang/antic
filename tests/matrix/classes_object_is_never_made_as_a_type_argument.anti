@@ -1,0 +1,16 @@
+//! A class with a field of its type parameter makes the argument, and `Object`
+//! is never made. A pointer to `Object` is an argument like any other. [C-19]
+//! [G-7]
+
+class Box<T>
+{
+	value: T,
+}
+
+fn main() -> int
+{
+	let o: ?*Object = none;
+	let p = Box<?*Object> { value: o };
+	let a = Box<Object> { };
+	return 0;
+}

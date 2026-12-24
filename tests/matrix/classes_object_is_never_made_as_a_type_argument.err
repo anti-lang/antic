@@ -1,0 +1,1 @@
+classes_object_is_never_made_as_a_type_argument.anti:14:13: error: `Object` is never made

@@ -569,6 +569,11 @@ struct type *sema_struct_of(struct type *t);
 bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
                                 const char *what, const struct type *t);
 
+/* Whether t is a class without a complete value: an abstract one or
+   `Object`. */
+bool sema_has_no_value(const struct type *t);
+/* Refuse a value of `Object`, which no program makes, by `C-19`. */
+bool sema_refuse_root(struct checker *c, struct pos pos, const struct type *t);
 const struct type *sema_inherited(const struct type *t);
 const struct type *sema_declaring_class(const struct item *m);
 const struct type *sema_checking_class(const struct checker *c);

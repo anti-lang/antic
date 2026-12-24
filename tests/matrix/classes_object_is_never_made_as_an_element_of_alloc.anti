@@ -1,0 +1,10 @@
+//! `alloc [n]Object` and `alloc [n][m]Object` make elements, and `Object` is
+//! never made. [C-19] [M-5]
+
+fn main() -> int
+{
+	let a = alloc [3]Object;
+	let b = alloc [3]lang.Object;
+	let c = alloc [3][2]Object;
+	return 0;
+}

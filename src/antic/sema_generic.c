@@ -667,8 +667,7 @@ static bool refuse_use(struct checker *c, struct type *t, const struct type *p,
     } else if ((p->uses & 1u << PARAM_CALL) != 0 && !made_by(t, true)) {
         use = PARAM_CALL;
     } else if ((p->uses & 1u << PARAM_HELD) != 0 &&
-               sema_class_of_value(t) != NULL &&
-               sema_class_of_value(t)->has_abstract) {
+               sema_has_no_value(sema_class_of_value(t))) {
         if (!refused_before(c, t, &use_parts[2], generic)) {
             sema_refuse_abstract_value(c, pos, "an inline field",
                                        sema_class_of_value(t));

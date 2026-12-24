@@ -1,0 +1,3 @@
+classes_object_is_never_made_as_an_array_in_a_field.anti:8:9: error: `Object` is never made
+classes_object_is_never_made_as_an_array_in_a_field.anti:9:10: error: `Object` is never made
+classes_object_is_never_made_as_an_array_in_a_field.anti:10:11: error: `Object` is never made

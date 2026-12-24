@@ -1,0 +1,23 @@
+//! A slice of `Object` has elements that nobody makes, so it is refused as a
+//! parameter and as a field, as one of an abstract class is. A slice of
+//! pointers to `Object` passes. [C-19]
+
+class Crate
+{
+	all: []Object,
+}
+
+fn count(all: []lang.Object) -> int
+{
+	return all.len;
+}
+
+fn pointers(all: []*Object) -> int
+{
+	return all.len;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -245,7 +245,8 @@ static void check_replacement(struct checker *c, const struct item *it,
 
 /* A plain field of an abstract class is refused here, after
    every class knows whether a contract reaches it. The base is the one
-   place an abstract class is a value, so it is skipped. */
+   place an abstract class is a value, so it is skipped. `own` on a field
+   that holds a class value has its own message. */
 static void refuse_abstract_fields(struct checker *c, const struct type *t)
 {
     size_t j;
@@ -253,7 +254,7 @@ static void refuse_abstract_fields(struct checker *c, const struct type *t)
     for (j = 0; j < t->field_count; j++) {
         char what[96];
         if (t->fields[j].form == FIELD_BASE ||
-            t->fields[j].form == FIELD_TABLE) {
+            t->fields[j].form == FIELD_TABLE || t->fields[j].owned) {
             continue;
         }
         text_format(what, sizeof what, "the field `%.*s`",
@@ -866,10 +867,11 @@ static void require_base_construct(struct checker *c, const struct item *it,
    docs/v2-spec.md, whose message stands for those, so the elements of a
    slice and of an array are left here. A plain field, a local, a literal
    and `alloc` have a refusal of their own, which names what needs the
-   value. */
-static bool abstract_value(const struct type *t)
+   value. `Object` has no complete value either. */
+bool sema_has_no_value(const struct type *t)
 {
-    return t != NULL && t->kind == TYPE_CLASS && t->has_abstract;
+    return t != NULL && t->kind == TYPE_CLASS &&
+           (t->has_abstract || types_is_declared(t));
 }
 
 static void refuse_abstract_part(struct checker *c, const struct type_expr *x)
@@ -888,7 +890,7 @@ static void refuse_abstract_part(struct checker *c, const struct type_expr *x)
         }
         return;
     case TYPEX_SLICE:
-        if (abstract_value(element)) {
+        if (sema_has_no_value(element)) {
             sema_error_at(c, x->pos, "`%s` holds no complete values, use "
                           "`[]*%s`", sema_tn(x->type), sema_tn(element));
             return;
@@ -896,7 +898,10 @@ static void refuse_abstract_part(struct checker *c, const struct type_expr *x)
         refuse_abstract_part(c, x->element);
         return;
     case TYPEX_ARRAY:
-        if (abstract_value(element)) {
+        if (sema_refuse_root(c, x->pos, element)) {
+            return;
+        }
+        if (sema_has_no_value(element)) {
             sema_error_at(c, x->pos, "`%s` is abstract and has no complete "
                           "value", sema_tn(element));
             return;

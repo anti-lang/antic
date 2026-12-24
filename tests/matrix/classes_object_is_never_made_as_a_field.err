@@ -1,0 +1,2 @@
+classes_object_is_never_made_as_a_field.anti:7:2: error: `Object` is never made
+classes_object_is_never_made_as_a_field.anti:8:2: error: `Object` is never made
