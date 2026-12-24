@@ -1,0 +1,7 @@
+//! Every program defines `anti_licenses`, the notice of its licences. [P-11]
+
+import anti.c;
+
+export fn anti_licenses() -> c.int { return 1; }
+
+fn main() -> int { return 0; }

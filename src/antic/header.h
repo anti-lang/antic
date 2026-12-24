@@ -22,6 +22,10 @@ bool header_is_keyword(const struct name *name);
    <stddef.h>, such as ANTI_ALIGNAS. */
 bool header_is_macro(const struct name *name);
 
+/* Whether antic or its runtime defines the C name name in a program or in a
+   header, so no item that crosses to C has it. */
+bool header_is_antic_name(const struct name *name);
+
 /* What writes a name into the file scope of the header. */
 enum header_form {
     HEADER_ITEM,        /* an export function, constant or type */

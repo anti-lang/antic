@@ -1,0 +1,1 @@
+modules_export_struct_named_as_the_struct_of_an_optional_value.anti:5:15: error: the exported name `anti_opt_int` is one that antic defines for C

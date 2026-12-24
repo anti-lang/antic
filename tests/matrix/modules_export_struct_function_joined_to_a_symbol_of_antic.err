@@ -1,0 +1,1 @@
+modules_export_struct_function_joined_to_a_symbol_of_antic.anti:10:9: error: `anti.licenses` is `anti_licenses` in C, a name that antic defines

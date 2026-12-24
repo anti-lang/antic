@@ -1,0 +1,1 @@
+modules_export_function_named_as_a_symbol_of_the_runtime.anti:5:11: error: the exported name `anti_rt_delete` is one that antic defines for C

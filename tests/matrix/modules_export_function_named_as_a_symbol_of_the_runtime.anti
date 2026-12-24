@@ -1,0 +1,7 @@
+//! The runtime defines functions whose name starts with `anti_rt_`. [P-11]
+
+import anti.c;
+
+export fn anti_rt_delete() -> c.int { return 1; }
+
+fn main() -> int { return 0; }

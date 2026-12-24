@@ -1,0 +1,18 @@
+//! The header calls the struct of a `?int` `anti_opt_int`. [P-11]
+
+import anti.c;
+
+export struct anti_opt_int
+{
+	x: c.int,
+}
+
+export fn first(n: ?int) -> c.int
+{
+	if n == none {
+		return 0;
+	}
+	return 1;
+}
+
+fn main() -> int { return 0; }

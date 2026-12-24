@@ -548,6 +548,8 @@ static bool refuse_joined(struct checker *c, const struct header_name *n)
         what = "a keyword of C or C++";
     } else if (n->form == HEADER_BODY_FN && header_is_macro(&joined)) {
         what = "a macro of the C header";
+    } else if (n->form == HEADER_BODY_FN && header_is_antic_name(&joined)) {
+        what = "a name that antic defines";
     }
     if (what != NULL) {
         sema_error_at(c, n->pos, "%s is `%s` in C, %s", text_cstr(&source),
@@ -816,6 +818,13 @@ void sema_check_export(struct checker *c, struct item *it)
         sema_error_at(c, it->name_pos, "the exported name `%.*s` is defined "
                       "by `%s`, which the header includes",
                       (int)it->name.length, it->name.text, header);
+        return;
+    }
+
+    if (header_is_antic_name(&it->name)) {
+        sema_error_at(c, it->name_pos, "the exported name `%.*s` is one that "
+                      "antic defines for C", (int)it->name.length,
+                      it->name.text);
         return;
     }
 

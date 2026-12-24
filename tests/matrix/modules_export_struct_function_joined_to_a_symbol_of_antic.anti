@@ -1,0 +1,13 @@
+//! The function `licenses` of a struct `anti` is the symbol `anti_licenses`,
+//! which every program defines. [P-11]
+
+import anti.c;
+
+export struct anti
+{
+	x: c.int,
+
+	pub fn licenses(self) -> c.int { return self.x; }
+}
+
+fn main() -> int { return 0; }

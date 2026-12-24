@@ -85,6 +85,29 @@ bool header_is_macro(const struct name *name)
                       sizeof macro_names / sizeof *macro_names);
 }
 
+/* DESIGN: antic keeps the names that it and its runtime define for C, and
+   leaves every other name that starts with `anti_` to the user: the notice
+   and the entry of a program, the symbols of the runtime, the methods of
+   `Object`, the tag of the error class and the tags of the `?T`. A method
+   of `Object` may join the list of the runtime, so `anti_lang_` is a prefix
+   as `anti_rt_` is. */
+bool header_is_antic_name(const struct name *name)
+{
+    static const char *const whole[] = {"anti_licenses", "anti_main",
+                                        "anti_Error"};
+    static const char *const prefixes[] = {"anti_rt_", "anti_lang_",
+                                           "anti_opt_"};
+    size_t i;
+
+    for (i = 0; i < sizeof prefixes / sizeof *prefixes; i++) {
+        size_t n = strlen(prefixes[i]);
+        if (name->length > n && memcmp(name->text, prefixes[i], n) == 0) {
+            return true;
+        }
+    }
+    return name_among(name, whole, sizeof whole / sizeof *whole);
+}
+
 /* Whether name is a macro of <stdint.h>: INT8_MAX, UINT64_C, SIZE_MAX and
    the other names of that header that consist of capitals, digits and _. */
 static bool stdint_macro(const struct name *name)
