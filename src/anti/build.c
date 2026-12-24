@@ -54,6 +54,19 @@
    program there may have any name. */
 #define BUILD_CHECKS_SUFFIX "-memory-checks"
 
+/* The directories of the library files and of the objects in the build
+   directory of a mode. */
+#define BUILD_LIB_DIR "lib"
+#define BUILD_OBJ_DIR "obj"
+
+/* DESIGN: a program with the name of one of the two has the path of that
+   directory, by T1426 of docs/audit/tests-findings.md. Its link then goes
+   into a directory of its own below that of the mode. No program can have
+   the name of that one, since manifest_file_name_valid refuses a name that
+   starts with a dot. Every other program stays where it was, so no build
+   that stands links again. */
+#define BUILD_PROGRAM_DIR ".program"
+
 struct path_context;
 static int build_project(const struct build_request *r,
                          const struct path_context *outer);
@@ -1202,6 +1215,22 @@ static void program_name(const struct build *b, enum target t,
                  target_info(t)->executable_suffix);
 }
 
+/* Whether a and b are one name on a file system that folds the case of
+   ASCII letters, as that of macOS and of Windows does. */
+static bool same_file_name(const char *a, const char *b)
+{
+    size_t i;
+
+    for (i = 0; a[i] != '\0' && b[i] != '\0'; i++) {
+        char x = a[i] >= 'A' && a[i] <= 'Z' ? (char)(a[i] - 'A' + 'a') : a[i];
+        char y = b[i] >= 'A' && b[i] <= 'Z' ? (char)(b[i] - 'A' + 'a') : b[i];
+        if (x != y) {
+            return false;
+        }
+    }
+    return a[i] == b[i];
+}
+
 /* The file name of a library for C on a target. */
 static void library_name(enum target t, bool shared, const char *name,
                          struct text *out)
@@ -1475,11 +1504,11 @@ static bool build_target(struct build *b, const char *manifest_path,
     b->program_reused = false;
     target_dir(b->r->root, &b->m.build, t, b->r->release, &b->build_dir);
     target_dir(b->r->root, &b->m.dist, t, b->r->release, &b->dist_dir);
-    text_appendf(&b->lib_dir, "%s/lib", text_cstr(&b->build_dir));
+    text_appendf(&b->lib_dir, "%s/" BUILD_LIB_DIR, text_cstr(&b->build_dir));
     if (b->r->memory_checks) {
         text_append(&b->build_dir, BUILD_CHECKS_SUFFIX);
     }
-    text_appendf(&b->obj_dir, "%s/obj", text_cstr(&b->build_dir));
+    text_appendf(&b->obj_dir, "%s/" BUILD_OBJ_DIR, text_cstr(&b->build_dir));
     /* A test run delivers nothing, so it makes no directory in dist/. */
     if (!files_make_dirs_or_say(text_cstr(&b->build_dir)) ||
         (b->r->tested == NULL &&
@@ -1537,6 +1566,13 @@ static bool build_target(struct build *b, const char *manifest_path,
                      modpath_last(text_cstr(&b->m.name)), &deliverable);
     } else {
         program_name(b, t, &deliverable);
+    }
+    if (same_file_name(text_cstr(&deliverable), BUILD_LIB_DIR) ||
+        same_file_name(text_cstr(&deliverable), BUILD_OBJ_DIR)) {
+        text_append(&b->build_dir, "/" BUILD_PROGRAM_DIR);
+        if (!files_make_dirs_or_say(text_cstr(&b->build_dir))) {
+            goto done;
+        }
     }
     text_appendf(&b->name, "%s/%s", text_cstr(&b->build_dir),
                  text_cstr(&deliverable));

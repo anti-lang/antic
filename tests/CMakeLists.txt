@@ -7542,7 +7542,7 @@ endif()
 # `anti build`, `anti run` and `anti test` of one project, in turns and at
 # once. The object of a build with memory checks stood at the path of the
 # one without them.
-set(build_and_test_cases turns at_once any_name lib_name stopped)
+set(build_and_test_cases turns at_once any_name lib_name obj_name stopped)
 if(ANTIC_FAULTS)
     list(APPEND build_and_test_cases held_copy)
     set(build_and_test_faults "-DFAULTS=$<TARGET_FILE:anti_faults>")

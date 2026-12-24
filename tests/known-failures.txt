@@ -37,4 +37,3 @@ matrix_ownership_struct_that_a_call_gives_passed_on_refused T1105 antic takes th
 matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the element that an iterator made of a local gives as an argument, and the callee stores the reference in it.
 matrix_ownership_address_of_a_field_of_a_result_passed_on_refused T1105 antic takes the address of a field of what a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_generics_value_that_a_cast_makes_in_a_generic_refused T1110 antic takes a T that a generic makes of a place of its own by a cast, in another generic.
-anti_build_and_test_lib_name T1426 The program `lib` has the path of the directory of the library files.

@@ -10,8 +10,11 @@
 #                       and name no changed file, from nothing and over a
 #                       build that stands
 #             any_name  a program with the name `memory-checks` builds and
-#                       runs in turns
-#             lib_name  a program with the name `lib` builds
+#                       runs in turns, and lies in the directory of its mode
+#             lib_name  a program with the name `lib`, which is also the
+#                       directory of the library files, builds in each mode
+#             obj_name  the same with `OBJ`, another case of the directory of
+#                       the objects
 #             held_copy `anti run` with and without the memory checks starts
 #                       the program it built, where a build of the other
 #                       kind puts its own into dist/ before the start. FAULTS
@@ -85,13 +88,31 @@ elseif(CASE STREQUAL "at_once")
                                 "and the messages\n${err}")
         endif()
     endforeach()
-elseif(CASE MATCHES "^(any|lib)_name$")
+elseif(CASE MATCHES "^(any|lib|obj)_name$")
     set(name memory-checks)
     if(CASE STREQUAL "lib_name")
         set(name lib)
+    elseif(CASE STREQUAL "obj_name")
+        set(name OBJ)
     endif()
     file(APPEND "${here}/anti.toml" "program = \"${name}\"\n")
     turn(build run build)
+    execute_process(COMMAND "${ANTI}" build --release ${tools}
+                    WORKING_DIRECTORY "${here}" COMMAND_ERROR_IS_FATAL ANY)
+    foreach(mode dev release)
+        file(GLOB program "${here}/dist/*/${mode}/${name}"
+                          "${here}/dist/*/${mode}/${name}.exe")
+        if(program STREQUAL "")
+            message(FATAL_ERROR "dist/ holds no program ${name} of ${mode}")
+        endif()
+    endforeach()
+    if(CASE STREQUAL "any_name")
+        file(GLOB program "${here}/build/*/dev/${name}"
+                          "${here}/build/*/dev/${name}.exe")
+        if(program STREQUAL "")
+            message(FATAL_ERROR "the program left the directory of its mode")
+        endif()
+    endif()
 elseif(CASE STREQUAL "held_copy")
     set(checked "build;--memory-checks")
     set(plain build)
