@@ -464,8 +464,10 @@ void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
 const struct expr *sema_literal_of(const struct expr *e);
-/* Refuse value, which goes to an `own` place, where it is a literal text. True
-   when it reported. */
+/* Whether e is bytes of the source that are not empty. */
+bool sema_is_constant_bytes(const struct expr *e);
+/* Refuse value, which goes to an `own` place, where it is a literal text or
+   the bytes of a literal. True when it reported. */
 bool sema_refuse_owned_literal(struct checker *c, const struct expr *value);
 /* The same for value, the default of an `own` field, which folded to v. */
 bool sema_refuse_owned_default(struct checker *c, const struct expr *value,

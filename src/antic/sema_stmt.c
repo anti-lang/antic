@@ -384,8 +384,11 @@ static struct type *check_index_target(struct checker *c,
    the form `for x in &e`. */
 static void mark_walked(const struct stmt *s, struct symbol *sym)
 {
-    if (sym == NULL || s->as.for_loop.over == NULL ||
-        s->as.for_loop.by_pointer) {
+    if (sym == NULL || s->as.for_loop.over == NULL) {
+        return;
+    }
+    if (s->as.for_loop.by_pointer) {
+        sym->walks = s->as.for_loop.over;
         return;
     }
     sym->copy_of.text = s->as.for_loop.over_text.bytes;
@@ -570,15 +573,23 @@ static bool refuse_compound(struct checker *c, struct pos pos,
 }
 
 /* Refuse the write to target where it is a byte of a `b"..."`, a `br"..."` or
-   an `x"..."`, which stand in constant memory by `L-9` of docs/v2-spec.md. An
-   element of a `str` is no place at all. */
+   an `x"..."`, which stand in constant memory by `L-9` of docs/v2-spec.md. A
+   slice written in the target and the pointer of a `for p in &b` lead to the
+   same bytes. An element of a `str` is no place at all. */
 static bool refuse_literal_byte(struct checker *c, const struct expr *target)
 {
-    const struct expr *literal =
-        target->kind == EXPR_INDEX ? sema_literal_of(target->as.index.base)
-                                   : NULL;
+    const struct expr *from =
+        target->kind == EXPR_INDEX ? target->as.index.base
+        : target->kind == EXPR_UNARY && target->as.unary.op == TOKEN_STAR &&
+                target->as.unary.operand->kind == EXPR_NAME &&
+                target->as.unary.operand->symbol != NULL
+            ? target->as.unary.operand->symbol->walks
+            : NULL;
 
-    if (literal == NULL || literal->kind != EXPR_BYTES) {
+    while (from != NULL && from->kind == EXPR_SLICE) {
+        from = from->as.slice.base;
+    }
+    if (from == NULL || !sema_is_constant_bytes(from)) {
         return false;
     }
     sema_error_at(c, target->pos, "the bytes of a literal are read-only, take "

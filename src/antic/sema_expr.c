@@ -2033,7 +2033,8 @@ static struct type *alloc_param(struct checker *c, struct expr *value)
    `alloc` never gave, or NULL. A local holds one where its `let` gave it and
    nothing in the function changes the local. DESIGN: every refusal of a
    literal asks here, so `M-6`, `M-10` and `L-9` of docs/v2-spec.md see the
-   same ones. */
+   same ones. The last two see a constant and a `??` as well, by
+   constant_part. */
 const struct expr *sema_literal_of(const struct expr *e)
 {
     if (e == NULL) {
@@ -2065,6 +2066,13 @@ static void write_literal(struct text *out, const struct expr *value)
         text_append_bytes(out, value->as.name.text, value->as.name.length);
         return;
     }
+    if (value->kind == EXPR_FIELD && value->as.field.base->kind == EXPR_NAME) {
+        write_literal(out, value->as.field.base);
+        text_append(out, ".");
+        text_append_bytes(out, value->as.field.name.text,
+                          value->as.field.name.length);
+        return;
+    }
     if (value->kind != EXPR_STRING) {
         text_append(out, "...");
         return;
@@ -2083,37 +2091,83 @@ static void write_literal(struct text *out, const struct expr *value)
     text_append(out, "\"");
 }
 
-/* DESIGN: an `own` place holds heap text alone, by `M-10` of docs/v2-spec.md,
-   since the teardown frees it. The empty text passes: the runtime gives every
-   `""` one address, which a free leaves alone, so it is the default of an
-   `own` field of type `str`. */
-bool sema_refuse_owned_literal(struct checker *c, const struct expr *value)
+/* The part of value that is a text or bytes of the source, or NULL: what
+   sema_literal_of sees, either side of a `??` and a constant. *bytes says
+   which of the two it is. DESIGN: the empty text and `b""` are none. The
+   runtime gives both one address, which a free leaves alone, so `opt() ?? ""`
+   stands in an `own` place. That is why the parts of a `??` are read here and
+   not in sema_literal_of, by which `delete` refuses the empty text as well. */
+static const struct expr *constant_part(const struct expr *value, bool *bytes)
 {
     const struct expr *literal = sema_literal_of(value);
+    const struct const_value *v =
+        value->symbol != NULL && value->symbol->kind == SYMBOL_CONST
+            ? value->symbol->value
+            : NULL;
+
+    if (value->kind == EXPR_BINARY &&
+        value->as.binary.op == TOKEN_QUESTION_QUESTION) {
+        const struct expr *left = constant_part(value->as.binary.left, bytes);
+        return left != NULL ? left
+                            : constant_part(value->as.binary.right, bytes);
+    }
+    if (literal != NULL && literal->kind != EXPR_PATTERN) {
+        *bytes = literal->kind == EXPR_BYTES;
+        return literal->as.text.length > 0 ? value : NULL;
+    }
+    if (v != NULL && v->kind == CONST_TEXT) {
+        *bytes = v->type->kind == TYPE_SLICE;
+        return v->as.text.length > 0 ? value : NULL;
+    }
+    return NULL;
+}
+
+bool sema_is_constant_bytes(const struct expr *e)
+{
+    bool bytes = false;
+
+    return constant_part(e, &bytes) != NULL && bytes;
+}
+
+/* DESIGN: an `own` place holds heap text alone, by `M-10` of docs/v2-spec.md,
+   since the teardown frees it. An `own` slice of bytes frees its memory the
+   same way. */
+bool sema_refuse_owned_literal(struct checker *c, const struct expr *value)
+{
+    bool bytes = false;
+    const struct expr *part = constant_part(value, &bytes);
     struct text shown = {0};
 
-    if (literal == NULL || literal->kind != EXPR_STRING ||
-        literal->as.text.length == 0) {
+    if (part == NULL) {
         return false;
     }
-    write_literal(&shown, value);
-    sema_error_at(c, value->pos, "an `own` place holds heap text, write "
+    if (bytes) {
+        sema_error_at(c, part->pos, "an `own` place holds memory of `alloc`, "
+                      "and the bytes of a literal are constant");
+        return true;
+    }
+    write_literal(&shown, part);
+    sema_error_at(c, part->pos, "an `own` place holds heap text, write "
                   "`text.copy(%s)`", text_cstr(&shown));
     text_free(&shown);
     return true;
 }
 
-/* DESIGN: a default is a constant expression, so it is always text of the
-   source and `text.copy` is none. The one default is the empty text, and the
-   place that makes the object gives the copy. */
+/* DESIGN: a default is a constant expression, so it is always text or bytes
+   of the source, and `text.copy` is none. The one default is the empty one,
+   and the place that makes the object gives the memory. */
 bool sema_refuse_owned_default(struct checker *c, const struct expr *value,
                                const struct const_value *v)
 {
     struct text shown = {0};
 
-    if (v->kind != CONST_TEXT || v->type->kind != TYPE_STR ||
-        v->as.text.length == 0) {
+    if (v->kind != CONST_TEXT || v->as.text.length == 0) {
         return false;
+    }
+    if (v->type->kind != TYPE_STR) {
+        sema_error_at(c, value->pos, "the default of `own` bytes is `b\"\"`, "
+                      "take memory with `alloc` where the object is made");
+        return true;
     }
     write_literal(&shown, value);
     sema_error_at(c, value->pos, "the default of an `own` text is `\"\"`, "

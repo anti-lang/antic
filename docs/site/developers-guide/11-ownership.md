@@ -1008,7 +1008,7 @@ These fields take `own`.
 | `own pixels: []byte` | the memory of the slice, and what its elements lead to when they are pointers or texts |
 | `own name: str` | the text, which has to come from the heap |
 
-An `own` text therefore comes from `text.copy`, `text.format` or another function that makes a new text. The object frees the text at its end, and a literal cannot be freed. So the compiler refuses `Player { name: "zed" }`, and you write `Player { name: text.copy("zed") }`. The empty text `""` is allowed.
+An `own` text therefore comes from `text.copy`, `text.format` or another function that makes a new text. The object frees the text at its end, and a literal cannot be freed. So the compiler refuses `Player { name: "zed" }`, and you write `Player { name: text.copy("zed") }`. The empty text `""` is allowed. An `own []byte` refuses `b"abc"` for the same reason and takes memory of `alloc`.
 
 Two mistakes are left to you. Two `own` fields that hold one object delete it twice. An `=` into an `own` field deletes nothing, so the old object is lost unless you `delete` it first. `anti run` reports both.
 

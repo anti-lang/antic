@@ -1,7 +1,7 @@
 //! The texts beside the refusal of a literal in an `own` place. The empty text
 //! frees nothing, a copy is heap text, and a place that owns nothing takes any
-//! literal. A collection under `own` reads a literal it does not store. [M-8]
-//! [M-10]
+//! literal. So do bytes. A collection under `own` reads a literal it does not
+//! store. [M-8] [M-10]
 
 import anti.collection.{List, Map, Set};
 import anti.io;
@@ -15,6 +15,15 @@ class Player
 	pub own by_name: Map<str, int>,
 	pub own seen: Set<str>,
 	pub labels: List<str>,
+	pub own data: []byte = b"",
+	pub head: []byte = b"head",
+}
+
+const NOTHING: str = "";
+
+fn nickname() -> ?str
+{
+	return none;
 }
 
 fn empty_text()
@@ -23,6 +32,9 @@ fn empty_text()
 	let p = Player { name: "" };
 	p.name = r"";
 	p.name = nothing;
+	p.name = NOTHING;
+	p.name = nickname() ?? "";
+	p.data = b"";
 	p.names.push("");
 	io.println(f"empty {p.name.len} {p.names.len()}");
 }
@@ -34,6 +46,13 @@ fn copied()
 	p.by_name.set(text.copy("key"), 1);
 	p.seen.add(text.copy("seen"));
 	io.println(f"copied {p.name} {p.names.len()}");
+}
+
+fn bytes_of_the_heap()
+{
+	let p = Player { data: alloc [2]byte };
+	p.data[1] = 7;
+	io.println(f"bytes {p.data[0]} {p.data[1]}");
 }
 
 fn read_with_a_literal()
@@ -49,7 +68,8 @@ fn read_with_a_literal()
 
 fn without_own()
 {
-	let p = Player { label: "zed" };
+	let p = Player { label: nickname() ?? "zed" };
+	p.head = b"other";
 	p.label = "another";
 	p.labels.push("one");
 	io.println(f"no own {p.label} {p.labels.len()}");
@@ -59,6 +79,7 @@ fn main() -> int
 {
 	empty_text();
 	copied();
+	bytes_of_the_heap();
 	read_with_a_literal();
 	without_own();
 	return 0;

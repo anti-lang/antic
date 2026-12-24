@@ -79,9 +79,10 @@ escapes of a string.
 on every form but `x"..."`. `fr"` is refused: "`fr\"` is not a prefix,
 write `rf\"`". `b"..."`, `br"..."` and `x"00 AB"` have the type `[]byte` and
 point at constant memory. An assignment to an element of one, a compound one
-included, is refused where the literal stands in the place or in a local that
-holds it and never changes: "the bytes of a literal are read-only, take
-memory with `alloc`".
+included, is refused: "the bytes of a literal are read-only, take memory with
+`alloc`". The literal stands in the place, in a constant, or in a local that
+holds it and never changes. A slice written in the place and the pointer of a
+`for p in &b` count as well.
 
 `L-10`. The 41 reserved words:
 
@@ -480,10 +481,12 @@ reader of `anti.json` under `own` give. `text.copy` of a literal gives heap
 text. An `own` place and a collection under `own` hold heap text alone. A
 literal text there is refused: "an `own` place holds heap text, write
 `text.copy("zed")`". That covers a literal, `=`, a call that stores an
-element, and a local that holds a literal and never changes. The default of
-an `own` field of type `str` is `""`, which a free leaves alone. A part of
-a text, a text of a `mem.Arena` or any other literal deleted through one is a
-bad free, which the memory checks report.
+element, a constant, either side of a `??`, and a local that holds a literal
+and never changes. The default of an `own` field of type `str` is `""`, which
+a free leaves alone. An `own []byte` refuses the bytes of a literal the same
+way: "an `own` place holds memory of `alloc`, and the bytes of a literal are
+constant". A part of a text, a text of a `mem.Arena` or any other literal
+deleted through one is a bad free, which the memory checks report.
 
 `M-11`. A local reference is any of these:
 

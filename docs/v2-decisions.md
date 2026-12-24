@@ -232,18 +232,23 @@ each, until Eddie reviews them.
   a field of the value too, since a loop over `v.items()` gives the same pointer.
   A named function given to `with` is checked by its own signature, so what a
   call gives leaves it unseen.
-- `[provisional]` `L-9`: antic sees a byte literal in an assignment as `delete`
-  sees a literal. A write through a slice of the literal, `b[1..2][0] = 88`,
-  through a parameter or through `&b[0]` is not seen. Reason: the measure of
-  `M-6` and `M-10`, and no value is followed further.
-- `[provisional]` `M-10`: antic sees a literal in an `own` place as `delete` sees
-  one: written there, or in a local that its `let` gave a literal and that never
-  changes. A constant of a module is not seen, as `delete` does not see it. The
+- `[provisional]` `M-10`: an `own []byte` refuses `b"abc"` as an `own` text refuses
+  a literal, and its default is `b""`. Reason: the answer of 2026-12-24 names
+  `str`, and the teardown of the bytes is the same bad free.
+- `[provisional]` `L-9`: antic sees a byte literal that stands in the assignment, in
+  a constant, or in a local that its `let` gave it and that never changes. A slice
+  in the place and the pointer of `for p in &b` count too. A write through a
+  parameter, through a field, through a local that holds a slice of the literal or
+  through `&b[0]` is not seen. Reason: the assignment shows the literal, and no
+  value is followed further.
+- `[provisional]` `M-10`: antic sees a literal in an `own` place that is written
+  there, on either side of a `??`, in a constant, or in a local that its `let` gave
+  it and that never changes. `delete` sees the first and the last alone. The
   empty text passes, since the runtime frees nothing for it. A default is always
   text of the source, so every default of an `own` text but `""` is refused.
   An element counts where the call names the `own` field itself, at a parameter
-  with `keep`. Reason: one measure for the refusals of a literal, and no value is
-  followed further.
+  with `keep`. Reason: the statement shows the literal, and no value is followed
+  further.
 - `[provisional]` `B-12`: `--anti.backtrace` takes no value, since the rule writes
   it without one and dev mode has backtraces on already. An option given twice
   takes its last value, the message of an unknown option names it up to its `=`,

@@ -35,10 +35,25 @@ fn changed()
 	io.println(f"changed {room[0]}");
 }
 
+fn walked()
+{
+	let room = alloc [3]byte;
+	defer delete(room);
+	for i, p in &room {
+		*p = i as byte;
+	}
+	room[1..3][0] = 9;
+	for p in &b"abc" {
+		room[0] += *p - 96;
+	}
+	io.println(f"walked {room[0]} {room[1]} {room[2]}");
+}
+
 fn main() -> int
 {
 	copied();
 	in_an_array();
 	changed();
+	walked();
 	return 0;
 }

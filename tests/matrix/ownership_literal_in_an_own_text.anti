@@ -1,6 +1,7 @@
 //! A literal text in an `own` place, which its teardown would free. A literal
 //! class, `=`, the default of a field and the elements of a slice and of a
-//! collection under `own` refuse it. [M-8] [M-10]
+//! collection under `own` refuse it. A constant and a side of `??` count. [M-8]
+//! [M-10]
 
 import anti.collection.{List, Map, Set};
 import anti.text;
@@ -44,9 +45,21 @@ fn made() -> *Player
 	return alloc Player { name: name };
 }
 
+fn nickname() -> ?str
+{
+	return none;
+}
+
+fn perhaps(p: *Player)
+{
+	p.name = nickname() ?? "zed";
+	p.name = nickname() ?? ANONYMOUS;
+}
+
 fn main() -> int
 {
 	let p = Player { name: "zed" };
 	p.name = r"raw";
+	p.name = ANONYMOUS;
 	return p.name.len;
 }

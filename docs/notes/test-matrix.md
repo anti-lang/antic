@@ -966,6 +966,8 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/ownership_literal_in_an_own_text` refuses a literal text in each
   `own` place, and `matrix/ownership_literal_text_that_owns_nothing` holds the
   empty text, a copy and the places that own nothing [M-10].
+- `matrix/ownership_literal_in_own_bytes` refuses the bytes of a literal in an
+  `own []byte` [M-10].
 - `matrix/ownership_teardown_at_every_exit` holds each way out of a block,
   and `matrix/ownership_read_through_a_new_object` the refusal of `*` of a
   new object.

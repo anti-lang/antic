@@ -121,6 +121,9 @@ struct symbol {
     /* The text, the bytes or the pattern of the source that the `let` of a
        local gave it, NULL for any other value. See sema_literal_of. */
     const struct expr *literal;
+    /* The array or the slice whose elements the variable of a `for p in &e`
+       points at, NULL for any other variable. */
+    const struct expr *walks;
     /* A local or a parameter that a closure captures. */
     bool captured;
     /* The name of an `if let` on a `?T` that its block never assigns, so

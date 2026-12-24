@@ -1,0 +1,25 @@
+//! The bytes of a literal in an `own` place, which its teardown would free. A
+//! literal class, `=`, the default of a field and an element refuse them. [M-8]
+//! [M-10]
+
+import anti.collection.{List};
+
+const HEAD: []byte = b"head";
+
+class Packet
+{
+	pub own data: []byte,
+	pub own tail: []byte = b"tail",
+	pub own parts: List<[]byte>,
+}
+
+fn main() -> int
+{
+	let bytes = x"00 AB";
+	let p = Packet { data: b"abc" };
+	p.data = br"raw";
+	p.data = bytes;
+	p.data = HEAD;
+	p.parts.push(b"part");
+	return p.data.len;
+}

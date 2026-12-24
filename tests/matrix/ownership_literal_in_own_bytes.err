@@ -1,0 +1,6 @@
+ownership_literal_in_own_bytes.anti:12:25: error: the default of `own` bytes is `b""`, take memory with `alloc` where the object is made
+ownership_literal_in_own_bytes.anti:19:25: error: an `own` place holds memory of `alloc`, and the bytes of a literal are constant
+ownership_literal_in_own_bytes.anti:20:11: error: an `own` place holds memory of `alloc`, and the bytes of a literal are constant
+ownership_literal_in_own_bytes.anti:21:11: error: an `own` place holds memory of `alloc`, and the bytes of a literal are constant
+ownership_literal_in_own_bytes.anti:22:11: error: an `own` place holds memory of `alloc`, and the bytes of a literal are constant
+ownership_literal_in_own_bytes.anti:23:15: error: an `own` place holds memory of `alloc`, and the bytes of a literal are constant
