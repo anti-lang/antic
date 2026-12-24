@@ -378,6 +378,9 @@ each, until Eddie reviews them.
   `self` in the table, and `e.fatal()` then runs the replacement, which never
   returns. `catch fatal` runs the body of `Error` by `E-6`. Reason: no member of
   the library may let a program break it, and v2 has no `final`.
+- `[provisional]` `C-1`, `LIB-5`: a header may name the root, `inherits Object` or
+  `inherits lang.Object`, which says the same as no `inherits`. Reason: `LIB-5` makes
+  `Object` a public class of `anti.lang`, and `C-1` lets a class inherit one.
 - `[provisional]` `LIB-5`: `missing` of `anti.lang` stays public, though the
   specification does not list it. `anti.collection` and `anti.regex` call it where a
   pointer they hold is `none`. Reason: a module of the library reaches another one through its
