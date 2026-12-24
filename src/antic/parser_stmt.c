@@ -507,7 +507,8 @@ static struct stmt *expression_statement(struct parser *p,
         if (!is_call_statement(e)) {
             parser_error_here(p, in_arm ? "an arm of a `switch` is a statement "
                                           "or a block"
-                                        : "expected a call or an assignment");
+                                        : "a statement is a call or an "
+                                          "assignment");
             return NULL;
         }
         s = new_stmt(p, STMT_EXPR, t);

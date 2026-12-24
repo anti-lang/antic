@@ -1654,7 +1654,7 @@ Each kind of function and of handler requires something at the end of every path
 | an anonymous function with a result | the same | `` the anonymous function can reach its end without `return` `` |
 | a function that returns `never` | a call that never returns, or a `while true` without a `break` | `` `f` returns `never` and can reach its end `` |
 | the handler of a value, `let v = f() catch { }` | `yield`, `return`, `fail`, `break`, `continue` or a call that never returns | `` the handler of a value can reach its end without `yield` `` |
-| the `else` of a `let` | `return`, `fail`, `break`, `continue` or a call that never returns | `` the `else` of a `let` leaves the block it stands in `` |
+| the `else` of a `let` | `return`, `fail`, `break`, `continue` or a call that never returns | `` the `else` of `let` must leave the block `` |
 
 A `may fail` function without a result may reach its end, which returns no error. The handler of a call statement, whose result nothing takes, may reach its end as well: `save(n) catch { };` goes on after the call. [Chapter 6]({{% relref "06-errors" %}}) describes handlers, and [chapter 7]({{% relref "07-optionals" %}}) the `else` of a `let`.
 
@@ -1838,7 +1838,7 @@ fn halve(n: int) -> int
 ```
 
 ```anti refused
-//! error: the `else` of a `let` leaves the block it stands in
+//! error: the `else` of `let` must leave the block
 fn first_of(p: ?*int) -> int
 {
 	let v = p else {

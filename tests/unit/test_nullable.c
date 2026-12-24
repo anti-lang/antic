@@ -191,7 +191,7 @@ void test_nullable(void)
     body_rejects("    let p = maybe();\n"
                  "    let m = p else { };\n"
                  "    take(m);",
-                 "the `else` of a `let` leaves the block it stands in");
+                 "the `else` of `let` must leave the block");
     body_rejects("    let n = 1 else { return; };",
                  "the `else` of a `let` follows a value of type `?*T` or "
                  "`?T`, found `int`");

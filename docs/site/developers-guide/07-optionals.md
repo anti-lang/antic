@@ -792,7 +792,7 @@ fn read(p: *int) -> int
 ```
 
 ```anti refused
-//! error: the `else` of a `let` leaves the block it stands in
+//! error: the `else` of `let` must leave the block
 fn read(p: ?*int) -> int
 {
 	let q = p else {

@@ -1359,8 +1359,7 @@ static void check_let(struct checker *c, struct stmt *s)
         sema_check_block(c, s->as.let.otherwise);
         if (!block_leaves(s->as.let.otherwise, NULL)) {
             sema_error_at(c, s->as.let.otherwise->pos,
-                          "the `else` of a `let` leaves the block it "
-                          "stands in");
+                          "the `else` of `let` must leave the block");
         }
         declared = NULL;
     }
