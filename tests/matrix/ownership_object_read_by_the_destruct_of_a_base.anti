@@ -1,0 +1,34 @@
+//! [M-7] [M-12] The teardown of an object runs the `destruct` of the base as
+//! well, which reads a local that is declared after the object.
+
+import anti.io;
+
+class Count
+{
+	pub n: int = 5,
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+
+	fn destruct(self)
+	{
+		if let m = self.m {
+			io.println(f"destruct {m.n}");
+		}
+	}
+}
+
+class Below inherits Holder
+{
+	fn destruct(self) { io.println("below"); }
+}
+
+fn main() -> int
+{
+	let h = Below { };
+	let c = Count { };
+	h.m = &c;
+	return 0;
+}

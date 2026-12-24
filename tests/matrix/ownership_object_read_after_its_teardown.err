@@ -1,0 +1,1 @@
+ownership_object_read_after_its_teardown.anti:29:8: error: `&c` refers to the local `c`, which ends before the `destruct` of `h` reads it, declare `c` before `h` [escaping-local]

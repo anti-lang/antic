@@ -1,19 +1,13 @@
-//! A class local and a `defer` that stand before the declaration of another
-//! local read it when the block ends. `M-12` measures by the block, so antic
-//! takes both, and each reads the value the program gave.
+//! [M-7] [M-12] The locals of a block end last to first. The `destruct` of an
+//! object reads another that is declared after it, so antic refuses the store.
 
 import anti.io;
 
 class Count
 {
 	pub n: int = 5,
-	pub ended: bool = false,
 
-	fn destruct(self)
-	{
-		self.n = -1;
-		self.ended = true;
-	}
+	fn destruct(self) { self.n = -1; }
 }
 
 class Holder
@@ -28,28 +22,10 @@ class Holder
 	}
 }
 
-fn read_by_a_destruct()
+fn main() -> int
 {
 	let h = Holder { };
 	let c = Count { };
 	h.m = &c;
-}
-
-fn read_by_a_defer()
-{
-	let m: ?*Count = none;
-	defer {
-		if let k = m {
-			io.println(f"defer {k.n}");
-		}
-	}
-	let c = Count { };
-	m = &c;
-}
-
-fn main() -> int
-{
-	read_by_a_destruct();
-	read_by_a_defer();
 	return 0;
 }

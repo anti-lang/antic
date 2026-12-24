@@ -515,7 +515,26 @@ module variable and an assignment to a local of a block outside its scope.
 It refuses an argument at a `keep` parameter, and an argument of `M-11`
 that holds one at a parameter without `keep`. The message names the local and
 the line where it ends: "`&e` refers to the local `e`, which ends at line
-9". No run-time check covers frames.
+9".
+
+The locals and the `defer` statements of one block end last to first. A `=`
+that gives a place of a local a reference to a later local of its block is
+refused where one of two reads the place after that local has ended. The
+first is a `destruct` of the module that reads through it: of the class of
+the earlier local, of a class above it or of an inline part. The message is
+"`&c` refers to the local `c`, which ends before the `destruct` of `h` reads
+it, declare `c` before `h`". The second is a `defer` before the later local
+that reads through the place. It may also give the place to a function of the
+module whose body reads through that parameter. It is refused with
+"`&c` refers to the local `c`, which ends before the `defer` at line 9 reads
+it, declare `c` before the `defer`". The `=` passes where a statement that
+runs after it may give the place another value. After a `return` that stands
+between the two, it is refused, and the message says "reads it at the
+`return` at line 7". A `return` under a condition that asks for the place alone,
+`if h.m == none`, does not count. A read counts where it runs for certain once
+the place holds the reference. Of the conditions, only a comparison of the place
+with `none`, `if let` and `let` with `else` are certain. No run-time check covers
+frames.
 
 `M-13`. `keep` before a parameter says the function may store it. It stands
 on a parameter whose type holds a pointer or is a type parameter, `keep

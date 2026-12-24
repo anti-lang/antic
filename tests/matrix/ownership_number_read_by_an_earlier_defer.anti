@@ -1,0 +1,17 @@
+//! [M-12] The memory of an `int` ends with it as that of an object does. A
+//! `defer` that stands before the declaration reads it too late.
+
+import anti.io;
+
+fn main() -> int
+{
+	let m: ?*int = none;
+	defer {
+		if let k = m {
+			io.println(f"defer {*k}");
+		}
+	}
+	let n = 7;
+	m = &n;
+	return 0;
+}

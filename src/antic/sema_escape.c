@@ -3794,6 +3794,1023 @@ static bool stays_locked(const struct escape_walk *w, struct origin into,
            (into.count == 0 && !into.many && locked_by(w, into) == by);
 }
 
+/* What a statement does first with a place, or that it does nothing. */
+enum place_use { USE_NONE, USE_READ, USE_CHANGE };
+
+/* A place of a local: the name of the local and the fields and elements after
+   it, without the `super` of a base. DESIGN: the free functions of a module are
+   checked before the functions of its classes, so the body of a `destruct` may
+   not have its symbols and types yet. The name is compared by its symbol where
+   both sides have one, and by its text elsewhere. */
+struct spot {
+    const struct name *root;
+    const struct symbol *symbol;
+    const struct expr *const *steps;
+    size_t count;
+    const struct type *type;        /* that of the place */
+};
+
+/* A search for the first use of a place in the order of the text. */
+struct spot_search {
+    const struct escape_walk *w;
+    struct spot spot;
+    const struct stmt *store;       /* a statement that does not count */
+    bool given;                     /* a function that gets it may read it */
+    bool filled;                    /* a slice that surely has an element */
+    const struct type *object;      /* the class of what the store gave the
+                                       address of, or NULL */
+    bool changes;                   /* a change counts alone */
+    bool ends;                      /* the statements run at the end of the
+                                       block, and a way out ends the search */
+    enum place_use use;
+};
+
+/* How an expression stands to a place. */
+enum spot_match {
+    SPOT_NOT,                       /* no part of the local */
+    SPOT_ASIDE,                     /* another part of the local */
+    SPOT_AROUND,                    /* the local or a part that holds it */
+    SPOT_SAME,
+    SPOT_MAYBE,                     /* one of them, at an unknown index */
+    SPOT_BEHIND                     /* something read through the place */
+};
+
+static bool is_step(const struct expr *e)
+{
+    return (e->kind == EXPR_FIELD &&
+            !sema_name_is(&e->as.field.name, "super")) ||
+           e->kind == EXPR_INDEX;
+}
+
+static const struct expr *step_base(const struct expr *e)
+{
+    return e->kind == EXPR_FIELD ? e->as.field.base : e->as.index.base;
+}
+
+/* The name that the fields and elements of e follow, or NULL. */
+static const struct expr *step_root(const struct expr *e, size_t *count)
+{
+    *count = 0;
+    while (e->kind == EXPR_FIELD || e->kind == EXPR_INDEX) {
+        *count += is_step(e) ? 1 : 0;
+        e = step_base(e);
+    }
+    return e->kind == EXPR_NAME ? e : NULL;
+}
+
+static bool names_spot(const struct spot *s, const struct name *name,
+                       const struct symbol *symbol)
+{
+    return s->symbol != NULL && symbol != NULL
+               ? s->symbol == symbol
+               : types_same_name(s->root, name);
+}
+
+static enum spot_match match_spot(const struct spot_search *u,
+                                  const struct expr *e)
+{
+    const struct spot *s = &u->spot;
+    enum spot_match match;
+    size_t count;
+    const struct expr *root = step_root(e, &count);
+
+    if (root == NULL || !names_spot(s, &root->as.name, root->symbol)) {
+        return SPOT_NOT;
+    }
+    match = count < s->count    ? SPOT_AROUND
+            : count > s->count ? SPOT_BEHIND
+                               : SPOT_SAME;
+    if (match == SPOT_SAME && e != root && !is_step(e)) {
+        /* `k.super` lies in the object that k points at. */
+        match = SPOT_BEHIND;
+    }
+    for (; e != root; e = step_base(e)) {
+        const struct expr *step;
+        if (!is_step(e)) {
+            continue;
+        }
+        count--;
+        if (count >= s->count) {
+            continue;
+        }
+        step = s->steps[count];
+        if (e->kind != step->kind ||
+            (e->kind == EXPR_FIELD &&
+             !types_same_name(&e->as.field.name, &step->as.field.name))) {
+            return SPOT_ASIDE;
+        }
+        if (e->kind == EXPR_INDEX) {
+            const struct expr *x = e->as.index.index;
+            const struct expr *y = step->as.index.index;
+            if (x->kind == EXPR_INT && y->kind == EXPR_INT) {
+                if (x->as.integer != y->as.integer) {
+                    return SPOT_ASIDE;
+                }
+            } else if (match != SPOT_AROUND &&
+                       (x->type == NULL || !same_index(u->w, e, step))) {
+                match = SPOT_MAYBE;
+            }
+        }
+    }
+    return match;
+}
+
+static void use_spot(struct spot_search *u, enum place_use use)
+{
+    if (u->use == USE_NONE && (use == USE_CHANGE || !u->changes)) {
+        u->use = use;
+    }
+}
+
+static bool visit_use(void *data, const struct expr *e);
+static bool visit_use_stmt(void *data, const struct stmt *s);
+static bool visit_use_block(void *data, const struct block *b);
+
+static struct ast_visitor use_visitor(struct spot_search *u)
+{
+    struct ast_visitor v = {visit_use, visit_use_stmt, u, visit_use_block};
+
+    return v;
+}
+
+static enum place_use use_of_stmt(const struct spot_search *u,
+                                  const struct stmt *s)
+{
+    struct spot_search one = *u;
+    struct ast_visitor v = use_visitor(&one);
+
+    one.use = USE_NONE;
+    ast_walk_stmt(&v, s);
+    return one.use;
+}
+
+/* Whether a value of type t is a slice or a `str`, whose length lies in it. */
+static bool has_length(const struct type *t)
+{
+    t = under_none(t);
+    return t != NULL && (t->kind == TYPE_STR || t->kind == TYPE_SLICE);
+}
+
+/* The field, the element or the object that e reads behind the place that its
+   base names. A `.len` of a slice or a `str` reads the place alone. */
+static void use_step(struct spot_search *u, const struct expr *base,
+                     bool field)
+{
+    if (match_spot(u, base) == SPOT_SAME &&
+        !(field && has_length(u->spot.type))) {
+        use_spot(u, USE_READ);
+    }
+}
+
+/* Look in the block b, which may not run. DESIGN: a program may keep a flag
+   that tells whether the place still holds, `if self.open { }`, and the check
+   does not follow it. So a read in b counts for nothing. A change or a way out in it
+   ends the search, since what follows may not run with the reference. */
+static void use_unsure(struct spot_search *u, const struct block *b)
+{
+    struct ast_visitor v = use_visitor(u);
+    bool changes = u->changes;
+
+    u->changes = true;
+    ast_walk_block(&v, b);
+    u->changes = changes;
+}
+
+static void use_unsure_stmt(struct spot_search *u, struct stmt *s)
+{
+    struct block one = {0};
+
+    if (s != NULL) {
+        one.stmts = &s;
+        one.count = 1;
+        use_unsure(u, &one);
+    }
+}
+
+/* Whether e compares the place with `none` by op. */
+static bool compares_with_none(const struct spot_search *u,
+                               const struct expr *e, enum token_kind op)
+{
+    const struct expr *left;
+    const struct expr *right;
+
+    if (e->kind != EXPR_BINARY || e->as.binary.op != op) {
+        return false;
+    }
+    left = e->as.binary.left;
+    right = e->as.binary.right;
+    return (left->kind == EXPR_NONE && match_spot(u, right) == SPOT_SAME) ||
+           (right->kind == EXPR_NONE && match_spot(u, left) == SPOT_SAME);
+}
+
+/* What a call does with the base of its callee, `h.close()` or `h.m.show()`.
+   DESIGN: one that gets the local may give the place another value, and its body
+   is not read. */
+static void use_callee(struct spot_search *u, const struct expr *callee)
+{
+    const struct expr *base = callee->as.field.base;
+    const struct type *t = under_none(u->spot.type);
+    enum spot_match match = match_spot(u, base);
+
+    if (match == SPOT_AROUND) {
+        use_spot(u, USE_CHANGE);
+    } else if (match == SPOT_SAME) {
+        const struct type *of = t != NULL && t->kind == TYPE_POINTER
+                                    ? t->element
+                                    : NULL;
+        bool field = of != NULL &&
+                     (of->kind == TYPE_STRUCT || of->kind == TYPE_CLASS) &&
+                     types_find_field(of, &callee->as.field.name) != NULL;
+        if (field) {
+            use_spot(u, USE_READ);
+        }
+    }
+}
+
+/* What the call e does with its argument at index i. DESIGN: a `defer` that hands
+   the reference on reads it where the body of the function, which stands in this
+   module, surely reads through that parameter. That body is matched by name, as
+   a `destruct` is, since it may not be checked yet. What it hands on in turn is
+   not followed. A call through a table is followed where the store gave the
+   address of a local of that very class, whose function is known. */
+static void use_argument(struct spot_search *u, const struct expr *e, size_t i)
+{
+    static const struct name self = {"self", 4};
+    const struct expr *arg = under_casts(e->as.call.args[i]);
+    const struct expr *at = arg;
+    bool address = at->kind == EXPR_UNARY && at->as.unary.op == TOKEN_AMP;
+    const struct symbol *sym = called(e);
+    const struct item *it = sym != NULL ? sym->item : NULL;
+    struct spot_search body = *u;
+    struct ast_visitor v = use_visitor(&body);
+    enum spot_match match;
+
+    if (address) {
+        at = at->as.unary.operand;
+    }
+    while (at->kind == EXPR_SLICE) {
+        at = at->as.slice.base;
+    }
+    match = match_spot(u, at);
+    if (!u->given || match != (address ? SPOT_BEHIND : SPOT_SAME) ||
+        it == NULL || it->body == NULL ||
+        (e->as.call.dispatch != NULL && e->as.call.dispatch != u->object) ||
+        e->as.call.builds != NULL) {
+        return;
+    }
+    if (it->has_self && i == 0) {
+        body.spot.root = &self;
+        body.spot.symbol = it->self;
+    } else {
+        const struct param *param;
+        i -= it->has_self ? 1 : 0;
+        if (i >= it->param_count) {
+            return;
+        }
+        param = &it->params[i];
+        body.spot.root = &param->name;
+        body.spot.symbol = param->symbol;
+    }
+    body.spot.steps = NULL;
+    body.spot.count = 0;
+    body.spot.type = arg->type;
+    body.given = false;
+    ast_walk_block(&v, it->body);
+    if (body.use == USE_READ) {
+        use_spot(u, USE_READ);
+    }
+}
+
+static void use_call(struct spot_search *u, const struct ast_visitor *v,
+                     const struct expr *e)
+{
+    size_t i;
+    const struct expr *callee = e->as.call.callee;
+
+    if (callee->kind == EXPR_FIELD) {
+        use_callee(u, callee);
+        callee = callee->as.field.base;
+    }
+    ast_walk_expr(v, callee);
+    for (i = 0; i < e->as.call.arg_count; i++) {
+        use_argument(u, e, i);
+        ast_walk_expr(v, e->as.call.args[i]);
+    }
+    if (e->as.call.handler.symbol == NULL && e->as.call.handler.body != NULL &&
+        names_spot(&u->spot, &e->as.call.handler.name, NULL)) {
+        use_spot(u, USE_CHANGE);
+    }
+    use_unsure(u, e->as.call.handler.body);
+}
+
+/* What `&e` does. The address of the place, or of what holds it, may give it
+   another value. That of a part behind it reads nothing. */
+static bool use_address(struct spot_search *u, const struct expr *e)
+{
+    enum spot_match match = match_spot(u, e);
+
+    if (match == SPOT_AROUND || match == SPOT_SAME || match == SPOT_MAYBE) {
+        use_spot(u, USE_CHANGE);
+    }
+    return match == SPOT_NOT;
+}
+
+static bool visit_use(void *data, const struct expr *e)
+{
+    struct spot_search *u = data;
+    struct ast_visitor v = use_visitor(u);
+    size_t i;
+
+    if (u->use != USE_NONE) {
+        return false;
+    }
+    switch (e->kind) {
+    case EXPR_NAME:
+        if (match_spot(u, e) == SPOT_AROUND) {
+            use_spot(u, USE_CHANGE);
+        }
+        return false;
+    case EXPR_FIELD:
+    case EXPR_INDEX:
+        use_step(u, step_base(e), e->kind == EXPR_FIELD);
+        switch (match_spot(u, e)) {
+        case SPOT_AROUND:
+            use_spot(u, USE_CHANGE);
+            return false;
+        case SPOT_ASIDE:
+        case SPOT_SAME:
+        case SPOT_MAYBE:
+            return false;
+        case SPOT_NOT:
+        case SPOT_BEHIND:
+            return true;
+        }
+        return true;
+    case EXPR_UNARY:
+        if (e->as.unary.op == TOKEN_STAR) {
+            use_step(u, under_casts(e->as.unary.operand), false);
+        }
+        return e->as.unary.op != TOKEN_AMP ||
+               use_address(u, e->as.unary.operand);
+    case EXPR_BINARY:
+        if (u->ends && (e->as.binary.op == TOKEN_AND_AND ||
+                        e->as.binary.op == TOKEN_OR_OR ||
+                        e->as.binary.op == TOKEN_QUESTION_QUESTION) &&
+            !compares_with_none(u, e->as.binary.left,
+                                e->as.binary.op == TOKEN_AND_AND ? TOKEN_NE
+                                                                 : TOKEN_EQ)) {
+            bool changes = u->changes;
+            ast_walk_expr(&v, e->as.binary.left);
+            u->changes = true;
+            ast_walk_expr(&v, e->as.binary.right);
+            u->changes = changes;
+            return false;
+        }
+        return true;
+    case EXPR_CALL:
+        use_call(u, &v, e);
+        return false;
+    case EXPR_FORMAT:
+        for (i = 0; i < e->as.format.count; i++) {
+            ast_walk_expr(&v, e->as.format.parts[i].value);
+        }
+        ast_walk_expr(&v, e->as.format.closure);
+        ast_walk_expr(&v, e->as.format.text);
+        return false;
+    case EXPR_FN:
+        /* A literal of the program runs where its caller says, and may do
+           anything with a local that it names. */
+        if (e->as.fn->is_format) {
+            ast_walk_block(&v, e->as.fn->body);
+        } else {
+            struct spot_search whole = *u;
+            struct ast_visitor any = use_visitor(&whole);
+            whole.changes = true;
+            whole.ends = false;
+            ast_walk_block(&any, e->as.fn->body);
+            u->use = whole.use;
+        }
+        return false;
+    default:
+        return true;
+    }
+}
+
+/* Look in the statements of b from the one at index from for a use of what the
+   name of a `let` or of an `if let` holds, which is the value of the place. */
+static void use_alias(struct spot_search *u, const struct name *name,
+                      const struct symbol *symbol, const struct block *b,
+                      size_t from)
+{
+    struct spot_search alias = *u;
+    struct ast_visitor v = use_visitor(&alias);
+    size_t i;
+
+    alias.spot.root = name;
+    alias.spot.symbol = symbol;
+    alias.spot.steps = NULL;
+    alias.spot.count = 0;
+    alias.use = USE_NONE;
+    if (u->changes || u->use != USE_NONE) {
+        return;
+    }
+    for (i = from; i < b->count; i++) {
+        ast_walk_stmt(&v, b->stmts[i]);
+    }
+    if (alias.use == USE_READ) {
+        use_spot(u, USE_READ);
+    }
+}
+
+/* A name that s declares hides the local from here on, where the texts are
+   compared. */
+static bool hides_spot(const struct spot *s, const struct stmt *stmt)
+{
+    const struct binding *names = NULL;
+    size_t count = 0;
+    size_t i;
+
+    if (stmt->kind == STMT_LET || stmt->kind == STMT_CONST) {
+        names = stmt->as.let.names;
+        count = stmt->as.let.name_count;
+        if (count == 0) {
+            return names_spot(s, &stmt->as.let.name, stmt->as.let.symbol);
+        }
+    } else if (stmt->kind == STMT_FOR) {
+        names = stmt->as.for_loop.names;
+        count = stmt->as.for_loop.name_count;
+    }
+    for (i = 0; i < count; i++) {
+        if (names_spot(s, &names[i].name, names[i].symbol)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The branches of an `if` at the end of the block. DESIGN: the store gave the
+   place a reference, so a comparison with `none` alone is certain. Every other
+   condition leaves its branch and those after it unsure, one that asks for a
+   length as well, since the program knows how long its slice is. */
+static void use_if(struct spot_search *u, const struct stmt *s)
+{
+    struct ast_visitor v = use_visitor(u);
+    bool sure = true;
+    size_t i;
+
+    for (i = 0; i < s->as.if_chain.count; i++) {
+        const struct expr *cond = s->as.if_chain.branches[i].cond;
+        const struct block *body = s->as.if_chain.branches[i].body;
+        bool empty = compares_with_none(u, cond, TOKEN_EQ);
+        ast_walk_expr(&v, cond);
+        sure = sure &&
+               (empty || compares_with_none(u, cond, TOKEN_NE));
+        if (!sure) {
+            use_unsure(u, body);
+        } else if (!empty) {
+            ast_walk_block(&v, body);
+        }
+        if (sure && compares_with_none(u, cond, TOKEN_NE)) {
+            return;
+        }
+    }
+    if (sure) {
+        ast_walk_block(&v, s->as.if_chain.else_body);
+    } else {
+        use_unsure(u, s->as.if_chain.else_body);
+    }
+}
+
+/* Look in s, which holds blocks that may not run, and return true, or return
+   false for any other statement. */
+static bool use_branches(struct spot_search *u, const struct stmt *s)
+{
+    struct ast_visitor v = use_visitor(u);
+    const struct expr *value;
+    size_t i;
+
+    switch (s->kind) {
+    case STMT_IF:
+        use_if(u, s);
+        return true;
+    case STMT_LET:
+        value = s->as.let.value;
+        ast_walk_expr(&v, value);
+        if (value != NULL && match_spot(u, under_casts(value)) != SPOT_SAME) {
+            use_unsure(u, s->as.let.otherwise);
+        }
+        return true;
+    case STMT_SWITCH:
+        value = s->as.switch_stmt.value;
+        ast_walk_expr(&v, value);
+        if (s->as.switch_stmt.if_let &&
+            match_spot(u, under_casts(value)) == SPOT_SAME) {
+            ast_walk_stmt(&v, s->as.switch_stmt.arms[0].body);
+            return true;
+        }
+        for (i = 0; i < s->as.switch_stmt.count; i++) {
+            use_unsure_stmt(u, s->as.switch_stmt.arms[i].body);
+        }
+        use_unsure_stmt(u, s->as.switch_stmt.otherwise);
+        return true;
+    case STMT_WHILE:
+        ast_walk_expr(&v, s->as.loop.cond);
+        use_unsure(u, s->as.loop.body);
+        return true;
+    case STMT_FOR:
+        ast_walk_expr(&v, s->as.for_loop.low);
+        ast_walk_expr(&v, s->as.for_loop.high);
+        ast_walk_expr(&v, s->as.for_loop.hooks.start != NULL
+                              ? s->as.for_loop.hooks.start
+                              : s->as.for_loop.over);
+        use_unsure(u, s->as.for_loop.body);
+        return true;
+    case STMT_RETURN:
+    case STMT_FAIL:
+        use_spot(u, USE_CHANGE);
+        return true;
+    case STMT_EXPR:
+        ast_walk_expr(&v, s->as.expr);
+        if (sema_ends_path(s, NULL)) {
+            use_spot(u, USE_CHANGE);
+        }
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool visit_use_stmt(void *data, const struct stmt *s)
+{
+    struct spot_search *u = data;
+    struct ast_visitor v = use_visitor(u);
+    enum spot_match match;
+
+    if (u->use != USE_NONE || s == u->store) {
+        return false;
+    }
+    if (s->kind == STMT_ASSIGN) {
+        ast_walk_expr(&v, s->as.assign.value);
+        match = match_spot(u, s->as.assign.target);
+        if (match == SPOT_AROUND || match == SPOT_SAME ||
+            match == SPOT_MAYBE) {
+            use_spot(u, USE_CHANGE);
+        }
+        ast_walk_expr(&v, s->as.assign.target);
+        return false;
+    }
+    if (s->kind == STMT_FOR && s->as.for_loop.over != NULL && u->filled) {
+        use_step(u, s->as.for_loop.over, false);
+    }
+    if (s->kind == STMT_SWITCH && s->as.switch_stmt.if_let) {
+        const struct switch_arm *arm = &s->as.switch_stmt.arms[0];
+        const struct stmt *body = arm->body;
+        const struct expr *name = arm->values[0];
+        if (match_spot(u, under_casts(s->as.switch_stmt.value)) == SPOT_SAME) {
+            struct stmt *only = arm->body;
+            struct block one = {0};
+            one.stmts = &only;
+            one.count = 1;
+            use_alias(u, &name->as.name, name->symbol,
+                      body->kind == STMT_BLOCK ? body->as.block : &one, 0);
+        }
+        if (u->spot.symbol == NULL &&
+            types_same_name(u->spot.root, &name->as.name)) {
+            use_spot(u, USE_CHANGE);
+        }
+    }
+    if (hides_spot(&u->spot, s)) {
+        use_spot(u, USE_CHANGE);
+    }
+    return u->use == USE_NONE && !(u->ends && use_branches(u, s));
+}
+
+/* A `defer` of b runs at its end, the last one first. */
+static bool visit_use_block(void *data, const struct block *b)
+{
+    struct spot_search *u = data;
+    struct ast_visitor v = use_visitor(u);
+    size_t i;
+
+    for (i = 0; i < b->count; i++) {
+        const struct stmt *s = b->stmts[i];
+        if (s->kind == STMT_DEFER) {
+            continue;
+        }
+        if ((s->kind == STMT_LET || s->kind == STMT_CONST) &&
+            s->as.let.name_count == 0 && s->as.let.value != NULL &&
+            match_spot(u, under_casts(s->as.let.value)) == SPOT_SAME) {
+            use_alias(u, &s->as.let.name, s->as.let.symbol, b, i + 1);
+            if (b->if_let && u->ends) {
+                /* `if let k = m { }`, whose `if` asks for k. */
+                ast_walk_block(&v, b->stmts[1]->as.if_chain.branches[0].body);
+                return false;
+            }
+        }
+        ast_walk_stmt(&v, s);
+    }
+    for (i = b->count; i > 0; i--) {
+        if (b->stmts[i - 1]->kind == STMT_DEFER) {
+            ast_walk_stmt(&v, b->stmts[i - 1]->as.deferred);
+        }
+    }
+    return false;
+}
+
+/* What the teardown of an object of the class t does first with the place that
+   the steps of u lead to from it, by `M-7`: the `destruct`, the inline parts and
+   then the base. DESIGN: a `destruct` of another module has no body here. It may
+   empty the place before the next one reads it, so the search ends there. */
+static enum place_use use_of_teardown(const struct spot_search *u,
+                                      const struct type *t)
+{
+    static const struct name self = {"self", 4};
+    const struct expr *step = u->spot.steps[0];
+    size_t i;
+
+    for (; t != NULL && t->kind == TYPE_CLASS && t->base != NULL;
+         t = t->base) {
+        for (i = 0; i < t->member_count; i++) {
+            const struct item *m = t->members[i];
+            struct spot_search body = *u;
+            struct ast_visitor v = use_visitor(&body);
+            if (!sema_name_is(&m->name, "destruct")) {
+                continue;
+            }
+            if (m->body == NULL) {
+                return USE_CHANGE;
+            }
+            body.spot.root = &self;
+            body.spot.symbol = m->self;
+            ast_walk_block(&v, m->body);
+            if (body.use != USE_NONE) {
+                return body.use;
+            }
+        }
+        if (u->spot.count > 1 && step->kind == EXPR_FIELD &&
+            step->type->kind == TYPE_CLASS &&
+            types_find_field(t, &step->as.field.name) != NULL &&
+            types_find_field(t->base, &step->as.field.name) == NULL) {
+            struct spot_search part = *u;
+            enum place_use use;
+            part.spot.steps++;
+            part.spot.count--;
+            use = use_of_teardown(&part, step->type);
+            if (use != USE_NONE) {
+                return use;
+            }
+        }
+    }
+    return USE_NONE;
+}
+
+/* The index in b of the `let` that declares sym, or the count of b. */
+static size_t declared_at(const struct block *b, const struct symbol *sym)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < b->count; i++) {
+        const struct stmt *s = b->stmts[i];
+        if (s->kind != STMT_LET && s->kind != STMT_CONST) {
+            continue;
+        }
+        if (s->as.let.symbol == sym) {
+            return i;
+        }
+        for (j = 0; j < s->as.let.name_count; j++) {
+            if (s->as.let.names[j].symbol == sym) {
+                return i;
+            }
+        }
+    }
+    return b->count;
+}
+
+/* The first `return`, `fail` or `try` of a statement, which ends the blocks
+   around it. word is NULL without one. */
+struct way_out {
+    const char *word;
+    int line;
+};
+
+/* A search for the way out of a statement. same holds the names of a `let` that
+   took the value of the place after the store. */
+struct exit_search {
+    const struct spot_search *u;
+    struct way_out *out;
+    struct ptr_set *same;
+};
+
+/* Whether e is the place or a name that took its value. */
+static bool stands_for(const struct exit_search *x, const struct expr *e)
+{
+    e = under_casts(e);
+    return match_spot(x->u, e) == SPOT_SAME ||
+           (e->kind == EXPR_NAME && e->symbol != NULL &&
+            ptr_set_has(x->same, e->symbol));
+}
+
+/* What a condition names. */
+struct asked {
+    const struct exit_search *x;
+    bool place;
+    bool other;
+};
+
+static bool visit_asked(void *data, const struct expr *e)
+{
+    struct asked *a = data;
+    enum spot_match match = match_spot(a->x->u, e);
+
+    if (match == SPOT_MAYBE || match == SPOT_BEHIND || stands_for(a->x, e)) {
+        a->place = true;
+        return false;
+    }
+    a->other = a->other || match != SPOT_NOT || e->kind == EXPR_NAME ||
+               e->kind == EXPR_CALL;
+    return !a->other;
+}
+
+/* Whether the condition e asks for the place and for nothing else. */
+static bool asks_place(const struct exit_search *x, const struct expr *e)
+{
+    struct asked a = {x, false, false};
+    struct ast_visitor v = {visit_asked, NULL, &a, NULL};
+
+    ast_walk_expr(&v, e);
+    return a.place && !a.other;
+}
+
+/* Whether e holds as long as the place holds the reference. */
+static bool asks_held(const struct exit_search *x, const struct expr *e)
+{
+    return e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_NE &&
+           ((e->as.binary.right->kind == EXPR_NONE &&
+             stands_for(x, e->as.binary.left)) ||
+            (e->as.binary.left->kind == EXPR_NONE &&
+             stands_for(x, e->as.binary.right)));
+}
+
+static bool leaves_early_expr(void *data, const struct expr *e)
+{
+    const struct exit_search *x = data;
+
+    if (x->out->word == NULL && e->kind == EXPR_CALL &&
+        e->as.call.handler.kind == HANDLE_TRY) {
+        x->out->word = "try";
+        x->out->line = e->as.call.handler.at.line;
+    }
+    return x->out->word == NULL;
+}
+
+/* DESIGN: a way out under a condition that asks for the place alone,
+   `if h.m == none { return; }` or the `else` of `let k = h.m`, is taken where the
+   place holds no reference, or where the program knows what it asks for. So it
+   counts for nothing, but for the branch of `h.m != none`. */
+static bool leaves_early_stmt(void *data, const struct stmt *s)
+{
+    const struct exit_search *x = data;
+    struct ast_visitor v = {leaves_early_expr, leaves_early_stmt, data, NULL};
+    size_t i;
+
+    if (x->out->word != NULL) {
+        return false;
+    }
+    switch (s->kind) {
+    case STMT_RETURN:
+    case STMT_FAIL:
+        x->out->word = s->kind == STMT_RETURN ? "return" : "fail";
+        x->out->line = s->pos.line;
+        return false;
+    case STMT_LET:
+        if (s->as.let.value == NULL || !stands_for(x, s->as.let.value)) {
+            return true;
+        }
+        if (s->as.let.symbol != NULL) {
+            ptr_set_add(x->same, s->as.let.symbol);
+        }
+        return false;
+    case STMT_IF:
+        for (i = 0; i < s->as.if_chain.count; i++) {
+            const struct expr *cond = s->as.if_chain.branches[i].cond;
+            bool held = asks_held(x, cond);
+            ast_walk_expr(&v, cond);
+            if (held || !asks_place(x, cond)) {
+                ast_walk_block(&v, s->as.if_chain.branches[i].body);
+            }
+            if (held) {
+                return false;
+            }
+        }
+        ast_walk_block(&v, s->as.if_chain.else_body);
+        return false;
+    case STMT_WHILE:
+        return !asks_place(x, s->as.loop.cond);
+    case STMT_SWITCH:
+        return !asks_place(x, s->as.switch_stmt.value);
+    default:
+        return true;
+    }
+}
+
+/* Write the first way out of s into out, unless one stands there. */
+static void leaves_early(const struct spot_search *u, const struct stmt *s,
+                         struct ptr_set *same, struct way_out *out)
+{
+    struct exit_search x = {u, out, same};
+    struct ast_visitor v = {leaves_early_expr, leaves_early_stmt, &x, NULL};
+
+    ast_walk_stmt(&v, s);
+}
+
+/* Whether the program ends in s or stays there, so no teardown runs. */
+static bool never_ends(const struct spot_search *u, const struct stmt *s,
+                       struct ptr_set *same)
+{
+    struct way_out out = {NULL, 0};
+
+    if ((s->kind != STMT_EXPR && s->kind != STMT_WHILE) ||
+        !sema_ends_path(s, NULL)) {
+        return false;
+    }
+    leaves_early(u, s, same, &out);
+    return out.word == NULL;
+}
+
+/* Whether the place of u keeps the reference that the statement walked now
+   gives it until the block of home ends, whose statement at index last declares
+   the local of the reference. DESIGN: a correct program that is refused costs
+   more than a hole. So any statement that may run after the store and may give
+   the place another value ends the search, also one in a branch. A `return` of
+   the block itself that stands before every such statement is the exception,
+   which out names then. */
+static bool stays_stored(const struct spot_search *u, const struct frame *home,
+                         size_t last, struct ptr_set *same,
+                         struct way_out *out)
+{
+    const struct frame *f = u->w->frame_now;
+    const struct way_out none = {NULL, 0};
+    size_t i;
+
+    for (;; f = f->up) {
+        const struct block *b = f->block;
+        const struct stmt *now = b->stmts[f->stmt];
+        bool loop = now->kind == STMT_WHILE || now->kind == STMT_FOR;
+        for (i = f == home ? last + 1 : 0; i < b->count; i++) {
+            if (i != f->stmt && b->stmts[i]->kind == STMT_DEFER &&
+                use_of_stmt(u, b->stmts[i]) != USE_NONE) {
+                return false;
+            }
+        }
+        if (never_ends(u, now, same) || (loop && use_of_stmt(u, now) != USE_NONE)) {
+            return false;
+        }
+        for (i = f->stmt + 1; i < b->count; i++) {
+            if (use_of_stmt(u, b->stmts[i]) != USE_NONE ||
+                never_ends(u, b->stmts[i], same)) {
+                return out->word != NULL;
+            }
+            if (f == u->w->frame_now && f == home) {
+                leaves_early(u, b->stmts[i], same, out);
+            }
+        }
+        if (f == home) {
+            *out = none;
+            return true;
+        }
+    }
+}
+
+/* The steps of the place target after the name of its local, the first one
+   first. */
+static struct spot spot_of(const struct escape_walk *w,
+                           const struct expr *target)
+{
+    struct spot s = {0};
+    const struct expr *root = step_root(target, &s.count);
+    const struct expr **steps =
+        arena_alloc(w->pass, (s.count + 1) * sizeof *steps);
+    size_t at = s.count;
+    const struct expr *e;
+
+    for (e = target; e != root; e = step_base(e)) {
+        if (is_step(e)) {
+            steps[--at] = e;
+        }
+    }
+    s.root = &root->as.name;
+    s.symbol = root->symbol;
+    s.steps = steps;
+    s.type = target->type;
+    return s;
+}
+
+/* Refuse value, a reference of origin o to a local, where the place target of
+   an earlier local of the same block takes it and the end of the block reads
+   that place after the teardown of the later local, by `M-12`. DESIGN: the
+   locals and the `defer` statements of a block end last to first. The check
+   names the store where it sees the read alone: a `destruct` of this module that
+   surely reads through the place, or a `defer` that does, itself or in a function
+   of this module that gets it. What it cannot follow passes, and
+   docs/v2-decisions.md lists that. */
+static void check_order(struct escape_walk *w, const struct expr *target,
+                        const struct expr *value, struct origin o)
+{
+    const struct escape_local *holder = place_local(w, target);
+    const struct escape_local *later;
+    const struct frame *home = w->frame_now;
+    struct spot_search u = {.w = w, .changes = true};
+    enum place_use use = USE_NONE;
+    const struct name *n;
+    struct text made = {0};
+    struct text when = {0};
+    struct way_out out = {NULL, 0};
+    struct ptr_set same = {0};
+    const struct expr *stored;
+    size_t at;
+
+    if (w->quiet || holder == NULL || !is_view(under_none(target->type)) ||
+        o.count != 1 || o.many || o.elsewhere || o.reach[0].value != NULL ||
+        o.reach[0].leave != LEAVE_NONE || o.reach[0].own || o.reach[0].near ||
+        o.reach[0].boxes != BOX_ITSELF || has_way(w, holder)) {
+        return;
+    }
+    later = &w->locals[o.reach[0].local - 1];
+    while (home != NULL && home->depth > later->depth) {
+        home = home->up;
+    }
+    if (home == NULL || holder->depth != later->depth) {
+        return;
+    }
+    at = declared_at(home->block, later->symbol);
+    if (at >= home->stmt) {
+        return;
+    }
+    u.spot = spot_of(w, target);
+    u.store = w->frame_now->block->stmts[w->frame_now->stmt];
+    if (u.store->kind == STMT_ASSIGN &&
+        !stays_stored(&u, home, at, &same, &out)) {
+        u.store = NULL;
+    }
+    ptr_set_free(&same);
+    if (u.store == NULL || u.store->kind != STMT_ASSIGN) {
+        return;
+    }
+    stored = o.reach[0].made;
+    u.filled = stored->kind == EXPR_SLICE && stored->as.slice.low != NULL &&
+               stored->as.slice.high != NULL &&
+               stored->as.slice.low->kind == EXPR_INT &&
+               stored->as.slice.high->kind == EXPR_INT &&
+               stored->as.slice.low->as.integer <
+                   stored->as.slice.high->as.integer;
+    if (o.reach[0].address && stored->kind == EXPR_NAME) {
+        u.object = later->symbol->type;
+    }
+    u.store = NULL;
+    u.changes = false;
+    u.ends = true;
+    if (out.word != NULL) {
+        text_appendf(&when, " at the `%s` at line %d", out.word, out.line);
+    }
+    n = &later->symbol->name;
+    write_reference(&made, &o.reach[0]);
+    while (use == USE_NONE && at > 0) {
+        const struct stmt *s = home->block->stmts[--at];
+        if (s->kind == STMT_DEFER) {
+            u.given = true;
+            use = use_of_stmt(&u, s->as.deferred);
+            if (use == USE_READ) {
+                sema_check_at(w->c, NAME_ESCAPING_LOCAL, value->pos,
+                              "`%s` refers to the local `%.*s`, which ends "
+                              "before the `defer` at line %d reads it%s, declare "
+                              "`%.*s` before the `defer`", text_cstr(&made),
+                              (int)n->length, n->text, s->pos.line,
+                              text_cstr(&when), (int)n->length, n->text);
+            }
+        } else if (s->kind == STMT_LET &&
+                   s->as.let.symbol == holder->symbol) {
+            u.given = false;
+            use = u.spot.count > 0
+                      ? use_of_teardown(&u, holder->symbol->type)
+                      : USE_NONE;
+            if (use == USE_READ) {
+                sema_check_at(w->c, NAME_ESCAPING_LOCAL, value->pos,
+                              "`%s` refers to the local `%.*s`, which ends "
+                              "before the `destruct` of `%.*s` reads it%s, "
+                              "declare `%.*s` before `%.*s`", text_cstr(&made),
+                              (int)n->length, n->text,
+                              (int)u.spot.root->length, u.spot.root->text,
+                              text_cstr(&when), (int)n->length, n->text,
+                              (int)u.spot.root->length, u.spot.root->text);
+            }
+            break;
+        }
+    }
+    text_free(&when);
+    text_free(&made);
+}
+
 /* A `=` of value to target. DESIGN: a value derived from a parameter
    without `keep` may stand in a part of a local, which ends with the call.
    The local then has that origin, so storing or keeping it is refused in
@@ -3840,6 +4857,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
         }
         o.locked = 0;
     }
+    check_order(w, target, value, o);
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
         /* A value of the statement has no record, and what an `own` field

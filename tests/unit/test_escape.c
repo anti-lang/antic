@@ -568,8 +568,139 @@ static void read_from_an_own_field(void)
     passes("fn f() -> ?*int { let o = alloc Owner { }; return o.p; }");
 }
 
+#define LATER "class Count { pub n: int = 5, pub fn go(self) { } }\n" \
+    "class Reads { pub m: ?*Count = none,\n" \
+    "  fn destruct(self) { if let k = self.m { k.n = 1; } } }\n"
+#define READ_BY(name, reader, when, before) \
+    "`&" name "` refers to the local `" name "`, which ends before the " \
+    reader " reads it" when ", declare `" name "` before " before
+#define BY_DESTRUCT READ_BY("c", "`destruct` of `h`", "", "`h`")
+#define BY_DEFER(name) READ_BY(name, "`defer` at line 21", "", "the `defer`")
+/* A `destruct` with the statements body, in an object that refers to a later
+   local. */
+#define ENDS_WITH(body) \
+    "class Count { pub n: int = 5 }\n" \
+    "class Flag { pub m: ?*Count = none, pub st: int = 0,\n" \
+    "  fn destruct(self) { " body " } }\n" \
+    "fn f() { let h = Flag { }; let c = Count { };\n  h.m = &c; }"
+#define READS "if let k = self.m { k.n = 1; }"
+
+/* The end of a block reads a place after the end of the later local that it
+   refers to. */
+static void read_too_late(void)
+{
+    /* The store in a branch and in a loop, and by the name of a local. */
+    refuses(LATER "fn f(x: bool) { let h = Reads { }; let c = Count { };\n"
+            "  if x { h.m = &c; } }", 5, 16, BY_DESTRUCT);
+    refuses(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+            "  for i in 0..3 { h.m = &c; } }", 5, 25, BY_DESTRUCT);
+    refuses(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+            "  let p = &c; h.m = p; }", 5, 21, BY_DESTRUCT);
+    /* A way out that asks for the place alone is not taken while it holds the
+       reference. One for something else as well is. */
+    passes(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+           "  h.m = &c; let k = h.m else { return; }; k.go(); h.m = none; }");
+    passes(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+           "  h.m = &c; let k = h.m; if k == none { return; } h.m = none; }");
+    passes(LATER "fn f() { let h = Reads { }; let c = Count { }; h.m = &c;\n"
+           "  for i in 0..2 { if h.m == none { return; } } h.m = none; }");
+    passes(LATER "fn f() { let m: ?*Count = none; defer { use(m); }\n"
+           "  let c = Count { }; m = &c; if m == none { return; } m = none; }\n"
+           "fn use(m: ?*Count) { if let k = m { k.n = 1; } }");
+    refuses(LATER "fn f(x: bool) { let h = Reads { }; let c = Count { };\n"
+            "  h.m = &c; if x || h.m == none { return; }\n  h.m = none; }", 5,
+            9, READ_BY("c", "`destruct` of `h`", " at the `return` at line 25",
+                       "`h`"));
+    refuses(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+            "  h.m = &c; if h.m != none { return; }\n  h.m = none; }", 5, 9,
+            READ_BY("c", "`destruct` of `h`", " at the `return` at line 25",
+                    "`h`"));
+    /* A `defer` that hands the place to a function that reads through it, and
+       to ones that ask for `none`, hand it on or read it under a flag. */
+    refuses(LATER "fn use(m: ?*Count) { let k = m else { return; }; k.n = 1; }\n"
+            "fn f() { let m: ?*Count = none; defer use(m); let c = Count { };\n"
+            "  m = &c; }", 6, 7,
+            READ_BY("c", "`defer` at line 25", "", "the `defer`"));
+    passes(LATER "fn held(m: ?*Count) -> bool { return m != none; }\n"
+           "fn on(m: ?*Count) { held(m); }\n"
+           "fn may(m: ?*Count, x: bool) { if x { if let k = m { k.n = 1; } } }\n"
+           "fn f() { let m: ?*Count = none; defer { held(m); }\n"
+           "  defer on(m); defer may(m, false); let c = Count { }; m = &c; }");
+    /* A `return` before the place gets another value. */
+    refuses(LATER "fn f(x: bool) { let h = Reads { }; let c = Count { };\n"
+            "  h.m = &c; if x { return; }\n  h.m = none; }", 5, 9,
+            READ_BY("c", "`destruct` of `h`", " at the `return` at line 25",
+                    "`h`"));
+    /* An element, and a function of the object that the place names. */
+    refuses("fn f() { let a: [2]?*int = [none, none];"
+            " defer { if let k = a[1] { *k = 2; } } let n = 1; a[1] = &n; }",
+            1, 98, BY_DEFER("n"));
+    refuses("class Count { pub n: int = 5, fn go(self) { self.n = 1; } }\n"
+            "fn f() { let m: ?*Count = none; defer { if let k = m { k.go(); } }\n"
+            "  let c = Count { }; m = &c; }", 3, 26,
+            READ_BY("c", "`defer` at line 22", "", "the `defer`"));
+    /* A class below replaces the function, and one that reads nothing. */
+    passes("class Count { pub n: int = 5, pub fn go(self) { self.n = 1; } }\n"
+           "class Low inherits Count { concrete fn go(self) { } }\n"
+           "fn f() { let m: ?*Count = none; defer { if let k = m { k.go(); } }\n"
+           "  let c = Low { }; m = &c; }");
+    passes("class Count { pub fn go(self) { } }\n"
+           "fn f() { let m: ?*Count = none; defer { if let k = m { k.go(); } }\n"
+           "  let c = Count { }; m = &c; }");
+    /* Another element, another value on a path, a loop that never ends and a
+       place that the `destruct` empties first. */
+    passes("fn f() { let a: [2]?*int = [none, none];\n"
+           "  defer { if let k = a[0] { *k = 2; } } let n = 1; a[1] = &n; }");
+    passes(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+           "  for i in 0..3 { if i == 1 { h.m = none; } else { h.m = &c; } } }");
+    passes(LATER "fn f() { let h = Reads { }; let c = Count { };\n"
+           "  h.m = &c; while true do { c.go(); } }");
+    passes(LATER "class Low inherits Reads { fn destruct(self) { self.m = none; } }"
+           "\nfn f() { let h = Low { }; let c = Count { }; h.m = &c; }");
+    /* A read after a question for something else is silent, as is one after a
+       way out behind such a question. */
+    passes(ENDS_WITH("if self.st > 0 { " READS " }"));
+    passes(ENDS_WITH("if self.st > 0 { return; } " READS));
+    passes(ENDS_WITH("if self.st > 0 && self.m != none { " READS " }"));
+    passes(ENDS_WITH("if let k = self.m { if self.st > 0 && k.n > 1 { } }"));
+    /* The program knows how long its slice is. A walk over a slice with an
+       element reads it. */
+    passes("class Few { pub xs: []int, fn destruct(self) {\n"
+           "  if self.xs.len > 5 { self.xs[5] = 1; } } }\n"
+           "fn f(z: []int) { let h = Few { xs: z }; let a = [1, 2];\n"
+           "  h.xs = a[0..2]; }");
+    passes("class Few { pub xs: []int, fn destruct(self) {\n"
+           "  for x in self.xs { let y = x; } } }\n"
+           "fn f(z: []int, n: int) { let h = Few { xs: z }; let a = [1, 2];\n"
+           "  h.xs = a[0..n]; }");
+    refuses("class Few { pub xs: []int, fn destruct(self) {\n"
+            "  for x in self.xs { let y = x; } } }\n"
+            "fn f(z: []int) { let h = Few { xs: z }; let a = [1, 2];\n"
+            "  h.xs = a[0..2]; }", 4, 10,
+            "`a[0..2]` refers to the local `a`, which ends before the "
+            "`destruct` of `h` reads it, declare `a` before `h`");
+    passes(ENDS_WITH("switch self.st { 1 => { " READS " }, else => { } }"));
+    passes(ENDS_WITH("for i in 0..self.st { " READS " }"));
+    passes(ENDS_WITH("if self.m != none { return; } " READS));
+    /* One for the place itself is known, and a branch that neither reads nor
+       leaves changes nothing. */
+    refuses(ENDS_WITH("if self.m != none { " READS " }"), 5, 9, BY_DESTRUCT);
+    refuses(ENDS_WITH("if self.m == none { return; } " READS), 5, 9,
+            BY_DESTRUCT);
+    refuses(ENDS_WITH("if self.st > 0 { self.st = 1; } " READS), 5, 9,
+            BY_DESTRUCT);
+    refuses(ENDS_WITH("if self.st > 0 { " READS " } " READS), 5, 9,
+            BY_DESTRUCT);
+    /* The `destruct` gives the place to a function, which nobody follows. */
+    passes("class Count { pub fn go(self) { } }\n"
+           "class Gives { pub m: ?*Count = none,\n"
+           "  fn destruct(self) { if let k = self.m { k.go(); } } }\n"
+           "fn f() { let h = Gives { }; let c = Count { }; h.m = &c; }");
+}
+
 void test_escape(void)
 {
+    read_too_late();
     leaves();
     carries();
     passed_alone();

@@ -1,0 +1,27 @@
+exit 0
+count 5
+count 5
+silent
+held
+count 5
+last
+count 5
+count 5
+block
+count 5
+number 2
+number 3
+empty false
+it is there
+destruct 5
+number 7
+count 5
+destruct 8
+count 5
+not owned
+done true
+count 5
+count 5
+first 1
+ways 0 0 0
+held by the defer

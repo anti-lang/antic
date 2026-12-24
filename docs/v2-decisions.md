@@ -886,11 +886,40 @@ each, until Eddie reviews them.
   at the call or later, and its body is not read. One refusal is false: `for e
   in &t { (*e).q = &x; }` over an array of pointers to locals that outlive the
   store. `for e in t { e.q = &x; }` and `t[i].q = &x;` pass.
-- `[provisional]` `M-12`: the check measures how long a local lives by its
-  block, not by its place in it. The `destruct` of a class local and a `defer`
-  that stand before the declaration of a local run after its teardown. A
-  reference to it that they read passes, T841. Reason: the rules speak of the
-  block. A cure would order the class locals of one block by their declaration.
+- `[provisional]` `M-12`: a reference to a later local of one block is refused
+  only where the check sees the end of the block read it, T841. The reader is a
+  `destruct` of the module that reads through the place, or a `defer` before the
+  later local that does. The `defer` may give the place to a function of the module
+  whose body surely reads through that parameter. Any statement
+  that may run later and may give the place another value lets the store pass. A
+  `return`, a `fail` or a `try` before the first such statement of the block is
+  the exception, unless its condition asks for the place alone. Reason: a correct
+  program that is refused costs more than a hole. These stay open:
+  - A read under an `if` that asks for something else than the place, or after a
+    way out under one, `if !self.owned { return; }`. The same holds for a
+    `switch`, the body of a loop, a handler and the right side of `&&`, `||` and
+    `??`. Only a comparison of the place with `none`, `if let` and `let` with
+    `else` are followed. A guard on the length, `self.xs.len > 5`, is not.
+  - A way out under a condition on the place that is taken all the same,
+    `if h.xs.len == 2 { return; }`.
+  - A `break` that leaves a loop before the `=` that gives the place another value.
+  - A `defer` that gives the place to a function that hands it on or reads it
+    under another condition. The same holds where the check does not have the body:
+    a function of another module, a function value and a call through a table. The
+    table is known where the place holds the address of a local of that class.
+  - A `destruct` of another module, whose body the check does not have.
+  - A `destruct` that gives `self` or the place to a function that reads it.
+  - A chain, `h.p = &s; s.m = &c;`, where `s` stands before `h` or nothing reads
+    through `h.p`.
+  - A `defer` that reads the place through a pointer to the local,
+    `let q = &h; defer show(q.m);`. `defer show(&h);` and `defer h.close();` are
+    refused by `M-11` once `h` holds the reference, as any call is.
+  - A local whose address another local or a function literal has, and a store
+    through a pointer, `let q = &h; q.m = &c;`.
+  - A reference that a call gives, a struct or a tuple that holds one, and an
+    element at an index that is not constant.
+  - A store that a later statement on another path replaces, such as
+    `h.m = &c; if done { h.m = none; }`.
 - `[provisional]` `M-12`: a `return` in a function literal is refused for a
   reference to a local of the function around it, as for one of its own. The
   rule speaks of the function of the local, which the literal does not leave.

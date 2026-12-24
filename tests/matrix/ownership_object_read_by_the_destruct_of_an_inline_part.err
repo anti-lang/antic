@@ -1,0 +1,1 @@
+ownership_object_read_by_the_destruct_of_an_inline_part.anti:32:14: error: `&c` refers to the local `c`, which ends before the `destruct` of `h` reads it, declare `c` before `h` [escaping-local]

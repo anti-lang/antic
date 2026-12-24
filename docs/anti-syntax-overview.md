@@ -1499,7 +1499,7 @@ Every warning and every safety check has a stable name at the end of its message
 
 | Safety check | Meaning |
 |---|---|
-| `escaping-local` | A reference to a local or a parameter would outlive it, or a function would store a parameter it does not mark `keep`. |
+| `escaping-local` | A reference to a local or a parameter would outlive it, the end of a block would read a local that has ended, or a function would store a parameter it does not mark `keep`. |
 
 ## Regular expressions
 

@@ -953,6 +953,16 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/ownership_teardown_order` holds the order of the teardown over three
   classes [M-7], and `matrix/ownership_construct_fails_with_own_fields_set` that
   of a `construct` that fails after it set `own` and inline fields.
+- `matrix/ownership_object_read_after_its_teardown`,
+  `_object_read_by_the_destruct_of_a_base`,
+  `_object_read_by_the_destruct_of_an_inline_part`,
+  `_object_read_by_an_earlier_defer`, `_number_read_by_an_earlier_defer` and
+  `_place_given_to_a_function_by_an_earlier_defer` refuse a reference to a later
+  local that the end of the block reads.
+  `matrix/ownership_places_that_nothing_reads_too_late` holds the forms that
+  pass [M-7] [M-12].
+- `matrix/ownership_function_of_a_holder_of_a_local` holds the text of the refusal
+  of `h.close()` once `h` refers to a local, T1580 [M-11].
 - `matrix/ownership_own_deletes_its_elements` holds `own` on a `str`, a slice,
   a `List`, a `Map` and a `Set`, with each kind of element and in a generic
   class. `matrix/ownership_own_in_the_base_of_a_library_file` holds it across a

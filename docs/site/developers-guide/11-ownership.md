@@ -940,7 +940,7 @@ For a Java or a Python programmer:
 For a C programmer:
 
 - A `return` in the middle of a function tears down the objects made so far. No `goto cleanup` is written.
-- A `defer` that stands before the `let` of an object runs after its teardown. The deferred statement must not read the object.
+- A `defer` that stands before the `let` of an object runs after its teardown. The deferred statement must not read the object. The compiler refuses the forms that [References to locals](#references-to-locals-and-uses-after-the-end) names.
 
 For a C++ programmer:
 
@@ -1969,6 +1969,40 @@ fn main() -> int
 
 Here `let x = 5;` belongs above the `if`.
 
+The locals and the `defer` statements of one block end last to first. So a `destruct` or a `defer` that stands before a local runs after it has ended. The check refuses the store where it sees such a read.
+
+```anti refused
+//! error: `&c` refers to the local `c`, which ends before the `destruct` of `h` reads it, declare `c` before `h`
+import anti.io;
+
+class Count
+{
+	pub n: int = 5,
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+
+	fn destruct(self)
+	{
+		if let m = self.m {
+			io.println(f"{m.n}");
+		}
+	}
+}
+
+fn main() -> int
+{
+	let h = Holder { };
+	let c = Count { };
+	h.m = &c;
+	return 0;
+}
+```
+
+With `let c` above `let h` the program compiles. It also compiles where `h.m = none;` follows before the block ends. A `return` between the two is refused, since the `destruct` runs there as well. One under `if h.m == none` passes, since it does not run while `h.m` holds `&c`. A `defer` that reads through `h.m` and stands above `let c` is refused the same way. So is one that gives `h.m` to a function of the module that reads through it. A `Holder` whose `destruct` does not read through `m` may hold `&c` in either order.
+
 ```anti refused
 //! error: `&x` refers to the local `x`, which ends at line
 import anti.collection.{List};
@@ -2468,7 +2502,18 @@ The check sees one function, and what a type does not show it does not see. Each
 - A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })` or `store(&h)` of a local `h` that holds it, whose part the function stores.
 - The result of a call that holds a reference, `stash(hold(&x))`, where `stash` stores a part of it.
 - An `eq` or another operator function that stores a field of its operand.
-- A `defer` or a `destruct` that stands before a local and reads it after its teardown.
+- A reference to a later local, read at the end of the block in one of these ways:
+  - by a function that a `destruct` calls with the pointer, `if let k = self.m { k.show(); }`
+  - by a `destruct` of another module
+  - under an `if` that asks for something else, `if self.open { }`, or after a `return` in such an `if`
+  - under an `if` that asks for the length of a slice, `if self.xs.len > 1 { }`
+  - by a `defer` that gives the place to a function of another module, or to one that hands it on or reads it under such an `if`
+  - after a `break` that leaves a loop before the `=` that gives the place another value
+  - by a `defer` that reads the place through a pointer to the object, `let q = &h; defer show(q.m);`
+  - through a second local, `h.p = &s; s.m = &c;`, where `s` stands before `h` or nothing reads through `h.p`
+  - out of an object whose address another local or a function literal has, or after a store through a pointer to it
+  - out of a place that a call or a struct gave the reference, or out of an element at an index that is not constant
+  - after a later `=` that gives the place another value on some paths alone, `h.m = &c; if done { h.m = none; }`
 
 ```anti
 struct Counter

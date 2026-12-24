@@ -1,0 +1,1 @@
+ownership_object_read_by_an_earlier_defer.anti:22:6: error: `&c` refers to the local `c`, which ends before the `defer` at line 16 reads it, declare `c` before the `defer` [escaping-local]

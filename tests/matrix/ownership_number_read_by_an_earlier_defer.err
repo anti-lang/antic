@@ -1,0 +1,1 @@
+ownership_number_read_by_an_earlier_defer.anti:15:6: error: `&n` refers to the local `n`, which ends before the `defer` at line 9 reads it, declare `n` before the `defer` [escaping-local]

@@ -1,0 +1,23 @@
+//! [M-11] A function of an object that holds a reference to a local is refused.
+//! The message says what the function could do and names the way out.
+
+class Count
+{
+	pub n: int = 5,
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+
+	pub fn close(self) { self.m = none; }
+}
+
+fn main() -> int
+{
+	let c = Count { };
+	let h = Holder { };
+	h.m = &c;
+	h.close();
+	return 0;
+}

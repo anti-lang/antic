@@ -1,0 +1,525 @@
+//! [M-7] [M-12] A place of a local may hold a reference to a local declared
+//! after it where nothing reads the place once that local has ended. Each
+//! function holds one such form, and antic takes them all.
+
+import anti.io;
+
+class Count
+{
+	pub n: int = 5,
+
+	pub fn show(self) { io.println(f"count {self.n}"); }
+
+	fn destruct(self) { self.n = -1; }
+}
+
+/* Its `destruct` reads the place. */
+class Reader
+{
+	pub m: ?*Count = none,
+	pub count: int = 1,
+
+	pub fn close(self) { self.m = none; }
+
+	fn destruct(self)
+	{
+		if let k = self.m {
+			io.println(f"destruct {k.n}");
+		}
+	}
+}
+
+/* No `destruct`. */
+class Plain
+{
+	pub m: ?*Count = none,
+	pub count: int = 2,
+}
+
+class Silent
+{
+	pub m: ?*Count = none,
+
+	fn destruct(self) { io.println("silent"); }
+}
+
+class Compares
+{
+	pub m: ?*Count = none,
+
+	fn destruct(self)
+	{
+		if self.m != none {
+			io.println("held");
+		}
+	}
+}
+
+class Empties
+{
+	pub m: ?*Count = none,
+
+	fn destruct(self) { self.m = none; }
+}
+
+/* It empties the place before the `destruct` of its base reads it. */
+class Below inherits Reader
+{
+	fn destruct(self) { self.m = none; }
+}
+
+/* It empties the place of its part before the part is torn down. */
+class Outer
+{
+	pub inner: Reader = Reader { },
+
+	fn destruct(self) { self.inner.close(); }
+}
+
+/* It reads the place only where the program left `open` set. */
+class Opened
+{
+	pub m: ?*Count = none,
+	pub open: bool = true,
+
+	fn destruct(self)
+	{
+		if self.open {
+			if let k = self.m {
+				io.println(f"destruct {k.n}");
+			}
+		}
+	}
+}
+
+/* It leaves before the read where `owned` is not set. */
+class Owned
+{
+	pub m: ?*Count = none,
+	pub owned: bool = false,
+
+	fn destruct(self)
+	{
+		if !self.owned {
+			io.println("not owned");
+			return;
+		}
+		if let k = self.m {
+			io.println(f"destruct {k.n}");
+		}
+	}
+}
+
+/* It reads the element where the slice is long. */
+class Long
+{
+	pub xs: []int,
+
+	fn destruct(self)
+	{
+		if self.xs.len > 5 {
+			io.println(f"long {self.xs[5]}");
+		}
+	}
+}
+
+struct Pair { m: ?*Count, count: int }
+
+fn show(m: ?*Count)
+{
+	if let k = m {
+		k.show();
+	}
+}
+
+/* It asks alone. */
+fn held(m: ?*Count)
+{
+	if m != none {
+		io.println("held by the defer");
+	}
+}
+
+fn print_number(n: int) { io.println(f"number {n}"); }
+
+fn no_destruct()
+{
+	let h = Plain { };
+	let c = Count { };
+	h.m = &c;
+	show(h.m);
+}
+
+fn silent_destruct()
+{
+	let h = Silent { };
+	let c = Count { };
+	h.m = &c;
+	show(h.m);
+}
+
+fn destruct_that_compares()
+{
+	let h = Compares { };
+	let c = Count { };
+	h.m = &c;
+}
+
+fn destruct_that_empties()
+{
+	let h = Empties { };
+	let c = Count { };
+	h.m = &c;
+}
+
+fn emptied_by_the_class_below()
+{
+	let h = Below { };
+	let c = Count { };
+	h.m = &c;
+}
+
+fn emptied_by_the_class_around()
+{
+	let h = Outer { };
+	let c = Count { };
+	h.inner.m = &c;
+}
+
+fn emptied_later()
+{
+	let h = Reader { };
+	let c = Count { };
+	h.m = &c;
+	show(h.m);
+	h.m = none;
+}
+
+fn emptied_through_a_pointer()
+{
+	let h = Reader { };
+	let p = &h;
+	let c = Count { };
+	h.m = &c;
+	p.m = none;
+}
+
+fn emptied_by_a_defer()
+{
+	let h = Reader { };
+	let c = Count { };
+	defer { h.m = none; }
+	h.m = &c;
+}
+
+fn emptied_in_a_block_of_a_defer(last: bool)
+{
+	let h = Reader { };
+	let c = Count { };
+	defer {
+		if last {
+			io.println("last");
+		}
+		{
+			h.m = none;
+		}
+	}
+	h.m = &c;
+}
+
+fn emptied_on_every_way_out(leaves: bool)
+{
+	let h = Reader { };
+	let c = Count { };
+	h.m = &c;
+	if leaves {
+		h.m = none;
+		return;
+	}
+	h.m = none;
+}
+
+fn defer_that_empties()
+{
+	let m: ?*Count = none;
+	defer { m = none; }
+	let c = Count { };
+	m = &c;
+	show(m);
+}
+
+/* The later `defer` runs first. */
+fn defer_that_empties_before_the_reader()
+{
+	let m: ?*Count = none;
+	defer show(m);
+	defer { m = none; }
+	let c = Count { };
+	m = &c;
+}
+
+fn defer_after_the_local()
+{
+	let m: ?*Count = none;
+	let c = Count { };
+	defer show(m);
+	m = &c;
+}
+
+fn defer_of_an_inner_block()
+{
+	let m: ?*Count = none;
+	{
+		defer show(m);
+		io.println("block");
+	}
+	let c = Count { };
+	m = &c;
+}
+
+fn defer_of_a_place_emptied_later()
+{
+	let m: ?*Count = none;
+	defer show(m);
+	let c = Count { };
+	m = &c;
+	show(m);
+	m = none;
+}
+
+fn defer_of_another_field()
+{
+	let h = Plain { };
+	defer print_number(h.count);
+	let c = Count { };
+	h.m = &c;
+}
+
+fn defer_of_another_field_of_a_struct()
+{
+	let h = Pair { m: none, count: 3 };
+	defer io.println(f"number {h.count}");
+	let c = Count { };
+	h.m = &c;
+}
+
+fn defer_that_compares()
+{
+	let m: ?*Count = none;
+	defer io.println(f"empty {m == none}");
+	let c = Count { };
+	m = &c;
+}
+
+fn defer_that_asks_alone()
+{
+	let m: ?*Count = none;
+	defer {
+		if let k = m {
+			io.println("it is there");
+		}
+	}
+	let c = Count { };
+	m = &c;
+}
+
+fn declared_in_order()
+{
+	let c = Count { };
+	let h = Reader { };
+	h.m = &c;
+}
+
+fn number_declared_in_order()
+{
+	let n = 7;
+	let m: ?*int = none;
+	defer {
+		if let k = m {
+			io.println(f"number {*k}");
+		}
+	}
+	m = &n;
+}
+
+fn stored_in_a_block()
+{
+	let h = Reader { };
+	let c = Count { };
+	{
+		h.m = &c;
+		show(h.m);
+	}
+	h.m = none;
+}
+
+fn stored_in_a_loop()
+{
+	let h = Reader { };
+	let c = Count { };
+	for i in 0..2 {
+		h.m = none;
+		if i == 0 {
+			h.m = &c;
+		}
+	}
+}
+
+fn stored_in_an_arm(which: int)
+{
+	let h = Reader { };
+	let c = Count { };
+	switch which {
+		1 => { h.m = &c; },
+		else => { h.m = none; },
+	}
+	if which == 1 {
+		h.m = none;
+	}
+}
+
+fn replaced_by_an_earlier_local()
+{
+	let first = Count { n: 8 };
+	let h = Reader { };
+	let c = Count { };
+	h.m = &c;
+	h.m = &first;
+}
+
+fn closed_by_a_flag()
+{
+	let h = Opened { };
+	let c = Count { };
+	h.m = &c;
+	show(h.m);
+	h.open = false;
+}
+
+fn not_owned()
+{
+	let h = Owned { };
+	let c = Count { };
+	h.m = &c;
+}
+
+fn defer_that_asks_a_flag()
+{
+	let m: ?*Count = none;
+	let done = false;
+	defer {
+		if !done {
+			if let k = m {
+				k.show();
+			}
+		}
+	}
+	let c = Count { };
+	m = &c;
+	done = true;
+	io.println(f"done {done}");
+}
+
+/* The place holds the reference at each of these ways out, so none is taken. */
+fn way_out_without_a_reference() -> int
+{
+	let h = Reader { };
+	let c = Count { };
+	h.m = &c;
+	let k = h.m else { return 1; };
+	k.show();
+	for i in 0..2 {
+		if h.m == none {
+			return 2;
+		}
+	}
+	h.m = none;
+	return 0;
+}
+
+fn failure_without_a_reference() -> int may fail
+{
+	let m: ?*Count = none;
+	defer show(m);
+	let c = Count { };
+	m = &c;
+	let k = m else { fail "empty"; };
+	k.show();
+	m = none;
+	return 0;
+}
+
+fn way_out_without_an_element() -> int
+{
+	let none_yet = alloc [0]int;
+	defer delete(none_yet);
+	let h = Long { xs: none_yet };
+	let a = [1, 2];
+	h.xs = a[0..2];
+	if h.xs.len == 0 {
+		return 1;
+	}
+	io.println(f"first {h.xs[0]}");
+	h.xs = none_yet;
+	return 0;
+}
+
+fn short_slice()
+{
+	let none_yet = alloc [0]int;
+	defer delete(none_yet);
+	let h = Long { xs: none_yet };
+	let a = [1, 2];
+	h.xs = a[0..2];
+}
+
+fn defer_that_gives_it_to_a_question()
+{
+	let m: ?*Count = none;
+	defer held(m);
+	let c = Count { };
+	m = &c;
+}
+
+fn main() -> int
+{
+	no_destruct();
+	silent_destruct();
+	destruct_that_compares();
+	destruct_that_empties();
+	emptied_by_the_class_below();
+	emptied_by_the_class_around();
+	emptied_later();
+	emptied_through_a_pointer();
+	emptied_by_a_defer();
+	emptied_in_a_block_of_a_defer(true);
+	emptied_in_a_block_of_a_defer(false);
+	emptied_on_every_way_out(true);
+	emptied_on_every_way_out(false);
+	defer_that_empties();
+	defer_that_empties_before_the_reader();
+	defer_after_the_local();
+	defer_of_an_inner_block();
+	defer_of_a_place_emptied_later();
+	defer_of_another_field();
+	defer_of_another_field_of_a_struct();
+	defer_that_compares();
+	defer_that_asks_alone();
+	declared_in_order();
+	number_declared_in_order();
+	stored_in_a_block();
+	stored_in_a_loop();
+	stored_in_an_arm(1);
+	stored_in_an_arm(2);
+	replaced_by_an_earlier_local();
+	closed_by_a_flag();
+	not_owned();
+	defer_that_asks_a_flag();
+	let first = way_out_without_a_reference();
+	let second = failure_without_a_reference() catch { return 9; };
+	let third = way_out_without_an_element();
+	io.println(f"ways {first} {second} {third}");
+	short_slice();
+	defer_that_gives_it_to_a_question();
+	return 0;
+}

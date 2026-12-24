@@ -1,0 +1,1 @@
+ownership_place_given_to_a_function_by_an_earlier_defer.anti:18:6: error: `&n` refers to the local `n`, which ends before the `defer` at line 16 reads it, declare `n` before the `defer` [escaping-local]

@@ -1,0 +1,24 @@
+//! [M-12] A `defer` that stands before the declaration of a local runs after
+//! its teardown, so antic refuses a reference to the local that it reads.
+
+import anti.io;
+
+class Count
+{
+	pub n: int = 5,
+
+	fn destruct(self) { self.n = -1; }
+}
+
+fn main() -> int
+{
+	let m: ?*Count = none;
+	defer {
+		if let k = m {
+			io.println(f"defer {k.n}");
+		}
+	}
+	let c = Count { };
+	m = &c;
+	return 0;
+}

@@ -1,0 +1,20 @@
+//! [M-12] A `defer` that hands the place itself to a function of the module
+//! reads it where the body of the function reads through that parameter.
+
+import anti.io;
+
+fn show(m: ?*int)
+{
+	if let k = m {
+		io.println(f"{*k}");
+	}
+}
+
+fn main() -> int
+{
+	let m: ?*int = none;
+	defer show(m);
+	let n = 7;
+	m = &n;
+	return 0;
+}
