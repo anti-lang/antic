@@ -1,4 +1,5 @@
-/* The `pthread_create` that miniaudio calls in tests/std/audio_no_device.anti.
+/* The `pthread_create` that miniaudio calls in tests/std/audio_no_device.anti
+   and in tests/std/audio_wav_of_24_bits.anti.
    It starts no thread and fails, so no device of miniaudio opens, the null
    device among them. DESIGN: it stands in an object of C, since antic refuses
    an `export fn` with the name of a C function that the runtime uses, T1456 of

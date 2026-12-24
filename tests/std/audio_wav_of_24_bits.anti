@@ -1,7 +1,8 @@
 //! A WAV of 24 bits opens as a sound and as music, both under a test and on a
 //! machine without a sound device. raylib turns its samples into 16 bits. The
-//! program writes the file, and holds the `dlopen` and the `pthread_create`
-//! that miniaudio calls, so no device opens. [LIB-30] [LIB-31]
+//! program writes the file, and holds the `dlopen` that miniaudio calls. An
+//! object of C, tests/std/audio_no_device.c, holds the `pthread_create`. Both
+//! refuse, so no device opens. [LIB-30] [LIB-31]
 
 import anti.audio;
 import anti.c;
@@ -16,13 +17,7 @@ export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
 	return none;
 }
 
-let count_refused: int = 0;
-
-export fn pthread_create(thread: ?*byte, attributes: ?*byte, start: ?*byte, value: ?*byte) -> c.int
-{
-	count_refused += 1;
-	return 35;
-}
+extern fn refused_threads() -> c.int;
 
 const FILE: str = "audio_wav_of_24_bits.wav";
 const FRAMES: int = 441;
@@ -75,7 +70,7 @@ fn opens(where: str) may fail
 	song.play();
 	audio.update();
 	song.unload();
-	io.println(f"{where}: a sound and music, device open {rl.IsAudioDeviceReady()}, refused {count_refused > 0}");
+	io.println(f"{where}: a sound and music, device open {rl.IsAudioDeviceReady()}, refused {refused_threads() > 0}");
 }
 
 fn main() -> int
