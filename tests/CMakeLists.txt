@@ -6892,7 +6892,7 @@ foreach(case dev release run test test_release lib_static lib_shared unchanged
         header_changed header_undone header_gone header_newer source_changed
         deps_unreadable flags_changed compiler_changed same_names object
         archive object_changed target target_no_objects host_table no_compile
-        dependency)
+        guide dependency)
     add_test(NAME anti_build_c_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"
@@ -6903,6 +6903,7 @@ foreach(case dev release run test test_release lib_static lib_shared unchanged
             "-DLLVM_AR=${ANTIC_LLVM_AR}"
             "-DHOST=${ANTIC_HOST_TARGET}"
             "-DOTHER=${anti_build_other}"
+            "-DGUIDE=${PROJECT_SOURCE_DIR}/docs/site/developers-guide/17-c-interop.md"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-c/${case}"
             -P "${ANTIC_RUNNERS}/run_anti_build_c.cmake")
     set_tests_properties(anti_build_c_${case} PROPERTIES

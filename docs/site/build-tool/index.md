@@ -3,7 +3,7 @@ title: "The build tool"
 description: "What the anti command does for a project: manifest and lock file, repositories and resolution, dev and release builds, checks, docs, bindings, libraries for C, licences and symbols."
 summary: "What `anti` does and how a project uses it, without its code: the manifest and lock file, repositories and resolution, the module cache, dev and release builds, `anti check`, `anti fmt`, `anti doc`, `anti bind`, libraries for C, `anti license`, `anti symbols` and `anti sdk`."
 date: 2026-09-15T04:05:22+02:00
-lastmod: 2026-10-18T21:30:00+02:00
+lastmod: 2026-12-24T09:00:00+01:00
 draft: false
 weight: 240
 tags: [compilers, programming-languages]
@@ -131,7 +131,29 @@ A package is a set of modules named by a module path, the path of its root. Ever
 - `antic` is the lowest compiler version the project builds with, and `anti build` refuses an older compiler.
 - `license`, `license_text` and `attribution` belong to the licences, described below.
 
-The list `default` under `[targets]` names the targets of `anti build` without `--target`, the host when the list is absent. The list `all` names the targets of `anti build --target all`, all six when it is absent. The table `[repositories]` maps an alias to a URL prefix, and the alias is local to the manifest. The table `[dependencies]` maps a package name to an inline table. Its keys are quoted, because TOML turns a dotted bare key into a table for each part before the last[^1]. A key the tool does not know is not reported.
+The list `default` under `[targets]` names the targets of `anti build` without `--target`, the host when the list is absent. The list `all` names the targets of `anti build --target all`, all six when it is absent. The table `[repositories]` maps an alias to a URL prefix, and the alias is local to the manifest. The table `[dependencies]` maps a package name to an inline table. Its keys are quoted, because TOML turns a dotted bare key into a table for each part before the last[^1]. A key the tool does not know is not reported, except in `[c]`.
+
+The table `[c]` names C code of the project itself. A manifest without it starts no C compiler.
+
+```toml
+[c]
+sources = ["c/soften.c"]
+compiler = "clang"
+flags = ["-O2", "-Ic"]
+objects = ["lib/blur.o"]
+
+[c.linux-x86_64]
+compiler = "x86_64-linux-musl-gcc"
+objects = ["lib/linux/blur.o"]
+```
+
+- `sources` are the `.c` files, each compiled by one run of `compiler`. A `sources` without a `compiler` is refused, since the tool looks for none.
+- `compiler` is a path, or a name that the tool finds through `PATH`.
+- `flags` holds one flag per string. No shell reads them.
+- `objects` are compiled objects and archives, which the link takes as they stand.
+- `[c.<target>]` replaces `compiler`, `flags` and `objects` for one target, key by key. The `compiler` and the `objects` of `[c]` serve the host alone, and its `flags` serve every target.
+
+Every path starts from the directory of the project. [Chapter 17]({{% relref "/developers-guide/17-c-interop" %}}#c-code-of-your-own-project) shows an example and the rules of the build.
 
 A version constraint has one of three forms.
 
@@ -154,6 +176,8 @@ A dependency table has one of three shapes.
 | `{ path = "../libs" }` | A directory on disk: an Anti project, which is built first and gives the library files of its `dist/`, or a directory of library files |
 
 A `version` constraint may accompany `path`, and `anti` checks it against the version in the headers of the library files. The files of a path whose package header names the package of the key belong to it, each as the module its header names. A table that names both a repository and a path is refused.
+
+A path dependency whose manifest has a table `[c]` is refused. The tool obeys the `[c]` of the project it builds and no other, so a dependency never starts a compiler on the machine of its user.
 
 The package carries the standard library as library files, and antic finds them without a manifest entry. `anti.regex` binds PCRE2, and `anti.raylib` binds raylib with miniaudio. `anti.graphics` and `anti.audio` stand on `anti.raylib`. A program links these libraries where it uses one of the modules, and the manifest names none of them. The table `[dependencies]` names only packages fetched from a repository or read from a path.
 
@@ -238,6 +262,7 @@ Dev mode is the default of `anti build`, `anti run` and `anti test`. It compiles
 
 - The tool compiles every module of the project into its library file under `lib/`, and every module the program reaches into its object under `obj/`. That covers the modules of the project, of the dependencies and of the standard library below them. The module with `main` is compiled from its source and linked in the same call.
 - Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies and the digest of every library file the input reaches through its imports. The key of a library file or an object ends with `output <SHA-256>`, the digest of that file. The key of a program ends with such a line for each file of its link, with the path of the file after the digest. A file that another build left under the key is then written again.
+- The object of a C source stands under `obj/c-files/` with a dep file and a key file. The key names the source, the compiler, its flags and the digest of every header the compiler read. The compiler goes into it by its path and by the size, the time and the identity of its file.
 - A build looks at every input again after the compile that read it. An input that changed in between ends the run with 1 and a message that names the file. No key is stored then, and the next build compiles the file again.
 - A build compiles an output again when it is missing or its key differs from the one the build would write. After no change it compiles and links nothing.
 - A call into another module is a reference to its mangled symbol, and no function is inlined across modules.

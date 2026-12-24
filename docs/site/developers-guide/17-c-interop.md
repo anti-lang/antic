@@ -3,7 +3,7 @@ title: "C interop"
 description: "extern fn, the C types, the ABI of a call, anti bind, link, and libraries for C with --lib."
 summary: "`extern fn` and the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-24T09:00:00+01:00
 draft: true
 weight: 170
 tags: [compilers, programming-languages]
@@ -12,7 +12,7 @@ keywords: [foreign function interface, extern, C ABI, bindings, link, static lib
 
 Much of what a program needs exists as a library in C: the functions of the operating system, a database, a reader of image files. This chapter shows how a program in Anti calls such a library, and how a program in C calls code that you wrote in Anti.
 
-Each section opens with "In short": what the feature is for, a small example and its cost. Read those five parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+Each section opens with "In short": what the feature is for, a small example and its cost. Read those six parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
 
 | You want to | Section |
 |---|---|
@@ -20,6 +20,7 @@ Each section opens with "In short": what the feature is for, a small example and
 | let C call a function of yours | [The ABI of a call](#the-abi-of-a-call) |
 | use a library with many functions | [anti bind](#anti-bind) |
 | use a framework of macOS | [link](#link) |
+| add C files to your project | [C code of your own project](#c-code-of-your-own-project) |
 | deliver a library to users of C | [Libraries for C](#libraries-for-c) |
 
 Three words return in the whole chapter. A **symbol** is the name by which the linker finds a function in a library. A **header** is the C file that declares what a library holds. The **ABI** is the agreement on where each argument of a call stands. That is a register, a place for one number inside the processor, or a place in memory.
@@ -111,7 +112,7 @@ The rules of a declaration and of a call:
 - A pointer parameter without `keep` says that C reads the memory during the call alone. `keep` says that C stores the pointer, and the address of a local is refused there. A function pointer takes no `keep`.
 - One C function has one signature in a program. A second `extern fn` of the same name in the module is `` `abs` is already declared ``, and one with another signature in another module stops the build with `` antic: app.anti declares `extern fn abs` with another signature than a library of the program ``.
 
-The symbol comes from the C library of the target, which every program links. It may also come from an object or an archive on the command line of antic, `antic main.anti helper.o libshapes.a`, or from a library that a `link` line names.
+The symbol comes from the C library of the target, which every program links. It may also come from an object or an archive on the command line of antic, `antic main.anti helper.o libshapes.a`, from the table `[c]` of `anti.toml`, or from a library that a `link` line names.
 
 ```anti
 //! name: cee
@@ -1259,6 +1260,144 @@ For a C++ programmer:
 
 - The line names a framework and no version. Apple's SDK on the machine that links decides the version.
 - `link framework` is ignored without a message on the other systems, so one binding serves every target.
+
+## C code of your own project
+
+### In short
+
+Your project may hold C files of its own. You name them in `anti.toml` with the compiler that you want, and `anti build` compiles and links them with the rest. Use it for a function that you already have in C.
+
+Make a directory with four files. The manifest is `anti.toml`.
+
+```toml
+[package]
+name = "com.example.photo"
+version = "0.1.0"
+
+[c]
+sources = ["c/soften.c"]
+compiler = "clang"
+flags = ["-O2", "-Wall"]
+```
+
+The header `c/soften.h` declares the function.
+
+```c
+/* Give each pixel the mean of itself and the next one. */
+void soften(unsigned char *row, int count);
+```
+
+The source `c/soften.c` defines it.
+
+```c
+#include "soften.h"
+
+void soften(unsigned char *row, int count)
+{
+    for (int i = 0; i + 1 < count; i++) {
+        row[i] = (unsigned char)((row[i] + row[i + 1]) / 2);
+    }
+}
+```
+
+The program `src/com/example/photo.anti` declares it once more, for Anti, and calls it.
+
+```text
+import anti.c;
+import anti.io;
+
+extern fn soften(row: ?*byte, count: c.int);
+
+fn main() -> int
+{
+	let row: [4]byte = [10, 30, 50, 90];
+	soften(&row[0], 4);
+	io.println(f"{row[0]} {row[1]} {row[2]} {row[3]}");
+	return 0;
+}
+```
+
+`anti run` prints `20 40 70 90`. After a change of `soften.c` or `soften.h`, the next build compiles the C file again. After no change it starts no compiler.
+
+Anti brings no C compiler. The one that you name must stand on your machine, and a project without `.c` files needs none.
+
+Cost: one run of your compiler for each C file that changed. A call is one call instruction, as for every C function.
+
+### What you know
+
+A makefile or a CMake project names the C files, the compiler and its flags, and reads the dep files that the compiler writes. `[c]` does the same for a project of Anti. In Java, the native part of a program has a build of its own.
+
+### The feature
+
+| Key of `[c]` | Meaning |
+|---|---|
+| `sources` | the `.c` files. Another suffix is refused |
+| `compiler` | a path, or a name that `anti` finds through `PATH` |
+| `flags` | the flags, one string each. No shell reads them, so `"-I c"` is one flag with a space in it |
+| `objects` | compiled objects and archives, for code that another build compiles. They need no `compiler` |
+
+Every path starts from the directory of the project. The compiler runs there as well.
+
+```text
+<compiler> <flags> -MD -MF <dep file> -c <source> -o <object>
+```
+
+- `anti` adds no other flag. Write `-g` for the lines of C in a debugger, and `-O2` for fast code. Write `-fPIC` for the shared library of a Linux target.
+- `anti build`, `anti run` and `anti test` of a project link the C code, in dev mode and in release mode. `--lib static` and `--lib shared` put it into the library.
+- `anti check`, `anti doc` and `anti fmt` compile no C.
+- `anti test` with `-I` tests files outside a project, so it takes no C code.
+
+`compiler` and `objects` of `[c]` serve the machine you build on. Another target needs a table of its own. Each key in it replaces the one of `[c]`, and `flags` stay those of `[c]` when it has none.
+
+```toml
+[c.linux-x86_64]
+compiler = "x86_64-linux-musl-gcc"
+```
+
+A target that needs no object while `[c]` names some says `objects = []`. A Linux program of Anti links musl, so its C code needs the headers of musl.
+
+Only the `[c]` of the project that you build counts. A dependency with a `[c]` is refused, so no package starts a program on your machine through it. A library project with a `[c]` does not build into library files, since those hold no C code. Its `--lib static` and `--lib shared` do work.
+
+| Mistake | Message |
+|---|---|
+| no program `clnag` | ``anti: ./anti.toml: `compiler` of [c] names `clnag`, which is no program that runs`` |
+| an error in the C file | the lines of the compiler, and then `anti: the C compiler failed on c/soften.c` |
+| an object that is not there | ``anti: ./anti.toml: cannot read `lib/blur.o`, an object of [c]`` |
+| `--target linux-x86_64` without its table | ``anti: ./anti.toml: [c] has sources, so a build for linux-x86_64 needs a `compiler` in [c.linux-x86_64]`` |
+
+### How antic builds it
+
+Each object stands in `obj/c-files/` of the build directory. The compiler writes a dep file beside it, which names every header that the source read. The next build takes the digest of each of them. It compiles the source again when one differs, and also when the source, the flags or the compiler changed.
+
+`anti` knows the compiler by its path and by the size, the time and the identity of its file. On macOS `/usr/bin/clang` starts the compiler of the selected Xcode, and its own file stays the same. Remove `build/` after you select another Xcode.
+
+The linker takes the objects behind those of Anti. The debug information of C, when you ask for it with `-g`, goes into the symbols archive of a release build as well.
+
+Where it lives: `src/anti/ccode.c`.
+
+### What it costs
+
+| Cost | Count |
+|---|---|
+| Compile | one run of the compiler per changed source, one after the other |
+| A build with no change | the digest of each source and of each header, those of the system included. Each file is read once per build |
+| A call | one `call`. No C function is inlined into Anti, since its object holds machine code |
+
+### Pitfalls
+
+For a Java programmer:
+
+- Nothing checks C code. The memory checks of `anti run` do not see a wrong write inside a C function.
+- The declaration in Anti repeats the header by hand, and no tool compares the two. `anti bind --clang c/soften.h` writes it for you.
+
+For a C programmer:
+
+- A change of a variable of the environment, such as `CPATH`, compiles nothing again.
+- The entry function is `main` of Anti, so no C file of the project defines `main`.
+
+For a C++ programmer:
+
+- `sources` takes `.c` files alone. Build C++ code with a tool of your own and name its objects in `objects`. The link brings no C++ library.
 
 ## Libraries for C
 

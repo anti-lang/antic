@@ -9,6 +9,7 @@
 #   LLVM_AR  the pinned llvm-ar
 #   HOST     the target name of this host
 #   OTHER    a target name that is not this host's
+#   GUIDE    the page of the guide on C
 #   WORK     a directory this run writes into
 #
 # Each C source of a case holds a `#pragma message`, which clang prints
@@ -47,6 +48,8 @@
 #   host_table            the table of the host replaces each key of [c]
 #   no_compile            `anti check`, `anti doc` and `anti fmt` start no
 #                         compiler
+#   guide                 the example of the guide builds from an empty
+#                         directory, with the pinned clang for `clang`
 #   dependency            a path dependency with a [c] is refused before its
 #                         compiler runs, by build, test and check
 
@@ -55,7 +58,7 @@ cmake_minimum_required(VERSION 3.21)
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../tools/target-compile.cmake")
 
-foreach(value ANTI CASE RUNTIME CLANG LLVM_AR HOST OTHER WORK)
+foreach(value ANTI CASE RUNTIME CLANG LLVM_AR HOST OTHER GUIDE WORK)
     if(NOT DEFINED ${value})
         message(FATAL_ERROR "${value} is not set")
     endif()
@@ -387,6 +390,45 @@ elseif(CASE STREQUAL "no_compile")
     expect("anti check" 0 ARGS check)
     expect("anti doc" 0 ARGS doc)
     expect("anti build" 1 ARGS build)
+elseif(CASE STREQUAL "guide")
+    # The page names each file before the block that holds it. The files, the
+    # command and what it prints are those of the section "C code of your own
+    # project".
+    file(READ "${GUIDE}" page)
+    string(FIND "${page}" "\n## C code of your own project\n" start)
+    if(start EQUAL -1)
+        message(FATAL_ERROR "${GUIDE} has no section on C code")
+    endif()
+    string(SUBSTRING "${page}" ${start} -1 page)
+    foreach(name anti.toml c/soften.h c/soften.c src/com/example/photo.anti)
+        string(FIND "${page}" "`${name}`" at)
+        if(at EQUAL -1)
+            message(FATAL_ERROR "the section names no `${name}`")
+        endif()
+        string(SUBSTRING "${page}" ${at} -1 rest)
+        string(FIND "${rest}" "\n```" fence)
+        math(EXPR fence "${fence} + 4")
+        string(SUBSTRING "${rest}" ${fence} -1 rest)
+        string(FIND "${rest}" "\n" line)
+        math(EXPR line "${line} + 1")
+        string(SUBSTRING "${rest}" ${line} -1 rest)
+        string(FIND "${rest}" "\n```" fence)
+        math(EXPR fence "${fence} + 1")
+        string(SUBSTRING "${rest}" 0 ${fence} text)
+        if(name STREQUAL "anti.toml")
+            string(REPLACE "compiler = \"clang\"" "compiler = \"${CLANG}\""
+                   text "${text}")
+        endif()
+        file(WRITE "${project}/${name}" "${text}")
+    endforeach()
+    if(NOT page MATCHES "`anti run` prints `([^`]+)`")
+        message(FATAL_ERROR "the section says not what `anti run` prints")
+    endif()
+    set(printed "${CMAKE_MATCH_1}\n")
+    expect("anti run" 0 ARGS run)
+    if(NOT RUN_OUT STREQUAL printed)
+        message(FATAL_ERROR "the example printed\n${RUN_OUT}${RUN_ERR}")
+    endif()
 elseif(CASE STREQUAL "dependency")
     if(CMAKE_HOST_WIN32)
         message("SKIP: the compiler of this case is a script of sh")

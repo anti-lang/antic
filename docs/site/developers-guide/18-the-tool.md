@@ -3,7 +3,7 @@ title: "The tool"
 description: "Modules and imports, visibility across modules, library files, anti.toml, dependencies and the lock file, anti build and its cache, anti check, anti fmt, anti doc, anti license and anti symbols."
 summary: "Modules, imports and direct imports, visibility, library files, the manifest `anti.toml`, dependencies and `anti.lock`, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license` and `anti symbols`."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-24T09:00:00+01:00
 draft: true
 weight: 180
 tags: [compilers, programming-languages]
@@ -644,6 +644,13 @@ The tool reads these tables.
 | | `all` | the targets of `anti build --target all`. All six by default |
 | `[repositories]` | an alias | the URL prefix of a repository |
 | `[dependencies]` | a package name, quoted | an inline table with `version`, `repo` or `path` |
+| `[c]` | `sources` | the `.c` files of the project |
+| | `compiler` | the C compiler that compiles them, a path or a name on the `PATH` |
+| | `flags` | the flags it gets, one string each |
+| | `objects` | compiled objects and archives that the link takes |
+| `[c.<target>]` | `compiler`, `flags`, `objects` | the same for one target, each in place of that of `[c]` |
+
+"C code of your own project" in [chapter 17]({{% relref "17-c-interop" %}}#c-code-of-your-own-project) shows a project with `[c]`.
 
 A source file is one module. Its module path is its path under `src/` with dots for the slashes, so `src/com/example/hello.anti` is `com.example.hello`. The module with `fn main` is the program, and a project without one is a library project.
 
@@ -691,10 +698,12 @@ pub fn metres(feet: f64) -> f64
 | `src = "source"`, with no such directory | `anti: ./source holds no .anti file, so this project has no module` |
 | `"com.example.Units" = { path = "../units" }` | `anti: ./anti.toml: the dependency com.example.Units is no package name` |
 | a path that holds a control byte | `anti: ./anti.toml: the path <path> of the dependency com.example.units holds a control byte`, with the path as written |
+| `sources` in `[c]` without a `compiler` | ``anti: ./anti.toml: the sources of [c] need a `compiler`, as compiler = "clang"`` |
+| `flag = ["-O2"]` in `[c]` | `anti: ./anti.toml: [c] has no flag key` |
 
 A library project without the module whose path is the package name builds, with a warning: `anti: ./anti.toml: warning: the library project com.example.app has no module com.example.app`.
 
-A key the tool does not know is not reported. `colour = "red"` under `[package]` builds as if it were not there.
+A key the tool does not know is not reported. `colour = "red"` under `[package]` builds as if it were not there. The table `[c]` is the exception, since a flag that never reaches the compiler would go unseen.
 
 Where it lives: `src/anti/manifest.c` reads the manifest with the TOML parser of `src/anti/toml.c`.
 
@@ -961,6 +970,8 @@ The lines after it hold what else reaches the output. They name the package with
 
 The key of a library file or an object ends with the line `output <SHA-256>`, the digest of that file itself. The key of a program holds such a line for each file of its link. Two builds may run at once over two versions of a source, and the older file could end up under the newer key. The digest shows it, and the next build writes the file again.
 
+The object of a C source stands in `obj/c-files/`, as `soften-<16 digits>.o`, with its dep file and its key. The digits come from the path of the source, so two files `util.c` in two directories do not meet. The key names the source, the compiler, the flags and every header the compiler read, with their digests.
+
 A build compiles an output again when it is missing or its key differs from the one the build would write. It removes the key before the compile and writes it after, so a build that stops halfway leaves no key to trust.
 
 Before it writes the key it looks at every input again. An edit while the build runs ends it with 1 and a message such as ``anti: `src/com/example/hello.anti` changed while the build read it, build again``. The next build compiles the module again.
@@ -1025,6 +1036,8 @@ The counts are for the project `com.example.hello` with its path dependency `com
 | A release build | `opt` once and `lld` once, with the LTO inside `lld`. `dsymutil` and `llvm-strip` once each for the symbols archive |
 | A release build with no change | none |
 
+A project with C code also starts its C compiler, once for each source that changed or whose header changed. A build with no change starts it not at all.
+
 In a project of more modules, a module is compiled again when a library file that it reaches through its imports changed. An ordinary comment that moves no line leaves that file as it was, so nothing else follows.
 
 | Cost | Count |
@@ -1036,7 +1049,7 @@ In a project of more modules, a module is compiled again when a library file tha
 
 A dev build is the one for the day, since it compiles the least. `--lto none` leaves the runtime out of the optimization of a release build and links objects. `--target all` costs one whole build per target.
 
-Where it lives: `src/anti/build.c` holds `anti build` and `anti run`, and `src/anti/project.c` holds `anti new`. `cache_key` of `src/anti/cache.c` makes the key. `src/anti/units.c` collects the modules and the link facts of a program.
+Where it lives: `src/anti/build.c` holds `anti build` and `anti run`, and `src/anti/project.c` holds `anti new`. `cache_key` of `src/anti/cache.c` makes the key. `src/anti/ccode.c` compiles the C code of a project. `src/anti/units.c` collects the modules and the link facts of a program.
 
 ## anti check
 
