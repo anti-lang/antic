@@ -1116,6 +1116,10 @@ void link_shared_command(struct link_command *c, enum target t,
     }
 }
 
+/* DESIGN: an archive among the members gives its own members, by the `L` of
+   llvm-ar, since a linker finds no symbol in an archive inside an archive.
+   llvm-ar takes `L` with `q` alone, which adds every member, two of one name
+   as well. The archive is a new one, so `q` and `r` write the same bytes. */
 void link_archive_command(struct link_command *c, enum target t,
                           const char *llvm_ar, const char *archive,
                           const char *const *members, size_t count)
@@ -1130,7 +1134,7 @@ void link_archive_command(struct link_command *c, enum target t,
     start(c);
     add(c, llvm_ar);
     add(c, formats[target_info(t)->format]);
-    add(c, "rcs");
+    add(c, "qLcs");
     add(c, archive);
     for (i = 0; i < count; i++) {
         add(c, members[i]);

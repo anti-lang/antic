@@ -426,16 +426,16 @@ static void libraries(void)
 
     link_archive_command(&c, TARGET_MACOS_ARM64, "/tc/llvm-ar", "libgeo.a",
                          members, 2);
-    joined(&c, "/tc/llvm-ar --format=darwin rcs libgeo.a geo.o "
+    joined(&c, "/tc/llvm-ar --format=darwin qLcs libgeo.a geo.o "
                "geo.package.o");
     link_command_free(&c);
     link_archive_command(&c, TARGET_LINUX_ARM64, "llvm-ar", "libgeo.a",
                          members, 1);
-    joined(&c, "llvm-ar --format=gnu rcs libgeo.a geo.o");
+    joined(&c, "llvm-ar --format=gnu qLcs libgeo.a geo.o");
     link_command_free(&c);
     link_archive_command(&c, TARGET_WINDOWS_X86_64, "llvm-ar", "geo.lib",
                          members, 1);
-    joined(&c, "llvm-ar --format=coff rcs geo.lib geo.o");
+    joined(&c, "llvm-ar --format=coff qLcs geo.lib geo.o");
     link_command_free(&c);
 
     in.object = "geo.o";

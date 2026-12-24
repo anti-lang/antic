@@ -95,15 +95,16 @@ static void line_frameworks(const struct options *o,
     }
 }
 
-/* Write the static archive at path from object and the copy of the package
-   header, and print the line that links a C program with it. */
+/* Write the static archive at path from object, the copy of the package
+   header and the objects and archives of o, and print the line that links a C program with it. */
 static bool build_static(const struct options *o, const char *object,
                          const struct extras *extras, const char *dir,
                          const char *path)
 {
     struct text package = {0};
     struct text found_ar = {0};
-    const char *members[] = {object, NULL};
+    const char **members = alloc_zeroed(alloc_sum(o->object_count, 2),
+                                        sizeof *members);
     struct link_command c;
     const char *llvm_ar;
     bool ok;
@@ -119,10 +120,15 @@ static bool build_static(const struct options *o, const char *object,
     ok = driver_natives_fit(o, extras) && llvm_ar != NULL &&
          assemble_package(o, &extras->package, &package);
     if (ok) {
+        members[0] = object;
         members[1] = text_cstr(&package);
+        /* memcpy takes no null pointer, even for no bytes. */
+        if (o->object_count > 0) {
+            memcpy(members + 2, o->objects, o->object_count * sizeof *members);
+        }
         platform_remove(path);
         link_archive_command(&c, o->target, llvm_ar, path, members,
-                             sizeof members / sizeof members[0]);
+                             o->object_count + 2);
         ok = run_command(&c, "llvm-ar");
         link_command_free(&c);
     }
@@ -147,6 +153,7 @@ static bool build_static(const struct options *o, const char *object,
         text_free(&line);
         text_free(&frameworks);
     }
+    free((void *)members);
     text_free(&package);
     text_free(&found_ar);
     return ok;
