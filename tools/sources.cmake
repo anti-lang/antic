@@ -135,6 +135,7 @@ set(ANTI_CORE_SOURCES
     src/anti/bindwrite.c
     src/anti/build.c
     src/anti/cache.c
+    src/anti/ccode.c
     src/anti/check.c
     src/anti/cursor.c
     src/anti/deps.c

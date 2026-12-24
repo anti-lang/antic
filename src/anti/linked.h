@@ -70,7 +70,10 @@ bool linked_objects(struct linked *l, const struct options *o,
    the object of the program by its absolute path, so the object of such a
    link, with stays, takes its place before the link reads it, by a second
    name as linked_objects gives the others. The debug map of a release link names it below the directory of the link, by
-   debug_map_root of driver.h, and the object moves with the program. */
+   debug_map_root of driver.h, and the object moves with the program. The
+   second names that linked_objects gave stay until linked_install then,
+   since dsymutil reads the debug information of a C object by the name that
+   the debug map holds. */
 int linked_run(struct linked *l, const struct options *o, bool stays);
 
 /* Put every file of the directory of l at its place. Returns false with a

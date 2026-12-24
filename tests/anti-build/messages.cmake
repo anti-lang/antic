@@ -1952,3 +1952,66 @@ anti_message(run_stops_at_a_check STATUS 255
     FILES anti.toml "${manifest_package}" ${app_source} "${overflow_text}"
     ARGS run ${tools}
     ERR_MATCH "trap: overflow in \\+: left 9223372036854775807, right 1 at com/example/app\\.anti:4:5\nmodule 0 [^\n]*\n(module [^\n]*\n)*(0x[^\n]*\n)+anti: \\./dist/${HOST}/dev/app${EXE} ended by signal [0-9]+\n")
+
+# The C code of a project [TOOL-17]. The compiler of a case that runs one is
+# the pinned clang.
+set(c_app "//! A program that calls its C code.\n\nimport anti.c;\n\nextern fn twice(n: c.int) -> c.int;\n\nfn main() -> int\n{\n\treturn twice(0) as int;\n}\n")
+set(c_sources "sources = [\"c/twice.c\"]\n")
+set(c_twice "int twice(int n);\nint twice(int n)\n{\n    return 2 * n;\n}\n")
+set(c_clang "compiler = \"${CLANG_DIR}/bin/clang${EXE}\"\n")
+anti_message(c_compiler_missing
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}compiler = \"no-such-compiler\"\n"
+          ${app_source} "${c_app}" c/twice.c "${c_twice}"
+    ARGS build ${tools}
+    ERR "anti: ./anti.toml: `compiler` of [c] names `no-such-compiler`, which is no program that runs")
+# A name with a separator is a path of the project, and PATH is not read.
+anti_message(c_compiler_of_the_host_missing
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}\n[c.${HOST}]\ncompiler = \"tools/cc\"\n"
+          ${app_source} "${c_app}" c/twice.c "${c_twice}"
+          tools/cc.txt "No compiler.\n"
+    ARGS build ${tools}
+    ERR "anti: ./anti.toml: `compiler` of [c.${HOST}] names `tools/cc`, which is no program that runs")
+# What the compiler prints reaches the user as it is, and one line of anti
+# names the file.
+anti_message(c_compiler_fails
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}"
+          ${app_source} "${c_app}" c/twice.c "#error \"no twice here\"\n"
+    ARGS build ${tools}
+    ERR_MATCH "c/twice\\.c:1:2: error: \"no twice here\"\n.*1 error generated\\.\nanti: the C compiler failed on c/twice\\.c\n")
+anti_message(c_source_missing
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}"
+          ${app_source} "${c_app}"
+    ARGS build ${tools}
+    ERR "anti: cannot read c/twice.c")
+anti_message(c_object_missing
+    FILES anti.toml "${manifest_package}\n[c]\nobjects = [\"lib/twice.o\"]\n"
+          ${app_source} "${c_app}"
+    ARGS build ${tools}
+    ERR "anti: ./anti.toml: cannot read `lib/twice.o`, an object of [c]")
+# A build for another target takes nothing of the host. It is refused before
+# anything is compiled: neither the module nor the C file would compile.
+anti_message(c_target_without_a_compiler
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}"
+          ${app_source} "fn main() -> int\n{\n\treturn missing;\n}\n"
+          c/twice.c "#error \"compiled\"\n"
+    ARGS build --target ${other_target} ${tools}
+    ERR "anti: ./anti.toml: [c] has sources, so a build for ${other_target} needs a `compiler` in [c.${other_target}]")
+anti_message(c_target_without_objects
+    FILES anti.toml "${manifest_package}\n[c]\nobjects = [\"lib/twice.o\"]\n\n[c.${other_target}]\nflags = []\n"
+          ${app_source} "fn main() -> int\n{\n\treturn missing;\n}\n"
+    ARGS build --target ${other_target} ${tools}
+    ERR "anti: ./anti.toml: the objects of [c] are those of the host, so a build for ${other_target} needs `objects` in [c.${other_target}]")
+anti_message(c_dependency
+    FILES anti.toml "${manifest_package}\n[dependencies]\n\"com.example.one\" = { path = \"../one\" }\n"
+          ${app_source} "${app_text}"
+          ../one/anti.toml "[package]\nname = \"com.example.one\"\nversion = \"0.1.0\"\n\n[c]\n${c_sources}${c_clang}"
+          ../one/src/com/example/one.anti "${library_text}"
+          ../one/c/twice.c "#error \"compiled\"\n"
+    ARGS build ${tools}
+    ERR "anti: ./../one/anti.toml: the dependency com.example.one has a [c] table, and anti builds the C code of the project alone")
+anti_message(c_library_project
+    FILES anti.toml "[package]\nname = \"com.example.one\"\nversion = \"0.1.0\"\n\n[c]\n${c_sources}${c_clang}"
+          src/com/example/one.anti "${library_text}"
+          c/twice.c "#error \"compiled\"\n"
+    ARGS build ${tools}
+    ERR "anti: ./anti.toml: the library project com.example.one has a [c] table, and a library file holds no C code. --lib static and --lib shared build a library for C with it")

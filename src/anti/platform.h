@@ -120,6 +120,12 @@ bool platform_link_text(const char *path, struct text *out);
    permission bits, so there it does nothing. */
 bool platform_copy_permissions(const char *from, const char *to);
 
+/* Append to out the path of the program that platform_run starts for name:
+   name itself when it holds a separator, and otherwise the first file of that
+   name on PATH that can be run. On Windows a name without a suffix gets
+   `.exe`. Returns false when there is none. */
+bool platform_find_program(const char *name, struct text *out);
+
 /* Run a program as platform_run does and hand its standard error to each,
    with the environment variable name set to value, as platform_run_lines
    does.

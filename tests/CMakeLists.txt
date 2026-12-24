@@ -469,6 +469,7 @@ add_executable(antic_unit_tests
     unit/test_float_read.c
     unit/test_memcheck.c
     unit/test_units.c
+    unit/test_ccode.c
     unit/test_llvm_run.c
     unit/test_project.c
     unit/test_licensing.c
@@ -6878,6 +6879,34 @@ foreach(case IN LISTS anti_build_cases)
             "-DOTHER=${anti_build_other}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-cases/${case}"
             -P "${ANTIC_RUNNERS}/run_anti_build_cases.cmake")
+endforeach()
+
+# The C code of a project, one test per case of
+# tests/runners/run_anti_build_c.cmake, whose header names what each shows.
+# The pinned clang is the compiler of every case.
+set(faulty_anti "")
+if(ANTIC_FAULTS)
+    set(faulty_anti "$<TARGET_FILE:anti_faults>")
+endif()
+foreach(case dev release run test test_release lib_static lib_shared unchanged
+        header_changed header_undone header_gone header_newer source_changed
+        deps_unreadable flags_changed compiler_changed same_names object
+        archive object_changed target target_no_objects host_table no_compile
+        dependency)
+    add_test(NAME anti_build_c_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DFAULTY=${faulty_anti}"
+            -DCASE=${case}
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DCLANG=${ANTIC_CLANG_DIR}/bin/clang${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DLLVM_AR=${ANTIC_LLVM_AR}"
+            "-DHOST=${ANTIC_HOST_TARGET}"
+            "-DOTHER=${anti_build_other}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-c/${case}"
+            -P "${ANTIC_RUNNERS}/run_anti_build_c.cmake")
+    set_tests_properties(anti_build_c_${case} PROPERTIES
+        SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()
 
 # The messages of anti, one test per message. A table of the directory of

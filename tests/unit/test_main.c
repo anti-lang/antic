@@ -60,6 +60,7 @@ void test_escape(void);
 void test_contract(void);
 void test_memcheck(void);
 void test_units(void);
+void test_ccode(void);
 void test_llvm_run(void);
 void test_project(void);
 void test_licensing(void);
@@ -126,6 +127,7 @@ static const struct group groups[] = {
     {"contract", test_contract},
     {"memcheck", test_memcheck},
     {"units", test_units},
+    {"ccode", test_ccode},
     {"llvm_run", test_llvm_run},
     {"project", test_project},
     {"licensing", test_licensing},

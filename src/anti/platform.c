@@ -16,6 +16,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "fault.h"
 
@@ -361,6 +362,40 @@ int platform_run_symbolized(const char *const argv[], const char *name,
     return platform_run(argv);
 }
 
+bool platform_find_program(const char *name, struct text *out)
+{
+    wchar_t *wide = platform_widen(name);
+    wchar_t *path = NULL;
+    char *bytes = NULL;
+    DWORD room;
+    int length;
+    bool found = false;
+
+    if (wide == NULL) {
+        return false;
+    }
+    /* A name with a directory is looked for there and nowhere else. */
+    room = SearchPathW(NULL, wide, L".exe", 0, NULL, NULL);
+    path = room > 0 ? calloc(room, sizeof *path) : NULL;
+    if (path != NULL &&
+        SearchPathW(NULL, wide, L".exe", room, path, NULL) == room - 1) {
+        length = WideCharToMultiByte(CP_UTF8, 0, path, -1, NULL, 0, NULL,
+                                     NULL);
+        bytes = length > 0 ? malloc((size_t)length) : NULL;
+        found = bytes != NULL &&
+                WideCharToMultiByte(CP_UTF8, 0, path, -1, bytes, length, NULL,
+                                    NULL) == length &&
+                platform_kind(bytes, true) == PLATFORM_FILE;
+    }
+    if (found) {
+        text_append(out, bytes);
+    }
+    free(bytes);
+    free(path);
+    free(wide);
+    return found;
+}
+
 /* The time of change is that of the last write in units of 100
    nanoseconds, and the file index with the serial number of the volume
    names the file. */
@@ -553,6 +588,43 @@ bool platform_copy_permissions(const char *from, const char *to)
 
     return ANTI_FAULT(STAT, -1, stat(from, &st)) == 0 &&
            ANTI_FAULT(WRITE, -1, chmod(to, st.st_mode & 07777)) == 0;
+}
+
+/* Whether path names a regular file that this user may run. */
+static bool runs(const char *path)
+{
+    struct stat st;
+
+    return ANTI_FAULT(STAT, -1, stat(path, &st)) == 0 && S_ISREG(st.st_mode) &&
+           access(path, X_OK) == 0;
+}
+
+bool platform_find_program(const char *name, struct text *out)
+{
+    const char *at = platform_getenv("PATH");
+    struct text path = {0};
+    bool found = false;
+
+    if (strchr(name, '/') != NULL) {
+        found = runs(name);
+        text_append(&path, name);
+    }
+    /* An empty entry of PATH is the working directory. */
+    while (!found && at != NULL && strchr(name, '/') == NULL &&
+           name[0] != '\0') {
+        size_t length = strcspn(at, ":");
+        path.length = 0;
+        text_append_bytes(&path, at, length);
+        text_append(&path, length == 0 ? "./" : "/");
+        text_append(&path, name);
+        found = runs(text_cstr(&path));
+        at = at[length] == ':' ? at + length + 1 : NULL;
+    }
+    if (found) {
+        text_append(out, text_cstr(&path));
+    }
+    text_free(&path);
+    return found;
 }
 
 int platform_run_symbolized(const char *const argv[], const char *name,

@@ -84,6 +84,31 @@ for macos-arm64 and 0.032 s for linux-arm64 with the release `anti`, against
 call the same way, and keeps the program and its symbols together.
 `<program>.links` records what the link took for the notice.
 
+## The C code of a project
+
+`ccode_build` of `src/anti/ccode.c` runs the compiler of `[c]` for each source
+and gives the objects, which the link of a program, of a library for C and of
+a runner of `anti test` takes behind the objects of Anti. An object stands at
+`obj/c-files/<name>-<16 digits>.o`, where the digits are of the SHA-256 of the
+path of the source. Its key holds the source, the path of the compiler with
+the state of its file, the flags, and the path and the digest of every file
+that the dep file of the last compile names. The state is what
+`platform_identity` gives, as for an archive of the runtime. `anti` never asks
+a compiler for its version, since that would start it at every build.
+
+Which headers a source reads is known after its compile alone, so `anti` writes
+a file right before the compile. A header with the same or a later time of
+change may not be the one the compiler read. The object is linked then and gets
+no key, so the next build compiles the source again.
+
+`ccode_fits` refuses a target that lacks a compiler or objects before any
+target builds. `path_dependency` of `src/anti/build.c` refuses a project with
+`[c]`, so no compiler that a dependency names ever runs.
+
+A release link of macOS reads the C objects by their second names below the
+directory of the link, and dsymutil reads them there again. `linked_install`
+therefore removes those names, and `linked_run` does so for a dev link alone.
+
 ## The memory checks
 
 `decide_memory_checks` of `src/anti/main.c` is the one place that reads

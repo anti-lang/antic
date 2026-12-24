@@ -168,6 +168,7 @@ src/anti/bindtype.c anti-bind
 src/anti/bindwrite.c anti-bind
 src/anti/build.* anti-build
 src/anti/cache.* anti-build anti-test
+src/anti/ccode.* anti-build anti-test
 src/anti/check.* anti-check
 src/anti/cursor.* anti-bind anti-symbols
 src/anti/deps.* anti-build

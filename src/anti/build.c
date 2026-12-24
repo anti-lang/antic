@@ -18,6 +18,7 @@
 #include "antic.h"
 #include "arena.h"
 #include "cache.h"
+#include "ccode.h"
 #include "cpu.h"
 #include "deps.h"
 #include "digest.h"
@@ -122,6 +123,9 @@ struct build {
        an earlier build had it, so this build links nothing. */
     struct text program_key;
     bool program_reused;
+    /* The C objects of the project for this target, which every link
+       takes. */
+    struct ccode_objects c;
 };
 
 /* Append to out the options of o that decide an output beside its input
@@ -768,7 +772,7 @@ static bool write_map(const struct build *b, const struct text *dir,
    The key of a program holds what its link reads: the key of the source
    of the module with `main`, the options of the manifest, the digest of
    every library file that module reaches, the digest of every object of
-   a dev link, the digest of every archive of the runtime archive the link
+   a dev link and of every C object, the digest of every archive of the runtime archive the link
    may take and the options of the link. When the program that stands
    has the same key, and it and every file its link left beside it hold the
    bytes of that link, the build links nothing. Sets b->program_key and
@@ -875,7 +879,7 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
     }
     graph_libraries(b, &graph);
     paths = files_array(count + 1, sizeof *paths);
-    digests = files_array(count + 1, sizeof *digests);
+    digests = files_array(count + b->c.count + 1, sizeof *digests);
     for (i = 0; i < count; i++) {
         if (strcmp(closure[i], text_cstr(&files[main_at])) == 0) {
             continue;
@@ -886,6 +890,10 @@ static bool build_dev(struct build *b, enum target t, enum cpu_level cpu,
         }
         strings_add(&objects, text_cstr(&paths[at]));
         at++;
+    }
+    for (i = 0; i < b->c.count; i++) {
+        strings_add(&objects, text_cstr(&b->c.paths[i]));
+        digests[at++] = b->c.digests[i];
     }
     /* DESIGN: antic stops a dev build of a library file at its object,
        so the module that links is compiled from its source, together
@@ -930,6 +938,17 @@ done:
     return ok;
 }
 
+/* The paths of the C objects of the project, for a link that takes no other
+   object. */
+static void c_objects(const struct build *b, struct strings *out)
+{
+    size_t i;
+
+    for (i = 0; i < b->c.count; i++) {
+        strings_add(out, text_cstr(&b->c.paths[i]));
+    }
+}
+
 /* The --lto of the request, whose word the command line checked, on the
    options of a release program. */
 static void release_lto(const struct build *b, struct options *o)
@@ -952,6 +971,7 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
                           const char *library)
 {
     struct options o;
+    struct strings objects = {0};
     struct text twin = {0};
     struct inputs in = {0};
     struct linked l;
@@ -965,15 +985,20 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
     o.library_count = libraries->count;
     o.debug = true;
     release_lto(b, &o);
+    c_objects(b, &objects);
+    o.objects = objects.items;
+    o.object_count = objects.count;
     o.links_musl = &b->links_musl;
     o.links_natives = &b->natives;
     inputs_watch(&in, &o);
-    ok = program_reuse(&in, b, t, cpu, &o, NULL, library);
+    ok = program_reuse(&in, b, t, cpu, &o, b->c.digests, library);
     if (!ok || b->program_reused) {
         inputs_free(&in);
+        strings_free(&objects);
         return ok;
     }
-    ok = linked_open(&l, text_cstr(&b->name), t, &in);
+    ok = linked_open(&l, text_cstr(&b->name), t, &in) &&
+         linked_objects(&l, &o, b->c.digests);
     /* The program that is stripped names no directory of this build, by
        Q2 of "Answers of 2026-11-07, sixth set". */
     o.debug_map_root = text_cstr(&l.dir);
@@ -989,6 +1014,7 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
          write_map(b, &l.dir, t) && program_store(b, &l);
     linked_close(&l);
     inputs_free(&in);
+    strings_free(&objects);
     text_free(&twin);
     return ok;
 }
@@ -1201,6 +1227,7 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
 {
     struct options o;
     const char *base = modpath_last(text_cstr(&b->m.name));
+    struct strings objects = {0};
     struct linked l;
     bool ok;
 
@@ -1212,10 +1239,15 @@ static bool build_c_library(struct build *b, enum target t, enum cpu_level cpu,
     o.libraries = libraries->items;
     o.library_count = libraries->count;
     o.lib = b->r->lib == BUILD_LIB_STATIC ? LIB_STATIC : LIB_SHARED;
+    c_objects(b, &objects);
+    o.objects = objects.items;
+    o.object_count = objects.count;
     /* A library has no key, since every build links it. */
     ok = linked_open(&l, text_cstr(&b->name), t, NULL) &&
+         linked_objects(&l, &o, b->c.digests) &&
          linked_run(&l, &o, false) == 0 && linked_install(&l);
     linked_close(&l);
+    strings_free(&objects);
     if (ok) {
         struct text file = {0};
         struct text name = {0};
@@ -1318,11 +1350,12 @@ static void texts_free(struct text *items, size_t count)
 
 /* Write what a test run takes from this build of target t at level cpu
    into its request: the package name, the source directory, the library
-   directory and the library files of the dependency graph in shared, and
-   what build_object compiles with. files[i] is the library file of unit
+   directory and the library files of the dependency graph in shared, the C
+   objects, which go over to the request, and what build_object compiles
+   with. files[i] is the library file of unit
    i, and every object compile names all of them but the one of the
    module with `main`, as build_dev names them. */
-static void record_tested(const struct build *b, enum target t,
+static void record_tested(struct build *b, enum target t,
                           enum cpu_level cpu, const struct strings *shared,
                           const struct text *files)
 {
@@ -1354,6 +1387,8 @@ static void record_tested(const struct build *b, enum target t,
     }
     tested->compiled = texts_of(compiled.items, compiled.count);
     tested->compiled_count = compiled.count;
+    tested->c = b->c;
+    memset(&b->c, 0, sizeof b->c);
     strings_free(&compiled);
 }
 
@@ -1367,6 +1402,7 @@ void build_tested_free(struct build_tested *t)
     texts_free(t->libraries, t->library_count);
     text_free(&t->runtime);
     texts_free(t->compiled, t->compiled_count);
+    ccode_free(&t->c);
     t->libraries = NULL;
     t->library_count = 0;
     t->compiled = NULL;
@@ -1416,7 +1452,8 @@ bool build_object(const struct build_tested *t, const char *library,
 }
 
 /* Build one target in one mode. */
-static bool build_target(struct build *b, enum target t, enum cpu_level cpu)
+static bool build_target(struct build *b, const char *manifest_path,
+                         enum target t, enum cpu_level cpu)
 {
     struct strings shared = {0};
     struct strings libraries = {0};
@@ -1465,6 +1502,11 @@ static bool build_target(struct build *b, enum target t, enum cpu_level cpu)
                             &files[b->order[i]])) {
             goto done;
         }
+    }
+    ccode_free(&b->c);
+    if (!ccode_build(&b->m, manifest_path, t, text_cstr(&b->obj_dir),
+                     &b->c)) {
+        goto done;
     }
     if (b->r->tested != NULL) {
         record_tested(b, t, cpu, &shared, files);
@@ -1626,6 +1668,16 @@ static bool path_dependency(void *context, const char *directory,
         !manifest_read(text_cstr(&manifest_path), &m)) {
         goto done;
     }
+    /* DESIGN: `[c]` names a program that anti starts and the flags it gets,
+       so only the project that the user builds may hold it. A dependency
+       comes from somebody else, and a build that obeyed it would run what
+       its author chose. Its library files carry no C object either. */
+    if (m.c.given) {
+        say_anti("%s: the dependency %s has a [c] table, and anti builds the "
+                 "C code of the project alone\n", text_cstr(&manifest_path),
+                 m.name.length > 0 ? text_cstr(&m.name) : directory);
+        goto done;
+    }
     sub = *c->r;
     sub.root = directory;
     /* The dependency is built for the host, whose dist directory is read
@@ -1766,6 +1818,7 @@ static void build_free(struct build *b)
     text_free(&b->obj_dir);
     text_free(&b->name);
     text_free(&b->program_key);
+    ccode_free(&b->c);
 }
 
 /* Give program, the copy in dist/, the bytes of the program of b again
@@ -1936,6 +1989,12 @@ static int build_project(const struct build_request *r,
             goto done;
         }
     }
+    /* And every target has its C compiler and its C objects. */
+    for (i = 0; i < target_count; i++) {
+        if (!ccode_fits(&b.m, text_cstr(&manifest_path), targets[i])) {
+            goto done;
+        }
+    }
     if (!resolve_graph(r, outer, &b.m, &b.graph)) {
         goto done;
     }
@@ -1978,8 +2037,21 @@ static int build_project(const struct build_request *r,
         status = 2;
         goto done;
     }
+    /* [provisional] DESIGN: a library file holds the code of its module and
+       no object of C, so the `.antl` files of a project with `[c]` would
+       fail at the link of whoever takes them. `--lib` puts the objects into
+       a library for C, and `anti test` delivers nothing. */
+    if (b.m.c.given && r->lib == BUILD_PROGRAM && r->tested == NULL &&
+        linking_module(&b) == b.unit_count) {
+        say_anti("%s: the library project %s has a [c] table, and a library "
+                 "file holds no C code. --lib static and --lib shared build a "
+                 "library for C with it\n", text_cstr(&manifest_path),
+                 text_cstr(&b.m.name));
+        goto done;
+    }
     for (i = 0; i < target_count; i++) {
-        if (!build_target(&b, targets[i], cpus[i])) {
+        if (!build_target(&b, text_cstr(&manifest_path), targets[i],
+                          cpus[i])) {
             goto done;
         }
     }

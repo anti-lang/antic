@@ -36,6 +36,16 @@ bool linked_open(struct linked *l, const char *place, enum target target,
     return files_make_dirs_or_say(text_cstr(&l->dir));
 }
 
+/* Remove the second names of the objects, which are no files of the
+   program. */
+static void drop_objects(struct linked *l)
+{
+    if (l->objects_dir.length > 0) {
+        files_remove_tree(text_cstr(&l->objects_dir));
+        l->objects_dir.length = 0;
+    }
+}
+
 /* The name below the directory of the objects of the file at path: that
    directory and the absolute path without its drive. */
 static bool object_name(struct linked *l, const char *path, struct text *out)
@@ -169,9 +179,8 @@ int linked_run(struct linked *l, const struct options *o, bool stays)
         own.object_context = l;
     }
     status = unit_run(&own);
-    /* The objects are no files of the program. */
-    if (l->objects_dir.length > 0) {
-        files_remove_tree(text_cstr(&l->objects_dir));
+    if (stays) {
+        drop_objects(l);
     }
     return status;
 }
@@ -204,8 +213,10 @@ bool linked_install(struct linked *l)
     struct files_list files = {0};
     size_t start = (size_t)(files_base_name(l->place) - l->place);
     size_t i;
-    bool ok = files_list_tree(text_cstr(&l->dir), "", &files);
+    bool ok;
 
+    drop_objects(l);
+    ok = files_list_tree(text_cstr(&l->dir), "", &files);
     for (i = 0; ok && i < files.count; i++) {
         const char *from = text_cstr(&files.items[i]);
         struct text to = {0};
@@ -223,9 +234,11 @@ bool linked_store(struct linked *l, const struct text *key)
     struct files_list files = {0};
     struct text whole = {0};
     size_t i;
-    bool ok = inputs_unchanged(l->in) &&
-              files_list_tree(text_cstr(&l->dir), "", &files);
+    bool ok;
 
+    drop_objects(l);
+    ok = inputs_unchanged(l->in) &&
+         files_list_tree(text_cstr(&l->dir), "", &files);
     for (i = 0; ok && i < files.count; i++) {
         ok = cache_file_line(text_cstr(&files.items[i]),
                              below(l, &files.items[i]), &l->files);

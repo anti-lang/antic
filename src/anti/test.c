@@ -456,8 +456,9 @@ static bool runner_frameworks(const struct test_unit *u,
 /* The key of the runner of u that the compile with the options o writes,
    into key: the key of its source, the options of the run, the digest of
    the library file of u and of every library file it reaches, the digest
-   of every object of a dev link, the runtime and the links. digests[i] is
-   that of objects[i] of o, and in takes the files of the key. */
+   of every object of a dev link and of every C object, the runtime and the
+   links. digests[i] is that of objects[i] of o, and in takes the files of
+   the key. */
 static bool runner_key(struct inputs *in, const struct test_unit *u,
                        const struct options *base, const struct options *o,
                        const struct linked_digest *digests, bool release,
@@ -519,6 +520,9 @@ static bool run_unit(const struct test_request *r,
     struct inputs in = {0};
     const char **objects = NULL;
     struct linked_digest *digests = NULL;
+    const struct ccode_objects none = {0};
+    const struct ccode_objects *c;
+    size_t count = 0;
     const char *argv[2];
     bool linked = false;
     bool ok = false;
@@ -548,24 +552,32 @@ static bool run_unit(const struct test_request *r,
     o.output = text_cstr(&program);
     /* DESIGN: release mode runs the tests with the checks and the
        assertions off, which is the specification's second run. The whole
-       program comes from the library file of the module. */
+       program comes from the library file of the module. Both modes link
+       the C objects of the project. */
     if (!r->release) {
         o.dev = true;
         if (!compile_imports(r, units, unit_count, u, base,
                              text_cstr(&flat), &imports)) {
             goto done;
         }
-        objects = files_array(imports.count + 1, sizeof *objects);
-        digests = files_array(imports.count + 1, sizeof *digests);
-        objects[0] = text_cstr(&u->object);
-        digests[0] = u->digest;
-        for (i = 0; i < imports.count; i++) {
-            objects[i + 1] = text_cstr(&imports.items[i]);
-            digests[i + 1] = imports.digests[i];
-        }
-        o.objects = objects;
-        o.object_count = imports.count + 1;
     }
+    c = r->tested != NULL ? &r->tested->c : &none;
+    objects = files_array(imports.count + c->count + 1, sizeof *objects);
+    digests = files_array(imports.count + c->count + 1, sizeof *digests);
+    if (!r->release) {
+        objects[count] = text_cstr(&u->object);
+        digests[count++] = u->digest;
+    }
+    for (i = 0; i < imports.count; i++) {
+        objects[count] = text_cstr(&imports.items[i]);
+        digests[count++] = imports.digests[i];
+    }
+    for (i = 0; i < c->count; i++) {
+        objects[count] = text_cstr(&c->paths[i]);
+        digests[count++] = c->digests[i];
+    }
+    o.objects = objects;
+    o.object_count = count;
     if (!runner_frameworks(u, base, &framework_arena, &o)) {
         goto done;
     }

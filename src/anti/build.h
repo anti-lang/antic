@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "ccode.h"
 #include "cpu.h"
 #include "deps.h"
 #include "target.h"
@@ -17,7 +18,8 @@
    library files of the dependency graph, which stand under no root.
    obj_dir is the directory of the objects of the build of the mode, which
    the test run caches its own files in as well. The rest is what
-   build_object compiles a dev object with, as the build compiles it:
+   build_object compiles a dev object with, as the build compiles it, and c,
+   the C objects of the project, which every runner links:
    the runtime archive, the target and its level, -g and --memory-checks
    and the library files every object compile of the build names. */
 struct build_tested {
@@ -35,6 +37,7 @@ struct build_tested {
     bool memory_checks;
     struct text *compiled;
     size_t compiled_count;
+    struct ccode_objects c;
 };
 
 /* Free what a build wrote into t, and leave t empty. */

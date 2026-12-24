@@ -241,6 +241,8 @@ One file per command, and the code the commands share. Every file but
 | `src/anti/build.h` | The interface of `build.c`. |
 | `src/anti/cache.c` | The keys of the files that `anti build` and `anti test` keep in the build directory of a mode between runs. |
 | `src/anti/cache.h` | The interface of `cache.c`. |
+| `src/anti/ccode.c` | The C code of a project: the run of its compiler for each source of `[c]`, the key of each object and the objects that the project brings. |
+| `src/anti/ccode.h` | The interface of `ccode.c`. |
 | `src/anti/check.c` | `anti check`, the front end and the formatting, which write no artifact of a program. |
 | `src/anti/check.h` | The interface of `check.c`. |
 | `src/anti/cursor.c` | The cursor over one line of text from another machine. |
@@ -508,6 +510,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_alloc_oom.c` | A program that asks one allocation helper of antic for more memory than a host gives, for `run_alloc_oom.cmake`. |
 | `tests/unit/test_arith.c` | The decimal reader, the quotient, the overflow, the shifts and the conversion to f32 of `arith.c`. |
 | `tests/unit/test_bind.c` | The parser of C type spellings and the evaluator of constant expressions of `anti bind`, and a binding written from a description of rlparser. |
+| `tests/unit/test_ccode.c` | The reader of the dep file of a C compiler in `src/anti/ccode.c`. |
 | `tests/unit/test_channels.c` | A program that runs the channels of the runtime, one case per run, for `run_rt_channels.cmake`. |
 | `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`. |
 | `tests/unit/test_contract.c` | The layouts and the numbers that a module of the standard library and the runtime both write, read from both sides. |
@@ -576,6 +579,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_added_calls.cmake` | Compares the calls of a program in a release build with the ones its source names, by `M-18`. |
 | `tests/runners/run_anti_bind.cmake` | Runs one case of `anti bind`. |
 | `tests/runners/run_anti_build.cmake` | Drives `anti build`, `anti run` and `anti new` over a project of two modules. |
+| `tests/runners/run_anti_build_c.cmake` | Builds, runs and tests a project with C code of its own, and reads which files a build compiles. |
 | `tests/runners/run_anti_build_cases.cmake` | Drives `anti build` over one case of what it delivers and caches. |
 | `tests/runners/run_anti_build_deps.cmake` | Drives `anti build` over a path dependency and a `file://` repository. |
 | `tests/runners/run_anti_build_framework.cmake` | Builds a project that names a framework and checks the program loads it. |
