@@ -573,9 +573,6 @@ void sema_refuse_hidden(struct checker *c, struct pos pos,
                         const struct name *name, const struct type *owner);
 
 struct type *sema_struct_of(struct type *t);
-/* Whether t is a class without a complete value: an abstract one or
-   `Object`. */
-bool sema_has_no_value(const struct type *t);
 /* Refuse a value of `Object`, which no program makes, by `C-19`. */
 bool sema_refuse_root(struct checker *c, struct pos pos, const struct type *t);
 bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
@@ -686,6 +683,9 @@ enum visibility sema_member_visibility(const struct item *m);
 /* Whether a is b or a class below b, so a pointer to a converts to a
    pointer to b without a check. */
 bool sema_descends_from(const struct type *a, const struct type *b);
+/* Whether t is a class without a complete value: an abstract one or
+   `Object`. */
+bool sema_has_no_value(const struct type *t);
 
 /* Check the class model of every type with fields of the module. */
 void sema_check_classes(struct checker *c);
