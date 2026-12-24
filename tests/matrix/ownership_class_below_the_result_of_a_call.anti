@@ -26,6 +26,18 @@ fn read_out() -> ?*int
 	return none;
 }
 
+let seen: ?*int = none;
+
+fn by_a_name()
+{
+	let x = 1;
+	let b = made(&x);
+	let low = b as? *Low;
+	if let l = low {
+		seen = l.p;
+	}
+}
+
 fn main() -> int
 {
 	return 0;

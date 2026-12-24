@@ -1,0 +1,114 @@
+//! [M-11] What is read out of an object of a class below leaves the function
+//! where no pointer of that class may lead to the argument of the call, and
+//! where the function of the class above gives the value.
+
+import anti.io;
+
+class Spot
+{
+	pub n: int = 0,
+}
+
+class Base
+{
+	pub n: byte = 0,
+}
+
+class Low inherits Base
+{
+	pub at: ?*Spot = none,
+}
+
+struct Holder
+{
+	p: *int,
+}
+
+class Source
+{
+	pub at: *int,
+
+	pub fn holder(self) -> *Holder
+	{
+		return alloc Holder { p: self.at };
+	}
+}
+
+class Counted inherits Source
+{
+	pub n: int = 0,
+}
+
+let shared: ?*Spot = none;
+
+fn made(n: *int) -> *Base
+{
+	*n += 1;
+	return alloc Low { at: shared };
+}
+
+fn found(b: *Base) -> ?*Spot
+{
+	if b.n == 0 {
+		if let low = b as? *Low {
+			return low.at;
+		}
+	}
+	return none;
+}
+
+/// A `*Spot` leads to no part of an `int`.
+fn spot_of() -> ?*Spot
+{
+	let x = 1;
+	let b = made(&x);
+	defer delete(b);
+	if let low = b as? *Low {
+		return low.at;
+	}
+	return none;
+}
+
+/// A local of the class below holds what the program put in.
+fn spot_in_place() -> ?*Spot
+{
+	let low = Low { at: shared };
+	let b: *Base = &low;
+	if let l = b as? *Low {
+		return l.at;
+	}
+	return none;
+}
+
+fn held(keep n: *int) -> int
+{
+	return *number_of(n);
+}
+
+/// `Counted` leaves `holder` as it is, which knows no `n`.
+fn number_of(keep n: *int) -> *int
+{
+	let c = Counted { at: n };
+	let h = c.holder();
+	defer delete(h);
+	return h.p;
+}
+
+fn main() -> int
+{
+	let spot = alloc Spot { n: 1 };
+	defer delete(spot);
+	shared = spot;
+	if let s = spot_of() {
+		io.println(f"spot {s.n}");
+	}
+	if let s = spot_in_place() {
+		io.println(f"in place {s.n}");
+	}
+	let low = Low { at: shared };
+	if let s = found(&low) {
+		io.println(f"found {s.n}");
+	}
+	io.println(f"holder {held(&spot.n)}");
+	return 0;
+}

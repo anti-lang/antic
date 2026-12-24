@@ -2433,7 +2433,7 @@ The check sees one function, and what a type does not show it does not see. Each
 - A place inside a collection that also stores a pointer of that type. The `iter` of a pool with `nodes: [8]Node` and `first: ?*Node` may give `&self.nodes[i]`, and the check takes it for a pointer that the program put in.
 - A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
-- An object of a class below the one that a call names as its result. After `made(&x)` of type `*Base`, `if let low = made(&x) as? *Low { return low.p; }` hands out the `&x` that `Low` holds.
+- A pointer to a field that a class below declares, given by a function that takes the class above. `part_of(b)` with a `b: *Base` that leads to a local `Low` may return a struct that holds `&low.n`, found by `b as? *Low`.
 - An `own` field behind another one, `return h.hero.name;` of a local `h` that owns `hero`. The teardown of `h` deletes the hero and its name.
 - A value that is given to an `own` field of a local and used on, `h.name = t; return t;`. A function that stores the value, `h.set(t);`, and a swap give it as the `=` does.
 - An element of an `own` slice or collection of a local, `return h.parts[0];` or `for x in h.items { return x; }`. The teardown of `h` deletes the elements.

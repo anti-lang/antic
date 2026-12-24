@@ -673,10 +673,17 @@ each, until Eddie reviews them.
   below may give the body.
 - `[provisional]` `M-11`: an address gets out where no type shows it. A struct or an array
   that holds `p as *u32` or `p as *byte` of a `p: *int` is one, and a result of the
-  type `*u32` over a value of the statement another. So is an object of a class
-  below the class of the result, T1106. The checked `as?` is a cast too, so no
-  unsafe cast is needed: `fn g(b: *Base) -> R { if let d = b as? *D { return R { p:
-  &d.n }; } return R { p: none }; }` with a field `n` that `D` alone declares.
+  type `*u32` over a value of the statement another. The checked `as?` is a cast too,
+  so no unsafe cast is needed: `fn g(b: *Base) -> R { if let d = b as? *D { return R {
+  p: &d.n }; } return R { p: none }; }` with a field `n` that `D` alone declares, where
+  the caller gives it a `*Base` that leads to a local `D`.
+- `[provisional]` `M-11`: `as?` to a class below judges the result of a call again, by the
+  fields of that class, so `if let low = made(&x) as? *Low { return low.p; }` is
+  refused. A function that the class of a local object gives by a `concrete fn` is
+  judged by that class too, where the program calls it through a pointer to a class
+  above. Reason: these two places name the class below, T1106. To count every class
+  below at every call would refuse what is read out of any object with a class below.
+  So a body of the class above that hands on what a `concrete fn` gives stays open.
 - `[provisional]` `M-11`: what a call gives is a local reference itself where an
   argument is one, so it may be passed on alone, as an argument without `keep` or
   as a receiver: `w.player().move()`, `let n = parse(b.text()); show(n);`. An

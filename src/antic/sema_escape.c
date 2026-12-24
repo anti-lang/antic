@@ -1709,6 +1709,83 @@ static struct origin locked_in(const struct escape_walk *w, struct origin o)
     return out;
 }
 
+/* The class of the object that a pointer of type t leads to, or NULL. */
+static const struct type *object_class(const struct type *t)
+{
+    t = under_none(t);
+    return t != NULL && t->kind == TYPE_POINTER &&
+                   t->element->kind == TYPE_CLASS
+               ? t->element
+               : NULL;
+}
+
+/* The class of the local object that r is the address of, where it lies below
+   the class of the parameter type arg and gives the body of the function sym,
+   or NULL. DESIGN: such a body knows fields that the class of the parameter
+   does not show, so what it gives is judged by the class of the object. A
+   function that the class below leaves as it is knows none of them. */
+static const struct type *body_below(const struct reach *r,
+                                     const struct symbol *sym,
+                                     const struct type *arg)
+{
+    const struct type *above = object_class(arg);
+    const struct type *t = r->address && !r->own ? r->made->type : NULL;
+    const struct type *object = t;
+    size_t i;
+
+    if (above == NULL || t == NULL || t->kind != TYPE_CLASS || sym == NULL ||
+        sym->item == NULL ||
+        !sema_descends_from(t, above)) {
+        return NULL;
+    }
+    for (; t != NULL && t != above; t = t->base) {
+        for (i = 0; i < t->member_count; i++) {
+            const struct item *it = t->members[i];
+            if (it->contract == FN_CONCRETE &&
+                it->name.length == sym->item->name.length &&
+                memcmp(it->name.text, sym->item->name.text,
+                       it->name.length) == 0) {
+                return object;
+            }
+        }
+    }
+    return NULL;
+}
+
+/* The value o of the pointer e to a class, read as a pointer to a class below
+   it. DESIGN: the type of a call shows what an object of its class can hold,
+   and one of a class below may hold the argument in a field of its own. The
+   cast names that class, so what the call gave is judged again. What any other
+   value holds is known without a type. */
+static struct origin lowered(const struct escape_walk *w, struct origin o,
+                             const struct expr *e)
+{
+    const struct type *from = object_class(e->as.cast.operand->type);
+    const struct type *to = object_class(e->type);
+    struct origin out = o;
+    size_t i;
+
+    if (from == NULL || to == NULL || from == to ||
+        !sema_descends_from(to, from)) {
+        return o;
+    }
+    for (i = 0; i < o.count; i++) {
+        struct reach r = o.reach[i];
+        const struct type *place =
+            r.place != NULL ? r.place : reached_type(w, &r);
+        if (r.leave != LEAVE_RESULT || (r.boxes & BOX_ITSELF) == 0 ||
+            place == NULL) {
+            continue;
+        }
+        out = join(w, out,
+                   at_boxes(w, r,
+                            behind(boxes_to(w, under_none(e->type), NULL,
+                                            place, false)),
+                            place, r.leave));
+    }
+    return out;
+}
+
 /* The origin of what the call e gives. DESIGN: the result may be any
    argument at a parameter without `keep`, or lie in it, so it has the local
    half of each, by `M-11`. An object that `T(args)` makes is no result: its
@@ -1769,9 +1846,19 @@ static struct origin call_value(const struct escape_walk *w,
                 part.count > 0 ? boxes_of(w, e, sym, i, kind == 1) : 0;
             size_t j;
             for (j = 0; j < part.count; j++) {
+                const struct type *below =
+                    body_below(&part.reach[j], sym, arg);
                 y.value = join(w, y.value,
                                at_boxes(w, part.reach[j], boxes, place,
                                         LEAVE_RESULT));
+                if (below != NULL) {
+                    y.value = join(
+                        w, y.value,
+                        at_boxes(w, part.reach[j],
+                                 behind(boxes_to(w, under_none(e->type), NULL,
+                                                 below, false)),
+                                 below, LEAVE_RESULT));
+                }
             }
         }
     }
@@ -1960,7 +2047,7 @@ static struct origin value_of(const struct escape_walk *w,
     case EXPR_CAST:
         return sema_holds_pointer(e->as.cast.operand->type) ||
                        e->as.cast.operand->kind == EXPR_NONE
-                   ? value_of(w, e->as.cast.operand)
+                   ? lowered(w, value_of(w, e->as.cast.operand), e)
                    : other_place();
     case EXPR_SLICE:
         if (is_view(e->as.slice.base->type)) {

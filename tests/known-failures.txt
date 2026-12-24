@@ -25,12 +25,10 @@ matrix_ownership_object_read_after_its_teardown_memory_checks T841 No report nam
 matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an argument that holds a parameter without `keep`, and the callee stores it.
 std_regex_bad_byte_in_a_long_text T1064 PCRE2 checks a text with a bad byte again at every search, so the walk takes over 20 times that of valid text.
 matrix_ownership_object_of_a_receiver_passed_on_refused T1105 antic takes the object that a function of a local made from its receiver as an argument, and the callee stores the reference in it.
-matrix_ownership_class_below_the_result_of_a_call_refused T1106 antic looks for a reference in the class of a result alone and not in the classes below it.
 matrix_ownership_element_of_a_receiver_passed_on_refused T1105 antic takes an element of a slice that a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_ownership_optional_of_a_receiver_passed_on_refused T1105 antic takes the value of a `?*T` that a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_ownership_tuple_part_of_a_receiver_passed_on_refused T1105 antic takes a part of a tuple that a function of a local gave as an argument, and the callee stores the reference in it.
 matrix_ownership_field_of_a_result_as_the_receiver_refused T1105 antic takes a pointer read out of an object that a function of a local gave as a receiver, and the callee stores the reference in it.
-matrix_ownership_field_of_a_class_below_a_getter_refused T1106 antic looks for a reference in the fields of a class alone and not in those of the classes below it.
 matrix_ownership_object_of_an_argument_passed_on_refused T1105 antic takes the object that a function made from an argument as an argument, and the callee stores the reference in it.
 matrix_ownership_field_that_a_function_gives_again_refused T1105 antic takes the `self` that a function of a pointer read out of a result gives as an argument, and the callee stores the reference in it.
 matrix_ownership_pointer_that_a_function_reads_out_refused T1105 antic takes the pointer that a function read out of its argument as an argument, and the callee stores the reference in it.
