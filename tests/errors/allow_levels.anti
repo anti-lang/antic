@@ -1,7 +1,7 @@
 //! Every level of `allow` silences its warning in a release build, which
 //! accepts none: a statement, the header of a function, of a function of a
-//! class and of a class, and the whole file. A clause in a `tests` block goes
-//! with the block, and a function may still be named `allow`. [S-25]
+//! class, of a class and of an enum, and the whole file. A clause in a `tests`
+//! block goes with the block, and a function may still be named `allow`. [S-25]
 
 import anti.lang;
 
@@ -42,6 +42,26 @@ class Holder
 		allow(never-fails, "an override may fail")
 	{
 		self.n = 1;
+	}
+}
+
+enum Side
+	allow(never-fails, "an implementation of the contract may fail")
+{
+	Left,
+	Right,
+
+	pub fn check(self) may fail
+	{
+	}
+}
+
+enum Level: u8 allow(never-fails, "an implementation of the contract may fail")
+{
+	Low,
+
+	pub fn check(self) may fail
+	{
 	}
 }
 

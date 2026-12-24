@@ -383,7 +383,7 @@ static struct item *enum_item(struct parser *p, struct item *it)
         (it->base = parser_type(p)) == NULL) {
         return NULL;
     }
-    if (!parser_expect(p, TOKEN_LBRACE)) {
+    if (!parser_header_clauses(p) || !parser_expect(p, TOKEN_LBRACE)) {
         return NULL;
     }
     close = closing_brace(p);

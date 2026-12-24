@@ -1458,7 +1458,7 @@ A dev build prints a warning and goes on, and antic exits with 0. A release buil
 | Level | Where it stands | What it covers |
 |---|---|---|
 | statement | on the line before a statement | that statement, a block statement with its body |
-| declaration | last in the header of a function, a class or a struct, before its brace | the declaration, from its first word to its closing brace |
+| declaration | last in the header of a function, a class, an interface, a struct, a union or an enum, before its brace | the declaration, from its first word to its closing brace |
 | file | at the top of the module, among the imports, ended by `;`, as `allow(assert-call, "reason");` | every line of the file |
 
 A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow`, reported only when the check of its name ran in this build. `nothing-exported` runs under `--lib static`, and `single-segment-path` under `-c`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
