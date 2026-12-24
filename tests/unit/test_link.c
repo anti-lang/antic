@@ -549,7 +549,7 @@ static void libraries(void)
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
               "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib "
-              "-Wl,-rpath,/rt/lib/macos-arm64");
+              "-Xlinker -rpath -Xlinker /rt/lib/macos-arm64");
     text_free(&line);
     /* A library of --memory-checks names the checked object before the
        runtime library and AddressSanitizer after it. */
@@ -562,7 +562,7 @@ static void libraries(void)
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a "
               "/rt/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib "
-              "-Wl,-rpath,/rt/lib/macos-arm64");
+              "-Xlinker -rpath -Xlinker /rt/lib/macos-arm64");
     text_free(&line);
     link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false,
               true);
@@ -576,7 +576,7 @@ static void libraries(void)
               "/rt/lib/linux-x86_64-glibc/libclang_rt.asan_static.a "
               "/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a "
               "-Wl,--no-whole-archive "
-              "-Wl,--dynamic-list="
+              "-Xlinker --dynamic-list="
               "/rt/lib/linux-x86_64-glibc/libclang_rt.asan.a.syms "
               "/rt/lib/linux-x86_64-glibc/libunwind.a "
               "-lpthread -lm -lrt -ldl -lresolv");
@@ -652,7 +652,15 @@ static void quotes_the_paths_of_the_line(void)
               "'/a(b/lib/macos-arm64/armv8.5/anti_rt_license_stub.o' "
               "'/a(b/lib/macos-arm64/armv8.5/libanti_rt.a' "
               "'/a(b/lib/macos-arm64/libclang_rt.asan_osx_dynamic.dylib' "
-              "'-Wl,-rpath,/a(b/lib/macos-arm64'");
+              "-Xlinker -rpath -Xlinker '/a(b/lib/macos-arm64'");
+    text_free(&line);
+    /* A C compiler takes the word of -Wl apart at a comma, which no quote
+       keeps, so a path stands in a word of -Xlinker. */
+    link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/a,b", CPU_ARMV8_5,
+              false, true);
+    CHECK(strstr(text_cstr(&line),
+                 " -Xlinker -rpath -Xlinker /a,b/lib/macos-arm64") != NULL);
+    CHECK(strstr(text_cstr(&line), "-Wl") == NULL);
     text_free(&line);
     link_line(&line, TARGET_WINDOWS_X86_64, "C:\\my libs\\geo.lib",
               "C:\\PROGRA~1\\anti", CPU_V3, false, false);

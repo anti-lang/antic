@@ -1273,7 +1273,10 @@ static void name_memcheck(struct text *out, const char *before,
 }
 
 /* Append AddressSanitizer as the link of a program of --memory-checks
-   takes it, in the form a C compiler hands to its linker. */
+   takes it, in the form a C compiler hands to its linker.
+
+   DESIGN: a path stands in a word of -Xlinker and not of -Wl, which a C
+   compiler takes apart at every comma. */
 static void line_memcheck(struct text *out, enum target t, const char *runtime)
 {
     struct text rpath = {0};
@@ -1281,9 +1284,9 @@ static void line_memcheck(struct text *out, enum target t, const char *runtime)
     switch (target_info(t)->os) {
     case OS_MACOS:
         name_memcheck(out, "", runtime, t, MEMCHECK_MACOS_DYLIB);
-        text_appendf(&rpath, "-Wl,-rpath,%s/%s/", runtime, RUNTIME_LIB_DIR);
+        text_appendf(&rpath, "%s/%s/", runtime, RUNTIME_LIB_DIR);
         link_target_dir(&rpath, t, false);
-        text_append(out, " ");
+        text_append(out, " -Xlinker -rpath -Xlinker ");
         line_word(out, t, &rpath);
         break;
     case OS_LINUX:
@@ -1291,7 +1294,8 @@ static void line_memcheck(struct text *out, enum target t, const char *runtime)
         name_memcheck(out, "", runtime, t, MEMCHECK_LINUX_STATIC);
         name_memcheck(out, "", runtime, t, MEMCHECK_LINUX_ARCHIVE);
         text_append(out, " -Wl,--no-whole-archive");
-        name_memcheck(out, "-Wl,--dynamic-list=", runtime, t,
+        text_append(out, " -Xlinker");
+        name_memcheck(out, "--dynamic-list=", runtime, t,
                       MEMCHECK_LINUX_SYMS);
         name_memcheck(out, "", runtime, t, MEMCHECK_LINUX_UNWIND);
         break;
