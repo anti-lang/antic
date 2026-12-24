@@ -393,8 +393,11 @@ struct anti_rt_pages {
    heap is damaged or its lock is held. Windows gives false: no file is read
    there, since DbgHelp reads the PDB.
 
-   A trap, which trap says, leaves its descriptors open, since the program
-   aborts right after. */
+   DESIGN: antic refuses an `export fn` with the name of a C function that the
+   runtime calls, and `close` is a plain word that a program may want. So
+   fclose of a stream closes the descriptor. That stream takes the heap, which
+   a trap must not touch. trap is true for a trap, which leaves its
+   descriptors open, since the program aborts right after. */
 bool anti_rt_pages_read(const char *path, bool trap,
                         struct anti_rt_pages *out);
 

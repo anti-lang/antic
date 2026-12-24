@@ -29,6 +29,7 @@
 #     rebuilt_c  the same for a changed C source
 #     copied   the same for a copy of the program from before the build
 #     library  a stripped library of C names no function it lost
+#     close    `export fn close` of a program stands beside its names
 #   WORK     a directory for the files
 
 cmake_minimum_required(VERSION 3.21)
@@ -253,7 +254,7 @@ elseif(CASE STREQUAL "stripped")
     if(program_stderr MATCHES "\n0x[0-9a-f]+ 0\\+0x[0-9a-f]+ ")
         message(FATAL_ERROR "a stripped program names a frame\n${program_stderr}")
     endif()
-elseif(CASE MATCHES "^(rebuilt|rebuilt_c|copied|library)$")
+elseif(CASE MATCHES "^(rebuilt|rebuilt_c|copied|library|close)$")
     # Anti calls C, C calls Anti back, and that traps.
     antic_target_triple(TRIPLE "${HOST}")
     file(APPEND "${project}/anti.toml" "\n[c]\nsources = [\"c/go.c\"]\ncompiler = \"${CLANG}\"\nflags = [\"--target=${TRIPLE}\", \"-g\"]\n")
@@ -270,6 +271,17 @@ export fn at(i: i32) -> i32
     set(go "int at(int i);\nint go(int i);\nint go(int i)\n{\n    return at(i) + 1;\n}\n")
     file(WRITE "${project}/src/com/example/lib.anti" "${lib}")
     file(WRITE "${project}/c/go.c" "${go}")
+    set(extra "")
+    if(CASE STREQUAL "close")
+        set(extra "/// A name of C that the runtime leaves to a program.
+export fn close(n: i32) -> i32
+{
+	io.println(\"closed\");
+	return n;
+}
+
+")
+    endif()
     file(WRITE "${project}/src/com/example/app.anti" "//! Waits for its input and picks past the end.
 
 import anti.io;
@@ -279,7 +291,7 @@ extern fn go(i: i32) -> i32;
 extern fn getchar() -> i32;
 extern fn fflush(file: ?*byte) -> i32;
 
-fn main() -> int
+${extra}fn main() -> int
 {
 	io.println(\"started\");
 	fflush(none);
@@ -294,6 +306,12 @@ fn main() -> int
     set(main "${address} com\\.example\\.app\\.main com/example/app\\.anti:[0-9]+\n${below}$")
     build()
     file(WRITE "${WORK}/empty" "")
+    if(CASE STREQUAL "close")
+        program_expect(trap COMMAND "${program}" INPUT "${WORK}/empty" ABORTS
+                       OUT "started\n" ERR_MATCH
+                       "^${at}${anti} com/example/lib\\.anti:8\n${c} [^\n]*c/go\\.c:5\n${main}")
+        return()
+    endif()
     if(CASE STREQUAL "library")
         # The library has a static function before the one it exports, and
         # its own symbols hide nothing. After the strip that function has no

@@ -98,6 +98,10 @@ stream, as one that writes to a full pipe does. `write_line` of `src/rt/assert.c
 tries its lock for a second and then writes the line without the flush. T1541
 holds the case.
 
+antic refuses an `export fn` with the name of a C function that the runtime calls.
+`close` is a plain word, so the runtime closes a file that it read through `fdopen`
+and `fclose`. That takes the heap, and a trap leaves its files open.
+
 The tests `trap_names_<case>` hold these rules, and `check_trap_signal_names` a
 trap inside the reader of the names.
 

@@ -1572,9 +1572,10 @@ each, until Eddie reviews them.
   own thread may hold. A trap reads its frames without one, and an exit waits a second for
   the lock of the handles and then leaves them open. Reason: a handler of a signal may trap
   or call `fatal` inside a call of the runtime, which waited for itself without end. For that the
-  runtime calls `openat`, `pread`, `close`, `fstatat`, `mmap`, `munmap`,
+  runtime calls `openat`, `pread`, `fdopen`, `fstatat`, `mmap`, `munmap`,
   `ftrylockfile`, `proc_pidinfo` and `pthread_mutex_trylock`. A program exports none of
-  these names.
+  these names. The runtime does not call `close`, a plain word: a trap leaves its files
+  open.
 - `[provisional]` `B-2`: a trap waits a second for the lock of stdout and then writes its
   line without the flush of stdout before it. Reason: a thread that writes to a full pipe
   holds that lock as long as nobody reads, and the trap never came.

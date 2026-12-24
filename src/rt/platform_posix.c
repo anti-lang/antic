@@ -490,7 +490,10 @@ bool anti_rt_pages_read(const char *path, bool trap,
         }
     }
     if (!trap) {
-        close(file);
+        FILE *stream = fdopen(file, "r");
+        if (stream != NULL) {
+            fclose(stream);
+        }
     }
     return out->bytes != NULL;
 }
