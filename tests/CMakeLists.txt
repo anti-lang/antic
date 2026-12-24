@@ -1164,32 +1164,42 @@ add_test(NAME std_graphics_stale
 
 # anti.audio. No test makes a sound: the programs name a test to the runtime,
 # so no device opens, or run on the null device of miniaudio, which plays
-# nothing. Those hold the `dlopen` that miniaudio calls and refuse it, so it
-# finds no library of the system. miniaudio loads its libraries by that name on
-# the Mac, so they run there alone. audio_bounce opens a window, so
-# graphics_link_<target> links it and anti_test_graphics_bounce runs it over the
-# recorder. The sound files are those of the
-# examples of the pinned raylib source, under the licences its LICENSE.md
-# names. No copy of them stands in the tree.
+# nothing. Each links the object of C with the `dlopen` that miniaudio calls,
+# which refuses, so miniaudio finds no library of the system. miniaudio loads
+# its libraries by that name on the Mac, so the ones on the null device run
+# there alone. audio_bounce opens a window, so graphics_link_<target> links it
+# and anti_test_graphics_bounce runs it over the recorder. The sound files are
+# those of the examples of the pinned raylib source, under the licences its
+# LICENSE.md names. No copy of them stands in the tree.
 set(antic_sound_files "${ANTIC_RAYLIB_SOURCE}/examples/audio/resources")
+add_library(audio_no_library OBJECT std/audio_no_library.c)
+target_compile_options(audio_no_library PRIVATE ${ANTIC_REFERENCE_C_FLAGS}
+    -fno-sanitize=all)
+if(ANTIC_HOST_OS STREQUAL "macos")
+    target_compile_options(audio_no_library PRIVATE -mmacosx-version-min=11.0)
+endif()
+set(antic_no_library "$<JOIN:$<TARGET_OBJECTS:audio_no_library>,,>")
 antic_dev_imports(modules "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_recorder.anti")
 foreach(module IN LISTS modules)
     antic_dev_object(${module})
 endforeach()
 antic_program_test(std_audio_recorder
     "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_recorder.anti"
+    OBJECTS "${antic_no_library}"
     ARGUMENTS "${antic_sound_files}"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
 antic_program_test(std_audio_recorder_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_recorder.anti"
     OPTIONS "--dev"
     DEV ${modules}
+    OBJECTS "${antic_no_library}"
     ARGUMENTS "${antic_sound_files}"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-dev")
 add_test(NAME std_audio_stale
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/audio_stale.anti"
+        "-DOBJECT=$<TARGET_OBJECTS:audio_no_library>"
         "-DMUSIC=${antic_sound_files}/target.ogg"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-audio-stale"
         -P "${ANTIC_RUNNERS}/run_audio_stale.cmake")
@@ -1201,27 +1211,30 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         -mmacosx-version-min=11.0 -fno-sanitize=all)
     antic_program_test(std_audio_no_device
         "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_no_device.anti"
-        OBJECTS "$<JOIN:$<TARGET_OBJECTS:audio_no_device>,,>"
+        OBJECTS "${antic_no_library}" "$<JOIN:$<TARGET_OBJECTS:audio_no_device>,,>"
         ARGUMENTS "${antic_sound_files}"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
     foreach(name device music)
         antic_program_test(std_audio_${name}
             "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_${name}.anti"
+            OBJECTS "${antic_no_library}"
             ARGUMENTS "${antic_sound_files}"
             WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
     endforeach()
     antic_program_test(std_audio_wav_of_24_bits
         "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_wav_of_24_bits.anti"
-        OBJECTS "$<JOIN:$<TARGET_OBJECTS:audio_no_device>,,>"
+        OBJECTS "${antic_no_library}" "$<JOIN:$<TARGET_OBJECTS:audio_no_device>,,>"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-wav")
     # The end of a program whose device the module opened, and of one that
     # opened the device itself.
     antic_program_test(std_audio_exit
         "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_exit.anti"
+        OBJECTS "${antic_no_library}"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
     antic_program_test(std_audio_exit_own
         "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_exit.anti"
         EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_exit.own.expected"
+        OBJECTS "${antic_no_library}"
         ARGUMENTS own
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-own")
 endif()
@@ -2365,6 +2378,7 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
             antic_program_test(std_audio_${name}_memory_checks
                 "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_${name}.anti"
                 OPTIONS "--memory-checks"
+                OBJECTS "${antic_no_library}"
                 ARGUMENTS ${threads} "${antic_sound_files}"
                 WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-memory-checks")
             set_tests_properties(std_audio_${name}_memory_checks PROPERTIES
@@ -2745,6 +2759,8 @@ antic_test_area(rules)
 # tree of docs/notes/graphics.md, and the test of window.anti reads the calls
 # of a frame. Their windows open over the recorder, so neither needs a display.
 # The tests of sound.anti read the plays of anti.audio, which plays nothing.
+# They stand in a project per mode, whose table `[c]` names the object that
+# keeps miniaudio from every library of the system.
 foreach(mode dev release)
     set(extra "")
     if(mode STREQUAL "release")
@@ -2752,12 +2768,22 @@ foreach(mode dev release)
     endif()
     add_expect_test(anti_test_graphics_${mode} STATUS 0
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/anti-test/graphics"
-        PATTERN "4 tests in 3 modules, 0 modules failed"
+        PATTERN "2 tests in 2 modules, 0 modules failed"
         COMMAND "$<TARGET_FILE:anti>" test ${extra}
                 --work "${CMAKE_CURRENT_BINARY_DIR}/anti-test-graphics-${mode}"
                 -I src --runtime "${ANTIC_RUNTIME_DIR}"
- src/com/example/tree.anti src/com/example/window.anti
-                src/com/example/sound.anti)
+                src/com/example/tree.anti src/com/example/window.anti)
+    set(project "${CMAKE_CURRENT_BINARY_DIR}/anti-test-sound-${mode}")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/anti-test/graphics/src/com/example/sound.anti"
+        "${project}/src/com/example/sound.anti" COPYONLY)
+    file(GENERATE OUTPUT "${project}/anti.toml"
+        CONTENT "[c]\nobjects = [\"$<TARGET_OBJECTS:audio_no_library>\"]\n")
+    add_expect_test(anti_test_sound_${mode} STATUS 0
+        DIRECTORY "${project}"
+        PATTERN "2 tests in 1 modules, 0 modules failed"
+        COMMAND "$<TARGET_FILE:anti>" test ${extra}
+                --runtime "${ANTIC_RUNTIME_DIR}")
 endforeach()
 # The program of docs/v2-spec.md that draws and sounds, whose `tests` block runs
 # its `main` over the recorder.
@@ -3049,17 +3075,26 @@ function(antic_matrix_program name)
     foreach(module IN LISTS modules)
         antic_dev_object(${module})
     endforeach()
+    # DESIGN: a program with sound links the object that keeps miniaudio from
+    # every library of the system, so none can open a device.
+    set(object "")
+    if("audio" IN_LIST modules)
+        set(object OBJECTS "$<JOIN:$<TARGET_OBJECTS:audio_no_library>,,>")
+    endif()
     antic_program_test(matrix_${name}_dev "${source}"
         OPTIONS --dev
         DEV ${modules}
+        ${object}
         TIMEOUT ${ANTIC_MATRIX_SECONDS}
         WORK "${MATRIX_WORK}/dev"
         ${library})
     antic_program_test(matrix_${name}_release "${source}"
+        ${object}
         TIMEOUT ${ANTIC_MATRIX_SECONDS}
         WORK "${MATRIX_WORK}/release"
         ${library})
     antic_program_test(matrix_${name}_memory_checks "${source}"
+        ${object}
         OPTIONS --memory-checks
         TIMEOUT ${ANTIC_MATRIX_SECONDS}
         WORK "${MATRIX_WORK}/memory-checks"

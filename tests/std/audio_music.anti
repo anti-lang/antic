@@ -15,13 +15,7 @@ import anti.time;
 extern fn anti_rt_test_running(name: ?*byte, length: int);
 
 // The libraries of the system that miniaudio asked for and did not get.
-let count_refused: int = 0;
-
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	count_refused += 1;
-	return none;
-}
+extern fn refused_libraries() -> c.int;
 
 // The frames of sound that the device got, counted on its thread.
 let count_heard: int = 0;
@@ -90,7 +84,7 @@ fn main(args: []str) -> int
 	let song = open(args[1], "country.mp3");
 	rl.SetMasterVolume(0.0);
 	rl.AttachAudioMixedProcessor(mixed);
-	line(f"refused {count_refused > 0}");
+	line(f"refused {refused_libraries() > 0}");
 	line(f"loaded: playing {song.playing()}, silent {silent()}");
 	song.resume();
 	line(f"resume before play: playing {song.playing()}");

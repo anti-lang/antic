@@ -1,9 +1,9 @@
-//! A machine without a sound device. The program holds the `dlopen` that
-//! miniaudio calls and an object of C, tests/std/audio_no_device.c, the
-//! `pthread_create`. Both refuse, so neither the system nor the null device of
-//! miniaudio opens. Every sound is then silent and no call fails for it, while
-//! a file that does not load still fails. The argument is the directory of the
-//! sound files of raylib.
+//! A machine without a sound device. Two objects of C hold the `dlopen` and the
+//! `pthread_create` that miniaudio calls, tests/std/audio_no_library.c and
+//! tests/std/audio_no_device.c. Both refuse, so neither the system nor the null
+//! device of miniaudio opens. Every sound is then silent and no call fails for
+//! it, while a file that does not load still fails. The argument is the
+//! directory of the sound files of raylib.
 // [LIB-30]
 import anti.audio;
 import anti.c;
@@ -12,11 +12,7 @@ import anti.lang;
 import anti.raylib as rl;
 import anti.text;
 
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	return none;
-}
-
+extern fn refused_libraries() -> c.int;
 extern fn refused_threads() -> c.int;
 
 // Print an f"...".
@@ -29,7 +25,7 @@ fn main(args: []str) -> int
 {
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
 	let ping = audio.tone(880.0, 0.08);
-	line(f"device open: {rl.IsAudioDeviceReady()}, refused {refused_threads() > 0}");
+	line(f"device open: {rl.IsAudioDeviceReady()}, refused {refused_threads() > 0} {refused_libraries() > 0}");
 	let coin = audio.load(text.format(f"{args[1]}/coin.wav")) catch fatal;
 	let both: [2]audio.Sound = [ping, coin];
 	for s in both {

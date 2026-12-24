@@ -11,10 +11,7 @@ extern fn anti_rt_test_running(name: ?*byte, length: int);
 
 // A second guard beside the record: if a device opened all the same, miniaudio
 // would find no library of the system and take its null device.
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	return none;
-}
+extern fn refused_libraries() -> c.int;
 
 fn main(args: []str) -> int
 {
@@ -23,6 +20,9 @@ fn main(args: []str) -> int
 	anti_rt_test_running(name.ptr, name.len);
 	let what = args[2];
 	io.println(what);
+	if refused_libraries() != 0 {
+		return 1;
+	}
 	let ping = audio.tone(880.0, 0.08);
 	let copy = ping;
 	let song = audio.music(args[1]) catch fatal;

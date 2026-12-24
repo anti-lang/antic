@@ -1,5 +1,5 @@
 exit 0
-device open: false, refused true
+device open: false, refused true true
 sound: playing false
 sound: playing false
 spring.wav: playing false

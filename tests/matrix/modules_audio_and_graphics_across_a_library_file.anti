@@ -12,10 +12,7 @@ extern fn anti_rt_test_running(name: ?*byte, length: int);
 
 // A second guard beside the record: if a device opened all the same, miniaudio
 // would find no library of the system and take its null device.
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	return none;
-}
+extern fn refused_libraries() -> c.int;
 
 fn main() -> int
 {
@@ -27,6 +24,6 @@ fn main() -> int
 		ball.show(f);
 	}
 	let plays = audio.recorded();
-	io.println(f"{graphics.count(graphics.Shape.Circle)} circle, {plays.len} play, of the ball {plays[0].sound == ball.ping}");
+	io.println(f"{graphics.count(graphics.Shape.Circle)} circle, {plays.len} play, of the ball {plays[0].sound == ball.ping}, libraries asked for {refused_libraries()}");
 	return 0;
 }

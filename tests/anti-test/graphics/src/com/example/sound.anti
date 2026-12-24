@@ -6,10 +6,7 @@ import anti.c;
 
 // A second guard beside the record: if a device opened all the same, miniaudio
 // would find no library of the system and take its null device.
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	return none;
-}
+extern fn refused_libraries() -> c.int;
 
 tests
 {
@@ -25,6 +22,8 @@ tests
 
 	fn nothing_plays_before_a_ball()
 	{
+		let asked = refused_libraries();
 		assert(audio.recorded().len == 0);
+		assert(asked == 0);
 	}
 }

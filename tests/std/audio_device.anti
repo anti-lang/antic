@@ -1,9 +1,9 @@
-//! Sound on a device of miniaudio that plays nothing. The program holds the
-//! `dlopen` that miniaudio calls and gives it none of the libraries of the
-//! system, so miniaudio falls back to its null device and no sound reaches the
-//! speakers. The master volume is 0 as well. raylib hands the mix of every
-//! sound to the program, which measures it. The argument is the directory of
-//! the sound files of raylib.
+//! Sound on a device of miniaudio that plays nothing. An object of C,
+//! tests/std/audio_no_library.c, holds the `dlopen` that miniaudio calls and
+//! gives it none of the libraries of the system, so miniaudio falls back to its
+//! null device and no sound reaches the speakers. The master volume is 0 as
+//! well. raylib hands the mix of every sound to the program, which measures it.
+//! The argument is the directory of the sound files of raylib.
 // [LIB-28]
 import anti.audio;
 import anti.c;
@@ -14,13 +14,7 @@ import anti.text;
 import anti.time;
 
 // The libraries of the system that miniaudio asked for and did not get.
-let count_refused: int = 0;
-
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	count_refused += 1;
-	return none;
-}
+extern fn refused_libraries() -> c.int;
 
 // What the device was given since `listen`, measured on its thread.
 let count_heard: int = 0;
@@ -93,7 +87,7 @@ fn main(args: []str) -> int
 	line(f"open before the first sound: {rl.IsAudioDeviceReady()}");
 	let ping = audio.tone(1000.0, 0.1);
 	rl.SetMasterVolume(0.0);
-	line(f"open after it: {rl.IsAudioDeviceReady()}, refused {count_refused > 0}, playing {ping.playing()}");
+	line(f"open after it: {rl.IsAudioDeviceReady()}, refused {refused_libraries() > 0}, playing {ping.playing()}");
 	rl.AttachAudioMixedProcessor(mixed);
 
 	let whole = listen(ping);

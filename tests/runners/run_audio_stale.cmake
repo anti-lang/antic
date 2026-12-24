@@ -5,6 +5,7 @@
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   SOURCE    tests/std/audio_stale.anti
+#   OBJECT    the object of tests/std/audio_no_library.c
 #   MUSIC     a sound file
 #   WORK      a directory this run writes into
 
@@ -14,7 +15,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
-antic_program("${WORK}/stale" "${SOURCE}")
+antic_program("${WORK}/stale" "${SOURCE}" "${OBJECT}")
 
 function(stale case operation)
     program_expect("${case}" COMMAND "${WORK}/stale" "${MUSIC}" ${case} ABORTS

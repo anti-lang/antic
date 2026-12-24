@@ -64,14 +64,18 @@ No test of the suite makes a sound:
   mistake in that path would reach the null device and no speaker.
 - `audio_bounce.anti` is the program of the specification and holds the first guard
   alone. It never plays in its test, since the ball is far from the edge.
-- The others run on the null device of miniaudio, which plays nothing. The program
-  holds the `dlopen` that miniaudio calls and gives it no library. miniaudio
-  then finds no `CoreAudio` and falls back to the null device. The programs that play
-  set the master volume to 0 as well, before the first play. raylib hands them the mix of
-  every sound, which they measure. Each prints that its `dlopen` was called.
+- The others run on the null device of miniaudio, which plays nothing. miniaudio
+  gets no library from its `dlopen`. It then finds no `CoreAudio` and falls back to the
+  null device. The programs that play set the master volume to 0 as well, before the
+  first play. raylib hands them the mix of every sound, which they measure. Each prints
+  that its `dlopen` was called.
 - `std_audio_no_device` refuses the thread of the null device too, so no device
   opens at all. An object of C, `tests/std/audio_no_device.c`, holds that
   `pthread_create`, since the runtime calls it and an `export fn` may not have its name.
+
+The `dlopen` that refuses stands in an object of C as well, `tests/std/audio_no_library.c`.
+Each of these programs calls `refused_libraries` of it, so none links without it. The
+matrix gives the object to every program that imports `anti.audio` or `anti.graphics`.
 
 A test that opens the device of the system is wrong.
 

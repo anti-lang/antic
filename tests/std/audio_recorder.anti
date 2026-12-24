@@ -14,13 +14,7 @@ extern fn anti_rt_test_running(name: ?*byte, length: int);
 
 // A second guard beside the record: if a device opened all the same, miniaudio
 // would find no library of the system and take its null device.
-let count_refused: int = 0;
-
-export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
-{
-	count_refused += 1;
-	return none;
-}
+extern fn refused_libraries() -> c.int;
 
 // `anti test` names a test to the runtime this way.
 fn under_test(name: str)
@@ -124,6 +118,6 @@ fn main(args: []str) -> int
 		stream(text.format(f"{args[1]}/{name}"));
 	}
 	stream("");
-	line(f"device open: {rl.IsAudioDeviceReady()}, libraries asked for: {count_refused}");
+	line(f"device open: {rl.IsAudioDeviceReady()}, libraries asked for: {refused_libraries()}");
 	return 0;
 }

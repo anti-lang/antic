@@ -13,16 +13,30 @@
 #   SOURCES   the programs, separated by commas
 #   MODULES   the two modules in src/std/anti/, separated by commas
 #   TARGET    the target name
+#   CLANG     the pinned clang, which compiles the function of C that a test
+#             of sound calls
 #   OBJDUMP   llvm-objdump of the runtime archive
 #   WORK      a directory for the executables
 
 cmake_minimum_required(VERSION 3.21)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../tools/target-compile.cmake")
 
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 string(REPLACE "," ";" sources "${SOURCES}")
+# audio_recorder calls refused_libraries of tests/std/audio_no_library.c. No
+# program runs here, so an object with that function alone completes the link.
+antic_target_triple(triple "${TARGET}")
+write_bytes("${WORK}/refused.c"
+    "int refused_libraries(void);\nint refused_libraries(void) { return 0; }\n")
+execute_process(COMMAND "${CLANG}" "--target=${triple}" -c
+                        "${WORK}/refused.c" -o "${WORK}/refused.o"
+                RESULT_VARIABLE status ERROR_VARIABLE error ENCODING NONE)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "clang failed: ${error}")
+endif()
 set(texts "")
 foreach(source IN LISTS sources)
     file(READ "${source}" text)
@@ -33,7 +47,7 @@ foreach(source IN LISTS sources)
         string(APPEND exe ".exe")
     endif()
     antic_build(--target "${TARGET}" --runtime "${RUNTIME}" -o "${exe}"
-                "${source}")
+                "${source}" "${WORK}/refused.o")
     if(NOT EXISTS "${exe}")
         message(FATAL_ERROR "antic wrote no executable of ${name} for ${TARGET}")
     endif()
