@@ -797,6 +797,18 @@ static bool c_names_free(const struct options *o, const struct holding *h,
     return ok;
 }
 
+/* Say that the library file whose function first breaks a rule of the IR is
+   damaged. module names it where first is a C function or NULL. */
+static void say_damaged(const struct ir_function *first, const char *module,
+                        const struct text *errors)
+{
+    if (first != NULL && first->module != NULL) {
+        module = first->unit != NULL ? first->unit : first->module;
+    }
+    say_antic("the library file of module `%s` is damaged, since its IR "
+              "fails verification\n%s", module, text_cstr(errors));
+}
+
 /* Lower the module into ir, which holds the count libraries or nothing, and
    verify the result. file is the path that an assertion and a check record,
    which is not the path a message names. */
@@ -830,10 +842,7 @@ static bool lower_checked(const char *input, const char *file,
        file changed after that, T1457 of docs/audit/tests-findings.md. */
     if (!ok && first != NULL && first->module != NULL &&
         !ir_in_unit(first->module, first->unit, module)) {
-        say_antic("the library file of module `%s` is damaged, since its IR "
-                  "fails verification\n%s",
-                  first->unit != NULL ? first->unit : first->module,
-                  text_cstr(&errors));
+        say_damaged(first, module, &errors);
     } else if (!ok) {
         say_antic("internal error, the IR of %s fails "
                   "verification\n%s", input, text_cstr(&errors));
@@ -1930,6 +1939,7 @@ static int compile_library_file(const struct options *o,
     struct interface header;
     struct text bytes = {0};
     struct text verify_errors = {0};
+    const struct ir_function *broken;
     const struct interface **libraries = NULL;
     struct paths paths = {0};
     char error[200];
@@ -1960,9 +1970,8 @@ static int compile_library_file(const struct options *o,
     /* No module is lowered here, so lower_checked does not verify the
        program. The passes and the optimizer rely on the verifier, and a
        library file may come from anywhere. */
-    if (!ir_verify(&program, &verify_errors)) {
-        say_antic("the IR of the library files fails "
-                  "verification\n%s", text_cstr(&verify_errors));
+    if (!ir_verify_first(&program, &verify_errors, &broken)) {
+        say_damaged(broken, header.module, &verify_errors);
         goto done;
     }
     extras->libraries = libraries;

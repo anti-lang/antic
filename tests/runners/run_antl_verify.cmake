@@ -34,6 +34,11 @@ if(status EQUAL 0)
     message(FATAL_ERROR "antic --dev compiled a library file that fails "
                         "verification\n${out}${err}")
 endif()
+# The message names the module of the file, T1685. [TOOL-12]
+string(FIND "${err}" "antic: the library file of module `com.example.scale` is damaged, since its IR fails verification\n" found)
+if(found LESS 0)
+    message(FATAL_ERROR "antic --dev names no damaged library file\n${err}")
+endif()
 string(FIND "${err}" "ret i32 in a function that returns i64" found)
 if(found LESS 0)
     message(FATAL_ERROR "antic --dev failed with ${status} without the "
