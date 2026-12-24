@@ -1238,6 +1238,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     struct checker c;
     struct context top;
     struct context outside;
+    struct sema_leak **leaks;
     size_t i;
 
     memset(&c, 0, sizeof c);
@@ -1287,6 +1288,14 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     check_free_functions(&c);
     sema_check_classes(&c);
     check_member_functions(&c);
+    leaks = alloc_zeroed(c.late_count + 1, sizeof *leaks);
+    sema_find_facts(&c, c.late, c.late_count, leaks);
+    c.late_done = true;
+    for (i = 0; i < c.late_count; i++) {
+        sema_check_escapes(&c, c.late[i], leaks[i], c.diags->count);
+    }
+    free(leaks);
+    free(c.late);
     sema_find_uses(&c);
     sema_run_placing(&c);
     check_boundary(&c);

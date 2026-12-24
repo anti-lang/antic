@@ -4057,6 +4057,15 @@ antic_library_files(clashes LIBRARIES panel sheet knob desk plain
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
 antic_library_files(starts LIBRARIES starts)
+antic_library_files(stores LIBRARIES holder keeper)
+
+# A class below one of a library replaces the function that stores.
+antic_modules_test(stores
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/stores"
+    LIBRARIES holder keeper
+    PROGRAM client
+    STD lang io
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/stores")
 
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors and the tree of its library files. One that
@@ -4115,6 +4124,7 @@ foreach(case
         "modules_member_private_class_constant|levels"
         "modules_member_private_generic_constant|levels"
         "modules_module_of_a_dependency|diamond"
+        "modules_part_stored_by_a_library|stores"
         "modules_private_abstract_function_left_open|levels"
         "modules_private_class|levels"
         "modules_private_class_as_a_base|levels"
@@ -7228,6 +7238,18 @@ if(ANTIC_HOST_OS STREQUAL "windows")
             "-DTURNS=15"
             -P "${ANTIC_RUNNERS}/run_anti_build_rerun.cmake")
 endif()
+
+# The body of a function that an importer calls starts to store what it gets,
+# in the module imported and two imports below. [M-14]
+foreach(case direct through)
+    add_test(NAME anti_build_stores_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build-stores-${case}"
+            "-DCASE=${case}"
+            -P "${ANTIC_RUNNERS}/run_anti_build_stores.cmake")
+endforeach()
 
 # A project that imports anti.raylib, with an empty manifest and no
 # binding of its own, builds and runs in both modes.

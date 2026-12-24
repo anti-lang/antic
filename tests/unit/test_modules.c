@@ -325,8 +325,8 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 175, 0, 0, 0,               /* magic, version */
-    171, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
+    'A', 'N', 'T', 'L', 176, 0, 0, 0,               /* magic, version */
+    172, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
@@ -354,6 +354,7 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0,
     1, 0, 0, 0, 'x',                                /* fn scale(x) */
     0, 0, 0, 0,                                     /* no defaults */
+    0,                                              /* no facts */
     0, 0, 0, 0,                                     /* no `keep` */
     0, 0, 0, 0,                                     /* generics */
     0, 0, 0, 0,                                     /* extern symbols */
@@ -2372,6 +2373,118 @@ static void held_nones(void)
     }
 }
 
+/* The first offset of the count bytes of pattern in bytes, which must
+   hold them. */
+static size_t bytes_at(const struct text *bytes, const uint8_t *pattern,
+                       size_t count)
+{
+    size_t at;
+
+    for (at = 0; at + count <= bytes->length; at++) {
+        if (memcmp(bytes->data + at, pattern, count) == 0) {
+            return at;
+        }
+    }
+    check_failures++;
+    fprintf(stderr, "no such bytes in the file\n");
+    return SIZE_MAX;
+}
+
+/* The facts of a function name a parameter and a field by their numbers. */
+enum { FACT_STORE = 1 };
+
+/* The fact of `take` that stores the pointer. */
+static struct fact *stored_fact(struct damaged *s)
+{
+    struct symbol *sym = s->written->items[FACT_STORE];
+
+    CHECK(sym->facts != NULL && sym->facts->count == 1);
+    return &sym->facts->items[0];
+}
+
+static void fact_of_no_parameter(struct damaged *s)
+{
+    stored_fact(s)->param = 2;
+}
+
+static void fact_into_no_parameter(struct damaged *s)
+{
+    stored_fact(s)->to = 2;
+}
+
+static void fact_of_no_field(struct damaged *s)
+{
+    stored_fact(s)->from.steps[0].index = 1;
+}
+
+static void fact_of_a_type_without_fields(struct damaged *s)
+{
+    struct fact *f = stored_fact(s);
+
+    f->from.steps[0].of = f->from.steps[0].of->fields[0].type;
+}
+
+static void fact_of_an_element_too_far(struct damaged *s)
+{
+    struct fact *f = stored_fact(s);
+
+    f->from.steps[0].of = NULL;
+    f->from.steps[0].index = FACT_ELEMENTS + 1;
+}
+
+/* A library file whose facts name a parameter or a field that is not there is
+   damaged. [M-14] */
+static void damaged_facts(void)
+{
+    static const char source[] =
+        "pub struct Holder {\n"
+        "    p: *int,\n"
+        "}\n"
+        "pub fn take(to: *Holder, h: *Holder) {\n"
+        "    to.p = h.p;\n"
+        "}\n";
+    void (*const damages[])(struct damaged *) = {
+        NULL,
+        fact_of_no_parameter,
+        fact_into_no_parameter,
+        fact_of_no_field,
+        fact_of_a_type_without_fields,
+        fact_of_an_element_too_far};
+    size_t i;
+
+    for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
+        struct compilation s;
+        struct compilation reader;
+        struct ir_module program;
+        struct text bytes = {0};
+        char error[160] = "";
+        bool read;
+        compilation_open(&s);
+        CHECK(build_damaged(&s, "facts", source, damages[i], &bytes));
+        compilation_open(&reader);
+        ir_module_init(&program, &reader.arena, "main");
+        read = compilation_read(&reader, (const uint8_t *)bytes.data,
+                                bytes.length, &program, error,
+                                sizeof error) != NULL;
+        CHECK(read == (damages[i] == NULL));
+        CHECK(read || strncmp(error, "is damaged at byte ", 19) == 0);
+        ir_module_free(&program);
+        compilation_close(&reader);
+        if (damages[i] == NULL) {
+            /* One fact, of the parameter 1: a store into the parameter 0 of
+               what one step reads. A fact is a result, a store or a place, so
+               its kind is 2 at most. */
+            const uint8_t fact[] = {1, 1, 1, 0, 1};
+            const uint8_t kind = 3;
+            size_t at = bytes_at(&bytes, fact, sizeof fact);
+            CHECK(at < bytes.length);
+            refuses_poke(&bytes, at + 2, &kind, 1);
+        }
+        text_free(&bytes);
+        compilation_close(&s);
+    }
+}
+
 static void damaged_constants(void)
 {
     struct compilation s;
@@ -3121,8 +3234,8 @@ static void spelling_records(void)
 enum {
     SCALE_TYPES = 83,
     SCALE_ITEMS = 102,
-    SCALE_SYMS = 207,
-    SCALE_AGGS = 211
+    SCALE_SYMS = 208,
+    SCALE_AGGS = 212
 };
 
 /* The index of link k of a chain of n: each link names the next one
@@ -5737,6 +5850,7 @@ static bool body_function_reads(uint8_t kind, uint8_t marks, uint8_t vis)
     put_u8(&e, 0);
     put_u8(&d, 0);                      /* the field takes no default */
     put_u32(&d, 0);                     /* `g` takes no default */
+    put_u8(&d, 0);                      /* and has no facts */
     ok = scale_reads(4, &e, &d);
     text_free(&e);
     text_free(&d);
@@ -5802,6 +5916,7 @@ static bool enum_body_reads(uint8_t marks, uint32_t fn_type, uint8_t vis)
     put_u32(&e, 4);
     put_u8(&e, 0);
     put_u32(&d, 0);                     /* `g` takes no default */
+    put_u8(&d, 0);                      /* and has no facts */
     put_u8(&d, CONST_INT);              /* `K` is 7 */
     put_u64(&d, 7);
     ok = scale_reads(4, &e, &d);
@@ -5949,9 +6064,11 @@ static bool interface_reads(const struct scale_interface *i)
     put_self_function(&e, 6, 7, 2);
     put_self_function(&e, 6, 9, 0);
     put_u32(&d, 0);                     /* g of s0: no default */
+    put_u8(&d, 0);                      /* and no facts */
     put_u8(&d, 0);                      /* the field takes no default */
     if (i->gives) {
         put_u32(&d, 0);
+        put_u8(&d, 0);
     }
     ok = scale_reads(9, &e, &d);
     text_free(&e);
@@ -6042,7 +6159,7 @@ static bool keeps_read(uint32_t count, uint8_t mark)
     uint32_t i;
     bool ok;
 
-    CHECK(scale_antl[KEEPS - 5] == 'x');
+    CHECK(scale_antl[KEEPS - 6] == 'x');
     text_append_bytes(&b, (const char *)scale_antl, KEEPS);
     put_u32(&b, count);
     for (i = 0; i < count; i++) {
@@ -8696,23 +8813,6 @@ static void handler_past_kinds(struct damaged *s)
     tree_let(s, "caught")->as.call.handler.kind = HANDLE_TRY + 1;
 }
 
-/* The first offset of the count bytes of pattern in bytes, which must
-   hold them. */
-static size_t bytes_at(const struct text *bytes, const uint8_t *pattern,
-                       size_t count)
-{
-    size_t at;
-
-    for (at = 0; at + count <= bytes->length; at++) {
-        if (memcmp(bytes->data + at, pattern, count) == 0) {
-            return at;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no such bytes in the file\n");
-    return SIZE_MAX;
-}
-
 /* The marks of a function of a class body take seven bits, the last for a
    `construct` that calls its base alone, and those of
    the function record of an extern symbol seven. Bit 4 and bit 2 marked
@@ -9160,6 +9260,7 @@ void test_modules(void)
     damaged_fields();
     damaged_constants();
     held_nones();
+    damaged_facts();
     damaged_variables();
     damaged_relocations();
     damaged_signatures();

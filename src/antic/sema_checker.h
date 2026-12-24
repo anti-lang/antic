@@ -17,7 +17,7 @@
    functions and what they capture. sema_value.c holds the value rules:
    what a teardown reaches, and where a class value is made and refused.
    sema_escape.c refuses a reference to a local that would outlive the
-   local.
+   local, and sema_facts.c finds what each body does with its parameters.
    sema_json.c refuses a type that JSON has no text for.
    sema_generic.c checks generics, sema_place.c finds how each uses its
    type parameters, and sema_copies.c compiles their copies. sema_hash.c checks hashing and the default `==`, and
@@ -110,6 +110,13 @@ struct handler_state {
 };
 
 struct checker {
+    /* DESIGN: `escaping-local` reads the facts of the functions that a body
+       calls, so it runs once every body of the module is checked, over late.
+       After that, a copy of a generic is checked at once. */
+    struct item **late;
+    size_t late_count;
+    size_t late_capacity;
+    bool late_done;
     struct types *types;
     struct arena *arena;
     struct diagnostics *diags;
@@ -841,13 +848,38 @@ void sema_find_uses(struct checker *c);
    out of a lock, by `M-14`. in is empty for the generic function itself. */
 void sema_note_unlocked(struct type *t, struct name in);
 
+/* sema_facts.c */
+
+/* A reference to a local that surely outlives it, by the facts of the functions
+   that a body calls. */
+struct sema_leak {
+    const struct expr *at;          /* the argument, or the value of a `=` or a
+                                       `return` */
+    const struct symbol *local;
+    const struct expr *made;        /* what `&` stands before */
+    int ends;                       /* the line where the local ends */
+    const struct symbol *into;      /* the local of a block around that holds it
+                                       then, or NULL */
+    const struct symbol *by;        /* the function that stores it, or NULL */
+    uint8_t param;                  /* the parameter of by, and the part of it */
+    struct fact_path from;
+    struct sema_leak *next;
+};
+
+/* Find the facts of the count functions of items, whose bodies have no error,
+   and the leaks of each in the list of its index. */
+void sema_find_facts(struct checker *c, struct item *const *items,
+                     size_t count, struct sema_leak **leaks);
+/* The facts of the function that the call e surely runs, or NULL. */
+const struct fn_facts *sema_facts_of(const struct expr *e);
+
 /* sema_escape.c */
 
 /* The safety check `escaping-local` over the body of it, which the
-   checker checked. It reads nothing when a diagnostic from index first
-   on is an error. */
+   checker checked, and the leaks of it. It reads nothing when a diagnostic
+   from index first on is an error. */
 void sema_check_escapes(struct checker *c, const struct item *it,
-                        size_t first);
+                        const struct sema_leak *leaks, size_t first);
 /* Whether t is a pointer to an `Atomic`, a `Channel` or a `Locked`, which
    leaves a lock once it is read, by `M-14`. */
 bool sema_guards_itself(const struct type *t);

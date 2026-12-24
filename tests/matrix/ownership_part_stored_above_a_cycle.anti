@@ -1,0 +1,44 @@
+//! [M-14] The store stands in a function that calls two functions which call
+//! each other, and those stand above it and below it in the file.
+
+struct Holder
+{
+	p: *int,
+}
+
+let seen: ?*int = none;
+let turns: int = 0;
+
+fn even(n: int)
+{
+	turns += 1;
+	if n > 0 {
+		odd(n - 1);
+	}
+}
+
+fn stash(h: *Holder)
+{
+	let p = h.p;
+	even(3);
+	seen = p;
+}
+
+fn odd(n: int)
+{
+	if n > 0 {
+		even(n - 1);
+	}
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn main() -> int
+{
+	let x = 1;
+	stash(hold(&x));
+	return 0;
+}

@@ -100,6 +100,7 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_escape.c
     src/antic/sema_export.c
     src/antic/sema_expr.c
+    src/antic/sema_facts.c
     src/antic/sema_operator.c
     src/antic/sema_pattern.c
     src/antic/sema_stmt.c

@@ -1,0 +1,86 @@
+//! [M-14] Correct programs that store a part through one name of an object and
+//! take it back by another: the element of an array, the local that a field
+//! points at, and a `defer`. No call here may be refused.
+
+import anti.io;
+
+struct Holder
+{
+	p: ?*int,
+}
+
+class Last
+{
+	pub seen: ?*int = none,
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn stash(l: *Last, h: *Holder)
+{
+	l.seen = h.p;
+}
+
+fn reset_by_name()
+{
+	let ls = [Last { }, Last { }];
+	let p = &ls[1];
+	{
+		let x = 7;
+		let h = hold(&x);
+		stash(p, h);
+		ls[1].seen = none;
+		delete(h);
+	}
+	if ls[1].seen == none {
+		io.println("name");
+	}
+}
+
+struct Way
+{
+	to: *Last,
+}
+
+fn reset_through_a_struct()
+{
+	let l = Last { };
+	let c = Way { to: &l };
+	{
+		let x = 7;
+		let h = hold(&x);
+		stash(c.to, h);
+		l.seen = none;
+		delete(h);
+	}
+	if l.seen == none {
+		io.println("struct");
+	}
+}
+
+fn reset_by_a_defer()
+{
+	let l = Last { };
+	let p = &l;
+	{
+		defer l.seen = none;
+		let x = 8;
+		let h = hold(&x);
+		stash(p, h);
+		delete(h);
+	}
+	if l.seen == none {
+		io.println("defer");
+	}
+}
+
+fn main() -> int
+{
+	reset_by_name();
+	reset_through_a_struct();
+	reset_by_a_defer();
+	return 0;
+}

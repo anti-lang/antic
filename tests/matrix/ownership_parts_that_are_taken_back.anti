@@ -1,0 +1,360 @@
+//! [M-14] Correct programs that take a stored part back, or change a result
+//! before the `return`, in a way that the place of the store does not show: a
+//! call around the storing one, the `delete` of an object around the place or
+//! through an interface, a `destruct`, an operator hook, a `construct` and the
+//! end of an error. No call here may be refused.
+
+import anti.collection.{List};
+import anti.io;
+import anti.lang;
+
+struct Holder
+{
+	p: ?*int,
+}
+
+fn held(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+class Build
+{
+	pub from: ?*int = none,
+
+	pub fn take(self, h: Holder) -> *Build
+	{
+		self.from = h.p;
+		return self;
+	}
+
+	pub fn build(self) -> int
+	{
+		let n = 0;
+		if let k = self.from {
+			n = *k;
+		}
+		self.from = none;
+		return n;
+	}
+
+	pub fn reset(self)
+	{
+		self.from = none;
+	}
+}
+
+fn chained(b: *Build) -> int
+{
+	let x = 1;
+	return b.take(held(&x)).build();
+}
+
+fn chained_as_a_statement(b: *Build)
+{
+	let x = 2;
+	b.take(held(&x)).reset();
+}
+
+class Last
+{
+	pub seen: ?*int = none,
+
+	pub fn show(self, name: str)
+	{
+		if let k = self.seen {
+			io.println(f"{name} {*k}");
+		} else {
+			io.println(f"{name} none");
+		}
+	}
+}
+
+fn stash(l: *Last, h: *Holder)
+{
+	l.seen = h.p;
+}
+
+fn enter(l: *Last, h: Holder) -> *Last
+{
+	l.seen = h.p;
+	return l;
+}
+
+fn leave(l: *Last) -> int
+{
+	let n = 0;
+	if let k = l.seen {
+		n = *k;
+	}
+	l.seen = none;
+	return n;
+}
+
+fn an_argument(l: *Last) -> int
+{
+	let x = 3;
+	return leave(enter(l, held(&x)));
+}
+
+class Query
+{
+	pub parts: List<?*int> = List<?*int> { },
+
+	pub fn bind(self, h: Holder) -> *Query
+	{
+		self.parts.push(h.p);
+		return self;
+	}
+
+	pub fn run(self) -> int
+	{
+		let sum = 0;
+		for p in self.parts {
+			if let k = p {
+				sum += *k;
+			}
+		}
+		self.parts.clear();
+		return sum;
+	}
+}
+
+fn chained_twice(q: *Query) -> int
+{
+	let a = 1;
+	let b = 3;
+	return q.bind(held(&a)).bind(held(&b)).run();
+}
+
+class Around
+{
+	pub last: Last = Last { },
+}
+
+fn deleted_around(w: *Around)
+{
+	let x = 5;
+	let h = hold(&x);
+	stash(&w.last, h);
+	io.println("around");
+	delete(h);
+	delete(w);
+}
+
+interface Thing
+{
+	fn show(self, name: str);
+}
+
+class Kept implements Thing
+{
+	pub last: Last = Last { },
+
+	pub fn show(self, name: str)
+	{
+		self.last.show(name);
+	}
+}
+
+fn deleted_as_an_interface(k: *Kept)
+{
+	let x = 6;
+	let h = hold(&x);
+	let t: *Thing = k;
+	stash(&k.last, h);
+	io.println("interface");
+	delete(h);
+	delete(t);
+}
+
+let safe: int = 42;
+
+class Guard
+{
+	pub h: *Holder,
+
+	pub fn destruct(self)
+	{
+		self.h.p = &safe;
+	}
+}
+
+fn swept(p: *int) -> *Holder
+{
+	let h = hold(p);
+	let g = Guard { h: h };
+	return h;
+}
+
+fn changed_by_a_destruct(l: *Last)
+{
+	let x = 9;
+	let h = swept(&x);
+	stash(l, h);
+	delete(h);
+}
+
+let current: ?*int = none;
+
+fn note(h: Holder)
+{
+	current = h.p;
+}
+
+struct Sum
+{
+	n: int = 0,
+
+	operator fn neg(self) -> Sum
+	{
+		current = none;
+		return Sum { n: -self.n };
+	}
+
+	operator fn eq(self, o: Sum) -> bool
+	{
+		current = none;
+		return self.n == o.n;
+	}
+}
+
+struct Two
+{
+	sum: Sum,
+}
+
+fn by_a_hook() -> int
+{
+	let x = 1;
+	let s = Sum { n: 2 };
+	note(held(&x));
+	let t = -s;
+	return t.n;
+}
+
+fn by_a_hook_of_a_field() -> bool
+{
+	let x = 1;
+	let s = Two { sum: Sum { n: 2 } };
+	note(held(&x));
+	return s == s;
+}
+
+class Fresh
+{
+	pub n: int = 0,
+
+	pub fn construct(self)
+	{
+		current = none;
+	}
+}
+
+fn fresh<T: Default>() -> *T
+{
+	return alloc T();
+}
+
+fn by_a_construct() -> *Fresh
+{
+	let x = 1;
+	note(held(&x));
+	return fresh<Fresh>();
+}
+
+class Oops inherits lang.Error
+{
+	pub fn construct(self)
+	{
+		self.super.construct(1, "oops");
+	}
+
+	fn destruct(self)
+	{
+		current = none;
+	}
+}
+
+fn give(e: *Oops) may fail
+{
+	fail e;
+}
+
+fn note_and_give(h: Holder, e: *Oops) may fail
+{
+	current = h.p;
+	fail e;
+}
+
+fn note_and_hand_on(h: Holder, e: *Oops) may fail
+{
+	current = h.p;
+	try give(e);
+}
+
+fn by_an_error()
+{
+	let x = 1;
+	let e = alloc Oops();
+	note(held(&x));
+	give(e) catch { };
+}
+
+fn by_the_error_of_the_storing_call()
+{
+	let x = 1;
+	let e = alloc Oops();
+	note_and_give(held(&x), e) catch { };
+}
+
+fn by_an_error_handed_on()
+{
+	let x = 1;
+	let e = alloc Oops();
+	note_and_hand_on(held(&x), e) catch { };
+}
+
+fn by_the_end_of_a_handler()
+{
+	let x = 1;
+	let e = alloc Oops();
+	give(e) catch {
+		note(held(&x));
+	};
+}
+
+fn main() -> int
+{
+	let b = Build { };
+	io.println(f"chain {chained(&b)}");
+	chained_as_a_statement(&b);
+	io.println(f"statement {b.from == none}");
+	let l = Last { };
+	io.println(f"argument {an_argument(&l)}");
+	l.show("argument");
+	let q = Query { };
+	io.println(f"query {chained_twice(&q)}");
+	deleted_around(alloc Around { });
+	deleted_as_an_interface(alloc Kept { });
+	changed_by_a_destruct(&l);
+	l.show("destruct");
+	io.println(f"hook {by_a_hook()} {current == none}");
+	io.println(f"field {by_a_hook_of_a_field()} {current == none}");
+	delete(by_a_construct());
+	io.println(f"construct {current == none}");
+	by_an_error();
+	io.println(f"error {current == none}");
+	by_the_error_of_the_storing_call();
+	io.println(f"own error {current == none}");
+	by_an_error_handed_on();
+	io.println(f"handed on {current == none}");
+	by_the_end_of_a_handler();
+	io.println(f"handler {current == none}");
+	return 0;
+}

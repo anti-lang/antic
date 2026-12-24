@@ -21,16 +21,4 @@ no_llvm_cov_packed T138 The test matches the refusal of check-llvm on its text a
 std_regex_line_start_after_a_cut_character T1601 PCRE2 reads a cut character at its full length and takes it for a newline, in a pattern with `(*ANY)` or `(*ANYCRLF)`.
 std_graphics_second_window T921 raylib keeps highdpi and msaa of the window before, and no function of it takes them away.
 matrix_ownership_field_that_holds_a_lent_pointer_refused T1101 antic takes an argument that holds a parameter without `keep`, and the callee stores it.
-matrix_ownership_object_of_a_receiver_passed_on_refused T1105 antic takes the object that a function of a local made from its receiver as an argument, and the callee stores the reference in it.
-matrix_ownership_element_of_a_receiver_passed_on_refused T1105 antic takes an element of a slice that a function of a local gave as an argument, and the callee stores the reference in it.
-matrix_ownership_optional_of_a_receiver_passed_on_refused T1105 antic takes the value of a `?*T` that a function of a local gave as an argument, and the callee stores the reference in it.
-matrix_ownership_tuple_part_of_a_receiver_passed_on_refused T1105 antic takes a part of a tuple that a function of a local gave as an argument, and the callee stores the reference in it.
-matrix_ownership_field_of_a_result_as_the_receiver_refused T1105 antic takes a pointer read out of an object that a function of a local gave as a receiver, and the callee stores the reference in it.
-matrix_ownership_object_of_an_argument_passed_on_refused T1105 antic takes the object that a function made from an argument as an argument, and the callee stores the reference in it.
-matrix_ownership_field_that_a_function_gives_again_refused T1105 antic takes the `self` that a function of a pointer read out of a result gives as an argument, and the callee stores the reference in it.
-matrix_ownership_pointer_that_a_function_reads_out_refused T1105 antic takes the pointer that a function read out of its argument as an argument, and the callee stores the reference in it.
-matrix_ownership_part_of_a_slice_of_a_getter_passed_on_refused T1105 antic takes a part of a slice that a function of a local gave as an argument, and the callee stores the reference in it.
-matrix_ownership_struct_that_a_call_gives_passed_on_refused T1105 antic takes the struct that a function made from an argument as an argument, and the callee stores the reference in it.
-matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the element that an iterator made of a local gives as an argument, and the callee stores the reference in it.
-matrix_ownership_address_of_a_field_of_a_result_passed_on_refused T1105 antic takes the address of a field of what a function of a local gave as an argument, and the callee stores the reference in it.
-matrix_generics_value_that_a_cast_makes_in_a_generic_refused T1110 antic takes a T that a generic makes of a place of its own by a cast, in another generic.
+matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the element that an iterator made of a local gives as an argument, and the callee stores the reference in it. The facts of a body say nothing of a loop.

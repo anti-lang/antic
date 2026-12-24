@@ -1,0 +1,1 @@
+ownership_part_stored_in_a_block_around.anti:29:10: error: `take` stores `h.p`, which is `&x`, and `x` ends at line 30, put `x` in an object of `alloc` and `defer` its `delete` before `k` [escaping-local]

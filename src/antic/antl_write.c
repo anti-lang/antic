@@ -251,7 +251,20 @@ void antl_visit_value(struct writer *w, const struct const_value *v)
     }
 }
 
-/* The types the constant defaults of a function's parameters name. */
+/* The types that the reads of p name. */
+static void visit_path(struct writer *w, const struct fact_path *p)
+{
+    size_t i;
+
+    for (i = 0; i < p->count; i++) {
+        if (p->steps[i].of != NULL) {
+            antl_visit_type(w, p->steps[i].of);
+        }
+    }
+}
+
+/* The types that the constant defaults of the parameters of a function and its
+   facts name. */
 void antl_visit_defaults(struct writer *w, const struct symbol *sym)
 {
     size_t i;
@@ -260,6 +273,10 @@ void antl_visit_defaults(struct writer *w, const struct symbol *sym)
         if (sym->defaults[i].value != NULL) {
             antl_visit_value(w, sym->defaults[i].value);
         }
+    }
+    for (i = 0; sym->facts != NULL && i < sym->facts->count; i++) {
+        visit_path(w, &sym->facts->items[i].from);
+        visit_path(w, &sym->facts->items[i].in);
     }
 }
 
@@ -774,6 +791,46 @@ void antl_put_param_defaults(struct writer *w, const struct symbol *sym)
     }
 }
 
+static void put_path(struct writer *w, const struct fact_path *p)
+{
+    size_t i;
+
+    antl_put_u8(w, (uint8_t)p->count);
+    for (i = 0; i < p->count; i++) {
+        antl_put_type_or_none(w, p->steps[i].of);
+        antl_put_u32(w, p->steps[i].index);
+    }
+}
+
+/* DESIGN: the facts of a body travel with its signature, by the last lines on
+   `M-14` of docs/v2-decisions.md, since the check of an importer reads them.
+   So they are the one part of the interface that depends on a body. A step
+   names the type that has the field, which the reader checks.
+
+   DESIGN: the facts stay out of the digest of a generic. It names the compiled
+   copies, and no code of a copy depends on a fact. */
+void antl_put_facts(struct writer *w, const struct symbol *sym)
+{
+    size_t count = sym->facts != NULL ? sym->facts->count : 0;
+    size_t i;
+
+    antl_digest_hold(w->digest);
+    antl_put_u8(w, (uint8_t)count);
+    for (i = 0; i < count; i++) {
+        const struct fact *f = &sym->facts->items[i];
+        antl_put_u8(w, f->param);
+        antl_put_u8(w, f->stores ? 1 : f->inside ? 2 : 0);
+        if (f->stores) {
+            antl_put_u8(w, f->to);
+        }
+        put_path(w, &f->from);
+        if (!f->stores) {
+            put_path(w, &f->in);
+        }
+    }
+    antl_digest_release(w->digest);
+}
+
 /* DESIGN: the `keep` marks travel with each signature, by `M-16` of
    docs/v2-spec.md, so a change of one changes the digest of the file. A
    count gives the parameters, `self` included, and is 0 when the function
@@ -820,6 +877,7 @@ static void put_defaults(struct writer *w, const struct type *t)
     for (i = 0; t->generic == NULL && i < t->member_count; i++) {
         if (carried_member(t, t->members[i])) {
             antl_put_param_defaults(w, t->members[i]->symbol);
+            antl_put_facts(w, t->members[i]->symbol);
         }
     }
     /* The values of the constants of the body, in the order of their
@@ -1346,6 +1404,7 @@ bool antl_write(struct text *out, const struct interface *iface,
                 antl_put_bytes(&w, sym->params[j].text, sym->params[j].length);
             }
             antl_put_param_defaults(&w, sym);
+            antl_put_facts(&w, sym);
             antl_put_keeps(&w, sym);
         }
         if (sym->kind == SYMBOL_EXTERN_FN) {

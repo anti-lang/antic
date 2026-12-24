@@ -1,1 +1,1 @@
-ownership_part_of_a_slice_of_a_getter_passed_on.anti:36:14: error: `Counter.all(...)[0..1]` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]
+ownership_part_of_a_slice_of_a_getter_passed_on.anti:36:14: error: `stash_first` stores `s[0].p`, which is `&c`, and `c` ends at line 38, make `c` with `alloc` [escaping-local]

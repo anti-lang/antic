@@ -2500,6 +2500,115 @@ Sir Robin, Sir Galahad
 
 No text has a `delete` of its own. All of them go with `texts` at the end of `main`.
 
+**Parts that a function stores.** A new object may hold the address of a local, and a call may take that object. It is refused where every run of the function called stores the part that holds the address.
+
+```anti refused
+//! error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 24, put `x` in an object of `alloc` [escaping-local]
+struct Holder
+{
+	p: *int,
+}
+
+class Last
+{
+	pub seen: ?*int = none,
+
+	pub fn stash(self, h: *Holder)
+	{
+		self.seen = h.p;
+	}
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn leaks(l: *Last)
+{
+	let x = 1;
+	l.stash(hold(&x));
+}
+```
+
+The signature stays the contract: a function marks a parameter with `keep` to store the argument itself. What a body does with the parts of an argument finds a program that is wrong for certain, and nothing else. The library file of a module says it, so the refusal holds across modules. A body that starts to store a part may refuse a caller in another module.
+
+The message names the function, the part it stores and the local. An object of `alloc` lives until its `delete`, so make the local with `alloc` and delete it after the last use of the holder. For an `int` or another plain value, put it in a field of such an object.
+
+The check passes a call where the function stores another field, and one where anything after the store may take it back.
+
+```anti
+//! name: borrowed
+import anti.io;
+
+class World
+{
+	pub enemies: int = 0,
+
+	pub fn spawn(self, keep name: str) -> *Actor
+	{
+		self.enemies += 1;
+		return alloc Actor { world: self, name: name };
+	}
+}
+
+class Actor
+{
+	pub world: *World,
+	pub name: str,
+}
+
+class Screen
+{
+	pub last: str = "",
+	pub current: ?*World = none,
+
+	pub fn note(self, a: *Actor)
+	{
+		self.last = a.name;
+	}
+
+	pub fn show(self)
+	{
+		if let w = self.current {
+			io.println(f"{w.enemies} after {self.last}");
+		}
+	}
+
+	pub fn run(self, a: *Actor)
+	{
+		self.current = a.world;
+		self.show();
+		self.current = none;
+	}
+}
+
+fn main() -> int
+{
+	let s = Screen { };
+	let w = World { };
+	let a = w.spawn("orc");
+	defer delete(a);
+	s.note(a);
+	s.run(a);
+	return 0;
+}
+```
+
+```text output
+1 after orc
+```
+
+`note` stores the name and not the world. `run` lends the world to `show` and takes it back.
+
+A store counts under these rules:
+
+- It is a plain statement of the body. A store in a branch, a loop, a `defer` or a handler counts for nothing, and neither does one after a way out.
+- The function called is known. A public method called through a pointer is not, since a class in another module may replace it. It is known for an object in a variable of its own class, as `s` in `main`.
+- Nothing after the store may change an object. Reads, new objects, `io.println` of plain values and an `=` to a number change none. Any other `=`, a `delete`, a `destruct` and most calls may.
+
+A result counts the same way, from the point where the value is made. Every `return` must give the same part of the argument.
+
 **Where the check is stricter than the program.** It proves no order between statements, so it refuses some programs that would run right.
 
 - A pointer that may lead to several places counts as leading to all of them.
@@ -2510,10 +2619,9 @@ No text has a `delete` of its own. All of them go with `texts` at the end of `ma
 
 ### What the compiler does not find
 
-The check sees one function, and what a type does not show it does not see. Each of these compiles and leaves a pointer to an ended place.
+The check walks one function. Of the functions it calls it knows the signature and what their bodies store. What a type does not show it does not see. Each of these compiles and leaves a pointer to an ended place.
 
-- A `next` of the program that gives the address of a field of its own iterator. The element leaves the block of a local iterator, as `leaves` below shows. The iterators of the library have no such `next`.
-- A generic that casts the address of a part of its own value to its `T`, `*(&p as *T)`, and is called by another generic.
+- A `next` of the program that gives the address of a field of its own iterator. The element leaves the block of a local iterator. The iterators of the library have no such `next`.
 - A parameter that comes back from a call, `let g = same(p);`, and is then stored without `keep`.
 - A pointer to a field that a class below declares, given by a function that takes the class above. `part_of(b)` with a `b: *Base` that leads to a local `Low` may return a struct that holds `&low.n`, found by `b as? *Low`.
 - A value given to a field, `g.player = e;`, and then used in another form than a plain `return e;`: `out.push(e);`, `return e.s;` or `return (e, 1);`. The same holds for an element `x` that goes through a function, `return id(x);`.
@@ -2528,8 +2636,12 @@ The check sees one function, and what a type does not show it does not see. Each
 - A cast that hides what a pointer leads to, such as `p as *u32` of a `p: *int` in a struct that a function returns.
 - A store through the address of an `own` field, `let at = &b.one; *at = &n;`. The teardown of `b` then deletes a local, which is a bad free.
 - A parameter without `keep` inside a struct, `use(Pair { a: p, b: p })` or `store(&h)` of a local `h` that holds it, whose part the function stores.
-- The result of a call that holds a reference, `stash(hold(&x))`, where `stash` stores a part of it.
-- An `eq` or another operator function that stores a field of its operand.
+- A part that a function puts in a list it was given, `l.push(h.p);` or in a list of its own object, `self.parts.push(h.p);`.
+- A holder that lies in a list, `stash(l[0])`, one that a loop gives, `for h in l { stash(h); }`, and a part that a function literal stores.
+- A store under a condition, `if h.live { self.seen = h.p; }`, and a result that only one of two `return`s gives.
+- The result of a call that holds a reference, where antic does not know the body that stores the part. That is a call through an interface or a function value, as `leaves` below shows, an `extern fn`, and a public method through a pointer.
+- A part that a function reads from another object than the one that holds the reference, `last = a.next;`. The same holds for a part behind more than four reads.
+- A store that a later statement might take back and does not. `h.track(hold(&x)); h.next_frame();` compiles where `next_frame` changes any object.
 - A reference to a later local, read at the end of the block in one of these ways:
   - by a function that a `destruct` calls with the pointer, `if let k = self.m { k.show(); }`
   - by a `destruct` of another module
@@ -2544,32 +2656,39 @@ The check sees one function, and what a type does not show it does not see. Each
   - after a later `=` that gives the place another value on some paths alone, `h.m = &c; if done { h.m = none; }`
 
 ```anti
-struct Counter
+struct Holder
 {
-	n: int = 0,
-	done: bool = false,
+	p: *int,
+}
 
-	operator fn next(self) -> ?*int
+interface Watcher
+{
+	fn watch(self, h: *Holder);
+}
+
+class Last implements Watcher
+{
+	pub seen: ?*int = none,
+
+	pub fn watch(self, h: *Holder)
 	{
-		if self.done {
-			return none;
-		}
-		self.done = true;
-		return &self.n;
+		self.seen = h.p;
 	}
 }
 
-fn leaves() -> ?*int
+fn hold(p: *int) -> *Holder
 {
-	let c = Counter { n: 7 };
-	for p in c {
-		return p;
-	}
-	return none;
+	return alloc Holder { p: p };
+}
+
+fn leaves(w: *Watcher)
+{
+	let x = 1;
+	w.watch(hold(&x));
 }
 ```
 
-`leaves` compiles, and its caller reads a frame that has ended. An iterator that gives values, `?int`, has no such mistake.
+`leaves` compiles, and the `Last` of its caller points into a frame that has ended. A function that takes the `*Last` itself is refused.
 
 **A use after the end** of an object on the heap compiles as well. `delete` ends an object for every pointer to it, and no check of the compiler follows them. That covers a second `delete`, two `own` fields with one object, and a function literal that reads an object after its `delete`. It covers the slice of `items()` and the pointers of `refs()` of a list too, since a `push` that grows the list frees the block they lead into. [Chapter 16]({{% relref "16-collections#list" %}}) describes the growth.
 
@@ -2638,7 +2757,7 @@ fn stale() -> int
 - `anti_rt_delete` runs the teardown of the node and gives its memory to `free`.
 - The `load` reads `n` from the freed memory. `free` may have handed the block to the allocator's lists, so the load reads whatever stands there.
 
-Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file.
+Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file. `sema_find_facts` of `src/antic/sema_facts.c` finds what each body does with the parts of its parameters.
 
 ### What it costs
 

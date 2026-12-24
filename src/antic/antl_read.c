@@ -236,6 +236,87 @@ void antl_read_param_defaults(struct reader *r, struct symbol *sym)
     sym->default_count = count;
 }
 
+/* A path, each step of which names a field that its type has. */
+static void read_path(struct reader *r, struct fact_path *p)
+{
+    uint8_t count = antl_get_u8(r);
+    size_t i;
+
+    if (count > FACT_STEPS) {
+        antl_damaged(r);
+        return;
+    }
+    for (i = 0; i < count && !r->failed; i++) {
+        struct fact_step *s = &p->steps[i];
+        s->of = antl_type_or_none(r);
+        s->index = antl_get_u32(r);
+        if (r->failed) {
+            return;
+        }
+        if (s->of == NULL ? s->index > FACT_ELEMENTS
+                          : !types_has_fields(s->of) ||
+                                s->index >= s->of->field_count) {
+            antl_damaged(r);
+        }
+    }
+    p->count = count;
+}
+
+static void read_facts(struct reader *r, struct symbol *sym)
+{
+    uint8_t count = antl_get_u8(r);
+    const struct fn_facts *listed = sym->facts;
+    size_t params;
+    size_t i;
+
+    if (r->failed || count == 0) {
+        return;
+    }
+    if (count > FACTS_MAX || sym->type == NULL || sym->type->kind != TYPE_FN) {
+        antl_damaged(r);
+        return;
+    }
+    params = sym->type->param_count;
+    sym->facts = antl_allocate(r, 1, sizeof *sym->facts);
+    sym->facts->items = antl_allocate(r, count, sizeof *sym->facts->items);
+    for (i = 0; i < count && !r->failed; i++) {
+        struct fact *f = &sym->facts->items[i];
+        uint8_t kind;
+        memset(f, 0, sizeof *f);
+        f->param = antl_get_u8(r);
+        kind = antl_get_u8(r);
+        f->stores = kind == 1;
+        f->inside = kind == 2;
+        f->to = f->stores ? antl_get_u8(r) : 0;
+        if (!r->failed && (kind > 2 || f->param >= params ||
+                           (f->stores && f->to != FACT_OUTSIDE &&
+                            f->to >= params))) {
+            antl_damaged(r);
+        }
+        read_path(r, &f->from);
+        if (!f->stores) {
+            read_path(r, &f->in);
+        }
+    }
+    sym->facts->count = r->failed ? 0 : count;
+    /* A public generic stands among the items and among the declarations, and
+       both say the same of it. */
+    if (!r->failed && listed != NULL &&
+        (listed->count != count ||
+         memcmp(listed->items, sym->facts->items,
+                count * sizeof *listed->items) != 0)) {
+        antl_damaged(r);
+    }
+}
+
+/* The writer keeps them out of the digest as well. */
+void antl_read_facts(struct reader *r, struct symbol *sym)
+{
+    antl_digest_hold(r->digest);
+    read_facts(r, sym);
+    antl_digest_release(r->digest);
+}
+
 void antl_read_keeps(struct reader *r, struct symbol *sym)
 {
     uint32_t count = antl_get_count(r, 1);
@@ -1201,6 +1282,7 @@ static void read_struct_defaults(struct reader *r, const struct field_refs *s)
     }
     for (j = 0; j < s->member_count && !r->failed; j++) {
         antl_read_param_defaults(r, s->members[j]->symbol);
+        antl_read_facts(r, s->members[j]->symbol);
     }
     for (j = 0; j < s->value_count && !r->failed; j++) {
         struct symbol *sym = s->values[j]->symbol;
@@ -1519,6 +1601,7 @@ void antl_read_items(struct reader *r)
                 }
                 sym->params = names;
                 antl_read_param_defaults(r, sym);
+                antl_read_facts(r, sym);
                 antl_read_keeps(r, sym);
                 ok = sym->keep_count <= sym->type->param_count;
             }

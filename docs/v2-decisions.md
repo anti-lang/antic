@@ -696,9 +696,9 @@ each, until Eddie reviews them.
   of the object behind the result, at any depth, may be a receiver:
   `w.player().stats.bump()`. Where its own type may hold the reference it is no
   other argument. Reason: `M-11` lets a local reference stand as an argument
-  alone, and these are the commonest forms of a program with objects. An address
-  gets out where the function that takes the result stores a part of it,
-  `stash(mk(&x))`, T1105.
+  alone, and these are the commonest forms of a program with objects. A function
+  that takes the result and stores a part of it, `stash(mk(&x))`, is refused by
+  the facts of `M-14`, T1105.
 - `[provisional]` `M-11`: the address of a value that `S-8` gives until the end of its
   statement, and of a part of one, is a local reference whose scope is the statement.
   Where it outlives the statement it is refused with "`mk(...)` ends with this
@@ -718,9 +718,9 @@ each, until Eddie reviews them.
   local that has a name, and this value has none. This costs a chain by
   value where the struct holds a pointer to a type of its own parts. Operators,
   `let c = a * b + d;`, and functions, `let q = query(cols).where("x").take(3);`, are
-  refused there. A `let` for each step is the way out: `let t = a * b;`. An address gets out where a
-  generic makes a `T` of a place by a cast, `*(&p as *T)`, and is called by another
-  generic, T1110.
+  refused there. A `let` for each step is the way out: `let t = a * b;`. A generic that makes a
+  `T` of a place by a cast, `*(&p as *T)`, says so in its facts, so another generic
+  that returns the `T` is refused, T1110.
 - `[provisional]` `M-11`: a part whose type has no pointer holds nothing of the
   references beside it, so `sum(part(&w).items[0..2])` passes. Reason: an array of
   `int` leads nowhere.
@@ -771,9 +771,9 @@ each, until Eddie reviews them.
   operator, and a call the compiler writes, take a value that holds a local
   reference. Reason: the program wrote no argument there that it could pass
   alone, and the letter would refuse `a == b` on structs that hold a slice.
-  The hook reads a field of its operand, which `M-14` does not derive, so an
-  address gets out: `v == w` with `v.p = &x`, whose `eq(self, b: V)` does
-  `seen = b.p;`.
+  The hook reads a field of its operand, which `M-14` does not derive. By the facts of
+  `M-14` it is refused where the hook surely stores that field: `w == v` with
+  `v.p = &x`, whose `eq(self, b: V)` does `seen = b.p;`.
 - `[provisional]` `M-11`: an element that a loop hook gives by value holds what the
   value looped over holds, by the types, and `&e` over a hook has the origin of the
   collection. Where `next` writes a type parameter of the iterator as its result, the
@@ -945,6 +945,45 @@ each, until Eddie reviews them.
   local inside an argument and not a lent parameter there. `let g = same(p);`
   and a store of `g` is the other way out, since the rule derives nothing
   through a call.
+- `[provisional]` `M-14`: antic finds two facts of each body, and the library file
+  carries them. One says where in the result an argument lies, or a part of it, and the
+  other which part of an argument the body stores, and in which parameter or in a
+  module variable. A call is refused where a value of a call surely holds a local
+  reference and the facts surely store it past the local, as `stash(hold(&x));` does.
+  The message names the store: "`stash` stores `h.p`, which is `&x`, and `x` ends at
+  line 12, put `x` in an object of `alloc`". An operator hook counts as any function.
+  The signature stays the contract: `keep` is still what a function writes to store an
+  argument itself, and these facts only find a program that is wrong for certain. So a
+  fact names the fields, and `note(w.spawn("a"));` passes where `note` stores `a.name`
+  alone.
+- `[provisional]` `M-14`: a fact is what every run of the body does. A store counts as a
+  plain statement of the body, outside a branch, a loop, a `defer` and a handler, with no
+  way out before it. Every `return` that gives a value must show the same part. After a
+  store, and after a value is made, everything takes it back but a short list. The list
+  is: a read, a literal, an `alloc`, an operator on numbers, texts and pointers, and an
+  `=` to a name of a type without a pointer. A text of `anti.io` made of plain values is
+  on it, and so is a call of a function of the module that holds nothing else. A
+  `destruct` of a local and a `defer` of anything else stand after every store. A name
+  with an `=` gives no fact. Reason: a list of what takes a store back is never complete,
+  and a correct program that is refused is worse than an open form that stands here. The
+  list grows for no single program.
+- `[provisional]` `M-14`: a call through a table gives a fact where the object stands in a
+  place of its own type. It also does where the class or the function is private and no
+  class of the module replaces it. A function of more than 64 facts has none.
+- `[provisional]` `M-14`: open are the forms that these rules leave out. First a list,
+  `l.push(h.p);`, whether it is a parameter or in a field of `self`, a holder that lies
+  in a list, `stash(l[0])`, and a function literal that stores. Then the element of a
+  loop, also where `next` gives a place of the iterator, and a call after the store that
+  antic does not know as harmless. Then a store under a condition, a value of a handler
+  or of `as?`, a call through an interface or a function value, an `extern fn`, a public
+  method called through a pointer, and a function that calls itself. Then a neighbour,
+  `last = a.next;`, a value behind more than four reads, and an argument that the program
+  wrote around a lent parameter, T1101.
+- `[provisional]` `M-16`: the facts are the one part of the interface that depends on a
+  body. `anti build` compiles an importer again where a body changes at all, by 15 of
+  "Decisions of 2026-10-11", so a body that starts to store reaches each importer.
+  `anti doc` and a C header show nothing of them. Reason: the check runs over the source
+  of a caller, and an importer has no source of the callee.
 - `[provisional]` `M-14`: the refusal of a store reads "`p` is not marked `keep`
   and cannot be stored". Reason: the rule gives the text for a `keep` parameter
   alone.

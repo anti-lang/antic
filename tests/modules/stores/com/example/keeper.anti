@@ -1,0 +1,58 @@
+//! A library whose functions store a part of what they get. Its file says so,
+//! and a program that hands them a local through an object is refused.
+
+import com.example.holder.{Holder};
+
+pub class Keeper
+{
+	pub focus: ?*int = none,
+
+	/// Stores the pointer of `h` in the keeper.
+	pub fn take(self, h: *Holder)
+	{
+		self.focus = h.at.p;
+	}
+
+	/// Drops the pointer.
+	pub fn reset(self)
+	{
+		self.focus = none;
+	}
+}
+
+pub let seen: ?*int = none;
+
+/// Stores the pointer of `h` in a module variable.
+pub fn stash(h: *Holder)
+{
+	seen = h.at.p;
+}
+
+/// What an event brings, the pointer of `h`.
+pub class Widget
+{
+	pub last: ?*int = none,
+
+	/// Stores the pointer, which a class below may do otherwise.
+	pub fn on_event(self, h: *Holder)
+	{
+		self.last = h.at.p;
+	}
+
+	/// Calls `on_event` of the class of the object.
+	pub fn send(self, h: *Holder)
+	{
+		self.on_event(h);
+	}
+}
+
+/// Stores the value of `from` in `box`.
+pub fn move<T>(box: *Box<T>, from: *Box<T>)
+{
+	box.v = from.v;
+}
+
+pub struct Box<T>
+{
+	v: T,
+}

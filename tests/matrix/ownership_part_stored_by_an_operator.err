@@ -1,0 +1,1 @@
+ownership_part_stored_by_an_operator.anti:26:24: error: `add` stores `other.p`, which is `&y`, and `y` ends at line 28, put `y` in an object of `alloc` [escaping-local]

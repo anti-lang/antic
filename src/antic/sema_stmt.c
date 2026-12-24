@@ -1964,6 +1964,19 @@ static void check_block_narrowing(struct checker *c, struct block *b,
     sema_leave_scope(c, &scope);
 }
 
+/* Whether a diagnostic from index first on is an error. */
+static bool has_error(const struct checker *c, size_t first)
+{
+    size_t i;
+
+    for (i = first; i < c->diags->count; i++) {
+        if (!c->diags->items[i].warning) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void sema_check_function(struct checker *c, struct item *it)
 {
     struct context at = c->ctx;
@@ -2011,7 +2024,14 @@ void sema_check_function(struct checker *c, struct item *it)
     }
     sema_check_block(c, it->body);
     sema_check_construct_sets(c, it);
-    sema_check_escapes(c, it, first);
+    if (c->late_done) {
+        sema_check_escapes(c, it, NULL, first);
+    } else if (it->enclosing == NULL && it->body != NULL &&
+               c->ctx.quiet == 0 && !has_error(c, first)) {
+        c->late = alloc_grow(c->late, &c->late_capacity, c->late_count,
+                             sizeof *c->late);
+        c->late[c->late_count++] = it;
+    }
     sema_leave_scope(c, &params);
     if (it->symbol->type->never && !sema_block_returns(it->body)) {
         char named[128];

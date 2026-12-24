@@ -1,1 +1,1 @@
-ownership_struct_that_a_call_gives_passed_on.anti:24:8: error: `held_by(...)` may hold `&x`, which a call was given, so it is no argument but a receiver [escaping-local]
+ownership_struct_that_a_call_gives_passed_on.anti:24:8: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 26, put `x` in an object of `alloc` [escaping-local]

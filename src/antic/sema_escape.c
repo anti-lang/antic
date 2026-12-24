@@ -1517,6 +1517,22 @@ static bool takes_maker(const struct type *fn)
     return found;
 }
 
+/* Whether the call e surely gives the reference that its argument at index i
+   is. */
+static bool gives_it(const struct expr *e, size_t i)
+{
+    const struct fn_facts *f = sema_facts_of(e);
+    size_t k;
+
+    for (k = 0; f != NULL && k < f->count; k++) {
+        if (!f->items[k].stores && f->items[k].param == i &&
+            f->items[k].from.count == 0 && f->items[k].in.count == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The numbers of pointers behind which the value of the call e may hold the
    reference that its argument at index i is, as one bit each. value is true
    where the reference is to a value of the statement. DESIGN: a pointer, a
@@ -1560,6 +1576,9 @@ static unsigned boxes_of(const struct escape_walk *w, const struct expr *e,
         found = (found & BOX_ITSELF) |
                 behind(boxes_between(w, written_result(fn), fn->params[i],
                                      false));
+    }
+    if (value && sema_has_params(result) && gives_it(e, i)) {
+        found |= BOX_ITSELF;
     }
     return is_view(result) && !value ? found | BOX_ITSELF : found;
 }
@@ -6686,8 +6705,128 @@ static void pass_over(struct escape_walk *w, const struct item *it, bool quiet)
     walk_function(w, it);
 }
 
+/* The parameter param of the function s, with the fields of the path p, as the
+   source of s writes them. */
+static void write_part(struct text *out, const struct symbol *s, size_t param,
+                       const struct fact_path *p)
+{
+    const struct item *it = s->item;
+    const struct type *t = s->type->params[param];
+    size_t extra = it != NULL && it->has_self ? 1 : 0;
+    size_t i;
+
+    if (param < extra) {
+        text_append(out, "self");
+    } else if (it != NULL) {
+        const struct name *n = &it->params[param - extra].name;
+        text_append_bytes(out, n->text, n->length);
+    } else {
+        text_append_bytes(out, s->params[param].text, s->params[param].length);
+    }
+    for (i = 0; i < p->count; i++) {
+        const struct fact_step *step = &p->steps[i];
+        while (t != NULL && (t->kind == TYPE_OPTIONAL ||
+                             t->kind == TYPE_POINTER)) {
+            t = t->element;
+        }
+        if (step->of != NULL) {
+            const struct name *n = &step->of->fields[step->index].name;
+            text_appendf(out, ".%.*s", (int)n->length, n->text);
+            t = step->of->fields[step->index].type;
+        } else if (step->index > 0) {
+            bool tuple = t != NULL && t->kind == TYPE_TUPLE;
+            text_appendf(out, tuple ? ".%u" : "[%u]",
+                         (unsigned)step->index - 1);
+            t = tuple && step->index <= t->param_count
+                    ? t->params[step->index - 1]
+                    : t != NULL ? t->element : NULL;
+        } else {
+            text_append(out, "[...]");
+            t = t != NULL ? t->element : NULL;
+        }
+    }
+}
+
+/* What to do about l. DESIGN: a parameter or a module variable may lead to the
+   local after the function ends, so no `defer` of the function may delete the
+   object. A local of a block around ends first where the object stands before
+   it. */
+static void write_leak_advice(struct text *out, const struct escape_walk *w,
+                              const struct sema_leak *l)
+{
+    const struct escape_local *held = find(w, l->local);
+    const struct escape_local *into =
+        l->into != NULL ? find(w, l->into) : NULL;
+    enum type_kind kind = l->local->type->kind;
+    const struct name *n = &l->local->name;
+
+    if (held != NULL && into != NULL) {
+        struct reach r = {.local = index_of(w, held), .made = l->made};
+        write_alloc_advice(out, w, &r, index_of(w, into));
+    } else if (kind == TYPE_CLASS || kind == TYPE_STRUCT ||
+               kind == TYPE_ARRAY) {
+        text_appendf(out, ", make `%.*s` with `alloc`", (int)n->length,
+                     n->text);
+    } else if (!l->local->caught) {
+        text_appendf(out, ", put `%.*s` in an object of `alloc`",
+                     (int)n->length, n->text);
+    }
+}
+
+/* Report the leaks l of a function, but for one whose place or whose reference
+   has a diagnostic from index first on. */
+static void report_leaks(const struct escape_walk *w, const struct sema_leak *l,
+                         size_t first)
+{
+    struct checker *c = w->c;
+
+    for (; l != NULL; l = l->next) {
+        const struct name *local = &l->local->name;
+        const struct symbol *by = l->by;
+        struct text made = {0};
+        struct text part = {0};
+        struct text advice = {0};
+        size_t i;
+
+        /* One mistake gets one message, at the reference or where it goes. */
+        for (i = first; i < c->diags->count &&
+                        c->diags->items[i].line != l->at->pos.line &&
+                        c->diags->items[i].line != l->made->pos.line;) {
+            i++;
+        }
+        if (i < c->diags->count) {
+            continue;
+        }
+        write_expr(&made, l->made);
+        if (by == NULL) {
+            write_value(&part, l->at);
+            sema_check_at(c, NAME_ESCAPING_LOCAL, l->at->pos,
+                          "`%s` may hold `&%s`, which a call was given, and "
+                          "the local `%.*s` ends at line %d",
+                          text_cstr(&part), text_cstr(&made),
+                          (int)local->length, local->text, l->ends);
+        } else {
+            const struct name *n =
+                by->item != NULL ? &by->item->name : &by->name;
+            write_part(&part, by, l->param, &l->from);
+            write_leak_advice(&advice, w, l);
+            sema_check_at(c, NAME_ESCAPING_LOCAL, l->at->pos,
+                          "`%s%s%.*s` stores `%s`, which is `&%s`, and `%.*s` "
+                          "ends at line %d%s",
+                          by->home != NULL ? by->home->module : "",
+                          by->home != NULL ? "." : "", (int)n->length, n->text,
+                          text_cstr(&part), text_cstr(&made),
+                          (int)local->length, local->text, l->ends,
+                          text_cstr(&advice));
+        }
+        text_free(&made);
+        text_free(&part);
+        text_free(&advice);
+    }
+}
+
 void sema_check_escapes(struct checker *c, const struct item *it,
-                        size_t first)
+                        const struct sema_leak *leaks, size_t first)
 {
     struct escape_walk w;
     struct arena pass = {0};
@@ -6723,6 +6862,7 @@ void sema_check_escapes(struct checker *c, const struct item *it,
         } while (w.changed);
     }
     pass_over(&w, it, false);
+    report_leaks(&w, leaks, first);
     for (i = 0; i < w.count; i++) {
         free(w.locals[i].parts);
     }

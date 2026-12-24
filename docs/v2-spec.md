@@ -558,6 +558,17 @@ marked `keep`, so `add` cannot store it". A pointer read from a field
 through it is not derived from it, which `M-11` keeps sound by refusing a
 local reference inside an argument.
 
+The value of a call may stand as an argument though it holds a local
+reference. It is refused where every run of both bodies stores the reference
+past the local. The message is "`stash` stores `h.p`, which is `&x`, and `x`
+ends at line 12, make `x` with `alloc`", or "put `x` in an object of `alloc`" for a
+local that is no class, struct or array. A body that antic does not see, and a
+store under a condition or in a loop, refuse nothing. After a store, and after a
+value is made, everything takes it back but a statement that surely changes no
+object. That is a read, a new object, an `=` to a name whose type has no pointer,
+and a call of a function of the module that holds no other statement. So is a text
+that `anti.io` writes.
+
 The parameter of a function literal that `with` of a `thread.Locked` runs is
 held to more. Every value with a pointer that is read out of it is a part of
 it, through a call, a field, an element and a loop. No part leaves the
@@ -605,7 +616,8 @@ no function value". A call through a function value keeps nothing.
 
 `M-16`. The library file carries the `keep` marks with each signature. A
 change of a mark changes the digest of the file, so `anti build` compiles
-every module that imports it again.
+every module that imports it again. The file also carries what each body does
+with the parts of its parameters, which the last rule of `M-14` reads.
 
 `M-17`. A pointer parameter of an `extern fn` without `keep` is lent: C
 reads it during the call alone. `keep` on one refuses a local reference

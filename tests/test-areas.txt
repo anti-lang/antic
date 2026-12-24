@@ -137,6 +137,7 @@ src/antic/sema_declare.c fields classes core
 src/antic/sema_escape.c checks ownership
 src/antic/sema_export.c clib core
 src/antic/sema_expr.c values conversions generics core
+src/antic/sema_facts.c checks ownership
 src/antic/sema_generic.c generics fields core
 src/antic/sema_hash.c operators generics core
 src/antic/sema_operator.c operators values core

@@ -1,0 +1,40 @@
+//! A class of this module stands below one of a library and stores nothing. The
+//! library file says of no call through the table of `Widget` that it stores,
+//! so a local reaches the class below. [M-14]
+
+import anti.io;
+import com.example.holder.{Holder, hold};
+import com.example.keeper.{Widget};
+
+class Label inherits Widget
+{
+	pub concrete fn on_event(self, h: *Holder)
+	{
+		io.println(f"at {*h.at.p}");
+	}
+}
+
+fn send(w: *Widget)
+{
+	let x = 7;
+	let h = hold(&x);
+	w.send(h);
+	delete(h);
+}
+
+fn give(w: *Widget)
+{
+	let x = 8;
+	let h = hold(&x);
+	w.on_event(h);
+	delete(h);
+}
+
+fn main() -> int
+{
+	let l = Label { };
+	send(&l);
+	give(&l);
+	io.println(f"kept {l.last != none}");
+	return 0;
+}

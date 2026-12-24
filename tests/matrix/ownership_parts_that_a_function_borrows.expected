@@ -1,0 +1,16 @@
+exit 0
+another field a
+later = 2
+defer 2
+call 2
+caller = 3
+caller call 4
+variable 4
+beside 5
+below 6
+condition -1
+way out -1
+name 42
+field 42
+path 42
+deleted 10

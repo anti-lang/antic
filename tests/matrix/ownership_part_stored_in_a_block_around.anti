@@ -1,0 +1,32 @@
+//! [M-14] A function stores what an object holds in an object of a block around
+//! the one that ends the local.
+
+struct Holder
+{
+	p: *int,
+}
+
+class Keeper
+{
+	pub focus: ?*int = none,
+
+	pub fn take(self, h: *Holder)
+	{
+		self.focus = h.p;
+	}
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn main() -> int
+{
+	let k = Keeper { };
+	if k.focus == none {
+		let x = 1;
+		k.take(hold(&x));
+	}
+	return 0;
+}

@@ -1,1 +1,1 @@
-ownership_pointer_that_a_function_reads_out.anti:45:8: error: `inner_of(...)` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]
+ownership_pointer_that_a_function_reads_out.anti:45:8: error: `stash` stores `i.p`, which is `&c`, and `c` ends at line 47, make `c` with `alloc` [escaping-local]

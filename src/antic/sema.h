@@ -81,6 +81,47 @@ struct param_default {
     bool here;                      /* the position of each call */
 };
 
+/* One read on the way into a value: the field at index of the struct or the
+   class of, or with of NULL the element at index minus 1 of an array, a slice
+   or a tuple. The element 0 is one at an index known at run time alone. */
+struct fact_step {
+    const struct type *of;
+    uint32_t index;
+};
+
+/* DESIGN: a longer path gives no fact. Each function that hands a part on adds
+   its reads to the path, so the limit bounds a fact, here and in a library
+   file. */
+enum { FACT_STEPS = 4 };
+enum { FACT_ELEMENTS = 1000 };      /* an element from here on is 0 */
+enum { FACT_PARAMS = 32 };          /* a function of more has no facts */
+enum { FACT_OUTSIDE = 255 };        /* the memory of a module variable */
+enum { FACTS_MAX = 64 };            /* of one function */
+
+/* The reads in order. No step is the value itself. */
+struct fact_path {
+    struct fact_step steps[FACT_STEPS];
+    size_t count;
+};
+
+/* What every run of a body does with a parameter: what the path from reads of
+   it lies at the path in of the result, or with stores set goes to memory that
+   the parameter to leads to, or a module variable for FACT_OUTSIDE. */
+struct fact {
+    uint8_t param;
+    bool stores;
+    uint8_t to;
+    bool inside;                    /* the result is the address of a place in
+                                       the object, which lives as long */
+    struct fact_path from;
+    struct fact_path in;
+};
+
+struct fn_facts {
+    struct fact *items;
+    size_t count;
+};
+
 struct symbol {
     enum symbol_kind kind;
     struct name name;
@@ -161,6 +202,12 @@ struct symbol {
     struct doc_text doc;            /* the /// text of a pub item */
     const struct interface *home;   /* the library of an imported item */
     uint32_t ir;                    /* set by lowering, see lower.h */
+    /* What the body of a function does with its parameters, NULL where nothing
+       is known, see struct fn_facts. */
+    struct fn_facts *facts;
+    /* A class of this module or of a later one may replace the function, so a
+       call through a pointer may run another body. */
+    bool replaced;
 };
 
 /* What other modules see of a module: its imports and its pub items. A

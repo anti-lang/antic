@@ -1431,6 +1431,7 @@ static void put_declaration(struct writer *w, const struct item *it,
                            it->params[i].name.length);
         }
         antl_put_param_defaults(w, it->symbol);
+        antl_put_facts(w, it->symbol);
         antl_put_keeps(w, it->symbol);
         antl_put_count(w, it->type_param_count);
         for (i = 0; i < it->type_param_count; i++) {
@@ -1556,6 +1557,7 @@ static bool read_fn_declaration(struct reader *r, struct item *it,
         sym->params = names;
     }
     antl_read_param_defaults(r, sym);
+    antl_read_facts(r, sym);
     antl_read_keeps(r, sym);
     if (sym->keep_count > type->param_count) {
         antl_damaged(r);

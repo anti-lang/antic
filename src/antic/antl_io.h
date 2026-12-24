@@ -250,6 +250,7 @@ void antl_put_type_or_none(struct writer *w, const struct type *t);
 void antl_put_value(struct writer *w, const struct const_value *v);
 void antl_put_symbolic(struct writer *w, const struct symbolic *s);
 void antl_put_param_defaults(struct writer *w, const struct symbol *sym);
+void antl_put_facts(struct writer *w, const struct symbol *sym);
 /* Whether the file carries m, a constant of the body of t, by its name,
    its type and its value. */
 bool antl_carried_value(const struct type *t, const struct item *m);
@@ -279,6 +280,9 @@ const struct symbolic *antl_read_symbolic(struct reader *r, uint32_t limit,
 /* Read the default values of the parameters of sym, into memory of the
    pool. */
 void antl_read_param_defaults(struct reader *r, struct symbol *sym);
+/* The facts of sym, whose type is in place and whose types have their
+   fields. */
+void antl_read_facts(struct reader *r, struct symbol *sym);
 /* Read the marks that antl_put_keeps wrote into sym. The caller compares
    their count with the parameters once it has the type of sym. */
 void antl_read_keeps(struct reader *r, struct symbol *sym);

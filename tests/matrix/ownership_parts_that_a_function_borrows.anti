@@ -1,0 +1,304 @@
+//! [M-14] Correct programs beside the refusal of a stored part: a function that
+//! stores another field than the one that holds the local, one that takes the
+//! part back by a later `=`, a `defer` or a call, a caller that does so, a
+//! store in an object that ends with the local, and a class below whose body
+//! stores nothing. A store or a result under a condition, a name or a field
+//! with a second `=` and the end of the object that was stored in say nothing
+//! for certain, so these pass as well.
+
+import anti.io;
+
+class World
+{
+	pub n: int = 0,
+
+	pub fn spawn(self, keep name: str) -> *Actor
+	{
+		return alloc Actor { world: self, name: name };
+	}
+}
+
+class Actor
+{
+	pub world: *World,
+	pub name: str = "",
+	pub loud: bool = false,
+
+	pub fn tag(self)
+	{
+		last = self.name;
+	}
+}
+
+class Hud
+{
+	pub title: str = "",
+	pub focus: ?*World = none,
+
+	pub fn track(self, a: *Actor)
+	{
+		self.focus = a.world;
+	}
+
+	pub fn reset(self)
+	{
+		self.focus = none;
+	}
+
+	pub fn seen(self) -> int
+	{
+		if let w = self.focus {
+			return w.n;
+		}
+		return -1;
+	}
+}
+
+class Loud
+{
+	pub n: int = 0,
+
+	pub fn hear(self, a: *Actor)
+	{
+		current = a.world;
+	}
+}
+
+class Quiet inherits Loud
+{
+	concrete fn hear(self, a: *Actor)
+	{
+		self.n += a.world.n;
+	}
+}
+
+let last: str = "";
+let current: ?*World = none;
+
+fn note(a: *Actor)
+{
+	last = a.name;
+}
+
+fn count() -> int
+{
+	if let w = current {
+		return w.n;
+	}
+	return -1;
+}
+
+fn clear()
+{
+	current = none;
+}
+
+fn run(a: *Actor) -> int
+{
+	current = a.world;
+	let n = count();
+	current = none;
+	return n;
+}
+
+fn run_deferred(a: *Actor) -> int
+{
+	defer current = none;
+	current = a.world;
+	return count();
+}
+
+fn run_cleared(a: *Actor) -> int
+{
+	current = a.world;
+	let n = count();
+	clear();
+	return n;
+}
+
+fn enter(a: *Actor)
+{
+	current = a.world;
+}
+
+fn note_loud(h: *Hud, a: *Actor)
+{
+	if a.loud {
+		h.focus = a.world;
+	}
+}
+
+fn note_first(h: *Hud, a: *Actor)
+{
+	if !a.loud {
+		return;
+	}
+	h.focus = a.world;
+}
+
+fn note_best(h: *Hud, a: *Actor, b: *Actor)
+{
+	let best = a;
+	if b.world.n > a.world.n {
+		best = b;
+	}
+	h.focus = best.world;
+}
+
+fn note_home(h: *Hud, a: *Actor, home: *Actor)
+{
+	a.world = home.world;
+	h.focus = a.world;
+}
+
+fn drop(h: *Hud, a: *Actor)
+{
+	h.focus = a.world;
+	delete(h);
+}
+
+fn pick(a: *Actor, b: *Actor) -> *Actor
+{
+	if a.loud {
+		return a;
+	}
+	return b;
+}
+
+fn another_field()
+{
+	let w = World { n: 1 };
+	let a = w.spawn("a");
+	note(a);
+	io.println(f"another field {last}");
+	a.tag();
+	delete(a);
+}
+
+fn taken_back()
+{
+	let w = World { n: 2 };
+	let a = w.spawn("b");
+	io.println(f"later = {run(a)}");
+	io.println(f"defer {run_deferred(a)}");
+	io.println(f"call {run_cleared(a)}");
+	delete(a);
+}
+
+fn taken_back_by_the_caller(h: *Hud)
+{
+	let w = World { n: 3 };
+	let a = w.spawn("c");
+	h.track(a);
+	io.println(f"caller = {h.seen()}");
+	h.focus = none;
+	delete(a);
+}
+
+fn taken_back_by_a_call(h: *Hud)
+{
+	let w = World { n: 4 };
+	let a = w.spawn("d");
+	h.track(a);
+	io.println(f"caller call {h.seen()}");
+	h.reset();
+	enter(a);
+	io.println(f"variable {count()}");
+	clear();
+	delete(a);
+}
+
+fn beside_the_local()
+{
+	let w = World { n: 5 };
+	let h = Hud { };
+	let a = w.spawn("e");
+	h.track(a);
+	io.println(f"beside {h.seen()}");
+	delete(a);
+}
+
+fn replaced_below(l: *Loud)
+{
+	let w = World { n: 6 };
+	let a = w.spawn("f");
+	l.hear(a);
+	io.println(f"below {l.n}");
+	delete(a);
+}
+
+fn under_a_condition(h: *Hud)
+{
+	let w = World { n: 7 };
+	let a = w.spawn("g");
+	io.println(f"condition {h.seen()}");
+	note_loud(h, a);
+	delete(a);
+}
+
+fn after_a_way_out(h: *Hud)
+{
+	let w = World { n: 7 };
+	let a = w.spawn("g");
+	io.println(f"way out {h.seen()}");
+	note_first(h, a);
+	delete(a);
+}
+
+fn with_a_second_name(h: *Hud, home: *Actor)
+{
+	let w = World { n: 8 };
+	let a = w.spawn("h");
+	note_best(h, a, home);
+	delete(a);
+}
+
+fn with_a_second_field(h: *Hud, home: *Actor)
+{
+	let w = World { n: 8 };
+	let a = w.spawn("h");
+	note_home(h, a, home);
+	delete(a);
+}
+
+fn on_one_of_two_paths(h: *Hud, home: *Actor)
+{
+	let w = World { n: 9 };
+	let a = w.spawn("i");
+	h.track(pick(a, home));
+	delete(a);
+}
+
+fn deleted()
+{
+	let w = World { n: 10 };
+	let a = w.spawn("j");
+	drop(alloc Hud { }, a);
+	io.println(f"deleted {w.n}");
+	delete(a);
+}
+
+fn main() -> int
+{
+	let earth = World { n: 42 };
+	let home = earth.spawn("home");
+	defer delete(home);
+	let q = Quiet { };
+	let h = Hud { };
+	another_field();
+	taken_back();
+	taken_back_by_the_caller(&h);
+	taken_back_by_a_call(&h);
+	beside_the_local();
+	replaced_below(&q);
+	under_a_condition(&h);
+	after_a_way_out(&h);
+	with_a_second_name(&h, home);
+	io.println(f"name {h.seen()}");
+	with_a_second_field(&h, home);
+	io.println(f"field {h.seen()}");
+	on_one_of_two_paths(&h, home);
+	io.println(f"path {h.seen()}");
+	deleted();
+	return h.seen() - 42;
+}

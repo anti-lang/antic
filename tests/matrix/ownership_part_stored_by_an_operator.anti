@@ -1,0 +1,28 @@
+//! [M-14] An operator function stores what its operand holds. An operand may
+//! hold a local reference, and one that is stored for certain is refused.
+
+let seen: ?*int = none;
+
+struct Holder
+{
+	p: *int,
+
+	operator fn add(self, other: Holder) -> Holder
+	{
+		seen = other.p;
+		return *self;
+	}
+}
+
+fn hold(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+fn main() -> int
+{
+	let x = 1;
+	let y = 2;
+	let both = hold(&x) + hold(&y);
+	return *both.p;
+}

@@ -1,0 +1,111 @@
+//! [T-11] A type that leads to itself through a tuple, an optional tuple, an
+//! array of them and a tuple in a tuple, alone, by two structs, in a class, in
+//! a generic and from another module. Each stands in a local and in a
+//! parameter.
+
+import anti.io;
+import matrix.types_tuple_that_leads_to_its_own_type_lib.{Link};
+
+struct Node
+{
+	name: str,
+	next: ?(*Node, int) = none,
+}
+
+struct Pair
+{
+	name: str,
+	both: [2]?(*Pair, int) = [none; 2],
+}
+
+struct Nested
+{
+	name: str,
+	next: ?(int, (int, *Nested)) = none,
+}
+
+struct Left
+{
+	name: str,
+	right: ?(*Right, int) = none,
+}
+
+struct Right
+{
+	name: str,
+	lefts: ?([]Left, int) = none,
+}
+
+struct Cell<T>
+{
+	value: T,
+	next: ?(*Cell<T>, int) = none,
+}
+
+class Tree
+{
+	pub name: str = "",
+	pub up: ?(*Tree, int) = none,
+}
+
+class Never
+{
+	pub up: ?(*Never, int) = none,
+}
+
+fn node(n: Node) -> str
+{
+	if let to = n.next {
+		return to.0.name;
+	}
+	return n.name;
+}
+
+fn pair(p: Pair) -> str
+{
+	return p.name;
+}
+
+fn nested(n: Nested) -> str
+{
+	return n.name;
+}
+
+fn left(l: Left) -> str
+{
+	return l.name;
+}
+
+fn cell<T>(c: Cell<T>) -> T
+{
+	return c.value;
+}
+
+fn tree(t: *Tree) -> str
+{
+	return t.name;
+}
+
+fn link(l: Link) -> str
+{
+	return l.name;
+}
+
+fn main() -> int
+{
+	let a = Node { name: "node" };
+	io.println(node(a));
+	let p = Pair { name: "pair" };
+	io.println(pair(p));
+	let n = Nested { name: "nested" };
+	io.println(nested(n));
+	let l = Left { name: "left" };
+	io.println(left(l));
+	let c = Cell<str> { value: "cell" };
+	io.println(cell(c));
+	let t = Tree { name: "tree" };
+	io.println(tree(&t));
+	let k = Link { name: "link" };
+	io.println(link(k));
+	return 0;
+}

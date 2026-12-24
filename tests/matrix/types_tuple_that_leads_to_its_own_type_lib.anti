@@ -1,0 +1,7 @@
+//! A struct that a tuple leads back to, for a program of another module.
+
+pub struct Link
+{
+	name: str,
+	next: ?(*Link, int) = none,
+}

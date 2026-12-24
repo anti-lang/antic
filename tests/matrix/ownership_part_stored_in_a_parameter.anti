@@ -1,0 +1,35 @@
+//! [M-14] A function stores what an object holds in another object that the
+//! caller was given. The object holds the address of a local.
+
+struct Holder
+{
+	p: *int,
+}
+
+class Keeper
+{
+	pub focus: ?*int = none,
+
+	pub fn take(self, h: *Holder)
+	{
+		self.focus = h.p;
+	}
+}
+
+fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn track(k: *Keeper)
+{
+	let x = 1;
+	k.take(hold(&x));
+}
+
+fn main() -> int
+{
+	let k = Keeper { };
+	track(&k);
+	return 0;
+}

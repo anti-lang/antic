@@ -1,0 +1,1 @@
+ownership_part_stored_in_a_parameter.anti:27:9: error: `take` stores `h.p`, which is `&x`, and `x` ends at line 28, put `x` in an object of `alloc` [escaping-local]

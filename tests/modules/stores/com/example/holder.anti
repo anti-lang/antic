@@ -1,0 +1,17 @@
+//! The objects that hold what `com.example.keeper` stores.
+
+pub struct Place
+{
+	p: *int,
+}
+
+pub struct Holder
+{
+	at: Place,
+}
+
+/// An object that holds `p`.
+pub fn hold(p: *int) -> *Holder
+{
+	return alloc Holder { at: Place { p: p } };
+}

@@ -950,6 +950,15 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/ownership_destruct_of_a_base_reaches_its_own_functions` holds the
   calls in the `destruct` of a base, with a base in a library file, and the
   tests `trap_abstract_call_*` the call of an abstract function there.
+- `matrix/ownership_part_stored_in_a_parameter`, `_in_a_block_around`,
+  `_above_a_cycle` and `_by_an_operator` refuse a call whose function stores a
+  part that holds a local, by the facts of `M-14`.
+  `matrix/ownership_parts_that_a_function_borrows`,
+  `matrix/ownership_parts_that_are_taken_back` and
+  `matrix/ownership_part_taken_back_by_another_name` hold the correct programs
+  beside them.
+- `matrix/types_tuple_that_leads_to_its_own_type` holds the types that lead to
+  themselves through a tuple, one of them from another module.
 - `matrix/ownership_teardown_order` holds the order of the teardown over three
   classes [M-7], and `matrix/ownership_construct_fails_with_own_fields_set` that
   of a `construct` that fails after it set `own` and inline fields.

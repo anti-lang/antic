@@ -1,0 +1,3 @@
+modules_part_stored_by_a_library.anti:20:10: error: `com.example.keeper.take` stores `h.at.p`, which is `&x`, and `x` ends at line 21, put `x` in an object of `alloc` and `defer` its `delete` before `k` [escaping-local]
+modules_part_stored_by_a_library.anti:34:17: error: `com.example.keeper.move` stores `from.v`, which is `&x`, and `x` ends at line 35, put `x` in an object of `alloc` [escaping-local]
+modules_part_stored_by_a_library.anti:40:15: error: `com.example.keeper.stash` stores `h.at.p`, which is `&x`, and `x` ends at line 42, put `x` in an object of `alloc` [escaping-local]

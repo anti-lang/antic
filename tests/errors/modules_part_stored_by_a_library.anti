@@ -1,0 +1,42 @@
+//! The library file says which part of an argument a function stores and where
+//! a result holds an argument. So the refusal of a local reference in a new
+//! object holds for the functions of two libraries, in a module variable, in a
+//! parameter and through a generic. A store that `reset` may take back passes.
+//! [M-14] [M-16]
+
+import com.example.holder.{hold};
+import com.example.keeper;
+
+fn boxed(p: *int) -> *keeper.Box<*int>
+{
+	return alloc keeper.Box<*int> { v: p };
+}
+
+fn lent()
+{
+	let k = keeper.Keeper { };
+	{
+		let x = 1;
+		k.take(hold(&x));
+	}
+}
+
+fn taken_back(k: *keeper.Keeper)
+{
+	let x = 1;
+	k.take(hold(&x));
+	k.reset();
+}
+
+fn moved(b: *keeper.Box<*int>)
+{
+	let x = 1;
+	keeper.move(b, boxed(&x));
+}
+
+fn main() -> int
+{
+	let x = 1;
+	keeper.stash(hold(&x));
+	return 0;
+}

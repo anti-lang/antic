@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ptrset.h"
 #include "sema_checker.h"
 
 /* Whether a class of the chain of t declares a field `own`. */
@@ -66,12 +67,9 @@ bool sema_is_collection(const struct type *t)
     return false;
 }
 
-/* DESIGN: values own nothing, by `M-1` of docs/v2-spec.md, so a teardown
-   reaches a class value and an array of them alone. The class has one when
-   its chain declares an `own` field, a `destruct` with a body or an inline
-   class field that has one. A class holds no value of its own chain, so
-   the walk ends. */
-bool sema_needs_teardown(const struct type *t)
+/* Whether a value of the class t, or of an array of it, has a teardown. met holds
+   the inline parts already seen, none of which has one. */
+static bool class_needs_teardown(const struct type *t, struct ptr_set *met)
 {
     const struct type *up;
     size_t i;
@@ -86,12 +84,29 @@ bool sema_needs_teardown(const struct type *t)
     for (up = t; up != NULL; up = up->base) {
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
-            if (f->form == FIELD_PLAIN && sema_needs_teardown(f->type)) {
+            const struct type *part =
+                f->form == FIELD_PLAIN ? sema_class_of_value(f->type) : NULL;
+            if (part != NULL && ptr_set_add(met, part) &&
+                class_needs_teardown(part, met)) {
                 return true;
             }
         }
     }
     return false;
+}
+
+/* DESIGN: values own nothing, by `M-1` of docs/v2-spec.md, so a teardown
+   reaches a class value and an array of them alone. The class has one when
+   its chain declares an `own` field, a `destruct` with a body or an inline
+   class field that has one. A class holds no value of its own chain, so
+   the walk ends. It visits a class once, since many parts may share one. */
+bool sema_needs_teardown(const struct type *t)
+{
+    struct ptr_set met = {0};
+    bool needs = class_needs_teardown(t, &met);
+
+    ptr_set_free(&met);
+    return needs;
 }
 
 /* DESIGN: by `M-2` of docs/v2-spec.md a class value is made in a `let`, an
