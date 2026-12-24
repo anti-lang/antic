@@ -1084,8 +1084,7 @@ static void prototype(struct text *out, const struct symbol *sym)
     text_free(&decl);
 }
 
-/* The include guard of the header name: the name in capitals, every
-   other character but a digit as `_`, and `_H`. */
+/* Whether c may stand in a name of C. */
 static bool is_word_byte(char c)
 {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
@@ -1122,7 +1121,10 @@ static bool code_has_word(const char *code, const struct text *word)
     return false;
 }
 
-/* DESIGN: the include guard is `<NAME>_H`, an empty macro. An item, a value,
+/* The include guard of the header name: the name in capitals, every
+   other character but a digit as `_`, and `_H`.
+
+   DESIGN: the include guard is an empty macro. An item, a value,
    a field or a parameter of body may have that name, and the preprocessor
    would take it away. The guard is ours, so it gives way with a trailing
    `_`. No item is refused for it, since its name comes from the file name
