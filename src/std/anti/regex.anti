@@ -178,6 +178,8 @@ pub struct Match
 	from: int,
 	/// The options of the search, for `group` alone.
 	options: int,
+	/// Where the valid UTF-8 that was searched ends, for `group` alone.
+	run_end: int = -1,
 
 	/// The text of group `n`, or `none` for a group that took no part or that
 	/// the pattern lacks.
@@ -218,7 +220,7 @@ pub struct Matches
 	at: int = 0,
 	/// The options of the next search.
 	options: int = 0,
-	/// Where the valid UTF-8 from `at` on ends, or a byte before `at`.
+	/// Where the valid UTF-8 from `at` on ends, or a number below `at`.
 	run_end: int = -1,
 
 	/// The next match, or `none` after the last.

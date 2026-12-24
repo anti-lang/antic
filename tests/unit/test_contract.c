@@ -260,7 +260,8 @@ static void regex_contract(void)
         C_MEMBER(anti_match, pattern),
         C_MEMBER(anti_match, subject),
         C_MEMBER(anti_match, from),
-        C_MEMBER(anti_match, options)
+        C_MEMBER(anti_match, options),
+        C_MEMBER(anti_match, run_end)
     };
     static const struct c_member matches[] = {
         C_MEMBER(anti_matches, pattern),

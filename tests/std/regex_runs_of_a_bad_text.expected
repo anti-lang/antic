@@ -1,0 +1,24 @@
+exit 0
+a number: 0
+a character of three bytes: 0
+a cluster: 0
+a line start: 0
+no line start: 0
+a line end: 0
+the start of the text: 0
+not the start of the text: 0
+a place: 0
+the end of the text: 0
+a word: 0
+a word start: 0
+lookahead: 0
+lookbehind: 0
+lookbehind over a character: 0
+lookbehind to a line start: 0
+a group again: 0
+perhaps empty: 0
+the end of the text past a bad byte: false
+a line end past a bad byte: false
+the very end past a bad byte: false
+the place of the search past a bad byte: false
+the end of a run: true

@@ -12,6 +12,7 @@
 #include "str.h"
 #include "utf.h"
 
+#include <limits.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,11 +53,13 @@ static inline void reads(const void *at, int64_t length)
 /* DESIGN: a pattern compiles for valid text, and a second time for text with
    bad UTF-8 when the first such text comes, by R-2 of docs/v2-spec.md. The
    second form has PCRE2_MATCH_INVALID_UTF, with which a bad byte matches
-   nothing and the text around it is searched. PCRE2 then checks the rest of the
-   text at every search, whatever PCRE2_NO_UTF_CHECK says, so a walk costs the
-   square of the length. `\d+` with a match every 18 bytes took 2 ms over 800 KB
-   with the first form and 4.6 s with the second. So valid text never meets the
-   second form, and a program without bad text compiles none.
+   nothing and the text around it is searched. PCRE2 then checks the text up to
+   the next bad byte at every search, whatever PCRE2_NO_UTF_CHECK says, so a walk
+   costs the square of the length. `\d+` with a match every 18 bytes took 2 ms
+   over 800 KB with the first form and 4.6 s with the second. So valid text never
+   meets the second form, and a program without bad text compiles none. PERF
+   DECISION: search_run hands the first form a long run of valid UTF-8 of a bad
+   text as well.
 
    Threads share the pattern of a literal. Each that finds no second form
    compiles one, and one atomic exchange publishes the first. The others free
@@ -65,7 +68,10 @@ struct pattern {
     pcre2_code *code;
     int64_t lenient;                /* the address of the second form, or 0,
                                        read and written atomically */
-    int kept;                       /* the pattern of a literal */
+    bool kept;                      /* the pattern of a literal */
+    bool in_runs;                   /* see searches_in_runs */
+    bool starts_lines;              /* its text holds a `^` */
+    uint32_t behind;                /* how many characters it looks back */
     int64_t length;
     unsigned char bytes[];          /* its text, for the second compile */
 };
@@ -73,6 +79,35 @@ struct pattern {
 /* The bit of the options of a walk and a match that takes the second form.
    PCRE2 has 32 bits of options, and pcre2_match gets those alone. */
 #define LENIENT ((int64_t)1 << 32)
+
+/* DESIGN: whether code may search one run of valid UTF-8 of a text with bad
+   UTF-8, where the second form would search the whole. A run is no text of its
+   own for `\A`, `\G`, `\z` and `\Z`. A `(*` may ask for another newline, whose
+   search reads on both sides of a bad byte, or start a verb. Where every match
+   starts after a newline or at the start of the text, as for `.*` and `(?m)^`,
+   the second form passes over the first line after a bad byte. One look at the
+   text decides, and takes such letters after an escaped backslash for the escape
+   as well, which costs time and no match. */
+static bool searches_in_runs(const struct pattern *p)
+{
+    uint32_t first = 0;
+    int64_t i;
+
+    (void)pcre2_pattern_info(p->code, PCRE2_INFO_FIRSTCODETYPE, &first);
+    if (first == 2) {
+        return false;
+    }
+    for (i = 0; i + 1 < p->length; i++) {
+        unsigned char next = p->bytes[i + 1];
+
+        if ((p->bytes[i] == '(' && next == '*') ||
+            (p->bytes[i] == '\\' &&
+             (next == 'A' || next == 'G' || next == 'z' || next == 'Z'))) {
+            return false;
+        }
+    }
+    return true;
+}
 
 static pcre2_code *lenient_of(struct pattern *p)
 {
@@ -134,11 +169,15 @@ void *anti_rt_regex_make(const unsigned char *bytes, int64_t length,
     }
     p->code = compiled;
     p->lenient = 0;
-    p->kept = 0;
+    p->kept = false;
     p->length = length;
     if (length > 0) {
         memcpy(p->bytes, bytes, (size_t)length);
     }
+    p->in_runs = searches_in_runs(p);
+    p->starts_lines = length > 0 && memchr(bytes, '^', (size_t)length) != NULL;
+    p->behind = 0;
+    (void)pcre2_pattern_info(compiled, PCRE2_INFO_MAXLOOKBEHIND, &p->behind);
     return p;
 }
 
@@ -180,7 +219,7 @@ void *anti_rt_regex_literal(const unsigned char *bytes, int64_t length)
                           "start: %s", anti_rt_print_width(length),
                           (const char *)bytes, (const char *)message);
     }
-    p->kept = 1;
+    p->kept = true;
     anti_rt_memory_kept(p->code);
     anti_rt_memory_kept(p);
     return p;
@@ -334,9 +373,8 @@ static int64_t valid_end(const struct anti_text *s, int64_t from)
    reached there would end the walk and lose the matches before the bad byte.
    So it sees the text up to the next bad byte and that byte, and stops at it.
    The byte stays in the text, since the text goes on there and `\z` does not
-   hold. The walk keeps the place of the bad byte until it passes it, so all its
-   searches look for it once. */
-static int search_at_place(struct anti_matches *it, pcre2_match_data *md)
+   hold. */
+static int search_at_place(const struct anti_matches *it, pcre2_match_data *md)
 {
     const struct anti_text *s = &it->subject;
 
@@ -344,13 +382,126 @@ static int search_at_place(struct anti_matches *it, pcre2_match_data *md)
     if (it->at < s->len && (s->ptr[it->at] & 0xC0) == 0x80) {
         return PCRE2_ERROR_NOMATCH;
     }
-    if (it->run_end < it->at) {
-        it->run_end = valid_end(s, it->at);
-    }
     return pcre2_match(form_of(it->pattern, it->options), s->ptr,
                        (PCRE2_SIZE)(it->run_end < s->len ? it->run_end + 1
                                                          : s->len),
                        (PCRE2_SIZE)it->at, (uint32_t)it->options, md, NULL);
+}
+
+/* No search of a run. PCRE2 gives no such number. */
+#define NO_RUN INT_MIN
+
+/* The bytes that a run holds at least after the start of a search in it. In a
+   shorter one the second form costs less than two searches. */
+#define RUN_LEAST 256
+
+/* The searches of the second form before the walk looks for the end of a run.
+   The look costs up to one of them, and a text with a match in each run gains
+   nothing by it. */
+#define SEARCHES_FIRST 16
+
+/* DESIGN: search the run of valid UTF-8 from the byte from up to run_end of the
+   text s, with the options of a walk, as the second form does before it goes on
+   past the next bad byte. PCRE2 gets the run alone, so PCRE2_NO_UTF_CHECK is
+   sound, and it keeps every shortcut of a valid text. What the second form sets
+   for such a part of a text is set here. The run starts where a lookbehind of
+   the pattern may start and no earlier. `^` holds at the start of the text
+   alone, `$` at its end alone, and both beside a newline in `(?m)`. A `^` after
+   the newline before the run needs that newline, which a pattern without a
+   lookbehind gets. One with a lookbehind would look at it as well, and takes the
+   second form there. Gives NO_RUN where the second form must search. */
+static int search_run(const struct pattern *p, const struct anti_text *s,
+                      int64_t from, int64_t run_end, int64_t options,
+                      pcre2_match_data *md)
+{
+    uint32_t bits = ((uint32_t)options & RETRY) | PCRE2_NO_UTF_CHECK;
+    int64_t start = from;
+    PCRE2_SIZE *ov;
+    uint32_t count;
+    uint32_t i;
+    int rc;
+
+    if (!p->in_runs || run_end - from < RUN_LEAST) {
+        return NO_RUN;
+    }
+    for (i = 0; i < p->behind && start > 0; i++) {
+        start--;
+        while (start > 0 && (s->ptr[start] & 0xC0) == 0x80) {
+            start--;
+        }
+    }
+    if (start < from && anti_rt_text_invalid(s->ptr + start, from - start) >= 0) {
+        return NO_RUN;
+    }
+    if (p->starts_lines && start > 0 && s->ptr[start - 1] == '\n') {
+        if (p->behind > 0) {
+            return NO_RUN;
+        }
+        start--;
+    }
+    if (start > 0) {
+        bits |= PCRE2_NOTBOL;
+    }
+    if (run_end < s->len) {
+        bits |= PCRE2_NOTEOL;
+    }
+    rc = pcre2_match(p->code, s->ptr + start, (PCRE2_SIZE)(run_end - start),
+                     (PCRE2_SIZE)(from - start), bits, md, NULL);
+    if (rc >= 0) {
+        ov = pcre2_get_ovector_pointer(md);
+        count = 2 * pcre2_get_ovector_count(md);
+        for (i = 0; i < count; i++) {
+            if (ov[i] != PCRE2_UNSET) {
+                ov[i] += (PCRE2_SIZE)start;
+            }
+        }
+    }
+    return rc;
+}
+
+/* The search of the walk it in a text with bad UTF-8: the run of valid UTF-8 at
+   its place, then the rest of the text with the second form. The walk keeps the
+   end of the run until it passes it, so all its searches look for it once. A
+   run_end below 0 counts the searches of the second form since then. */
+static int search_lenient(struct anti_matches *it, pcre2_match_data *md)
+{
+    const struct pattern *p = it->pattern;
+    const struct anti_text *s = &it->subject;
+    int64_t from = it->at;
+    size_t length = 0;
+    int rc;
+
+    if (it->run_end < from) {
+        it->run_end = it->run_end < 0 ? it->run_end - 1 : -1;
+        if ((it->options & RETRY) != 0 ||
+            (p->in_runs && it->run_end < -SEARCHES_FIRST)) {
+            it->run_end = valid_end(s, from);
+        }
+    }
+    rc = search_run(p, s, from, it->run_end, it->options, md);
+    if ((it->options & RETRY) != 0) {
+        return rc == NO_RUN ? search_at_place(it, md) : rc;
+    }
+    if (rc != NO_RUN) {
+        if (rc != PCRE2_ERROR_NOMATCH) {
+            return rc;
+        }
+        /* PCRE2 tries no match in the empty run between two bad bytes. */
+        from = it->run_end;
+        while (length == 0) {
+            do {
+                from++;
+            } while (from < s->len && (s->ptr[from] & 0xC0) == 0x80);
+            if (from >= s->len) {
+                return rc;
+            }
+            (void)anti_rt_utf8_decode(s->ptr + from, (size_t)(s->len - from),
+                                      &length);
+        }
+    }
+    return pcre2_match(lenient_of((struct pattern *)(uintptr_t)p), s->ptr,
+                       (PCRE2_SIZE)s->len, (PCRE2_SIZE)from,
+                       (uint32_t)it->options, md, NULL);
 }
 
 static struct anti_text slice(const struct anti_text *s, int64_t from,
@@ -388,10 +539,10 @@ static void reads_subject(const struct anti_text *s, int64_t options)
    for a match at the same place that is not empty. Without one it steps a
    character on. The first search checks the text as UTF-8, and a later one
    skips the check, so a walk over a valid text reads it once. Where the first
-   search finds bad UTF-8, the walk goes on with the second form of the
-   pattern, and each of its matches does. That form looks for the next place
-   past bad bytes by itself. After an empty match search_at_place keeps it at
-   its place, so the walk finds an empty match before the bad bytes as well. */
+   search finds bad UTF-8, the walk goes on with search_lenient, and each of its
+   matches does. The second form of the pattern looks for the next place past bad
+   bytes by itself. After an empty match search_at_place keeps it at its place,
+   so the walk finds an empty match before the bad bytes as well. */
 static int32_t advance(struct anti_matches *it, struct anti_match *out,
                        pcre2_match_data *md)
 {
@@ -405,13 +556,11 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
             return NONE;
         }
         reads_subject(&it->subject, it->options);
-        if ((it->options & LENIENT) != 0 && (it->options & RETRY) != 0) {
-            rc = search_at_place(it, md);
-        } else {
-            rc = pcre2_match(form_of(it->pattern, it->options), s,
-                             (PCRE2_SIZE)length, (PCRE2_SIZE)it->at,
-                             (uint32_t)it->options, md, NULL);
-        }
+        rc = (it->options & LENIENT) != 0
+                 ? search_lenient(it, md)
+                 : pcre2_match(code_of(it->pattern), s, (PCRE2_SIZE)length,
+                               (PCRE2_SIZE)it->at, (uint32_t)it->options, md,
+                               NULL);
         if (rc <= PCRE2_ERROR_UTF8_ERR1 && rc >= PCRE2_ERROR_UTF8_ERR21) {
             /* PCRE2 names the bad byte that it met. */
             it->options |= LENIENT;
@@ -440,6 +589,7 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
     out->subject = it->subject;
     out->from = it->at;
     out->options = it->options;
+    out->run_end = it->run_end;
     /* A match starts at or after the place its search starts, since the
        search gives no match for a `\K` that a lookaround reaches. The next
        search starts at its end. */
@@ -516,12 +666,18 @@ static int64_t named_group(const void *pattern, const PCRE2_SIZE *ov,
 static pcre2_match_data *search_again(const struct anti_match *m)
 {
     pcre2_match_data *md = match_data(m->pattern, 1);
-    int rc;
+    int rc = NO_RUN;
 
     reads_subject(&m->subject, m->options);
-    rc = pcre2_match(form_of(m->pattern, m->options), m->subject.ptr,
-                     (PCRE2_SIZE)m->subject.len, (PCRE2_SIZE)m->from,
-                     (uint32_t)m->options, md, NULL);
+    if ((m->options & LENIENT) != 0 && m->end <= m->run_end) {
+        rc = search_run(m->pattern, &m->subject, m->from, m->run_end,
+                        m->options, md);
+    }
+    if (rc == NO_RUN) {
+        rc = pcre2_match(form_of(m->pattern, m->options), m->subject.ptr,
+                         (PCRE2_SIZE)m->subject.len, (PCRE2_SIZE)m->from,
+                         (uint32_t)m->options, md, NULL);
+    }
     if (rc < 0) {
         search_failed(rc);
         anti_rt_trap("a search of a pattern found its match no longer");

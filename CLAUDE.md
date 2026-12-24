@@ -523,7 +523,7 @@ The work orders of v1 and what each session built stand in this section of
 - 7629 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
-  `host=windows`, and the lines of T841, T921, T1064, T1101, T1105 and
+  `host=windows`, and the lines of T841, T921, T1101, T1105 and
   T1110.
   The ASan and the UBSan builds run 7627 each
   with the same skips, without

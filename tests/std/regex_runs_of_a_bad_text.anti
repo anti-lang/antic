@@ -1,0 +1,109 @@
+//! A walk over a long text with bad bytes finds what it finds in valid text
+//! [R-6]. The runtime searches a long run between two bad bytes alone, and goes
+//! back to the form for bad text near the end of a run. The texts move the
+//! place that each pattern reads over that border by one byte at a time.
+
+import anti.io;
+import anti.regex;
+
+/// The bytes at `bytes` as text, bad UTF-8 included, as `io.read_line` gives
+/// it.
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+
+/// Whether the walks of `r` over `valid` and `bad` give the same matches and
+/// the same first groups.
+fn alike(r: *Regex, valid: str, bad: str) -> bool
+{
+	let walk = r.find_all(bad);
+	for m in r.find_all(valid) {
+		let other = walk.next() else {
+			return false;
+		};
+		if m.start != other.start || m.end != other.end {
+			return false;
+		}
+		if (m.group(1) ?? "none") != (other.group(1) ?? "none") {
+			return false;
+		}
+	}
+	return walk.next() == none;
+}
+
+/// Compare the walks of `r` over `middle` at 700 to 799 of a text of 1,000
+/// bytes, with bad bytes at 100, 101 and 999, and print the count of the places
+/// where they differ. Every pattern matches a `1`, of which there are 50 on
+/// both sides of the first bad byte.
+fn each(what: str, r: *Regex, middle: str)
+{
+	let valid = alloc [1_000]byte;
+	defer delete(valid);
+	let bad = alloc [1_000]byte;
+	defer delete(bad);
+	let differ = 0;
+	for before in 700..800 {
+		for i in 0..valid.len {
+			valid[i] = 46;
+			if i < 200 && i % 2 == 1 {
+				valid[i] = 49;
+			}
+			if i == 101 {
+				valid[i] = 46;
+			}
+			if i >= before && i < before + middle.len {
+				valid[i] = middle[i - before];
+			}
+			bad[i] = valid[i];
+		}
+		bad[100] = 255;
+		bad[101] = 255;
+		bad[999] = 255;
+		if !alike(r, anti_rt_text_slice(valid.ptr, valid.len),
+			anti_rt_text_slice(bad.ptr, bad.len)) {
+			differ += 1;
+		}
+	}
+	io.println(f"{what}: {differ}");
+}
+
+/// Print whether `r` finds a match in 1,000 bytes with a bad byte at 900.
+fn one(what: str, r: *Regex)
+{
+	let bytes = alloc [1_000]byte;
+	defer delete(bytes);
+	for i in 0..bytes.len {
+		bytes[i] = 46;
+	}
+	bytes[900] = 255;
+	bytes[901] = 57;
+	bytes[500] = 98;
+	let found = r.find(anti_rt_text_slice(bytes.ptr, bytes.len)) != none;
+	io.println(f"{what}: {found}");
+}
+
+fn main() -> int
+{
+	each("a number", re"(\d+)", "12345678");
+	each("a character of three bytes", re"([^.1]+)|1", "\u{20ac}\u{20ac}");
+	each("a cluster", re"([^.1]\X?)|1", "e\u{301}e\u{301}");
+	each("a line start", re"(?m)\n|^(b)|1", "a\nb");
+	each("no line start", re"(?m)\n(?!^)|1", "a\nb");
+	each("a line end", re"(?m)(b)$|1", "ab\nb");
+	each("the start of the text", re"^(\.)|1|b", "ab");
+	each("not the start of the text", re"(?!^)(b)|1", "ab");
+	each("a place", re"\G(b)|1|a", "aab");
+	each("the end of the text", re"b\z|b(c)|1", "bc");
+	each("a word", re"(\bb+\b)|1", "bbbb");
+	each("a word start", re"(\bc)|1|b", "bc");
+	each("lookahead", re"(b)(?=c)|1", "bc");
+	each("lookbehind", re"(?<=b)(c)|1|b", "bc");
+	each("lookbehind over a character", re"(?<=\x{20ac}b)(c)|1|b", "\u{20ac}bc");
+	each("lookbehind to a line start", re"(?m)\nb|(?<=^b)(c)|1", "\nbc");
+	each("a group again", re"(bc)\1|1", "bcbcbc");
+	each("perhaps empty", re"(b*)", "abba");
+	one("the end of the text past a bad byte", re"b[^1]*$");
+	one("a line end past a bad byte", re"(?m)b[^1]*$");
+	one("the very end past a bad byte", re"b[^1]*\z");
+	one("the place of the search past a bad byte", re"\G9");
+	one("the end of a run", re"b[^1]*");
+	return 0;
+}

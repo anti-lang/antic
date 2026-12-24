@@ -50,6 +50,13 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit
   `LENIENT` in the options of the walk and of each match names the form for `group`. The
   comment of `struct pattern` holds what that form costs.
+- `search_run` hands the first form one run of valid UTF-8 between two bad bytes, of 256
+  bytes or more, and sets what PCRE2 sets for such a part of a text under
+  `PCRE2_MATCH_INVALID_UTF`. The start of the run is that of the longest lookbehind.
+  `searches_in_runs` looks at a pattern once and names those that keep the second form.
+  `search_lenient` gives the rest of the text to the second form after a run without a match.
+  A search over parts of a run with `PCRE2_PARTIAL_HARD` was tried. It turned the check for a
+  required character off and made `(a+)+b` backtrack in each part.
 - PCRE2 looks past a bad byte by itself, also in a search bound to one place. After an empty
   match `search_at_place` therefore hands it the text up to the next bad byte and that byte.
   The walk then steps on by one character and finds the empty match before the bad byte.

@@ -94,8 +94,8 @@ void anti_rt_regex_kept(const void *object);
 /* The layouts of the records of anti.regex that patterns.c reads. The
    unit test regex_contract compares each with its record. */
 
-/* The layout of anti.regex.Match. pattern, subject, from and options are
-   the search that found the match, which group runs again. */
+/* The layout of anti.regex.Match. pattern, subject, from, options and
+   run_end are the search that found the match, which group runs again. */
 struct anti_match {
     struct anti_text text;
     int64_t start;
@@ -104,6 +104,7 @@ struct anti_match {
     struct anti_text subject;
     int64_t from;
     int64_t options;
+    int64_t run_end;
 };
 
 /* The layout of anti.regex.Matches: the pattern, the searched text, the

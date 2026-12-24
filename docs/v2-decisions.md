@@ -1447,7 +1447,8 @@ each, until Eddie reviews them.
   byte matches nothing, and the text around it is searched, as PCRE2 does it with
   `PCRE2_MATCH_INVALID_UTF`. The pattern compiles again with that option when the first
   such text comes. Reason: `io.read_line` and a cut text may give one, and the option makes
-  each search check the rest of the text.
+  each search check the rest of the text. A long run of valid UTF-8 in such a text is
+  searched with the first form, which gives the same matches.
 - `[provisional]` `R-4`, `R-6`: the search after an empty match looks at its own place
   alone and ends at the next bad byte. A match limit past that byte ends the walk when the
   walk comes there, and the matches before it stand. Reason: a valid text gives the same.

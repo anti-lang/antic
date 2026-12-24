@@ -1794,7 +1794,7 @@ A `Match` owns nothing. It points at the searched text and at the pattern, and e
 
 A search never fails. PCRE2 tries every way to split a text between two nested repeats such as `(a+)+`, so a text that fails to match costs time exponential in its length. The match limit of PCRE2 ends such a search after 10 million steps, and the search gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. A group that calls itself without moving on, as `(?R)` in place, gives no match either. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, keep PCRE2 from going back into what they matched.
 
-A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A search of a long text with bad bytes may be slow, since each search checks the text again.
+A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A walk over a long text with bad bytes may be slow for a pattern that starts with `.*` or `(?m)^`, or holds `\A`, `\G`, `\z`, `\Z` or a `(*`, since each search checks the text again.
 
 `regex.compile(text)` of `anti.regex` compiles a pattern at run time. It gives a `*Regex` that the program deletes, or fails with `regex.BadPattern`, whose message names the byte.
 
@@ -1948,8 +1948,8 @@ define internal noundef i64 @tested.main()
   %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !44
   store ptr %v4.i.i, ptr %a1.i, align 8
 ...
-  %v29.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(48) %a1.i, ptr nonnull %s1.i.i)
-  %v31.i.i = icmp eq i32 %v29.i.i, 0
+  %v32.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(48) %a1.i, ptr nonnull %s1.i.i)
+  %v34.i.i = icmp eq i32 %v32.i.i, 0
 ...
 define internal void @"tested.patterns.start$3awritten"()
 b0:
@@ -1970,7 +1970,7 @@ Line by line:
 - `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. `anti_rt_regex_literal` compiles the 3 bytes of `\d+` at `@tested.0`.
 - `malloc` takes the 16 bytes of the object, whose second word is the record of the pattern. `anti_rt_regex_kept` keeps it out of the leak report, and the last line stores the pointer in the global.
 
-`Match` holds its text, the two offsets, the pattern, the searched text, the start of the search and its options, `struct anti_match` of `src/rt/regex.h`. It stays a value of fixed size that a function returns and copies freely. A `?Match` adds the flag byte and its padding. `m.group("year")` calls the function `group_named` and `m.group(1)` calls `group`. The runtime runs the search of the match again with room for every group and takes the group from it.
+`Match` holds its text, the two offsets, the pattern, the searched text, the start of the search, its options and the end of the valid text there, `struct anti_match` of `src/rt/regex.h`. It stays a value of fixed size that a function returns and copies freely. A `?Match` adds the flag byte and its padding. `m.group("year")` calls the function `group_named` and `m.group(1)` calls `group`. The runtime runs the search of the match again with room for every group and takes the group from it.
 
 Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCRE2, and `src/antic/sema_pattern.c` checks it. `imply_regex` of `src/antic/parser.c` adds the import. `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the globals and the constructor. `src/std/anti/regex.anti` holds the classes and the structs, and `src/rt/regex.c` and `src/rt/patterns.c` hold the runtime over PCRE2.
 
@@ -1979,9 +1979,9 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | Cost | Count |
 |---|---|
 | `size_of(Regex)` | 16 bytes |
-| `size_of(Match)`, `size_of(?Match)` | 72 and 80 bytes |
+| `size_of(Match)`, `size_of(?Match)` | 80 and 88 bytes |
 | a literal at the start of the program | one compile by PCRE2 and three blocks of the heap, kept for the life of the program: the object, the record of the pattern with its text, and the code |
-| the first search of a text with bad UTF-8 | one more compile by PCRE2 and one block, kept with the pattern. Each search of such a text then checks the rest of it, so a walk costs the square of its length |
+| the first search of a text with bad UTF-8 | one more compile by PCRE2 and one block, kept with the pattern. A walk over such a text costs about what one over valid text does. For a pattern that starts with `.*` or `(?m)^`, or holds `\A`, `\G`, `\z`, `\Z` or a `(*`, each search checks the rest of the text, so a walk costs the square of its length |
 | a literal at a use | one load of its global |
 | a search, a step of `find_all` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
 | reading a group other than 0 | one more search, with the same two blocks |
