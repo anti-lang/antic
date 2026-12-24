@@ -539,8 +539,11 @@ The parameter of a function literal that `with` of a `thread.Locked` runs is
 held to more. Every value with a pointer that is read out of it is a part of
 it, through a call, a field, an element and a loop. No part leaves the
 literal: "`q` may be a part of `v`, which `with` unlocks at line 9". It may go
-back into the value of its own lock, and into a local of the literal by a call
-with `keep`, whose receiver then holds a part. A number and a `text.copy`
+back into the value of its own lock and into a local of the literal, by `=` or
+by a function of `anti.collection`. The local then holds a part. Any other
+parameter with `keep` refuses a part, that of a `construct` too: "`p` may be a
+part of `v`, which `with` unlocks at line 9, and `put` may store it anywhere, so
+assign it to a field or put it in a `List`". A number and a `text.copy`
 leave. So does a `*Channel`, a `*Locked` or a `*Atomic` that stood in the
 value, since each guards itself. The address of one that is a part of the
 value stays. A `T` leaves a generic, and `G-7` judges its argument.

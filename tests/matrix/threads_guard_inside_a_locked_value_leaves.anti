@@ -14,7 +14,7 @@ class Desk
 class Phone
 {
 	pub chan: *Channel<int>,
-	pub fn construct(self, keep chan: *Channel<int>) { self.chan = chan; }
+	pub fn construct(self, from: *Desk) { self.chan = from.line(); }
 }
 
 class Ring
@@ -79,7 +79,7 @@ fn gathered(o: *Locked<Office>)
 		let m = line_of(v);
 		c = m.chan;
 		delete(m);
-		let p = alloc Phone(v.desk.line());
+		let p = alloc Phone(&v.desk);
 		c = p.chan;
 		delete(p);
 		let all = List<*Channel<int>> { };

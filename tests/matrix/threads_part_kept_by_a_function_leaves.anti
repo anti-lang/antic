@@ -1,0 +1,49 @@
+//! A part of a value behind a `Locked` at a parameter with `keep`. The function
+//! may store it in a module variable, as the three below do, and no message
+//! stands at that store. So a `construct`, a method and a function without a
+//! receiver each refuse the part, and a collection alone takes it. [M-14]
+
+import anti.collection.{List};
+import anti.lang.{SourceLocation};
+import anti.thread.{Locked};
+
+class Item
+{
+	pub n: int = 0,
+	pub at: SourceLocation,
+}
+
+let kept: ?*Item = none;
+
+class Wrap
+{
+	pub fn construct(self, keep i: *Item) { kept = i; }
+}
+
+class Shelf
+{
+	pub fn put(self, keep i: *Item) { kept = i; }
+}
+
+fn note(keep i: *Item)
+{
+	kept = i;
+}
+
+fn main() -> int
+{
+	let l = Locked<List<*Item>> { };
+	l.with(fn(v) {
+		let shelf = Shelf { };
+		let row = List<*Item> { };
+		let numbers = List<int> { };
+		for i in v {
+			let w = Wrap(i);
+			shelf.put(i);
+			note(i);
+			row.push(i);
+			numbers.push(1, i.at);
+		}
+	});
+	return 0;
+}

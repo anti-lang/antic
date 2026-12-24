@@ -1,0 +1,4 @@
+threads_part_kept_by_a_function_leaves.anti:41:17: error: `i` may be a part of `v`, which `with` unlocks at line 47, and `construct` may store it anywhere, so assign it to a field or put it in a `List` [escaping-local]
+threads_part_kept_by_a_function_leaves.anti:42:14: error: `i` may be a part of `v`, which `with` unlocks at line 47, and `put` may store it anywhere, so assign it to a field or put it in a `List` [escaping-local]
+threads_part_kept_by_a_function_leaves.anti:43:9: error: `i` may be a part of `v`, which `with` unlocks at line 47, and `note` may store it anywhere, so assign it to a field or put it in a `List` [escaping-local]
+threads_part_kept_by_a_function_leaves.anti:45:20: error: `i.at` may be a part of `v`, which `with` unlocks at line 47, and `push` may store it anywhere, so assign it to a field or put it in a `List` [escaping-local]

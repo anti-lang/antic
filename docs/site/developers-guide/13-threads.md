@@ -912,13 +912,15 @@ fn main() -> int
 1 names, 1
 ```
 
+Inside `f` you may collect parts in a `List`, a `Map` or a `Set` that you make there. You may also assign a part to a field of a local object. A part is refused at a `keep` parameter of any other function, also of a `construct`, since that function may store it anywhere. Assign the field yourself instead, as `cursor.at = s.first`.
+
 A generic function that hands a `T` out of `f` takes a type without a pointer. `pop<int>` compiles, and `pop<str>` is refused where you write it.
 
 The compiler misses a part of the value in three cases, so take care there:
 
 - You pass a named function to `with`. Write `f` in the call, as every example here does.
 - Your own function takes a function and hands it on to `with`.
-- You pass the value to a function that stores a part of it in another argument.
+- You pass the value to a function that stores a part of it, in another argument or in a module variable.
 
 ```anti
 //! name: queue

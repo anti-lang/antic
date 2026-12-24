@@ -18,10 +18,10 @@ class Stock
 	pub first: ?*Item = none,
 }
 
-class Cursor
+struct Cursor
 {
-	pub at: ?*Item,
-	pub fn construct(self, keep at: ?*Item) { self.at = at; }
+	at: ?*Item = none,
+
 	pub fn number(self) -> int
 	{
 		let i = self.at else { return 0; };
@@ -75,8 +75,9 @@ fn made(l: *Locked<Stock>)
 {
 	let n = 0;
 	l.with(fn(s) {
-		let c = Cursor(s.first);
-		let d = alloc Cursor(s.first);
+		let c = Cursor { };
+		c.at = s.first;
+		let d = alloc Cursor { at: s.first };
 		n = c.number() + d.number();
 		delete(d);
 	});

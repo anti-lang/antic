@@ -1,6 +1,6 @@
 //! A part of a value behind a `Locked` that a local of the function holds, and
-//! that leaves through it. The local is a collection, an object with a `keep`
-//! parameter or a struct. [M-14]
+//! that leaves through it. The local is a collection, an object or a struct.
+//! [M-14]
 
 import anti.collection.{List, Set};
 import anti.thread.{Locked};
@@ -22,13 +22,19 @@ class Stock
 class Cursor
 {
 	pub at: ?*Item,
-	pub fn construct(self, keep at: ?*Item) { self.at = at; }
+	pub fn construct(self, from: *Stock) { self.at = from.first; }
 	pub fn item(self) -> ?*Item { return self.at; }
+}
+
+class Low
+{
+	pub items: List<*Item>,
 }
 
 class Shelves
 {
 	pub hot: List<*Item>,
+	pub low: Low,
 }
 
 struct Ref
@@ -51,6 +57,37 @@ fn collections(l: *Locked<Stock>, out: *List<str>)
 		let shelves = Shelves { };
 		for x in s.items { shelves.hot.push(x); }
 		p = shelves.hot.get(0);
+		for x in shelves.hot { p = x; }
+	});
+}
+
+fn deeper(l: *Locked<Stock>)
+{
+	let p: ?*Item = none;
+	l.with(fn(s) {
+		let shelves = Shelves { };
+		let row = [Low { }; 2];
+		let at = Low { };
+		let to = &at;
+		for x in s.items {
+			shelves.low.items.push(x);
+			row[1].items.push(x);
+			to.items.push(x);
+		}
+		for x in shelves.low.items { p = x; }
+		for x in row[1].items { p = x; }
+		for x in at.items { p = x; }
+	});
+}
+
+fn moved(l: *Locked<Stock>)
+{
+	let p: ?*Item = none;
+	l.with(fn(s) {
+		let from = Held { p: none };
+		from.p = s.first;
+		let to = from;
+		p = to.p;
 	});
 }
 
@@ -70,9 +107,9 @@ fn objects(l: *Locked<Stock>, out: *List<*Cursor>)
 {
 	let p: ?*Item = none;
 	l.with(fn(s) {
-		let c = Cursor(s.first);
+		let c = Cursor(s);
 		p = c.item();
-		out.push(alloc Cursor(s.first));
+		out.push(alloc Cursor(s));
 	});
 }
 

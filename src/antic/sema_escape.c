@@ -244,6 +244,13 @@ static struct origin other_place(void)
     return o;
 }
 
+/* Whether o is the origin of a value that no rule follows, so that no record
+   needs it. Every half of an origin counts here, and here alone. */
+static bool says_nothing(struct origin o)
+{
+    return o.count == 0 && o.lent == 0 && o.locked == 0 && !o.elsewhere;
+}
+
 /* The parameter of a function that `with` of a `Locked` runs, whose value a
    value of origin o may be a part of, as its index plus 1, or 0. DESIGN: such a
    part ends for the function with the lock, so by `M-14` of docs/v2-spec.md
@@ -742,7 +749,7 @@ static void set_part(struct escape_local *r, const struct part_key *key,
     struct escape_part *at = find_part(r, key);
 
     if (at == NULL) {
-        if (value.count == 0 && value.lent == 0 && !value.elsewhere) {
+        if (says_nothing(value)) {
             return;
         }
         r->parts = alloc_grow(r->parts, &r->part_capacity, r->part_count + 1,
@@ -2270,9 +2277,10 @@ static void refuse_lent(struct escape_walk *w, struct pos pos,
    leaves the function that `with` runs. True where it is refused. DESIGN: a
    value whose one possible pointer is a `T` of a generic is refused for a type
    argument that holds a pointer, and the use of the generic judges that, by
-   `G-7`. The body marks the parameter for it. */
+   `G-7`. The body marks the parameter for it. keeper is the function whose
+   parameter keeps the value and may store it anywhere, or NULL. */
 static bool refuse_locked(struct escape_walk *w, const struct expr *value,
-                          size_t by)
+                          size_t by, const struct symbol *keeper)
 {
     const struct escape_local *r = &w->locals[by - 1];
     const struct type *t = under_none(value->type);
@@ -2290,6 +2298,18 @@ static bool refuse_locked(struct escape_walk *w, const struct expr *value,
         return true;
     }
     write_value(&shown, value);
+    if (keeper != NULL) {
+        const struct name *n =
+            keeper->item != NULL ? &keeper->item->name : &keeper->name;
+        sema_check_at(w->c, NAME_ESCAPING_LOCAL, value->pos,
+                      "`%s` may be a part of `%.*s`, which `with` unlocks at "
+                      "line %d, and `%.*s` may store it anywhere, so assign it "
+                      "to a field or put it in a `List`",
+                      text_cstr(&shown), (int)r->symbol->name.length,
+                      r->symbol->name.text, r->ends, (int)n->length, n->text);
+        text_free(&shown);
+        return true;
+    }
     sema_check_at(w->c, NAME_ESCAPING_LOCAL, value->pos,
                   "`%s` may be a part of `%.*s`, which `with` unlocks at line "
                   "%d%s", text_cstr(&shown), (int)r->symbol->name.length,
@@ -2451,7 +2471,7 @@ static void join_store(struct escape_walk *w, size_t at,
     struct escape_local *r = &w->locals[at];
     const struct escape_part *part;
 
-    if (o.count == 0 && o.lent == 0 && o.locked == 0 && !o.elsewhere) {
+    if (says_nothing(o)) {
         return;
     }
     r->value = join(w, r->value, key != NULL ? wrapped(w, o) : o);
@@ -2483,7 +2503,7 @@ static void add_late(struct escape_walk *w, struct store_list *list, size_t at,
         }
     }
     if (s == NULL) {
-        if (o.count == 0 && o.lent == 0 && o.locked == 0 && !o.elsewhere) {
+        if (says_nothing(o)) {
             return;
         }
         list->items = alloc_grow(list->items, &list->capacity, list->count,
@@ -2811,7 +2831,7 @@ static void check_store(struct escape_walk *w, const struct expr *target,
         return;
     }
     if (o.locked > 0 && !stays_locked(w, to, o.locked)) {
-        if (refuse_locked(w, value, o.locked)) {
+        if (refuse_locked(w, value, o.locked, NULL)) {
             return;
         }
         o.locked = 0;
@@ -2973,40 +2993,60 @@ static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
     return true;
 }
 
-/* Hand value, a part of what the lock of the parameter by guards, to a
-   parameter with `keep` of the call e. receiver is the `self` of the call, or
-   NULL. DESIGN: a function stores what it keeps in its receiver, so
+/* Whether the call of sym stores what it keeps at the parameter at index i in
+   its receiver and nowhere else. DESIGN: `keep` says that a function may store
+   the argument, and not where, so a `construct` or a method of the program may
+   put it in a module variable. The functions of `anti.collection` store an
+   element in the collection alone, and the module is known here as those of
+   `gives_heap_text` are. The place of a call, `at`, is no element: the memory
+   checks keep it. */
+static bool keeps_in_receiver(const struct escape_walk *w,
+                              const struct symbol *sym, size_t i)
+{
+    static const struct known names[] = {
+        {COLLECTION_MODULE, "push"}, {COLLECTION_MODULE, "insert"},
+        {COLLECTION_MODULE, "set"},  {COLLECTION_MODULE, "set_index"},
+        {COLLECTION_MODULE, "add"}};
+    const struct type *t = sym->type->params[i];
+
+    return i > 0 && sym->item != NULL && sym->item->has_self &&
+           is_known(w, sym, names, sizeof names / sizeof names[0]) &&
+           !(t->kind == TYPE_STRUCT &&
+             sema_name_is(&t->module, LANG_MODULE) &&
+             sema_name_is(&t->name, LANG_SOURCE_LOCATION));
+}
+
+/* Hand value, a part of what the lock of the parameter by guards, to the
+   parameter at index i with `keep` of sym, which the call e names. DESIGN:
    `seen.add(x)` of a local `seen` leaves the part in a local, which ends before
    the lock does. The local then holds a part, and what a call reads out of it
-   is one as well. The object that `T(args)` makes holds the part too, and
-   call_value says so for the place it goes to. A receiver that is no local, and
-   a function without one, may store the part anywhere. */
+   is one as well. */
 static void keep_locked(struct escape_walk *w, const struct expr *e,
-                        const struct expr *value, const struct expr *receiver,
-                        size_t by)
+                        const struct expr *value, const struct symbol *sym,
+                        size_t i, size_t by)
 {
+    const struct expr *place = e->as.call.args[0];
     struct origin part = no_origin;
     struct origin into;
-    size_t i;
 
-    if (e->as.call.builds != NULL) {
+    if (!keeps_in_receiver(w, sym, i)) {
+        refuse_locked(w, value, by, sym);
         return;
     }
-    into = receiver != NULL ? value_of(w, receiver) : no_origin;
+    into = value_of(w, place);
     if (!stays_locked(w, into, by)) {
-        refuse_locked(w, value, by);
+        refuse_locked(w, value, by, NULL);
         return;
     }
     part.locked = by;
     part.made = true;
+    if (place->kind == EXPR_UNARY && place->as.unary.op == TOKEN_AMP) {
+        place = place->as.unary.operand;
+    }
     for (i = 0; i < into.count; i++) {
         size_t at = into.reach[i].local - 1;
-        const struct expr *place = receiver;
         struct part_key key;
         bool exact;
-        if (place->kind == EXPR_UNARY && place->as.unary.op == TOKEN_AMP) {
-            place = place->as.unary.operand;
-        }
         store_late(w, at,
                    store_part(w, place, &key, &exact) == &w->locals[at] ? &key
                                                                         : NULL,
@@ -3035,9 +3075,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
         if (sema_keeps(sym, i + first)) {
             o = value_of(w, arg);
             if (!refuse_kept(w, arg, sym, NULL) && o.locked > 0) {
-                keep_locked(w, e, arg,
-                            takes_self && i > 0 ? e->as.call.args[0] : NULL,
-                            o.locked);
+                keep_locked(w, e, arg, sym, i + first, o.locked);
             }
             continue;
         }
@@ -3650,7 +3688,7 @@ static void walk_leaving(struct escape_walk *w, const struct expr *e,
         return;
     } else if (locked_by(w, o) > 0 && depth_of(w, locked_by(w, o)) <
                                           w->entered) {
-        refuse_locked(w, e, locked_by(w, o));
+        refuse_locked(w, e, locked_by(w, o), NULL);
     } else if (of_caught(w, o) && !(fails && e->kind == EXPR_NAME &&
                                     e->symbol != NULL && e->symbol->caught)) {
         refuse_lent(w, e->pos, o, NULL);

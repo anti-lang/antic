@@ -964,6 +964,8 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/threads_locals_under_a_lock` keeps parts in locals of that function,
   and `matrix/threads_part_through_a_local_leaves` refuses each way out through
   one [M-14].
+- `matrix/threads_part_kept_by_a_function_leaves` refuses a part at a `keep`
+  parameter of a `construct`, a method and a function [M-14].
 - `matrix/threads_guards_read_out_of_a_lock` hands out a pointer to a `Channel`,
   a `Locked` and an `Atomic`, and
   `matrix/threads_guard_inside_a_locked_value_leaves` refuses the address of a

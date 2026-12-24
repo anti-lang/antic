@@ -227,11 +227,14 @@ each, until Eddie reviews them.
   themselves, and `K-1` sends such pointers between threads. `&v.chan` of a field
   stays refused, since it is the address of a part. So does what a call gives out
   of an object that holds one of the three itself.
-- `[provisional]` `M-14`: a call with `keep` may store a part of a locked value in
-  its receiver where that is a local of the function that `with` runs, and in the
-  object that `T(args)` makes. The local then holds a part. Reason: the local
-  ends before the lock does, and `seen.add(x)` is correct code. A function without
-  a receiver may store the part anywhere, so a part is refused there.
+- `[provisional]` `M-14`: a part of a locked value goes by `keep` into a collection
+  of `anti.collection` alone, where the collection is a local of the function that
+  `with` runs or a part of the value. The local then holds a part. Reason: the local
+  ends before the lock does, and `seen.add(x)` is correct code. `keep` says that a
+  function may store its argument and not where. A body may put it in a module
+  variable, so a `construct`, a method and any other function with `keep` refuse
+  the part. A mark for "stores it in `self` alone" would let more pass. It needs a
+  pass over the bodies of a module and a field in the library file.
 - `[provisional]` `G-7`: a generic that hands a `T` out of a lock is judged at each
   use, by a flag of the parameter beside those of a class argument. Reason: the
   body does not know whether `T` holds a pointer. The flag counts for the whole
@@ -239,7 +242,8 @@ each, until Eddie reviews them.
   calls that function or not.
 - `[provisional]` `M-14`: antic misses a part of a locked value in three forms: a
   named function given to `with`, a function that hands its own parameter on to
-  `with`, and a function that stores a part into its second argument. Reason: each
+  `with`, and a function that gets the value and stores a part of it, in `self`,
+  in another argument or in a module variable. Reason: each
   body is checked against its own signature, and no signature says any of the
   three. A function that gives new memory, `s = v.line()`, is refused, since its
   signature does not say that the memory is new.
