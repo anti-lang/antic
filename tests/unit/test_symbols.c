@@ -824,6 +824,72 @@ static void bad_table(struct blob *t, int which)
     add_uleb(t, 200);
 }
 
+/* Whether the directory of found is wanted, "" for none. */
+static bool in_directory(const struct anti_found *found, const char *wanted)
+{
+    return found->directory_length == strlen(wanted) &&
+           (found->directory_length == 0 ||
+            memcmp(found->directory, wanted, found->directory_length) == 0);
+}
+
+/* The directory of a file in a table of DWARF 4, whose first directory is
+   the number 1, and of DWARF 5, which counts from 0. The directory 0 is
+   that of the build. It is left out, and so is a path from the root. */
+static void line_directories(void)
+{
+    static const char *const given[] = {"com/ex", "/home/ann", "C:/ann",
+                                        "\\\\ann", ""};
+    static const char *const wanted[] = {"com/ex", "", "", "", ""};
+    size_t i;
+    int version;
+
+    for (i = 0; i < sizeof given / sizeof *given; i++) {
+        for (version = 4; version <= 5; version++) {
+            struct blob h = {{0}, 0};
+            struct blob d = {{0}, 0};
+            struct blob f = {{0}, 0};
+            struct blob p = {{0}, 0};
+            struct blob line = {{0}, 0};
+            struct anti_found found;
+            if (version == 5) {
+                add_int(&d, 1, 1);      /* one field: the path */
+                add_uleb(&d, 1);
+                add_uleb(&d, 0x08);
+                add_uleb(&d, 2);
+                add(&d, "/build", 7);
+                add(&d, given[i], strlen(given[i]) + 1);
+                add_int(&f, 2, 1);      /* the path and its directory */
+                add_uleb(&f, 1);
+                add_uleb(&f, 0x08);
+                add_uleb(&f, 2);
+                add_uleb(&f, 0x0b);
+                add_uleb(&f, 2);
+                add(&f, "b.anti", 7);
+                add_int(&f, 0, 1);
+                add(&f, "a.anti", 7);
+                add_int(&f, 1, 1);
+            } else {
+                add(&d, "x", 2);
+                if (given[i][0] != '\0') {
+                    add(&d, given[i], strlen(given[i]) + 1);
+                }
+                add_int(&d, 0, 1);
+                add(&f, "a.anti", 7);
+                add_uleb(&f, given[i][0] != '\0' ? 2 : 0);
+                add_uleb(&f, 0);
+                add_uleb(&f, 0);
+                add_int(&f, 0, 1);
+            }
+            v5_header(&h, &d, &f);
+            two_rows(&p, 6);
+            line_unit(&line, version, &h, &p);
+            CHECK(line_of(&line, 0x1004, &found));
+            CHECK(found.file != NULL && strcmp(found.file, "a.anti") == 0);
+            CHECK(in_directory(&found, wanted[i]));
+        }
+    }
+}
+
 /* The entry tables of DWARF 5 in every form the reader takes, in 32-bit
    and 64-bit DWARF. A table the reader refuses refuses the unit when it
    holds the directories, and gives no file name when it holds the files.
@@ -1522,6 +1588,7 @@ void test_symbols(void)
     elf_cut_short();
     elf_headers_outside();
     old_dwarf_lines();
+    line_directories();
     dwarf5_forms();
     line_unit_forms();
     macho_text();

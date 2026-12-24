@@ -309,14 +309,18 @@ static bool read_form(struct cursor *c, uint64_t form, bool wide,
     return !c->bad;
 }
 
-/* The name of file index in the table of a unit. DWARF 5 counts from 0
-   and earlier versions count from 1. The path is the name as the unit
-   wrote it, which antic makes the path under the search root. */
+/* The name of entry index in a table of the files or, in DWARF 5, of the
+   directories of a unit, and the number of its directory in directory.
+   DWARF 5 counts from 0 and earlier versions count from 1. antic names a
+   file by its path under the search root, which LLVM parts into the
+   directory and the name. */
 static const char *file_name(struct cursor table, int version, uint64_t index,
-                             bool wide, const struct line_sections *s)
+                             bool wide, const struct line_sections *s,
+                             uint64_t *directory)
 {
     uint64_t i;
 
+    *directory = 0;
     if (version >= 5) {
         uint8_t formats = (uint8_t)take(&table, 1);
         uint64_t kinds[16];
@@ -344,6 +348,8 @@ static const char *file_name(struct cursor table, int version, uint64_t index,
                 }
                 if (kinds[k] == 1) {
                     path = text;
+                } else if (kinds[k] == 2 && i == index) {
+                    *directory = number;
                 }
             }
             if (i == index) {
@@ -357,7 +363,7 @@ static const char *file_name(struct cursor table, int version, uint64_t index,
         if (name == NULL || name[0] == 0) {
             return NULL;
         }
-        uleb(&table);
+        *directory = uleb(&table);
         uleb(&table);
         uleb(&table);
         if (i == index) {
@@ -365,6 +371,37 @@ static const char *file_name(struct cursor table, int version, uint64_t index,
         }
     }
     return NULL;
+}
+
+/* The name of directory index in the table of a unit, or NULL for the
+   directory of the build, which is the number 0, and for a path from the
+   root of a file system. */
+static const char *directory_name(struct cursor table, int version,
+                                  uint64_t index, bool wide,
+                                  const struct line_sections *s)
+{
+    const char *name = NULL;
+    uint64_t none;
+    uint64_t i;
+
+    if (index == 0) {
+        return NULL;
+    }
+    if (version >= 5) {
+        name = file_name(table, version, index, wide, s, &none);
+    } else {
+        for (i = 1; i <= index; i++) {
+            name = string_at(&table);
+            if (name == NULL || name[0] == 0) {
+                return NULL;
+            }
+        }
+    }
+    if (name == NULL || name[0] == '/' || name[0] == '\\' ||
+        (name[0] != 0 && name[1] == ':')) {
+        return NULL;
+    }
+    return name;
 }
 
 /* Add delta to the line register, or refuse a sum outside int64_t. */
@@ -395,7 +432,8 @@ struct line_header {
     uint8_t line_range;
     uint8_t opcode_base;
     uint8_t lengths[256];       /* the operands of each standard opcode */
-    struct cursor table;        /* the directories and files */
+    struct cursor directories;
+    struct cursor table;        /* the files */
 };
 
 /* Pass over the directories and the files of the header, which stand
@@ -479,6 +517,7 @@ static bool read_line_header(struct cursor *unit, const struct line_sections *s,
     }
     /* The directories stand before the files, and the file table is read
        again for the one name a lookup needs. */
+    h->directories = *unit;
     if (!skip_file_table(unit, h, s)) {
         return false;
     }
@@ -555,8 +594,14 @@ static bool run_line_program(struct cursor *unit, const struct line_header *h,
             continue;
         }
         if (have_last && last.address <= address && address < r.address) {
-            const char *name =
-                file_name(h->table, h->version, last.file, h->wide, s);
+            uint64_t number;
+            const char *name = file_name(h->table, h->version, last.file,
+                                         h->wide, s, &number);
+            const char *directory = directory_name(
+                h->directories, h->version, number, h->wide, s);
+            out->directory = directory;
+            out->directory_length =
+                directory != NULL ? strlen(directory) : 0;
             out->file = name;
             out->file_length = name != NULL ? strlen(name) : 0;
             out->line = last.line;

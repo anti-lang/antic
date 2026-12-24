@@ -16,6 +16,11 @@
 struct anti_found {
     const char *function;
     size_t function_length;
+    /* The directory of the file, or a length of 0. A table that names the
+       directory of the build or a path from the root gives none, so no path
+       of the machine that built the program comes out. */
+    const char *directory;
+    size_t directory_length;
     const char *file;
     size_t file_length;
     int64_t line;

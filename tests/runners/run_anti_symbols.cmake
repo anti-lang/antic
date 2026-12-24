@@ -112,7 +112,7 @@ set(frame "0x[0-9a-f]+ 0\\+0x[0-9a-f]+")
 # on inlined frames in docs/decisions.md says. The one frame of the
 # program is main, at the line of the capture in inner, and the map holds
 # no copy to name.
-set(frames "main tracer\\.anti:11")
+set(frames "main com/example/tracer\\.anti:11")
 foreach(wanted IN LISTS frames)
     if(NOT text MATCHES "\n${frame} com\\.example\\.tracer\\.${wanted}\n")
         message(FATAL_ERROR "the resolved trace names no ${wanted}\n${text}")

@@ -126,6 +126,30 @@ static struct anti_text function_name(const char *s, size_t n, bool stable)
     return t;
 }
 
+/* The file of found as a kept text, below its directory where the line table
+   names one. */
+static struct anti_text file_of(const struct anti_found *found)
+{
+    size_t n = found->directory_length + 1 + found->file_length;
+    struct anti_text t;
+    char *path;
+
+    if (found->directory_length == 0) {
+        return text_part(found->file, found->file_length);
+    }
+    path = ANTI_FAULT(ALLOC, NULL, malloc(n));
+    if (path == NULL) {
+        anti_rt_out_of_memory((int64_t)n);
+    }
+    memcpy(path, found->directory, found->directory_length);
+    path[found->directory_length] = '/';
+    memcpy(path + found->directory_length + 1, found->file,
+           found->file_length);
+    t = keep(path, n);
+    free(path);
+    return t;
+}
+
 /* The build id of a notice, the digits of its line `build <id>` after
    the begin marker, or an empty text. No byte at or past room is read,
    and a notice of this program or of a table in memory passes
@@ -385,7 +409,7 @@ static void symbolize_macho(const uint8_t *header, uint64_t address,
         if (l != NULL && anti_rt_macho_object_line(l->bytes, l->size, symbol,
                                                    vaddr - start, &found) &&
             found.file != NULL) {
-            out->file = text_part(found.file, found.file_length);
+            out->file = file_of(&found);
             out->line = found.line;
         }
     }
@@ -410,7 +434,7 @@ static void symbolize_elf(const struct anti_rt_module *m, uint64_t address,
     }
     if (anti_rt_elf_line(l->bytes, l->size, vaddr, &found) &&
         found.file != NULL) {
-        out->file = text_part(found.file, found.file_length);
+        out->file = file_of(&found);
         out->line = found.line;
     }
 }

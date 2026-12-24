@@ -1448,7 +1448,7 @@ anti symbols resolve trace.txt --symbols all.zip
 ```text
 module 0 34718ddb81a9babf1fb834873afead4b69879caa4366f7e16ed8458b99a382ed 0x000000010428c000 /home/ann/deploy/tracer
 module 1 - 0x000000018a9d8000 /usr/lib/dyld
-0x000000010428c714 0+0x714 com.example.tracer.main tracer.anti:11
+0x000000010428c714 0+0x714 com.example.tracer.main com/example/tracer.anti:11
 0x0000000104291ee4 0+0x5ee4 main
 0x000000018a9f84e4 1+0x204e4
 ```

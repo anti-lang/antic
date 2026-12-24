@@ -45,6 +45,15 @@ void symmap_readable_name(struct text *out, const char *name, size_t length)
     free(readable);
 }
 
+void symmap_file(struct text *out, const struct anti_found *found)
+{
+    if (found->directory_length > 0) {
+        text_append_bytes(out, found->directory, found->directory_length);
+        text_append(out, "/");
+    }
+    text_append_bytes(out, found->file, found->file_length);
+}
+
 static bool add_function(void *context, const char *name, uint64_t vaddr,
                          uint64_t size)
 {
@@ -88,8 +97,7 @@ static void elf_lines(struct map *m, const struct text *bytes)
         if (anti_rt_elf_line((const uint8_t *)bytes->data, bytes->length,
                              m->items[i].vaddr, &found) &&
             found.file != NULL) {
-            text_append_bytes(&m->items[i].file, found.file,
-                              found.file_length);
+            symmap_file(&m->items[i].file, &found);
             m->items[i].line = found.line;
         }
     }
@@ -139,8 +147,7 @@ static bool macho_lines(struct map *m, const struct anti_macho_table *t,
                                       object.length, symbol,
                                       m->items[i].vaddr - start, &found) &&
             found.file != NULL) {
-            text_append_bytes(&m->items[i].file, found.file,
-                              found.file_length);
+            symmap_file(&m->items[i].file, &found);
             m->items[i].line = found.line;
         }
     }

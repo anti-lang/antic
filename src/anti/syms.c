@@ -809,7 +809,7 @@ bool syms_resolve_binary(const struct text *binary, const struct text *dwarf,
         }
         if (anti_rt_elf_line(bytes, binary->length, vaddr, &found) &&
             found.file != NULL) {
-            text_append_bytes(where, found.file, found.file_length);
+            symmap_file(where, &found);
             text_appendf(where, ":%lld", (long long)found.line);
         }
         return true;
@@ -841,7 +841,7 @@ bool syms_resolve_binary(const struct text *binary, const struct text *dwarf,
                                           lines->length, symbol,
                                           vaddr - start, &found) &&
                 found.file != NULL) {
-                text_append_bytes(where, found.file, found.file_length);
+                symmap_file(where, &found);
                 text_appendf(where, ":%lld", (long long)found.line);
             }
             text_free(&file);

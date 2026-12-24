@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "symbols.h"
 #include "target.h"
 #include "text.h"
 
@@ -26,6 +27,10 @@
    Anti name that the symbol name of length bytes escapes, or the symbol
    name as it stands when it escapes none. */
 void symmap_readable_name(struct text *out, const char *name, size_t length);
+
+/* Append to out the file of found as a frame of a trap names it, below its
+   directory where the line table names one. */
+void symmap_file(struct text *out, const struct anti_found *found);
 
 /* The build id of the program at the path, through licensing_notice.
    Returns false when the program carries none. */

@@ -92,7 +92,7 @@ endif()
 # The first frame of module 0 is the one of the capture.
 string(REGEX MATCH "\n0x[0-9a-f]+ 0\\+0x[0-9a-f]+[^\n]*" first "\n${out}")
 string(STRIP "${first}" first)
-if(NOT first MATCHES " com\\.example\\.${name}\\.stop ${name}\\.anti:${capture}$")
+if(NOT first MATCHES " com\\.example\\.${name}\\.stop com/example/${name}\\.anti:${capture}$")
     message(FATAL_ERROR "the frame of the capture resolves to '${first}', "
                         "and stop ${name}.anti:${capture} is where the "
                         "program stood\n${program_stdout}\nbecame\n${out}")
