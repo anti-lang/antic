@@ -1146,8 +1146,9 @@ defines for C: `anti_licenses`, `anti_main`, `anti_Error` and every name that
 starts with `anti_rt_`, `anti_lang_` or `anti_opt_`. A function in the body of a type and a
 value of an enum are `<Type>_<name>`. The two rules hold for that whole
 name, so the function `local` of a struct `thread` is refused, and the value
-`local` of an enum `thread` is `thread_local_`. Two items with one name in
-the header are refused, items of an imported library among them. The name of
+`local` of an enum `thread` is `thread_local_`. An item of the
+module with the name of another in the header is refused, also where that one
+is an item of an imported library. The name of
 an enum is a tag of C, so a function of an imported library may share it.
 The include guard is the name of the header in capitals with `_H`, and it
 gets a trailing `_` where a name of the header is that word. Two parameters
