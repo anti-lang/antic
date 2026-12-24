@@ -3429,18 +3429,24 @@ static void forget_near(struct escape_walk *w, size_t only, size_t of,
                     j <= (r->parted ? r->part_count : 0);
              j++) {
             struct origin *o = j == 0 ? &r->value : &r->parts[j - 1].value;
-            struct reach *list =
-                arena_alloc(w->pass, (o->count + 1) * sizeof *list);
+            struct reach *list;
             size_t count = 0;
+            for (k = 0; k < o->count &&
+                        !is_forgotten(w, &o->reach[k], of, except); k++) {
+            }
+            if (o->many || k == o->count) {
+                /* A call asks this of every local, so the list of one that
+                   keeps its reaches is not written again. */
+                continue;
+            }
+            list = arena_alloc(w->pass, o->count * sizeof *list);
             for (k = 0; k < o->count; k++) {
                 if (!is_forgotten(w, &o->reach[k], of, except)) {
                     list[count++] = o->reach[k];
                 }
             }
-            if (!o->many) {
-                o->reach = list;
-                o->count = count;
-            }
+            o->reach = list;
+            o->count = count;
         }
     }
     for (i = 0; i < w->given_count; i++) {
@@ -3466,12 +3472,39 @@ static const struct escape_local *place_local(const struct escape_walk *w,
     return e->kind == EXPR_NAME ? find(w, e->symbol) : NULL;
 }
 
-/* The call e may empty the places of each local that it gets a way to. */
+/* Whether a local or a note has a near reach. */
+static bool any_near(const struct escape_walk *w)
+{
+    size_t i;
+    size_t j;
+    size_t k;
+
+    for (i = 0; i < w->count; i++) {
+        const struct escape_local *r = &w->locals[i];
+        for (j = 0; j <= (r->parted ? r->part_count : 0); j++) {
+            const struct origin *o =
+                j == 0 ? &r->value : &r->parts[j - 1].value;
+            for (k = 0; k < o->count; k++) {
+                if (o->reach[k].near) {
+                    return true;
+                }
+            }
+        }
+    }
+    return w->given_count > 0;
+}
+
+/* The call e may empty the places of each local that it gets a way to. DESIGN:
+   forget_near takes near reaches alone, and few functions have one. A function
+   of many locals and calls would ask for the way to each local at each call. */
 static void forget_reached(struct escape_walk *w, const struct expr *e)
 {
     size_t i;
     size_t j;
 
+    if (!any_near(w)) {
+        return;
+    }
     for (i = 0; i < w->count; i++) {
         if (w->locals[i].symbol != NULL && has_way(w, &w->locals[i])) {
             forget_near(w, 0, i + 1, no_origin);

@@ -4926,6 +4926,13 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
             -P "${ANTIC_RUNNERS}/run_antic_stack.cmake")
 endif()
 
+# A function of many locals takes no memory for each pair of them. [M-11]
+add_test(NAME antic_many_locals
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/antic-many-locals"
+        -P "${ANTIC_RUNNERS}/run_antic_many_locals.cmake")
+
 # Diagnostics. A refusal of a program exits with 1, and its messages
 # equal the .err file beside it.
 add_expect_test(error_missing_semicolon STATUS 1
