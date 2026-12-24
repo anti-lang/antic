@@ -1,0 +1,11 @@
+//! Two libraries export a struct `Point`, and the header holds both. The error
+//! stands at the import of the second. [P-11]
+
+import anti.c;
+import com.example.panel;
+import com.example.sheet;
+
+export fn own() -> c.int
+{
+	return 1;
+}

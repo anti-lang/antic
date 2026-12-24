@@ -603,31 +603,134 @@ static int name_distance(const struct header_name *n)
     }
 }
 
-/* Report that the name n of the module has the C name of other. */
-static void refuse_c_name(struct checker *c, const struct header_name *n,
-                          const struct header_name *other, bool own)
+/* Append " in module `M`" for a name that a library file exports. The
+   interface that sema_check_c_names makes of the module has no name. */
+static void name_module(struct text *out, const struct header_name *n)
+{
+    if (n->home->module != NULL) {
+        text_appendf(out, " in module `%s`", n->home->module);
+    }
+}
+
+/* Whether the name n is a symbol of the program. */
+static bool is_symbol(const struct header_name *n)
+{
+    return n->form == HEADER_BODY_FN ||
+           (n->form == HEADER_ITEM && n->sym->kind == SYMBOL_FN);
+}
+
+/* Report at pos that the name n has the C name of other. */
+static void refuse_c_name(struct checker *c, struct pos pos,
+                          const struct header_name *n,
+                          const struct header_name *other)
 {
     struct text source = {0};
     struct text of = {0};
 
     name_in_source(&source, n);
+    name_module(&source, n);
     name_in_source(&of, other);
-    if (!own) {
-        text_appendf(&of, " in module `%s`", other->home->module);
-    }
+    name_module(&of, other);
     if (n->form != HEADER_ITEM || is_renamed(n)) {
-        sema_error_at(c, n->pos, "%s is `%s` in C, the name of %s",
+        sema_error_at(c, pos, "%s is `%s` in C, the name of %s",
                       text_cstr(&source), text_cstr(&n->c), text_cstr(&of));
-    } else if (n->sym->kind == SYMBOL_FN && other->form == HEADER_ITEM &&
-               other->sym->kind == SYMBOL_FN) {
-        sema_error_at(c, n->pos, "%s has the symbol of %s",
+    } else if (is_symbol(n) && other->form == HEADER_ITEM &&
+               is_symbol(other)) {
+        sema_error_at(c, pos, "%s has the symbol of %s",
                       text_cstr(&source), text_cstr(&of));
     } else {
-        sema_error_at(c, n->pos, "%s has the C name of %s",
+        sema_error_at(c, pos, "%s has the C name of %s",
                       text_cstr(&source), text_cstr(&of));
     }
     text_free(&source);
     text_free(&of);
+}
+
+/* Whether the library from is lib or imports it, itself or through others.
+   seen marks the libraries of c that a walk has reached. */
+static bool brings(const struct checker *c, const struct interface *from,
+                   const struct interface *lib, bool *seen)
+{
+    size_t i;
+
+    if (from == NULL || from == lib) {
+        return from != NULL;
+    }
+    for (i = 0; i < c->library_count && c->libraries[i] != from; i++) {
+    }
+    if (i == c->library_count || seen[i]) {
+        return false;
+    }
+    seen[i] = true;
+    for (i = 0; i < from->import_count; i++) {
+        struct name module;
+        module.text = from->imports[i];
+        module.length = strlen(from->imports[i]);
+        if (brings(c, sema_find_library(c, &module), lib, seen)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The index of the first import of the module that brings the library lib,
+   or the count of the imports for a library of the command line that none
+   brings. */
+static size_t import_of(const struct checker *c, const struct interface *lib)
+{
+    bool *seen = alloc_zeroed(c->library_count + 1, sizeof *seen);
+    size_t i;
+
+    for (i = 0; i < c->module->import_count; i++) {
+        memset(seen, 0, c->library_count * sizeof *seen);
+        if (brings(c, sema_find_library(c, &c->module->imports[i].module),
+                   lib, seen)) {
+            break;
+        }
+    }
+    free(seen);
+    return i;
+}
+
+/* The position of the import i, or the top of the file for no import. */
+static struct pos import_pos(const struct checker *c, size_t i)
+{
+    struct pos top = {1, 1};
+
+    return i < c->module->import_count ? c->module->imports[i].module_pos
+                                       : top;
+}
+
+/* DESIGN: two libraries that clash have no place in the source of either
+   that this build reads, so the error stands at the import that brings the
+   second of them. Two functions with one symbol are refused in every build,
+   since no program links. Any other two names of the header are refused
+   where a header is written, since a program that imports both libraries
+   holds no such name. Of one library the first clash is reported. */
+static void check_libraries(struct checker *c,
+                            const struct header_names *names, size_t count)
+{
+    const struct interface *reported = NULL;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < count; i++) {
+        const struct header_name *n = &names->items[i];
+        for (j = 0; j < i && n->home != reported; j++) {
+            const struct header_name *other = &names->items[j];
+            if (n->home != other->home && one_c_name(n, other) &&
+                (c->header || (is_symbol(n) && is_symbol(other)))) {
+                size_t at = import_of(c, n->home);
+                size_t before = import_of(c, other->home);
+                reported = n->home;
+                if (at < before) {
+                    refuse_c_name(c, import_pos(c, before), other, n);
+                } else {
+                    refuse_c_name(c, import_pos(c, at), n, other);
+                }
+            }
+        }
+    }
 }
 
 /* A parameter or a field as the checks of its C name read it. */
@@ -775,8 +878,7 @@ static void check_inner_names(struct checker *c,
    `P-11` of docs/v2-spec.md. One header holds the interfaces of every
    library a module imports, so two items that C names alike declare one
    name twice, define one symbol twice, or put a macro in place of a tag.
-   The names come from header_names_make, which writes them. Two libraries
-   that clash with each other are no error of this module. A function of a
+   The names come from header_names_make, which writes them. A function of a
    body is a symbol, which the header cannot rename, so one that joins to a
    name C or C++ reserves is refused, as an `export fn` of that name is. */
 void sema_check_c_names(struct checker *c)
@@ -802,8 +904,8 @@ void sema_check_c_names(struct checker *c)
         all[i] = c->libraries[i];
     }
     all[i] = &own;
-    header_names_make(&names, all, own.item_count > 0 ? i + 1 : 0);
-    for (i = 0; own.item_count > 0 && i < c->module->item_count; i++) {
+    header_names_make(&names, all, i + 1);
+    for (i = 0; i < c->module->item_count; i++) {
         const struct item *it = c->module->items[i];
         if (it->exported && it->symbol != NULL && it->type_param_count == 0) {
             check_inner_names(c, &names, it);
@@ -812,6 +914,7 @@ void sema_check_c_names(struct checker *c)
     while (first < names.count && names.items[first].home != &own) {
         first++;
     }
+    check_libraries(c, &names, first);
     for (i = first; i < names.count; i++) {
         const struct header_name *n = &names.items[i];
         if (n->form != HEADER_ITEM && refuse_joined(c, n)) {
@@ -825,7 +928,7 @@ void sema_check_c_names(struct checker *c)
             int nearer = name_distance(n) - name_distance(other);
             if (one_c_name(n, other) &&
                 (k < first || nearer > 0 || (nearer == 0 && k < i))) {
-                refuse_c_name(c, n, other, k >= first);
+                refuse_c_name(c, n->pos, n, other);
                 break;
             }
         }

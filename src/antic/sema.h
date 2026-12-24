@@ -197,6 +197,7 @@ struct sema_inputs {
     struct types *types;
     struct arena *arena;
     struct diagnostics *diags;
+    bool header;                    /* the build writes a C header, --lib */
 };
 
 /* Check one module against the rules of the language: resolve every name,

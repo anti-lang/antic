@@ -3945,12 +3945,14 @@ antic_library_files(items LIBRARIES items)
 antic_library_files(locks LIBRARIES queues)
 antic_library_files(makers LIBRARIES makers)
 antic_library_files(exports LIBRARIES exports)
+antic_library_files(clashes LIBRARIES panel sheet knob desk)
 antic_library_files(externs LIBRARIES first second)
 antic_library_files(generic_hooks LIBRARIES row)
 antic_library_files(starts LIBRARIES starts)
 
 # The refusals at the boundary of a module, one message each. A case names
-# the program of tests/errors and the tree of its library files.
+# the program of tests/errors and the tree of its library files. One that
+# ends with `|header` compiles with --lib, which writes the C header.
 foreach(case
         "modules_concrete_over_a_private_concrete_function|levels"
         "modules_constant_assigned|items"
@@ -4032,6 +4034,9 @@ foreach(case
         "modules_private_struct_as_a_type|levels"
         "modules_private_union|levels"
         "modules_private_variable|levels"
+        "modules_two_libraries_define_one_symbol|clashes"
+        "modules_two_libraries_export_one_struct|clashes|header"
+        "modules_two_libraries_export_one_struct_through_a_third|clashes|header"
         "modules_type_called|items"
         "modules_variadic_function_as_a_value|items"
         "modules_worker_names_a_variable_through_a_direct_import|items"
@@ -4040,15 +4045,28 @@ foreach(case
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)
+    set(output -S)
+    if(case MATCHES "[|]header$")
+        set(output --lib static)
+    endif()
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
         EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/${name}.err"
-        COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/${tree}"
+        COMMAND "$<TARGET_FILE:antic>" ${output} -I "${LIBS}/${tree}"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
     set_tests_properties(error_${name} PROPERTIES
         FIXTURES_REQUIRED ${tree}_antl)
 endforeach()
+
+# Two libraries whose names clash in a header stand in one program, which
+# writes none. [P-11]
+add_test(NAME modules_two_libraries_with_one_struct_in_a_program
+    COMMAND antic -S -I "${LIBS}/clashes" --runtime "${ANTIC_RUNTIME_DIR}"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_two_libraries.s"
+            "${MODULES}/clashes/both.anti")
+set_tests_properties(modules_two_libraries_with_one_struct_in_a_program
+    PROPERTIES FIXTURES_REQUIRED clashes_antl)
 
 # R127 of "Rules of 2026-10-13": one C function that two declarations of
 # one program give two signatures. The first case holds two library

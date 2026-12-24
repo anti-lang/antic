@@ -1,0 +1,19 @@
+//! A struct that C calls `Point`, as the one of `sheet`, and a function that C
+//! calls `Dial_turn`.
+
+import anti.c;
+
+export struct Point
+{
+	x: c.int,
+}
+
+export struct Dial
+{
+	at: c.int,
+
+	pub fn turn(self) -> c.int
+	{
+		return self.at;
+	}
+}

@@ -1,0 +1,8 @@
+//! A library that imports `sheet` and exports nothing.
+
+import com.example.sheet;
+
+pub fn height(p: sheet.Point) -> int
+{
+	return p.y as int;
+}

@@ -1,0 +1,1 @@
+modules_two_libraries_export_one_struct.anti:6:8: error: export struct `Point` in module `com.example.sheet` has the C name of export struct `Point` in module `com.example.panel`

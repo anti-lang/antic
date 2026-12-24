@@ -1178,8 +1178,10 @@ value of an enum are `<Type>_<name>`. The two rules hold for that whole
 name, so the function `local` of a struct `thread` is refused, and the value
 `local` of an enum `thread` is `thread_local_`. An item of the
 module with the name of another in the header is refused, also where that one
-is an item of an imported library. The name of
-an enum is a tag of C, so a function of an imported library may share it.
+is an item of an imported library. Two imported libraries with one name in the
+header are refused at the import that brings the second, by a build that writes
+a header, and by every build where the name is the symbol of two functions. The
+name of an enum is a tag of C, so a function of an imported library may share it.
 The include guard is the name of the header in capitals with `_H`, and it
 gets a trailing `_` where a name of the header is that word. A name that
 starts with a digit gets `LIB` before it, so `3d.h` has `LIB3D_H`. Two parameters

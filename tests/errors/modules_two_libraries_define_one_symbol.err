@@ -1,0 +1,1 @@
+modules_two_libraries_define_one_symbol.anti:5:8: error: export fn `Dial_turn` in module `com.example.knob` has the C name of `Dial.turn` in module `com.example.panel`

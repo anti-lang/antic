@@ -117,6 +117,7 @@ struct checker {
     struct name module_name;
     const struct interface *const *libraries;
     size_t library_count;
+    bool header;                /* the build writes a C header */
     struct scope module_scope;
     struct symbol *lang;        /* `anti.lang` as a module name, or NULL */
     struct context ctx;         /* written by sema_enter and sema_leave */

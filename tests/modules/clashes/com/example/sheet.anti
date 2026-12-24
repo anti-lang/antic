@@ -1,0 +1,8 @@
+//! A struct that C calls `Point`, as the one of `panel`.
+
+import anti.c;
+
+export struct Point
+{
+	y: c.int,
+}

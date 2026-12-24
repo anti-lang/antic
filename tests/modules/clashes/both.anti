@@ -1,0 +1,12 @@
+//! A program writes no header, so it imports two libraries that both export a
+//! struct `Point`. This one is no refusal. [P-11]
+
+import com.example.panel;
+import com.example.sheet;
+
+fn main() -> int
+{
+	let p = panel.Point { x: 1 };
+	let q = sheet.Point { y: 2 };
+	return (p.x + q.y) as int;
+}

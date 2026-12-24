@@ -1,0 +1,11 @@
+//! The import of `desk` brings the library `sheet`, which exports a struct
+//! `Point` as `panel` does. [P-11]
+
+import anti.c;
+import com.example.panel;
+import com.example.desk;
+
+export fn own() -> c.int
+{
+	return 1;
+}

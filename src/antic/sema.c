@@ -1218,6 +1218,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     c.module_name.length = strlen(in->module_name);
     c.libraries = in->libraries;
     c.library_count = in->library_count;
+    c.header = in->header;
     top = sema_declaration_context(&c, NULL);
     sema_enter(&c, &top, &outside);
     c.ok = true;

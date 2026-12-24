@@ -1354,6 +1354,7 @@ static int compile(const struct options *o, struct text *source,
     in.types = &types;
     in.arena = &arena;
     in.diags = &diags;
+    in.header = o->lib != LIB_NONE;
     if (!sema_check(tree, &in)) {
         settle_diagnostics(o, tree, &diags, false);
         goto done;

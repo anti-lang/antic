@@ -1,0 +1,10 @@
+//! `Dial.turn` of a library and a function of another are the symbol
+//! `Dial_turn`, so no program links that imports both. [P-11]
+
+import com.example.panel;
+import com.example.knob;
+
+fn main() -> int
+{
+	return 0;
+}
