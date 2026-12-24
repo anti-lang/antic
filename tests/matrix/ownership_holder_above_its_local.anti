@@ -1,0 +1,33 @@
+//! [M-11] The object stands above the local that it refers to. The `delete` of
+//! memory made in its place would run before the `destruct` of the object reads
+//! it, so the message names the order as well.
+
+class Count
+{
+	pub n: int = 5,
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+	pub last: int = 0,
+
+	fn destruct(self)
+	{
+		if let k = self.m {
+			self.last = k.n;
+		}
+	}
+}
+
+fn show(h: *Holder) -> int { return h.last; }
+
+fn main() -> int
+{
+	let h = Holder { };
+	let c = Count { };
+	h.m = &c;
+	let seen = show(&h);
+	h.m = none;
+	return seen;
+}

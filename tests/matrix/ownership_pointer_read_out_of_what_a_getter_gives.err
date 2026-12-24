@@ -1,5 +1,5 @@
-ownership_pointer_read_out_of_what_a_getter_gives.anti:37:8: error: `Counter.held(...).q` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]
+ownership_pointer_read_out_of_what_a_getter_gives.anti:37:8: error: `c.held(...).q` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]
 ownership_pointer_read_out_of_what_a_getter_gives.anti:44:8: error: `h.q` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]
 ownership_pointer_read_out_of_what_a_getter_gives.anti:51:8: error: `t.0.q` may hold `&c`, which a call was given, so it is no argument but a receiver [escaping-local]
-ownership_pointer_read_out_of_what_a_getter_gives.anti:57:9: error: `Counter.held(...).q` may hold `&c`, which a call was given, and the local `c` ends at line 58 [escaping-local]
-ownership_pointer_read_out_of_what_a_getter_gives.anti:63:9: error: `Counter.held(...).q` may hold `&c`, which a call was given, and the local `c` ends at line 64 [escaping-local]
+ownership_pointer_read_out_of_what_a_getter_gives.anti:57:9: error: `c.held(...).q` may hold `&c`, which a call was given, and the local `c` ends at line 58 [escaping-local]
+ownership_pointer_read_out_of_what_a_getter_gives.anti:63:9: error: `c.held(...).q` may hold `&c`, which a call was given, and the local `c` ends at line 64 [escaping-local]

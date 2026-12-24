@@ -8,6 +8,6 @@ threads_part_of_a_locked_value_leaves.anti:48:32: error: `Pair { ... }` may be a
 threads_part_of_a_locked_value_leaves.anti:56:13: error: `x` may be a part of `v`, which `with` unlocks at line 59 [escaping-local]
 threads_part_of_a_locked_value_leaves.anti:57:30: error: `x` may be a part of `v`, which `with` unlocks at line 59 [escaping-local]
 threads_part_of_a_locked_value_leaves.anti:66:7: error: `s.first` may be a part of `s`, which `with` unlocks at line 69 [escaping-local]
-threads_part_of_a_locked_value_leaves.anti:67:10: error: `List.get(...) ?? ...` may be a part of `s`, which `with` unlocks at line 69, `text.copy` gives a text of its own [escaping-local]
+threads_part_of_a_locked_value_leaves.anti:67:10: error: `s.names.get(...) ?? ...` may be a part of `s`, which `with` unlocks at line 69, `text.copy` gives a text of its own [escaping-local]
 threads_part_of_a_locked_value_leaves.anti:68:40: error: `name` may be a part of `s`, which `with` unlocks at line 69, `text.copy` gives a text of its own [escaping-local]
 threads_part_of_a_locked_value_leaves.anti:80:29: error: `s.first` may be a part of `s`, which `with` unlocks at line 81 [escaping-local]

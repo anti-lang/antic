@@ -728,6 +728,15 @@ each, until Eddie reviews them.
   the statement is no argument: "`pick(...)` may hold references to more than 16
   locals, so it is no argument". Reason: a chain of `=` costs no list that grows
   with the function, and the message says that `pass it alone` would not help.
+- `[provisional]` `M-11`: the refusal of a place or a receiver that holds a local
+  names memory of `alloc` and its `delete`, T1580. Both stand "before `h`", since a
+  `defer` below the holder would run before the `destruct` of the holder. A holder
+  that is a parameter is a value and ends with the function. There the text has the
+  `delete` too, and no place for it. A number and a parameter are "put in an object
+  of `alloc`", which makes no single number. For a value written in the call the
+  message says "let `read` take `&x` itself". A function of another module cannot
+  change, and a function value names no function, so there it names `alloc`. Reason:
+  "pass it alone" compiles for no holder, since a `*Holder` is no `*Count`.
 - `[provisional]` `M-11`: a `return` that may refer to a local and to a value of the
   statement names the local. The refusal of a text names `text.copy`, but for the
   `copy` of a class below `Arena`. Reason: a `let` for the value would not help

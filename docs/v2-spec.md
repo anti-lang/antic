@@ -504,9 +504,13 @@ interface pointer, or an aggregate with a part that holds one.
 
 At a parameter without `keep`, a local reference stands only as the
 argument itself. An argument that holds one inside an aggregate, or that
-points at a place holding one, is refused there: "`h` holds the local
-reference `arr[0..4]`, pass it alone". A function value and a format value
-are exempt, since `F-7` and `W-2` keep their contexts in the call.
+points at a place holding one, is refused there. The receiver of a call is an
+argument too. For a value that the call writes, the message is "`Pair { ... }`
+holds the local reference `&x`, let `read` take `&x` itself". For a place and a
+receiver it names the way out: "`h` holds the local reference `&c`, and `close`
+could keep it, make `c` with `alloc` and `defer delete(c)` before `h`, and store
+`c`". A function value and a format value are exempt, since `F-7` and `W-2` keep
+their contexts in the call.
 
 `M-12`. The check `escaping-local` refuses these uses of a local
 reference: a `return` from its function, and a store by `=` into a field

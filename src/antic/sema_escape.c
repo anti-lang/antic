@@ -2364,6 +2364,8 @@ static struct origin value_of(const struct escape_walk *w,
     }
 }
 
+static void write_value(struct text *out, const struct expr *e);
+
 /* Append e as a program writes it, for a message. A part of an expression
    that a message has no use for is written as `...`. */
 static void write_expr(struct text *out, const struct expr *e)
@@ -2424,6 +2426,13 @@ static void write_expr(struct text *out, const struct expr *e)
         write_expr(out, e->as.cast.operand);
         return;
     case EXPR_CALL:
+        /* `T(args)` names its `construct`, which the program does not write. */
+        if (e->as.call.builds == NULL && called(e) != NULL &&
+            called(e)->item != NULL && called(e)->item->has_self &&
+            e->as.call.arg_count > 0) {
+            write_value(out, e);
+            return;
+        }
         write_expr(out, e->as.call.callee);
         text_append(out, "(...)");
         return;
@@ -5123,6 +5132,140 @@ static void keep_locked(struct escape_walk *w, const struct expr *e,
     }
 }
 
+/* The first declared local that the argument arg of a call lies in or points
+   at, whose text is shown, as its index plus 1, or 0 where there is none. A
+   parameter does not count, since no statement stands before it. */
+static size_t first_holder(const struct escape_walk *w, const struct expr *arg,
+                           const struct expr *shown)
+{
+    struct origin o = value_of(w, arg);
+    const struct escape_local *r;
+    size_t steps;
+    const struct expr *root;
+    size_t first;
+    size_t i;
+
+    while (shown->kind == EXPR_SLICE) {
+        shown = shown->as.slice.base;
+    }
+    root = step_root(shown, &steps);
+    r = root != NULL ? find(w, root->symbol) : NULL;
+    first = r != NULL && r->symbol->kind != SYMBOL_PARAM ? index_of(w, r) : 0;
+    for (i = 0; is_pointer(arg->type) && i < o.count; i++) {
+        size_t at = o.reach[i].local;
+        if (o.reach[i].value == NULL && o.reach[i].address &&
+            w->locals[at - 1].symbol->kind != SYMBOL_PARAM &&
+            (o.reach[i].boxes & BOX_ITSELF) != 0 &&
+            (first == 0 || at < first)) {
+            first = at;
+        }
+    }
+    return first;
+}
+
+/* Append the way out of a call that gets a place with the reference held in it,
+   where holder is that of first_holder. DESIGN: a function that takes the holder
+   takes no reference alone, so the advice is memory of `alloc`, which the call may
+   get. A `defer` with its `delete` below the holder would run before the teardown
+   of the holder, whose `destruct` then reads freed memory. So the advice puts both
+   above it. A holder that is a parameter is a value, which ends with the
+   function, so the `delete` stands there as well and names no place. `alloc`
+   makes an object, a struct and an array, and any other local has to become a
+   part of an object. */
+static void write_alloc_advice(struct text *out, const struct escape_walk *w,
+                               const struct reach *held, size_t holder)
+{
+    const struct symbol *sym =
+        held->value == NULL ? w->locals[held->local - 1].symbol : NULL;
+    bool made = sym != NULL && sym->kind != SYMBOL_PARAM &&
+                (sym->type->kind == TYPE_CLASS ||
+                 sym->type->kind == TYPE_STRUCT ||
+                 sym->type->kind == TYPE_ARRAY);
+
+    if (sym != NULL && sym->caught) {
+        return;
+    }
+    if (made) {
+        text_appendf(out, ", make `%.*s` with `alloc` and `defer delete(%.*s)`",
+                     (int)sym->name.length, sym->name.text,
+                     (int)sym->name.length, sym->name.text);
+    } else {
+        text_append(out, ", put `");
+        if (sym != NULL) {
+            text_append_bytes(out, sym->name.text, sym->name.length);
+        } else {
+            write_value(out, held->made);
+        }
+        text_append(out, "` in an object of `alloc` and `defer` its `delete`");
+    }
+    if (holder > 0) {
+        const struct name *above = &w->locals[holder - 1].symbol->name;
+        text_appendf(out, " before `%.*s`", (int)above->length, above->text);
+    }
+    if (made && held->leave == LEAVE_NONE && held->address &&
+        held->made->kind == EXPR_NAME) {
+        /* `h.m = &c;` has the wrong type once c is a pointer. */
+        text_appendf(out, ", and store `%.*s`", (int)sym->name.length,
+                     sym->name.text);
+    }
+}
+
+/* Refuse the argument arg of the call e, which holds the reference held.
+   DESIGN: a value that the program writes in the call, `Pair { a: &x }`, holds a
+   reference that stands there alone, so a function of this module may take that.
+   A function value names none, and one of another module cannot change.
+   A place and the receiver of a call are given as a whole, and the function could
+   store what it reads out of them. */
+static void refuse_held(struct escape_walk *w, const struct expr *e,
+                        const struct expr *arg, const struct expr *shown,
+                        const struct reach *held, bool receiver)
+{
+    const struct symbol *sym = called(e);
+    const struct expr *callee = e->as.call.callee;
+    const struct expr *place = under_casts(shown);
+    struct text named = {0};
+    struct text made = {0};
+    struct text by = {0};
+
+    write_reference(&made, held);
+    if (sym != NULL) {
+        /* The name of the symbol of a member holds its class. */
+        const struct name *n =
+            sym->item != NULL ? &sym->item->name : &sym->name;
+        text_append_bytes(&by, n->text, n->length);
+    } else if (callee->kind == EXPR_FIELD) {
+        text_append_bytes(&by, callee->as.field.name.text,
+                          callee->as.field.name.length);
+    } else {
+        write_expr(&by, callee);
+    }
+    while (place->kind == EXPR_SLICE) {
+        place = place->as.slice.base;
+    }
+    if (!receiver && !sema_is_place(place) &&
+        sym != NULL && sym->item != NULL && sym->item->body != NULL) {
+        write_expr(&named, shown);
+        sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
+                      "`%s` holds the local reference `%s`, let `%s` take "
+                      "`%s` itself", text_cstr(&named), text_cstr(&made),
+                      text_cstr(&by), text_cstr(&made));
+    } else {
+        if (receiver && shown->kind == EXPR_UNARY &&
+            shown->as.unary.op == TOKEN_AMP) {
+            shown = shown->as.unary.operand;
+        }
+        write_value(&named, shown);
+        text_append(&by, "` could keep it");
+        write_alloc_advice(&by, w, held, first_holder(w, arg, shown));
+        sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
+                      "`%s` holds the local reference `%s`, and `%s",
+                      text_cstr(&named), text_cstr(&made), text_cstr(&by));
+    }
+    text_free(&named);
+    text_free(&made);
+    text_free(&by);
+}
+
 /* The arguments of the call e, by `M-11`, `M-12` and `M-14`. DESIGN: an
    operator hook that the compiler calls is exempt from the refusal of an
    argument that holds a local reference. The program wrote an operator and
@@ -5141,6 +5284,8 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
         const struct expr *shown;
         const struct reach *held;
         struct origin o;
+        bool receiver = i == 0 &&
+                        (takes_self || e->as.call.dispatch != NULL);
         if (sema_keeps(sym, i + first)) {
             o = value_of(w, arg);
             if (!refuse_kept(w, arg, sym, NULL,
@@ -5179,9 +5324,7 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
                               text_cstr(&named), text_cstr(&made),
                               (int)n->length, n->text);
             } else {
-                sema_check_at(w->c, NAME_ESCAPING_LOCAL, arg->pos,
-                              "`%s` holds the local reference `%s`, pass it "
-                              "alone", text_cstr(&named), text_cstr(&made));
+                refuse_held(w, e, arg, shown, held, receiver);
             }
             text_free(&named);
             text_free(&made);

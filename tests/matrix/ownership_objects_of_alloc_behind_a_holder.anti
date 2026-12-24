@@ -1,0 +1,112 @@
+//! [M-11] [M-12] A place that holds memory of `alloc` goes to a function as a
+//! whole. The refusal of one that holds a local names this way out. The memory
+//! stands before its holder, whose `destruct` reads it before the `delete`.
+
+import anti.io;
+
+class Count
+{
+	pub n: int = 5,
+
+	fn destruct(self) { io.println(f"count {self.n} ends"); }
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+
+	pub fn ask(self) { show(self); }
+
+	fn destruct(self)
+	{
+		if let k = self.m {
+			io.println(f"destruct {k.n}");
+		}
+	}
+}
+
+struct Point { x: int }
+
+struct Views
+{
+	p: *Point,
+	xs: []int,
+	n: *int,
+
+	fn sum(self) -> int { return self.p.x + self.xs[1] + *self.n; }
+}
+
+fn show(h: *Holder)
+{
+	if let k = h.m {
+		io.println(f"holds {k.n}");
+	}
+}
+
+fn total(v: Views) -> int { return v.sum(); }
+
+fn an_object()
+{
+	let c = alloc Count { };
+	defer delete(c);
+	let h = Holder { };
+	defer h.ask();
+	h.m = c;
+	h.ask();
+	show(&h);
+}
+
+fn a_holder_of_alloc()
+{
+	let c = alloc Count { n: 6 };
+	defer delete(c);
+	let h = alloc Holder { };
+	defer delete(h);
+	h.m = c;
+	h.ask();
+}
+
+/* A number and a parameter become a part of what `alloc` makes. */
+fn other_values(start: int)
+{
+	let p = alloc Point { x: 1 };
+	defer delete(p);
+	let xs = alloc [2]int;
+	defer delete(xs);
+	xs[1] = 20;
+	let n = alloc Point { x: start };
+	defer delete(n);
+	let v = Views { p: p, xs: xs[0..2], n: &n.x };
+	io.println(f"{v.sum()} {total(v)}");
+}
+
+struct View { m: ?*Count }
+
+fn count_of(v: View) -> int
+{
+	if let k = v.m {
+		return k.n;
+	}
+	return 0;
+}
+
+fn a_parameter_as_the_holder(v: View)
+{
+	let c = alloc Count { n: 8 };
+	defer delete(c);
+	v.m = c;
+	io.println(f"parameter {count_of(v)}");
+}
+
+fn read(n: *int) -> int { return *n; }
+
+fn main() -> int
+{
+	an_object();
+	a_holder_of_alloc();
+	other_values(300);
+	a_parameter_as_the_holder(View { m: none });
+	let x = 7;
+	io.println(f"alone {read(&x)}");
+	return 0;
+}

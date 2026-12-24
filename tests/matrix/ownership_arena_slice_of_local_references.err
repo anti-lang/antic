@@ -1,2 +1,2 @@
-ownership_arena_slice_of_local_references.anti:10:22: error: `all[0..1]` holds the local reference `&x`, pass it alone [escaping-local]
+ownership_arena_slice_of_local_references.anti:10:22: error: `all[0..1]` holds the local reference `&x`, and `slice` could keep it, put `x` in an object of `alloc` and `defer` its `delete` before `all` [escaping-local]
 ownership_arena_slice_of_local_references.anti:10:9: error: `slice(...)` may hold `&x`, which a call was given, and the local `x` ends at line 11 [escaping-local]

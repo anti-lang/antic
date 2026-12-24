@@ -80,8 +80,17 @@ static void passes(const char *body)
 
 #define X_ENDS(line) \
     "`&x` refers to the local `x`, which ends at line " line
-#define HOLDS(what, made) \
-    "`" what "` holds the local reference `" made "`, pass it alone"
+#define TAKE(what, made, by) \
+    "`" what "` holds the local reference `" made "`, let `" by "` take `" \
+    made "` itself"
+#define KEPT(what, made, by, way) \
+    "`" what "` holds the local reference `" made "`, and `" by \
+    "` could keep it, " way
+#define PUT(name) \
+    "put `" name "` in an object of `alloc` and `defer` its `delete`"
+#define MAKE(name, holder) \
+    "make `" name "` with `alloc` and `defer delete(" name ")` before `" \
+    holder "`, and store `" name "`"
 #define GIVEN(what, made, name, line) \
     "`" what "` may hold `" made "`, which a call was given, and the local `" \
     name "` ends at line " line
@@ -164,19 +173,46 @@ static void passed_alone(void)
     passes("fn f() -> int { let x = 1; let a = [1, 2];\n"
            "  return read(&x) + total(a[0..2]) + read(same(&x)); }");
     refuses("fn f() -> int { let x = 1; let p = Pair { a: &x, b: &x };\n"
-            "  return pair(p); }", 2, 15, HOLDS("p", "&x"));
+            "  return pair(p); }", 2, 15,
+            KEPT("p", "&x", "pair", PUT("x") " before `p`"));
     refuses("fn f() -> int { let x = 1; return pair(Pair { a: &x, b: &x }); }",
-            1, 40, HOLDS("Pair { ... }", "&x"));
+            1, 40, TAKE("Pair { ... }", "&x", "pair"));
     refuses("fn f() -> int { let b = Node { value: 1, next: none };\n"
             "  let a = Node { value: 2, next: &b }; return walk(&a); }", 2,
-            52, HOLDS("a", "&b"));
+            52, KEPT("a", "&b", "walk", MAKE("b", "a")));
     refuses("fn f() -> int { let x = 1; let b = Box { }; b.p = &x;\n"
-            "  return b.len(); }", 2, 10, HOLDS("b", "&x"));
+            "  return b.len(); }", 2, 10,
+            KEPT("b", "&x", "len", PUT("x") " before `b`"));
     refuses("fn f() -> int { let x = 1; let b = alloc Box { p: &x };\n"
-            "  return b.len(); }", 2, 10, HOLDS("b", "&x"));
+            "  return b.len(); }", 2, 10,
+            KEPT("b", "&x", "len", PUT("x") " before `b`"));
     refuses("fn f(g: fn(Span) -> int) -> int { let a = [1, 2];\n"
             "  return g(Span { xs: a[0..2] }); }", 2, 12,
-            HOLDS("Span { ... }", "a[0..2]"));
+            KEPT("Span { ... }", "a[0..2]", "g",
+                 "make `a` with `alloc` and `defer delete(a)`"));
+    /* A parameter that is a value ends with the function, and so does what the
+       function makes for it. */
+    refuses("fn f(p: Pair) -> int { let x = 1; p.a = &x;\n"
+            "  return pair(p); }", 2, 15, KEPT("p", "&x", "pair", PUT("x")));
+    /* A holder that stands first would read what a `defer` has deleted, also
+       through a pointer to it. A receiver is named as the program writes it,
+       and a caught error, which its handler deletes, has no way out. */
+    refuses("fn f() { let b = Store<Node> { all: [Node { value: 1, next: none };"
+            " 4] };\n  let n = Node { value: 1, next: none };\n"
+            "  b.one = &n; b.at(); }", 3, 15,
+            KEPT("b", "&n", "at", MAKE("n", "b")));
+    refuses("fn f() { let b = Box { }; let q = &b; let x = 1; b.p = &x;\n"
+            "  q.len(); }", 2, 3,
+            KEPT("q", "&x", "len", PUT("x") " before `b`"));
+    refuses("struct Out { p: *int, fn len(self) -> int { return 0; } }\n"
+            "fn f() -> int { let x = 1; return Out { p: &x }.len(); }", 2, 35,
+            KEPT("Out { ... }", "&x", "len", PUT("x")));
+    refuses("fn f(x: Node) -> int { let a = Node { value: 2, next: &x };\n"
+            "  return walk(&a); }", 2, 15, KEPT("a", "&x", "walk",
+            PUT("x") " before `a`"));
+    refuses("fn f(g: fn(Pair) -> int) -> int { let x = 1;\n"
+            "  let p = Pair { a: &x, b: &x }; return g(p); }", 2, 43,
+            KEPT("p", "&x", "g", PUT("x") " before `p`"));
     /* The parts of the value pass. */
     passes("fn f() -> int { let x = 1; let p = Pair { a: &x, b: &x };\n"
            "  return read(p.a) + *p.b; }");
@@ -300,10 +336,10 @@ static void put_by_a_call(void)
     /* A literal and a `defer` see every `=` of the function. */
     checks(SHARED(SHARED_ITEMS " fn run(g: fn()) { g(); }",
                   "let t: ?*H = none; run(fn() { setp(&t); });", "t"),
-           "5:38: " HOLDS("t", "&a") "\n6:24: " X_ENDS("26") "\n");
+           "5:38: " KEPT("t", "&a", "setp", MAKE("a", "t")) "\n6:24: " X_ENDS("26") "\n");
     checks(SHARED(SHARED_ITEMS, "let t: ?*H = none; { defer setp(&t); }",
                   "t"),
-           "5:35: " HOLDS("t", "&a") "\n6:24: " X_ENDS("26") "\n");
+           "5:35: " KEPT("t", "&a", "setp", MAKE("a", "t")) "\n6:24: " X_ENDS("26") "\n");
     refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
                    "  operator fn eq(self, b: O) -> bool { self.h = gh;\n"
                    "    return true; } }",

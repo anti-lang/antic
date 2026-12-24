@@ -2034,7 +2034,7 @@ fn pick() -> int
 ```
 
 ```anti refused
-//! error: `h` holds the local reference `&x`, pass it alone [escaping-local]
+//! error: `h` holds the local reference `&x`, and `read` could keep it, put `x` in an object of `alloc` and `defer` its `delete` before `h` [escaping-local]
 struct Holder
 {
 	p: *int,
@@ -2054,6 +2054,34 @@ fn main() -> int
 ```
 
 `read(h)` would hide the reference from the check of `read`. The function takes the `*int` itself, `read(h.p)`, and `h` is used where it stands. A function of `Holder` is refused in the same way, since `h.f()` passes `&h`.
+
+To pass the holder as a whole, let it refer to memory of `alloc`. An object, a struct or an array is made there, and a number becomes a part of one. The memory stands above the holder, so a `destruct` of the holder still finds it.
+
+```anti
+class Count
+{
+	pub n: int = 5,
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+
+	pub fn close(self) { self.m = none; }
+}
+
+fn main() -> int
+{
+	let c = alloc Count { };
+	defer delete(c);
+	let h = Holder { };
+	h.m = c;
+	h.close();
+	return 0;
+}
+```
+
+With `let c = Count { };` and `h.m = &c;` the message for `h.close()` ends in "make `c` with `alloc` and `defer delete(c)` before `h`, and store `c`". That is the program above. For a value that you write in the call, `read(Holder { p: &x })`, it says "let `read` take `&x` itself".
 
 **What a call gives.** A function that is given a reference may hand it back, so its result counts as one. It may be passed on alone, as in `show(b.text())`, and it may not leave the block.
 

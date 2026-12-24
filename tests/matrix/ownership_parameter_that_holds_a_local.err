@@ -1,0 +1,1 @@
+ownership_parameter_that_holds_a_local.anti:23:14: error: `v` holds the local reference `&c`, and `read` could keep it, make `c` with `alloc` and `defer delete(c)`, and store `c` [escaping-local]

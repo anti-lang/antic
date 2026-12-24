@@ -1,0 +1,29 @@
+//! [M-11] A parameter that is a value holds a reference to a local. The message
+//! names the `delete`, since the function that makes the memory ends it.
+
+class Count
+{
+	pub n: int = 5,
+}
+
+struct View { m: ?*Count }
+
+fn read(v: View) -> int
+{
+	if let k = v.m {
+		return k.n;
+	}
+	return 0;
+}
+
+fn fill(v: View) -> int
+{
+	let c = Count { };
+	v.m = &c;
+	return read(v);
+}
+
+fn main() -> int
+{
+	return fill(View { m: none });
+}

@@ -1,0 +1,1 @@
+ownership_holder_above_its_local.anti:30:18: error: `h` holds the local reference `&c`, and `show` could keep it, make `c` with `alloc` and `defer delete(c)` before `h`, and store `c` [escaping-local]

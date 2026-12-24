@@ -961,8 +961,11 @@ places a value goes. `tests/matrix/` holds its sources under the names
   local that the end of the block reads.
   `matrix/ownership_places_that_nothing_reads_too_late` holds the forms that
   pass [M-7] [M-12].
-- `matrix/ownership_function_of_a_holder_of_a_local` holds the text of the refusal
-  of `h.close()` once `h` refers to a local, T1580 [M-11].
+- `matrix/ownership_function_of_a_holder_of_a_local`,
+  `matrix/ownership_holder_above_its_local` and
+  `matrix/ownership_parameter_that_holds_a_local` hold the way out that the refusal of
+  a holder names, T1580. `matrix/ownership_objects_of_alloc_behind_a_holder`
+  takes that way [M-11] [M-12].
 - `matrix/ownership_own_deletes_its_elements` holds `own` on a `str`, a slice,
   a `List`, a `Map` and a `Set`, with each kind of element and in a generic
   class. `matrix/ownership_own_in_the_base_of_a_library_file` holds it across a
