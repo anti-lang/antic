@@ -1,0 +1,1 @@
+modules_export_function_parameter_with_the_name_a_constant_gives_another.anti:8:26: error: the parameter `x_` has the C name of the parameter `x`, since export const `x` is a macro of the header

@@ -1,0 +1,13 @@
+//! The parameter `x` is `x_` in the header, since the constant `x` is a macro,
+//! and the message names the constant. [P-11]
+
+import anti.c;
+
+export const x: int = 4;
+
+export fn both(x: c.int, x_: c.int) -> c.int
+{
+	return x + x_;
+}
+
+fn main() -> int { return 0; }

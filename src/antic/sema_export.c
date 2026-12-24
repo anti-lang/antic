@@ -636,23 +636,60 @@ struct inner_name {
     struct pos pos;
 };
 
+/* The constant of names whose macro has the name a or b, in the source or
+   in C, or NULL. A name of the header gets a `_` beside such a macro. */
+static const struct header_name *macro_of(const struct header_names *names,
+                                          const struct name *a,
+                                          const struct name *b)
+{
+    size_t i;
+
+    for (i = 0; i < names->count; i++) {
+        const struct header_name *n = &names->items[i];
+        struct name code;
+        if (n->space != HEADER_MACRO) {
+            continue;
+        }
+        code.text = text_cstr(&n->c);
+        code.length = n->c.length;
+        if (types_same_name(n->name, a) || types_same_name(n->name, b) ||
+            types_same_name(&code, a) || types_same_name(&code, b)) {
+            return n;
+        }
+    }
+    return NULL;
+}
+
 /* Report that the parameter or field n has the C name made, which the one
-   that by names before it has. */
-static void refuse_inner_name(struct checker *c, const char *kind,
-                              const struct inner_name *n,
+   that by names before it has. The message names the constant whose macro
+   gives one of them its `_`. */
+static void refuse_inner_name(struct checker *c,
+                              const struct header_names *names,
+                              const char *kind, const struct inner_name *n,
                               const struct inner_name *by,
                               const struct text *made)
 {
+    const struct header_name *macro = macro_of(names, n->name, by->name);
+    struct text cause = {0};
+
+    if (macro != NULL) {
+        text_append(&cause, ", since ");
+        name_in_source(&cause, macro);
+        text_append(&cause, " is a macro of the header");
+    }
     if (made->length != n->name->length) {
         sema_error_at(c, n->pos, "the %s `%.*s` is `%s` in C, the name of "
-                      "the %s `%.*s`", kind, (int)n->name->length,
+                      "the %s `%.*s`%s", kind, (int)n->name->length,
                       n->name->text, text_cstr(made), kind,
-                      (int)by->name->length, by->name->text);
-        return;
+                      (int)by->name->length, by->name->text,
+                      text_cstr(&cause));
+    } else {
+        sema_error_at(c, n->pos, "the %s `%.*s` has the C name of the %s "
+                      "`%.*s`%s", kind, (int)n->name->length, n->name->text,
+                      kind, (int)by->name->length, by->name->text,
+                      text_cstr(&cause));
     }
-    sema_error_at(c, n->pos, "the %s `%.*s` has the C name of the %s `%.*s`",
-                  kind, (int)n->name->length, n->name->text, kind,
-                  (int)by->name->length, by->name->text);
+    text_free(&cause);
 }
 
 /* Refuse a parameter or a field, which kind says, that the header gives the
@@ -673,7 +710,8 @@ static void refuse_inner_twice(struct checker *c,
             if (made[j].length == made[i].length &&
                 memcmp(made[j].data, made[i].data, made[i].length) == 0 &&
                 !types_same_name(list[j].name, list[i].name)) {
-                refuse_inner_name(c, kind, &list[i], &list[j], &made[i]);
+                refuse_inner_name(c, names, kind, &list[i], &list[j],
+                                  &made[i]);
                 break;
             }
         }
