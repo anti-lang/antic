@@ -1,0 +1,11 @@
+//! A generic of a library that hands a `T` out of a lock.
+
+import anti.collection.{List};
+import anti.thread.{Locked};
+
+pub fn pop<T>(q: *Locked<List<T>>) -> ?T
+{
+	let r: ?T = none;
+	q.with(fn(v) { r = v.pop(); });
+	return r;
+}

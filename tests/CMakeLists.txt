@@ -3942,6 +3942,7 @@ endfunction()
 antic_library_files(levels LIBRARIES levels)
 antic_library_files(diamond LIBRARIES base left right)
 antic_library_files(items LIBRARIES items)
+antic_library_files(locks LIBRARIES queues)
 antic_library_files(makers LIBRARIES makers)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(externs LIBRARIES first second)
@@ -3972,6 +3973,7 @@ foreach(case
         "modules_export_union_twice|exports"
         "modules_function_as_a_type|items"
         "modules_generic_class_built_without_its_argument|items"
+        "modules_generic_out_of_a_lock|locks"
         "modules_generic_view_of_a_class|items"
         "modules_generic_without_its_two_arguments|items"
         "modules_keep_of_a_library|items"

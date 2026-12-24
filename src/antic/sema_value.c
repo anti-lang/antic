@@ -210,9 +210,13 @@ struct name sema_place_name(const struct expr *e)
     return none_name;
 }
 
-/* Whether a value of type t holds a pointer. answered holds the types with
-   fields met in this walk, none of which holds one. */
-static bool holds_pointer(const struct type *t, struct ptr_set *answered)
+/* Whether a value of type t holds a pointer. A value of a type parameter counts
+   as one where open is set. Without it the argument decides, and only what the
+   walk or `e[i]` of a parameter gives counts, since no argument stands for it
+   alone. answered holds the types with fields met in this walk, none of which
+   holds one. */
+static bool holds_pointer(const struct type *t, bool open,
+                          struct ptr_set *answered)
 {
     size_t i;
 
@@ -223,14 +227,15 @@ static bool holds_pointer(const struct type *t, struct ptr_set *answered)
     case TYPE_POINTER:
     case TYPE_SLICE:
     case TYPE_STR:
-    case TYPE_PARAM:
         return true;
+    case TYPE_PARAM:
+        return open || t->hook_owner != NULL;
     case TYPE_ARRAY:
     case TYPE_OPTIONAL:
-        return holds_pointer(t->element, answered);
+        return holds_pointer(t->element, open, answered);
     case TYPE_TUPLE:
         for (i = 0; i < t->param_count; i++) {
-            if (holds_pointer(t->params[i], answered)) {
+            if (holds_pointer(t->params[i], open, answered)) {
                 return true;
             }
         }
@@ -242,7 +247,7 @@ static bool holds_pointer(const struct type *t, struct ptr_set *answered)
         }
         for (i = 0; i < t->field_count; i++) {
             if (t->fields[i].form != FIELD_TABLE &&
-                holds_pointer(t->fields[i].type, answered)) {
+                holds_pointer(t->fields[i].type, open, answered)) {
                 return true;
             }
         }
@@ -255,7 +260,16 @@ static bool holds_pointer(const struct type *t, struct ptr_set *answered)
 bool sema_holds_pointer(const struct type *t)
 {
     struct ptr_set answered = {0};
-    bool holds = holds_pointer(t, &answered);
+    bool holds = holds_pointer(t, true, &answered);
+
+    ptr_set_free(&answered);
+    return holds;
+}
+
+bool sema_holds_own_pointer(const struct type *t)
+{
+    struct ptr_set answered = {0};
+    bool holds = holds_pointer(t, false, &answered);
 
     ptr_set_free(&answered);
     return holds;

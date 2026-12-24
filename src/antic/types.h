@@ -127,14 +127,17 @@ struct symbolic {
 /* What a generic does with the values of a type parameter, beside keeping
    them in place, by `G-7` of docs/v2-spec.md. No class is an argument of a
    parameter with PARAM_COPIED. The next two say which form makes a value
-   of it, and PARAM_HELD that an inline field holds one. */
+   of it, and PARAM_HELD that an inline field holds one. PARAM_UNLOCKED says
+   that a value leaves the function that `with` of a `Locked` runs, so by
+   `M-14` no type with a pointer is an argument. */
 enum param_use {
     PARAM_COPIED,
     PARAM_LITERAL,                  /* `alloc T { }` */
     PARAM_CALL,                     /* `alloc T()` */
-    PARAM_HELD
+    PARAM_HELD,
+    PARAM_UNLOCKED
 };
-#define TYPE_PARAM_USE_COUNT 4
+#define TYPE_PARAM_USE_COUNT 5
 
 struct type {
     enum type_kind kind;

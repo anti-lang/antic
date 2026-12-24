@@ -499,9 +499,9 @@ static bool refused_before(struct checker *c, const struct type *t,
 }
 
 /* The first entry is the part of a class value that is copied,
-   for refused_before, the next one of a value in the wrong form and the
-   last one of an abstract class. */
-static const char use_parts[3] = {0};
+   for refused_before, the next one of a value in the wrong form, then one
+   of an abstract class, and the last one of a pointer out of a lock. */
+static const char use_parts[4] = {0};
 
 /* Write the generic that declares p as a message names it, `Map<K, V>`, with
    the type given in the place of p, or p itself where given is NULL. */
@@ -597,6 +597,50 @@ static void name_pointer_form(struct checker *c, struct text *out,
     text_append(out, "`");
 }
 
+/* Whether the argument t may be refused where a generic hands its `T` out of a
+   lock, by `M-14` of docs/v2-spec.md. A type that names a parameter counts for
+   the pointers of its own, and the generic around it takes over the mark. */
+static bool stays_behind_a_lock(const struct type *t)
+{
+    return !sema_is_error(t) && t->kind != TYPE_PARAM &&
+           sema_holds_own_pointer(t) && !sema_guards_itself(t);
+}
+
+/* Refuse the argument t of the parameter p of the generic named generic at
+   pos where the generic hands a `T` out of a lock and t holds a pointer. An
+   argument that lacked another part had its message. */
+static void refuse_unlocked(struct checker *c, const struct type *t,
+                            const struct type *p, const struct name *generic,
+                            struct pos pos)
+{
+    const struct name *in = &p->used_in[PARAM_UNLOCKED];
+    const struct refused_arg *r;
+    struct text label = {0};
+    struct text form = {0};
+
+    if ((p->uses & 1u << PARAM_UNLOCKED) == 0 || !stays_behind_a_lock(t)) {
+        return;
+    }
+    for (r = c->refused_args; r != NULL; r = r->next) {
+        if (r->type == t && types_same_name(&r->generic, generic)) {
+            return;
+        }
+    }
+    if (refused_before(c, t, &use_parts[3], generic)) {
+        return;
+    }
+    name_generic(&label, p, generic, NULL);
+    if (in->length > 0) {
+        text_appendf(&form, " in `%.*s`", (int)in->length, in->text);
+    }
+    sema_error_at(c, pos, "`%s` hands a `%.*s` out of `with`%s, so `%s`, which "
+                  "holds a pointer, is no type argument of it",
+                  text_cstr(&label), (int)p->name.length, p->name.text,
+                  text_cstr(&form), sema_tn(t));
+    text_free(&label);
+    text_free(&form);
+}
+
 /* Refuse the argument t of the parameter p of the generic named generic at
    pos where the generic uses p as t does not allow, by `G-7` of
    docs/v2-spec.md. Returns whether it did. */
@@ -683,6 +727,7 @@ static struct pending_check *queue_check(struct pending_check **list,
         pc->map = *map;
     }
     pc->call = NULL;
+    pc->unlocked = false;
     return pc;
 }
 
@@ -741,6 +786,15 @@ static void check_meets(struct checker *c, struct type *t,
             sema_refuse_thread_argument(c, pos, of, t);
         }
         return;
+    }
+    /* DESIGN: an argument with a pointer waits for the bodies as well, by
+       `M-14`, but every other check of it runs where the use stands. */
+    if (!c->placing_done && stays_behind_a_lock(t)) {
+        struct pending_check *pc =
+            queue_check(&c->placing, &c->placing_count, &c->placing_capacity, t,
+                        p, of, generic, pos, map);
+        pc->call = c->meets_call;
+        pc->unlocked = true;
     }
     /* DESIGN: a class value is an argument of a parameter that is in place
        alone, by `G-7` of docs/v2-spec.md. The bodies of the module decide
@@ -859,6 +913,10 @@ void sema_run_placing(struct checker *c)
     for (i = 0; i < c->placing_count; i++) {
         const struct pending_check *pc = &c->placing[i];
         c->meets_call = pc->call;
+        if (pc->unlocked) {
+            refuse_unlocked(c, pc->type, pc->param, &pc->generic, pc->pos);
+            continue;
+        }
         check_meets(c, pc->type, pc->param, pc->of, &pc->generic, pc->pos,
                     &pc->map);
     }

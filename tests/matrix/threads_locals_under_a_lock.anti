@@ -1,0 +1,108 @@
+//! What a function that `with` runs keeps in a local of its own. A collection
+//! and an object with a `keep` parameter end before the lock does, so they hold
+//! parts of the value. [M-14]
+
+import anti.collection.{List, Set};
+import anti.io;
+import anti.thread.{Locked};
+
+class Item
+{
+	pub n: int = 0,
+}
+
+class Stock
+{
+	pub names: List<str>,
+	pub items: List<*Item>,
+	pub first: ?*Item = none,
+}
+
+class Cursor
+{
+	pub at: ?*Item,
+	pub fn construct(self, keep at: ?*Item) { self.at = at; }
+	pub fn number(self) -> int
+	{
+		let i = self.at else { return 0; };
+		return i.n;
+	}
+}
+
+class Shelves
+{
+	pub hot: List<*Item>,
+	pub best: ?*Item = none,
+}
+
+fn distinct(l: *Locked<Stock>)
+{
+	let n = 0;
+	l.with(fn(s) {
+		let seen = Set<str> { };
+		for x in s.names { seen.add(x); }
+		n = seen.len();
+	});
+	io.println(f"distinct {n}");
+}
+
+fn chosen(l: *Locked<Stock>)
+{
+	let sum = 0;
+	l.with(fn(s) {
+		let hot = List<*Item> { };
+		for x in s.items {
+			if x.n > 3 { hot.push(x); }
+		}
+		for x in hot { sum += x.n; }
+		s.first = s.items.get(1);
+	});
+	io.println(f"chosen {sum}");
+}
+
+fn in_a_field(l: *Locked<Stock>, other: *Item)
+{
+	let best: ?*Item = none;
+	l.with(fn(s) {
+		let shelves = Shelves { best: other };
+		for x in s.items { shelves.hot.push(x); }
+		best = shelves.best;
+	});
+	if let b = best { io.println(f"in a field {b.n}"); }
+}
+
+fn made(l: *Locked<Stock>)
+{
+	let n = 0;
+	l.with(fn(s) {
+		let c = Cursor(s.first);
+		let d = alloc Cursor(s.first);
+		n = c.number() + d.number();
+		delete(d);
+	});
+	io.println(f"made {n}");
+}
+
+fn main() -> int
+{
+	let l = Locked<Stock> { };
+	let a = alloc Item { n: 2 };
+	let b = alloc Item { n: 5 };
+	let c = alloc Item { n: 9 };
+	l.with(fn(s) {
+		s.names.push("a");
+		s.names.push("b");
+		s.names.push("a");
+		s.items.push(a);
+		s.items.push(b);
+		s.items.push(c);
+	});
+	distinct(&l);
+	chosen(&l);
+	in_a_field(&l, a);
+	made(&l);
+	delete(a);
+	delete(b);
+	delete(c);
+	return 0;
+}

@@ -1,0 +1,107 @@
+//! The address of a `Channel` that is a part of a value behind a `Locked`. It
+//! ends with the value and stays behind the lock, whether the program writes
+//! `&`, a call gives it or an object of the function holds it. [M-14]
+
+import anti.collection.{List};
+import anti.thread.{Channel, Locked};
+
+class Desk
+{
+	pub chan: Channel<int>,
+	pub fn line(self) -> *Channel<int> { return &self.chan; }
+}
+
+class Phone
+{
+	pub chan: *Channel<int>,
+	pub fn construct(self, keep chan: *Channel<int>) { self.chan = chan; }
+}
+
+class Ring
+{
+	pub chan: Channel<int>,
+	operator fn next(self) -> ?*Channel<int> { return &self.chan; }
+}
+
+class Office
+{
+	pub desk: Desk,
+	pub ring: Ring,
+	pub line: ?*Line = none,
+	pub others: List<*Desk>,
+}
+
+struct Line
+{
+	chan: *Channel<int>,
+}
+
+fn chan_of(l: Line) -> *Channel<int> { return l.chan; }
+
+fn written(o: *Locked<Office>)
+{
+	let c: ?*Channel<int> = none;
+	o.with(fn(v) { c = &v.desk.chan; });
+}
+
+fn called(o: *Locked<Office>)
+{
+	let c: ?*Channel<int> = none;
+	o.with(fn(v) {
+		c = v.desk.line();
+		for d in v.others { c = d.line(); }
+		for x in v.ring { c = x; }
+	});
+}
+
+fn held(o: *Locked<Office>)
+{
+	let c: ?*Channel<int> = none;
+	o.with(fn(v) {
+		let l = Line { chan: v.desk.line() };
+		c = l.chan;
+		c = chan_of(l);
+	});
+}
+
+fn line_of(o: *Office) -> *Line
+{
+	return alloc Line { chan: o.desk.line() };
+}
+
+fn gathered(o: *Locked<Office>)
+{
+	let c: ?*Channel<int> = none;
+	o.with(fn(v) {
+		let l = alloc Line { chan: &v.desk.chan };
+		c = l.chan;
+		delete(l);
+		let m = line_of(v);
+		c = m.chan;
+		delete(m);
+		let p = alloc Phone(v.desk.line());
+		c = p.chan;
+		delete(p);
+		let all = List<*Channel<int>> { };
+		all.push(v.desk.line());
+		for x in all { c = x; }
+	});
+}
+
+fn in_a_later_turn(o: *Locked<Office>)
+{
+	let c: ?*Channel<int> = none;
+	o.with(fn(v) {
+		let l: ?*Line = none;
+		for i in 0..3 {
+			if let m = l { c = m.chan; }
+			l = v.line;
+			l = alloc Line { chan: v.desk.line() };
+		}
+	});
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,86 @@
+//! A type argument with a pointer, of a generic that hands its `T` out of a
+//! lock. A function, a class and a generic that hands its own `T` on each
+//! refuse it. A body that hands out a pointer of its own is refused itself.
+//! [G-7] [M-14]
+
+import anti.collection.{List};
+import anti.thread.{Locked};
+
+class Job
+{
+	pub n: int = 0,
+}
+
+struct Named
+{
+	name: str,
+	n: int,
+}
+
+fn pop<T>(q: *Locked<List<T>>) -> ?T
+{
+	let r: ?T = none;
+	q.with(fn(v) { r = v.pop(); });
+	return r;
+}
+
+fn hand<T>(q: *Locked<List<T>>) -> ?T
+{
+	return pop(q);
+}
+
+fn both<T>(q: *Locked<List<T>>, keep out: *List<(T, int)>)
+{
+	q.with(fn(v) {
+		for x in v.items() { out.push((x, 1)); }
+	});
+}
+
+fn view<T>(q: *Locked<List<T>>) -> []T
+{
+	let all = []T { ptr: none, len: 0 };
+	q.with(fn(v) { all = v.items(); });
+	return all;
+}
+
+fn first<T>(q: *Locked<List<T>>) -> ?T
+{
+	let out: ?T = none;
+	{
+		let own = List<T> { };
+		let r: ?T = none;
+		q.with(fn(v) { r = v.get(0) ?? own.get(0); });
+		out = r;
+	}
+	return out;
+}
+
+class Queue<T>
+{
+	pub items: Locked<List<T>>,
+
+	pub fn pop(self) -> ?T
+	{
+		let r: ?T = none;
+		self.items.with(fn(l) { r = l.pop(); });
+		return r;
+	}
+}
+
+class Team
+{
+	pub jobs: Queue<*Job>,
+}
+
+fn main() -> int
+{
+	let jobs = Locked<List<*Job>> { };
+	let names = Locked<List<str>> { };
+	let named = Locked<List<Named>> { };
+	pop(&jobs);
+	pop(&names);
+	hand(&named);
+	both(&names, alloc List<(str, int)> { });
+	let q = Queue<[]int> { };
+	return 0;
+}

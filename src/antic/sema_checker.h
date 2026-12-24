@@ -238,6 +238,7 @@ struct pending_check {
     struct pos pos;
     struct generic_map map;         /* the arguments of the use */
     const struct expr *call;        /* the call of a generic function */
+    bool unlocked;                  /* only PARAM_UNLOCKED is judged */
 };
 
 /* A type argument that lacked a part of a constraint of the generic
@@ -822,6 +823,9 @@ bool sema_refuse_class_part(struct checker *c, struct pos pos,
 /* Find how each generic of the module uses its type parameters, by `G-7`
    of docs/v2-spec.md. */
 void sema_find_uses(struct checker *c);
+/* Note for each type parameter in t that the function in hands a value of t
+   out of a lock, by `M-14`. in is empty for the generic function itself. */
+void sema_note_unlocked(struct type *t, struct name in);
 
 /* sema_escape.c */
 
@@ -830,6 +834,9 @@ void sema_find_uses(struct checker *c);
    on is an error. */
 void sema_check_escapes(struct checker *c, const struct item *it,
                         size_t first);
+/* Whether t is a pointer to an `Atomic`, a `Channel` or a `Locked`, which
+   leaves a lock once it is read, by `M-14`. */
+bool sema_guards_itself(const struct type *t);
 /* Whether the place target is an `own` field. */
 bool sema_is_own_place(const struct expr *target);
 

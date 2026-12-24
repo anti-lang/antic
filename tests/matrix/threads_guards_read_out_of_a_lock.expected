@@ -1,0 +1,4 @@
+exit 0
+channel 5 true
+lock 1
+atomic 0

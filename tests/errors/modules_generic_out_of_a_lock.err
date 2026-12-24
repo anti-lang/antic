@@ -1,0 +1,1 @@
+modules_generic_out_of_a_lock.anti:18:2: error: `last<T>` hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument of it

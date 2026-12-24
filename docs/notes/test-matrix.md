@@ -961,6 +961,17 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/threads_part_of_a_locked_value_leaves` refuses each way out of the
   function that `with` runs, and `matrix/threads_values_copied_out_of_a_lock`
   holds what may leave [M-14].
+- `matrix/threads_locals_under_a_lock` keeps parts in locals of that function,
+  and `matrix/threads_part_through_a_local_leaves` refuses each way out through
+  one [M-14].
+- `matrix/threads_guards_read_out_of_a_lock` hands out a pointer to a `Channel`,
+  a `Locked` and an `Atomic`, and
+  `matrix/threads_guard_inside_a_locked_value_leaves` refuses the address of a
+  `Channel` that is a part [M-14] [K-1].
+- `matrix/generics_taken_out_of_a_lock` and
+  `matrix/generics_pointer_taken_out_of_a_lock` judge the type arguments of a
+  generic that hands its `T` out, and `errors/modules_generic_out_of_a_lock`
+  does so across a library file [G-7] [M-14].
 - `matrix/values_byte_literal_written` refuses a write to a byte of a literal,
   and `matrix/values_bytes_written_in_memory` holds the writes beside it [L-9].
 - `matrix/ownership_literal_in_an_own_text` refuses a literal text in each

@@ -1,0 +1,75 @@
+//! A pointer to a `Channel`, a `Locked` or an `Atomic` that stands in a value
+//! behind a lock. Each guards itself, so the pointer leaves once it is read, by
+//! a call, a field, an element and a loop. [M-14] [K-1]
+
+import anti.collection.{List, Map};
+import anti.io;
+import anti.thread.{Atomic, Channel, Locked};
+
+class Inner
+{
+	pub count: ?*Atomic<int> = none,
+}
+
+class Board
+{
+	pub by_number: Map<int, *Channel<int>>,
+	pub locks: List<*Locked<int>>,
+	pub inner: Inner,
+	pub last: ?*Channel<int> = none,
+}
+
+fn channels(b: *Locked<Board>)
+{
+	let c: ?*Channel<int> = none;
+	let d: ?*Channel<int> = none;
+	let e: ?*Channel<int> = none;
+	b.with(fn(v) {
+		c = v.by_number.get(1);
+		d = v.last;
+		for x in v.by_number.values() { e = x; }
+	});
+	if let x = c { x.send(5); }
+	if let x = d { io.println(f"channel {x.recv() ?? 0} {d == e}"); }
+}
+
+fn locks(b: *Locked<Board>)
+{
+	let all = List<*Locked<int>> { };
+	let l: ?*Locked<int> = none;
+	b.with(fn(v) {
+		for x in v.locks { all.push(x); }
+		for x in v.locks.items() { l = x; }
+		l = v.locks.items()[0];
+	});
+	for x in all { x.with(fn(n) { *n += 1; }); }
+	if let x = l { x.with(fn(n) { io.println(f"lock {*n}"); }); }
+}
+
+fn atomics(b: *Locked<Board>)
+{
+	let a: ?*Atomic<int> = none;
+	b.with(fn(v) { a = v.inner.count; });
+	if let x = a { io.println(f"atomic {x.load()}"); }
+}
+
+fn main() -> int
+{
+	let c = alloc Channel<int>(1);
+	let l = alloc Locked<int> { };
+	let a = alloc Atomic<int> { };
+	let b = Locked<Board> { };
+	b.with(fn(v) {
+		v.by_number.set(1, c);
+		v.last = c;
+		v.locks.push(l);
+		v.inner.count = a;
+	});
+	channels(&b);
+	locks(&b);
+	atomics(&b);
+	delete(c);
+	delete(l);
+	delete(a);
+	return 0;
+}

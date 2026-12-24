@@ -270,6 +270,8 @@ bool sema_is_hash_call(const struct expr *e);
    with a part that holds one. The fields of a struct count once they are
    declared. */
 bool sema_holds_pointer(const struct type *t);
+/* The same, but a value of a type parameter counts as none. */
+bool sema_holds_own_pointer(const struct type *t);
 /* Whether the function sym keeps its parameter at index i of its type,
    `self` included. sym may be NULL, for a call through a value. */
 bool sema_keeps(const struct symbol *sym, size_t i);

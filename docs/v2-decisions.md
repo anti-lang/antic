@@ -221,6 +221,28 @@ When it is empty v == 5 will be false. 6. yes
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
 each, until Eddie reviews them.
 
+- `[provisional]` `M-14`: a pointer to a `Channel`, a `Locked` or an `Atomic`
+  leaves the function that `with` runs when it was read out of the value, as in
+  `c = v.get(1)` of a `Locked<Map<int, *Channel<int>>>`. Reason: the three guard
+  themselves, and `K-1` sends such pointers between threads. `&v.chan` of a field
+  stays refused, since it is the address of a part. So does what a call gives out
+  of an object that holds one of the three itself.
+- `[provisional]` `M-14`: a call with `keep` may store a part of a locked value in
+  its receiver where that is a local of the function that `with` runs, and in the
+  object that `T(args)` makes. The local then holds a part. Reason: the local
+  ends before the lock does, and `seen.add(x)` is correct code. A function without
+  a receiver may store the part anywhere, so a part is refused there.
+- `[provisional]` `G-7`: a generic that hands a `T` out of a lock is judged at each
+  use, by a flag of the parameter beside those of a class argument. Reason: the
+  body does not know whether `T` holds a pointer. The flag counts for the whole
+  generic, so a class with one such function takes no `str`, whether the program
+  calls that function or not.
+- `[provisional]` `M-14`: antic misses a part of a locked value in three forms: a
+  named function given to `with`, a function that hands its own parameter on to
+  `with`, and a function that stores a part into its second argument. Reason: each
+  body is checked against its own signature, and no signature says any of the
+  three. A function that gives new memory, `s = v.line()`, is refused, since its
+  signature does not say that the memory is new.
 - `[provisional]` `M-14`: a call hands on what a parameter lends for the function
   literal that `with` of a `thread.Locked` runs alone, and not for every parameter
   without `keep`. Reason: the general rule was built and measured on 2026-12-24.
@@ -230,8 +252,6 @@ each, until Eddie reviews them.
   `keep` there would refuse `text.split(b.text(), ",")` of a local builder. The
   rule for `with` refuses no program of the three. It covers a pointer read from
   a field of the value too, since a loop over `v.items()` gives the same pointer.
-  A named function given to `with` is checked by its own signature, so what a
-  call gives leaves it unseen.
 - `[provisional]` `M-10`: an `own []byte` refuses `b"abc"` as an `own` text refuses
   a literal, and its default is `b""`. Reason: the answer of 2026-12-24 names
   `str`, and the teardown of the bytes is the same bad free.

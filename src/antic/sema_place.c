@@ -1,6 +1,6 @@
 /* How each generic of the module uses its type parameters, by `G-7` of
    docs/v2-spec.md: whether it keeps their values in place, so that a class
-   is an argument, and how it makes one. */
+   is an argument, how it makes one and whether it hands one out of a lock. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -44,6 +44,53 @@ static bool is_param(const struct type *t)
 
 static void read_type(struct use_walk *w, struct type *t);
 
+/* Mark each parameter that a value of type t holds as one that leaves a lock.
+   met holds the types with fields met in this walk. */
+static void read_unlocked(struct use_walk *w, struct type *t,
+                          struct ptr_set *met)
+{
+    size_t i;
+
+    if (t == NULL) {
+        return;
+    }
+    switch (t->kind) {
+    case TYPE_PARAM:
+        note(w, t, PARAM_UNLOCKED);
+        return;
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        read_unlocked(w, t->element, met);
+        return;
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            read_unlocked(w, t->params[i], met);
+        }
+        return;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        for (i = 0; ptr_set_add(met, t) && i < t->field_count; i++) {
+            read_unlocked(w, t->fields[i].type, met);
+        }
+        return;
+    default:
+        return;
+    }
+}
+
+/* DESIGN: `sema_escape.c` finds that a body hands a value out of a lock, and
+   this pass hands the mark on from one generic to another. The trees of a
+   library file do not give the mark again, since no body of a library file is
+   checked for `M-14` twice. */
+void sema_note_unlocked(struct type *t, struct name in)
+{
+    struct use_walk w = {in, false};
+    struct ptr_set met = {0};
+
+    read_unlocked(&w, t, &met);
+    ptr_set_free(&met);
+}
+
 /* The argument t of a generic at its parameter p. A generic that hands its
    own parameter on uses it as the other generic does. */
 static void read_arg(struct use_walk *w, struct type *t, const struct type *p)
@@ -52,6 +99,11 @@ static void read_arg(struct use_walk *w, struct type *t, const struct type *p)
 
     if (!is_param(t)) {
         read_type(w, t);
+        if ((p->uses & 1u << PARAM_UNLOCKED) != 0) {
+            struct ptr_set met = {0};
+            read_unlocked(w, t, &met);
+            ptr_set_free(&met);
+        }
         return;
     }
     for (use = 0; use < TYPE_PARAM_USE_COUNT; use++) {

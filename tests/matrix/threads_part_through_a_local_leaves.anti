@@ -1,0 +1,128 @@
+//! A part of a value behind a `Locked` that a local of the function holds, and
+//! that leaves through it. The local is a collection, an object with a `keep`
+//! parameter or a struct. [M-14]
+
+import anti.collection.{List, Set};
+import anti.thread.{Locked};
+
+class Item
+{
+	pub n: int = 0,
+}
+
+class Stock
+{
+	pub names: List<str>,
+	pub items: List<*Item>,
+	pub first: ?*Item = none,
+	pub n: int = 0,
+	pub ref: Ref = Ref { p: none },
+}
+
+class Cursor
+{
+	pub at: ?*Item,
+	pub fn construct(self, keep at: ?*Item) { self.at = at; }
+	pub fn item(self) -> ?*Item { return self.at; }
+}
+
+class Shelves
+{
+	pub hot: List<*Item>,
+}
+
+struct Ref
+{
+	p: ?*int,
+
+	operator fn add(self, o: Ref) -> Ref { return *self; }
+}
+
+fn collections(l: *Locked<Stock>, out: *List<str>)
+{
+	let view = []str { ptr: none, len: 0 };
+	let p: ?*Item = none;
+	l.with(fn(s) {
+		let seen = List<str> { };
+		for x in s.names { seen.push(x); }
+		view = seen.items();
+		out.push(seen.get(0) ?? "");
+		for x in seen { out.push(x); }
+		let shelves = Shelves { };
+		for x in s.items { shelves.hot.push(x); }
+		p = shelves.hot.get(0);
+	});
+}
+
+fn later(l: *Locked<Stock>)
+{
+	let p: ?*Item = none;
+	l.with(fn(s) {
+		let hot = List<*Item> { };
+		for x in s.items {
+			p = hot.get(0);
+			hot.push(x);
+		}
+	});
+}
+
+fn objects(l: *Locked<Stock>, out: *List<*Cursor>)
+{
+	let p: ?*Item = none;
+	l.with(fn(s) {
+		let c = Cursor(s.first);
+		p = c.item();
+		out.push(alloc Cursor(s.first));
+	});
+}
+
+fn operators(l: *Locked<Stock>)
+{
+	let sum = Ref { p: none };
+	l.with(fn(s) {
+		let r = Ref { p: &s.n };
+		sum = r + r;
+	});
+}
+
+struct Held
+{
+	p: ?*Item,
+}
+
+struct Counted
+{
+	p: ?*Item,
+	n: int,
+}
+
+fn counted(h: *Held) -> Counted { return Counted { p: h.p, n: 1 }; }
+
+fn structs(l: *Locked<Stock>)
+{
+	let c = Counted { p: none, n: 0 };
+	l.with(fn(s) {
+		let h = Held { p: s.first };
+		c = counted(&h);
+	});
+}
+
+fn one_of_many(l: *Locked<Stock>, n: int)
+{
+	let p: ?*int = none;
+	let (a, b, c, d, e, f, g, h) = (Ref { p: none }, Ref { p: none },
+		Ref { p: none }, Ref { p: none }, Ref { p: none }, Ref { p: none },
+		Ref { p: none }, Ref { p: none });
+	let (i, j, k, m, o, q, r, t) = (a, b, c, d, e, f, g, h);
+	let u = a;
+	l.with(fn(s) {
+		let all = [&a, &b, &c, &d, &e, &f, &g, &h, &i, &j, &k, &m, &o, &q, &r,
+			&t, &u, &s.ref];
+		p = all[n].p;
+	});
+}
+
+fn main() -> int
+{
+	return 0;
+}

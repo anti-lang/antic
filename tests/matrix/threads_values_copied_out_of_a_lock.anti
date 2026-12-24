@@ -13,6 +13,8 @@ class Stats
 	pub names: List<str>,
 	pub last: str = "",
 	pub count: int = 0,
+
+	pub fn line(self) -> str { return text.format(f"{self.names.len()} names"); }
 }
 
 fn longest(names: []str) -> str
@@ -49,6 +51,18 @@ fn texts(l: *Locked<Stats>)
 	io.println(f"texts {name}, {line}");
 	delete(name);
 	delete(line);
+}
+
+fn new_text(l: *Locked<Stats>)
+{
+	let shown = "";
+	l.with(fn(s) {
+		let line = s.line();
+		shown = text.copy(line);
+		delete(line);
+	});
+	io.println(f"new text {shown}");
+	delete(shown);
 }
 
 fn made(l: *Locked<List<int>>)
@@ -90,6 +104,7 @@ fn main() -> int
 		v.names.push("robin");
 	});
 	texts(&s);
+	new_text(&s);
 	within(&s);
 	return 0;
 }

@@ -539,7 +539,11 @@ The parameter of a function literal that `with` of a `thread.Locked` runs is
 held to more. Every value with a pointer that is read out of it is a part of
 it, through a call, a field, an element and a loop. No part leaves the
 literal: "`q` may be a part of `v`, which `with` unlocks at line 9". It may go
-back into the value of its own lock. A number and a `text.copy` leave.
+back into the value of its own lock, and into a local of the literal by a call
+with `keep`, whose receiver then holds a part. A number and a `text.copy`
+leave. So does a `*Channel`, a `*Locked` or a `*Atomic` that stood in the
+value, since each guards itself. The address of one that is a part of the
+value stays. A `T` leaves a generic, and `G-7` judges its argument.
 
 ```anti
 import anti.collection.{List};
@@ -991,7 +995,10 @@ behind `*T` or `?*T`, `alloc T { }`, `alloc T()` and `delete`, and the
 argument of a generic whose parameter is in place. A parameter, a result, a local, an `=`, a
 `[]T` and a `T` inside a struct, tuple, array or `?T` copy it. A class is a
 type argument only at a parameter that is in place: "`List<T>` copies `T`
-in `push`, so `Enemy` is no type argument of it". The library file carries
+in `push`, so `Enemy` is no type argument of it". A generic whose body hands a
+`T` out of a lock, by `M-14`, takes no type that holds a pointer: "`pop<T>`
+hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument
+of it". The library file carries
 the flag, and the flag is part of its digest, so a change of it makes `anti
 build` compile every importer again. Generics of one module that use each other start
 in place, and each copying use removes the flag until none changes.

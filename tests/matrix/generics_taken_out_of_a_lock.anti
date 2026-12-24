@@ -1,0 +1,75 @@
+//! A generic function and a generic class that hand a `T` out of a lock. The
+//! body passes, and each type argument is judged by itself: a number, a struct
+//! of numbers and a pointer to a `Channel` leave. A generic that keeps its `T`
+//! behind the lock takes any type. [G-7] [M-14]
+
+import anti.collection.{List};
+import anti.io;
+import anti.thread.{Channel, Locked};
+
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+fn pop<T>(q: *Locked<List<T>>) -> ?T
+{
+	let r: ?T = none;
+	q.with(fn(v) { r = v.pop(); });
+	return r;
+}
+
+fn hand<T>(q: *Locked<List<T>>) -> ?T
+{
+	return pop(q);
+}
+
+fn count<T>(q: *Locked<List<T>>) -> int
+{
+	let n = 0;
+	q.with(fn(v) {
+		let all = List<T> { };
+		for x in v.items() { all.push(x); }
+		n = all.len();
+	});
+	return n;
+}
+
+class Queue<T>
+{
+	pub items: Locked<List<T>>,
+
+	pub fn push(self, keep v: T) { self.items.with(fn(l) { l.push(v); }); }
+	pub fn pop(self) -> ?T
+	{
+		let r: ?T = none;
+		self.items.with(fn(l) { r = l.pop(); });
+		return r;
+	}
+}
+
+fn main() -> int
+{
+	let q = Locked<List<int>> { };
+	q.with(fn(v) {
+		v.push(7);
+		v.push(8);
+	});
+	io.println(f"function {pop(&q) ?? 0} {hand(&q) ?? 0}");
+	let points = Queue<Point> { };
+	points.push(Point { x: 1, y: 2 });
+	if let p = points.pop() { io.println(f"class {p.x} {p.y}"); }
+	let chan = alloc Channel<int>(1);
+	let channels = Queue<*Channel<int>> { };
+	channels.push(chan);
+	if let c = channels.pop() {
+		c.send(3);
+		io.println(f"channel {c.recv() ?? 0}");
+	}
+	delete(chan);
+	let names = Locked<List<str>> { };
+	names.with(fn(v) { v.push("ann"); });
+	io.println(f"inside {count(&names)}");
+	return 0;
+}

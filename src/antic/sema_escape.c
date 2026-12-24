@@ -86,6 +86,9 @@ struct origin {
     size_t count;
     size_t lent;                    /* the index of the parameter plus 1 */
     size_t locked;                  /* the same, see locked_by */
+    bool made;                      /* a part of a locked value that lies in
+                                       an object of the function, see
+                                       is_guard */
     /* The value may point at memory outside every local: a module variable,
        an object of `alloc`, or what a parameter or a call gives. */
     bool elsewhere;
@@ -174,6 +177,7 @@ struct escape_walk {
     size_t capacity;
     int depth;
     int ends;                       /* the end of the block walked now */
+    const struct item *top;         /* the function that the walk checks */
     const struct item *frame;       /* the function a `return` leaves */
     int handler;                    /* the depth of the handler, or -1 */
     int entered;                    /* the depth of the parameters of frame */
@@ -226,7 +230,10 @@ static unsigned boxes_to(const struct escape_walk *w, const struct type *t,
                          const struct type *param, const struct type *place,
                          bool opaque);
 
-static const struct origin no_origin = {NULL, 0, 0, 0, false, false};
+static bool is_view(const struct type *t);
+static const struct type *under_none(const struct type *t);
+
+static const struct origin no_origin = {NULL, 0, 0, 0, false, false, false};
 
 /* The value of a pointer that names no local. */
 static struct origin other_place(void)
@@ -241,7 +248,8 @@ static struct origin other_place(void)
    value of origin o may be a part of, as its index plus 1, or 0. DESIGN: such a
    part ends for the function with the lock, so by `M-14` of docs/v2-spec.md
    everything with a pointer that is read out of the parameter counts, through a
-   call, a field, an element and a loop. For every other parameter `M-14`
+   call, a field, an element and a loop. A pointer that sema_guards_itself is
+   the one exception. For every other parameter `M-14`
    derives nothing through a call or a read, since a function may store what it
    built out of its argument: `text.split` puts views of its text into a slice
    of `alloc`, which no mark describes. */
@@ -263,7 +271,86 @@ static struct origin still_locked(const struct escape_walk *w,
                    w->locals[by - 1].depth > w->locals[out.locked - 1].depth)) {
         out.locked = by;
     }
+    out.made = out.made || (by > 0 && o.made);
     return out;
+}
+
+/* Whether t is an `Atomic`, a `Channel` or a `Locked`. DESIGN: each of the three
+   guards itself, and `K-1` sends a pointer to one from one thread to another. So
+   such a pointer in a value behind a lock leaves once it is read, by `M-14` of
+   docs/v2-spec.md. The address of one that is a part of the value stays behind
+   the lock. An object that the function made may hold such an address, so what
+   is read out of a value with made set stays as well. */
+static bool is_guard(const struct type *t)
+{
+    return sema_is_shared(t) ||
+           sema_is_copy_of(t, THREAD_MODULE, THREAD_CHANNEL);
+}
+
+bool sema_guards_itself(const struct type *t)
+{
+    t = under_none(t);
+    return t != NULL && t->kind == TYPE_POINTER && is_guard(t->element);
+}
+
+/* Whether an `Atomic`, a `Channel` or a `Locked` lies in a value of type t or in
+   what a pointer of it leads to, so that a function may give its address. A
+   pointer to one inside t is what a read gives, and counts as none. met holds
+   the types with fields met so far. */
+static bool holds_guard(const struct type *t, struct ptr_set *met)
+{
+    size_t i;
+
+    /* The bytes of a `str` have no type of their own. */
+    if (t == NULL || sema_guards_itself(t)) {
+        return false;
+    }
+    if (is_guard(t)) {
+        return true;
+    }
+    switch (t->kind) {
+    case TYPE_PARAM:
+    case TYPE_INTERFACE:
+        return true;
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+        return holds_guard(t->element, met);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (holds_guard(t->params[i], met)) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_STRUCT:
+    case TYPE_CLASS:
+        if (!ptr_set_add(met, t)) {
+            return false;
+        }
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].form != FIELD_TABLE &&
+                holds_guard(t->fields[i].type, met)) {
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* Whether a function that is given the value of e may give the address of a
+   guard out of it, or an object that holds one. */
+static bool lends_guard(const struct expr *e)
+{
+    const struct type *t = under_none(e->type);
+    struct ptr_set met = {0};
+    bool lends = holds_guard(is_view(t) ? t->element : t, &met);
+
+    ptr_set_free(&met);
+    return lends;
 }
 
 /* o alone, with the reach r. */
@@ -354,6 +441,7 @@ static struct origin wrapped(const struct escape_walk *w, struct origin o)
     static const enum leave to[] = {LEAVE_NONE, LEAVE_NONE, LEAVE_WRAPPED,
                                     LEAVE_WRAPPED};
 
+    o.made = o.made || locked_by(w, o) > 0;
     return with_leaves(w, o, to);
 }
 
@@ -586,6 +674,7 @@ static struct origin join(const struct escape_walk *w, struct origin a,
     out.lent = depth_of(w, b.lent) > depth_of(w, a.lent) ? b.lent : a.lent;
     out.locked = depth_of(w, b.locked) > depth_of(w, a.locked) ? b.locked
                                                                : a.locked;
+    out.made = a.made || b.made;
     out.elsewhere = a.elsewhere || b.elsewhere;
     out.many = a.many || b.many;
     if (b.count == 0) {
@@ -785,7 +874,6 @@ static struct origin part_of_whole(const struct escape_walk *w,
 {
     struct origin o = held_in(r, r->value);
 
-    o = still_locked(w, o, o);
     if (o.lent > 0 &&
         !is_view(under_none(w->locals[o.lent - 1].symbol->type))) {
         o.lent = 0;
@@ -819,7 +907,8 @@ static struct origin at_boxes(const struct escape_walk *w, struct reach r,
 }
 
 /* The origin of a value of type t read from the memory that a value of
-   origin o points at. element is true for an element of a slice. */
+   origin o points at. element is true for an element of a slice. What a lock
+   guards gives a part of it, but for a pointer that sema_guards_itself. */
 static struct origin read_through(const struct escape_walk *w,
                                   struct origin o, const struct type *t,
                                   bool element)
@@ -829,16 +918,18 @@ static struct origin read_through(const struct escape_walk *w,
     struct origin out = no_origin;
     size_t i;
 
-    out = still_locked(w, out, o);
+    if (o.made || !sema_guards_itself(t)) {
+        out = still_locked(w, out, o);
+    }
     if (o.count == 0) {
         out.elsewhere = true;
         return out;
     }
     if (o.many) {
-        out = still_locked(w, o, o);
-        out.lent = 0;
-        out.elsewhere = true;
-        return out;
+        o.lent = 0;
+        o.locked = out.locked;
+        o.elsewhere = true;
+        return o;
     }
     out.elsewhere = o.elsewhere;
     o = element ? part_from(w, o, t) : with_leaves(w, o, to);
@@ -1575,11 +1666,29 @@ static struct origin taken_out(const struct escape_walk *w, struct origin o,
     return out;
 }
 
+/* What a function that gets a value of origin o may read of what a lock
+   guards: the value itself, and what a store left in each local that it refers
+   to. */
+static struct origin locked_in(const struct escape_walk *w, struct origin o)
+{
+    struct origin out = still_locked(w, no_origin, o);
+    size_t i;
+
+    for (i = 0; i < o.count; i++) {
+        if (o.reach[i].value == NULL) {
+            out = still_locked(w, out, w->locals[o.reach[i].local - 1].value);
+        }
+    }
+    return out;
+}
+
 /* The origin of what the call e gives. DESIGN: the result may be any
    argument at a parameter without `keep`, or lie in it, so it has the local
    half of each, by `M-11`. An object that `T(args)` makes is no result: its
    `construct` cannot store an argument it does not keep, and a local
-   reference is refused where it does.
+   reference is refused where it does. It may hold a part of what a lock
+   guards, whether it keeps the argument or not, since a function may read a
+   field of one that it does not keep.
 
    DESIGN: the result is a local reference itself, so it may be passed on
    alone, whichever argument it may hold: `w.player().move()` of a local `w`,
@@ -1600,6 +1709,16 @@ static struct origin call_value(const struct escape_walk *w,
     size_t count = passes ? e->as.call.arg_count : 0;
     size_t i;
 
+    for (i = 0; (passes || e->as.call.builds != NULL) &&
+                i < e->as.call.arg_count;
+         i++) {
+        struct origin o = locked_in(w, value_of(w, e->as.call.args[i]));
+        o.made = o.locked > 0 &&
+                 (o.made || lends_guard(e->as.call.args[i]));
+        if (o.made || !sema_guards_itself(e->type)) {
+            y.value = still_locked(w, y.value, o);
+        }
+    }
     for (i = 0; i < count; i++) {
         const struct type *arg = under_none(e->as.call.args[i]->type);
         const struct type *place = arg != NULL ? place_type(w, arg) : NULL;
@@ -1607,8 +1726,8 @@ static struct origin call_value(const struct escape_walk *w,
         int kind;
         if (!sema_keeps(sym, i)) {
             o = given_for(w, passed_on(w, e, sym, i));
-            y.value = still_locked(w, y.value, o);
             o.lent = 0;
+            o.locked = 0;
         }
         if (o.many) {
             y.value = join(w, y.value, o);
@@ -1767,7 +1886,18 @@ static struct origin field_value(const struct escape_walk *w,
 {
     const struct expr *base =
         e->kind == EXPR_FIELD ? e->as.field.base : e->as.index.base;
+    const struct expr *from = base;
 
+    /* `v.inner.chan` reads the pointer from the memory that v points at. */
+    while (sema_guards_itself(e->type) && !is_view(from->type) &&
+           (from->kind == EXPR_FIELD || from->kind == EXPR_INDEX)) {
+        from = from->kind == EXPR_FIELD ? from->as.field.base
+                                        : from->as.index.base;
+    }
+    if (from != base && is_view(from->type) &&
+        value_of(w, from).count == 0) {
+        return read_through(w, value_of(w, from), e->type, false);
+    }
     return is_view(base->type)
                ? read_through(w, value_of(w, base), e->type,
                               e->kind == EXPR_INDEX)
@@ -1832,7 +1962,7 @@ static struct origin value_of(const struct escape_walk *w,
         o = join(w, value_of(w, e->as.binary.left),
                  value_of(w, e->as.binary.right));
         if (e->as.binary.op != TOKEN_QUESTION_QUESTION) {
-            o = given_for(w, still_locked(w, o, o));
+            o = given_for(w, o);
             o.lent = 0;
             o.elsewhere = true;
         }
@@ -2137,16 +2267,27 @@ static void refuse_lent(struct escape_walk *w, struct pos pos,
 }
 
 /* Refuse value, a part of what the lock of the parameter by guards, where it
-   leaves the function that `with` runs. */
-static void refuse_locked(struct escape_walk *w, const struct expr *value,
+   leaves the function that `with` runs. True where it is refused. DESIGN: a
+   value whose one possible pointer is a `T` of a generic is refused for a type
+   argument that holds a pointer, and the use of the generic judges that, by
+   `G-7`. The body marks the parameter for it. */
+static bool refuse_locked(struct escape_walk *w, const struct expr *value,
                           size_t by)
 {
     const struct escape_local *r = &w->locals[by - 1];
     const struct type *t = under_none(value->type);
     struct text shown = {0};
 
+    if (!sema_holds_own_pointer(value->type)) {
+        static const struct name none = {"", 0};
+        if (!w->quiet) {
+            sema_note_unlocked(value->type,
+                               w->top->owner != NULL ? w->top->name : none);
+        }
+        return false;
+    }
     if (w->quiet) {
-        return;
+        return true;
     }
     write_value(&shown, value);
     sema_check_at(w->c, NAME_ESCAPING_LOCAL, value->pos,
@@ -2155,6 +2296,7 @@ static void refuse_locked(struct escape_walk *w, const struct expr *value,
                   r->symbol->name.text, r->ends,
                   t != NULL && t->kind == TYPE_STR ? copy_advice(w) : "");
     text_free(&shown);
+    return true;
 }
 
 /* Give the record at index at the origin and the parts of value: the parts
@@ -2356,6 +2498,7 @@ static void add_late(struct escape_walk *w, struct store_list *list, size_t at,
     }
     all = join(w, s->value, o);
     if (all.lent == s->value.lent && all.locked == s->value.locked &&
+        all.made == s->value.made &&
         all.elsewhere == s->value.elsewhere &&
         all.many == s->value.many &&
         (all.reach == s->value.reach ||
@@ -2633,6 +2776,16 @@ static bool refuse_kept(struct escape_walk *w, const struct expr *value,
     return held != NULL || o.lent > 0;
 }
 
+/* Whether what a part of the value of the parameter by goes into stays behind
+   its lock: the value itself, a part of it, or locals of the function that
+   `with` runs, which end before the lock does. */
+static bool stays_locked(const struct escape_walk *w, struct origin into,
+                         size_t by)
+{
+    return holder_depth(w, into) >= depth_of(w, by) ||
+           (into.count == 0 && !into.many && locked_by(w, into) == by);
+}
+
 /* A `=` of value to target. DESIGN: a value derived from a parameter
    without `keep` may stand in a part of a local, which ends with the call.
    The local then has that origin, so storing or keeping it is refused in
@@ -2657,11 +2810,11 @@ static void check_store(struct escape_walk *w, const struct expr *target,
         refuse_lent(w, value->pos, o, NULL);
         return;
     }
-    /* A part that goes into the value of its own lock stays behind it. */
-    if (o.locked > 0 && depth < depth_of(w, o.locked) &&
-        locked_by(w, to) != o.locked) {
-        refuse_locked(w, value, o.locked);
-        return;
+    if (o.locked > 0 && !stays_locked(w, to, o.locked)) {
+        if (refuse_locked(w, value, o.locked)) {
+            return;
+        }
+        o.locked = 0;
     }
     for (i = 0; i < to.count; i++) {
         size_t at = to.reach[i].local - 1;
@@ -2820,6 +2973,47 @@ static bool stays_in_arena(const struct escape_walk *w, const struct expr *e,
     return true;
 }
 
+/* Hand value, a part of what the lock of the parameter by guards, to a
+   parameter with `keep` of the call e. receiver is the `self` of the call, or
+   NULL. DESIGN: a function stores what it keeps in its receiver, so
+   `seen.add(x)` of a local `seen` leaves the part in a local, which ends before
+   the lock does. The local then holds a part, and what a call reads out of it
+   is one as well. The object that `T(args)` makes holds the part too, and
+   call_value says so for the place it goes to. A receiver that is no local, and
+   a function without one, may store the part anywhere. */
+static void keep_locked(struct escape_walk *w, const struct expr *e,
+                        const struct expr *value, const struct expr *receiver,
+                        size_t by)
+{
+    struct origin part = no_origin;
+    struct origin into;
+    size_t i;
+
+    if (e->as.call.builds != NULL) {
+        return;
+    }
+    into = receiver != NULL ? value_of(w, receiver) : no_origin;
+    if (!stays_locked(w, into, by)) {
+        refuse_locked(w, value, by);
+        return;
+    }
+    part.locked = by;
+    part.made = true;
+    for (i = 0; i < into.count; i++) {
+        size_t at = into.reach[i].local - 1;
+        const struct expr *place = receiver;
+        struct part_key key;
+        bool exact;
+        if (place->kind == EXPR_UNARY && place->as.unary.op == TOKEN_AMP) {
+            place = place->as.unary.operand;
+        }
+        store_late(w, at,
+                   store_part(w, place, &key, &exact) == &w->locals[at] ? &key
+                                                                        : NULL,
+                   part);
+    }
+}
+
 /* The arguments of the call e, by `M-11`, `M-12` and `M-14`. DESIGN: an
    operator hook that the compiler calls is exempt from the refusal of an
    argument that holds a local reference. The program wrote an operator and
@@ -2839,13 +3033,11 @@ static void check_arguments(struct escape_walk *w, const struct expr *e)
         const struct reach *held;
         struct origin o;
         if (sema_keeps(sym, i + first)) {
-            struct origin into =
-                takes_self && i > 0 ? value_of(w, e->as.call.args[0])
-                                    : no_origin;
             o = value_of(w, arg);
-            if (!refuse_kept(w, arg, sym, NULL) && o.locked > 0 &&
-                locked_by(w, into) != o.locked) {
-                refuse_locked(w, arg, o.locked);
+            if (!refuse_kept(w, arg, sym, NULL) && o.locked > 0) {
+                keep_locked(w, e, arg,
+                            takes_self && i > 0 ? e->as.call.args[0] : NULL,
+                            o.locked);
             }
             continue;
         }
@@ -3381,6 +3573,10 @@ static struct origin element_of(const struct escape_walk *w,
         if (!o.many && gives_what_it_reads(w, &s->as.for_loop.hooks, over)) {
             o = behind_the_reference(w, o, t);
         }
+        if (sema_guards_itself(t) && !o.made && !lends_guard(over)) {
+            o.locked = 0;
+            o.lent = 0;
+        }
         return taken_out(w, o, t);
     }
     if (s->as.for_loop.by_pointer) {
@@ -3417,9 +3613,7 @@ static void walk_for(struct escape_walk *w, const struct stmt *s)
         if (name != NULL) {
             size_t at = declare(w, name, w->depth + 1, body->end.line);
             if (sema_holds_pointer(name->type)) {
-                w->locals[at].value = still_locked(
-                    w, element_of(w, s, name->type),
-                    value_of(w, s->as.for_loop.over));
+                w->locals[at].value = element_of(w, s, name->type);
             }
             settle(w, at);
         }
@@ -3691,6 +3885,7 @@ void sema_check_escapes(struct checker *c, const struct item *it,
     }
     memset(&w, 0, sizeof w);
     w.c = c;
+    w.top = it;
     w.handler = -1;
     w.pass = &pass;
     w.kept = &kept;

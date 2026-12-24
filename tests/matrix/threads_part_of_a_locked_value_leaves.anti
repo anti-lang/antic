@@ -1,7 +1,6 @@
 //! A part of a value behind a `Locked` that leaves the function that `with`
-//! runs. A loop, a call, a field and an element each give one, and it leaves
-//! by `=`, by a `keep` parameter and by the `return` of a function literal.
-//! [M-14]
+//! runs. A loop, a call, a field and an element each give one, and it leaves by
+//! `=`, by a `keep` parameter and by the `return` of a function literal. [M-14]
 
 import anti.collection.{List, Map};
 import anti.thread.{Locked};

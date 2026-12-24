@@ -864,9 +864,61 @@ fn last(scores: *thread.Locked<List<int>>) -> int
 }
 ```
 
-Copy out what you need. A number leaves as it is, as `sum` does below, and a text leaves as `text.copy(name)`.
+Copy out what you need. A number leaves as it is, as `sum` does below, and a text leaves as `text.copy(name)`. A pointer to a `Channel`, a `Locked` or an `Atomic` that you keep in the value may leave too, since each of the three guards itself.
 
-Write `f` in the call, as every example here does. When you pass a named function, the compiler does not know that `with` runs it. It then misses a part that a call gave.
+The compiler does not know when a function gives you new memory. If `s.line()` makes a text with `text.format`, bind it inside `f`, copy it out and delete the first text. For an object, make it before the lock and fill it inside `f`:
+
+```anti
+//! name: copyout
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+import anti.thread;
+
+class Stats
+{
+	pub names: List<str>,
+
+	pub fn line(self) -> str
+	{
+		return text.format(f"{self.names.len()} names");
+	}
+}
+
+class Report
+{
+	pub count: int = 0,
+}
+
+fn main() -> int
+{
+	let stats = thread.Locked<Stats> { };
+	let shown = "";
+	let report = Report { };
+	stats.with(fn(s) {
+		s.names.push("Ada");
+		let line = s.line();
+		shown = text.copy(line);
+		delete(line);
+		report.count = s.names.len();
+	});
+	io.println(f"{shown}, {report.count}");
+	delete(shown);
+	return 0;
+}
+```
+
+```text
+1 names, 1
+```
+
+A generic function that hands a `T` out of `f` takes a type without a pointer. `pop<int>` compiles, and `pop<str>` is refused where you write it.
+
+The compiler misses a part of the value in three cases, so take care there:
+
+- You pass a named function to `with`. Write `f` in the call, as every example here does.
+- Your own function takes a function and hands it on to `with`.
+- You pass the value to a function that stores a part of it in another argument.
 
 ```anti
 //! name: queue

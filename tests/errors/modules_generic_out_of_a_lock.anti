@@ -1,0 +1,20 @@
+//! The mark of a `T` that leaves a lock stands in the library file. A generic
+//! of the program that hands its `T` to the library takes the mark over, so a
+//! number passes and a `str` is refused. [G-7] [M-14]
+
+import anti.collection.{List};
+import anti.thread.{Locked};
+import com.example.queues;
+
+fn last<T>(q: *Locked<List<T>>) -> ?T
+{
+	return queues.pop(q);
+}
+
+fn main() -> int
+{
+	let numbers = Locked<List<int>> { };
+	let names = Locked<List<str>> { };
+	last(&names);
+	return last(&numbers) ?? 0;
+}
