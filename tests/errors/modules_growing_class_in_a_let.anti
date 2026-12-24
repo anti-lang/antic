@@ -1,0 +1,10 @@
+// A generic class of a library whose copies grow, made in a `let`. The library has no
+// source here, so the message stands at the literal that asks for the copy. [G-8]
+
+import com.example.growing.{Doubled};
+
+fn main() -> int
+{
+	let d = Doubled<int> { };
+	return d.n;
+}

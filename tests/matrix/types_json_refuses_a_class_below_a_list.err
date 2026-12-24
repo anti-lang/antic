@@ -1,1 +1,1 @@
-types_json_refuses_a_class_below_a_list.anti:17:18: error: `Scores` stands below `List<int>`, whose form in JSON is for no class below it, keep the `List<int>` in a field or implement `json.Custom`
+types_json_refuses_a_class_below_a_list.anti:17:2: error: `Scores` stands below `List<int>`, whose form in JSON is for no class below it, keep the `List<int>` in a field or implement `json.Custom`

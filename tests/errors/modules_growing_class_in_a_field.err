@@ -1,0 +1,1 @@
+modules_growing_class_in_a_field.anti:9:10: error: a copy of `Nested` nests deeper than 256 levels

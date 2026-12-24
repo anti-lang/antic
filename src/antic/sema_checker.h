@@ -219,6 +219,10 @@ struct checker {
     bool deep_refused;              /* a type too deep was reported */
     const struct type *copy_root;   /* the generic the chain began with */
     const struct type *copy_cut;    /* a copy in the chain has a cut name */
+    /* The place in the module being compiled that asks for the copies made
+       now, directly or through other copies. A message on a generic of
+       another module stands there, see sema_generic_pos. */
+    struct pos copy_at;
     /* The generic whose copy is asking for a deeper copy of it now, or
        NULL, see sema_grows. */
     const struct type *growing_type;
@@ -231,6 +235,10 @@ struct checker {
     bool fns_typed;
     bool ok;
 };
+
+/* Where a refusal of the copies of a generic stands, whose first type
+   parameter or whose name stands at pos. */
+struct pos sema_generic_pos(const struct checker *c, struct pos pos);
 
 /* A copy of a generic whose arguments are checked against the
    constraints of type parameter param once every function has its type. */

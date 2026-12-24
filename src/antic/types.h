@@ -220,6 +220,7 @@ struct type {
     size_t type_param_count;
     struct type *generic;           /* a copy: the generic it copies */
     struct type **args;             /* a copy: its arguments */
+    struct pos asked;               /* a copy: see copy_at of the checker */
     struct type *copies;            /* a generic: its copies */
     struct type *next_copy;
     bool generic_ready;             /* a generic: its fields are known */

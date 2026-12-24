@@ -52,7 +52,7 @@ struct work {
     struct item *to;
     struct generic_map map;
     int depth;                      /* the copies made to reach it */
-    struct pos asked;               /* see asked of struct copies */
+    struct pos asked;               /* see copy_at of struct checker */
 };
 
 struct copies {
@@ -70,9 +70,6 @@ struct copies {
     size_t added_capacity;
     int making;                     /* the depth of the body being made */
     bool failed;
-    /* The position in the code of the module that asked for the copy
-       being made, directly or through other copies. */
-    struct pos asked;
 };
 
 /* The making of one copy, or the walk of code that is not generic, which
@@ -112,7 +109,7 @@ static void copy_failed(struct clone *cl, struct pos pos,
        names a line of a source the message would not name, so the
        message stands where the module asked for the copy, by T095. */
     if (cl->foreign) {
-        pos = k->asked;
+        pos = k->c->copy_at;
     }
     if (name != NULL) {
         sema_error_at(k->c, pos, "antic compiles no copy of `%.*s` yet, %s",
@@ -155,12 +152,12 @@ static struct type *ty(struct clone *cl, struct type *t, struct pos pos)
     /* The body checked with its parameters takes any type argument of
        `anti.thread`, so each copy is held to the rule here. */
     if (r != t && !cl->k->failed &&
-        sema_refuse_thread_copy(cl->k->c, cl->foreign ? cl->k->asked : pos,
+        sema_refuse_thread_copy(cl->k->c, cl->foreign ? cl->k->c->copy_at : pos,
                                 r)) {
         cl->k->failed = true;
     }
     if (r != t && !cl->k->failed &&
-        sema_refuse_json_copy(cl->k->c, cl->foreign ? cl->k->asked : pos,
+        sema_refuse_json_copy(cl->k->c, cl->foreign ? cl->k->c->copy_at : pos,
                               r)) {
         cl->k->failed = true;
     }
@@ -182,7 +179,7 @@ static void refuse_missing(struct clone *cl, const struct expr *e,
         return;
     }
     cl->k->failed = true;
-    sema_refuse_left_out(cl->k->c, cl->foreign ? cl->k->asked : e->pos,
+    sema_refuse_left_out(cl->k->c, cl->foreign ? cl->k->c->copy_at : e->pos,
                          sema_tn(t), f);
 }
 
@@ -285,9 +282,11 @@ static struct item *fn_copy(struct copies *k, const struct item *generic,
 
 /* Where a refusal of the copies of the generic it stands: its first
    type parameter, or its name when it has none of its own. */
-static struct pos generic_pos(const struct item *it)
+static struct pos generic_pos(const struct copies *k, const struct item *it)
 {
-    return it->type_param_count > 0 ? it->type_params[0].pos : it->name_pos;
+    return sema_generic_pos(k->c, it->type_param_count > 0
+                                      ? it->type_params[0].pos
+                                      : it->name_pos);
 }
 
 /* Refuse the copies of generic once, for the reason why: "name ever
@@ -308,27 +307,27 @@ static void refuse(struct copies *k, const struct item *generic,
     k->failed = true;
     switch (why) {
     case REFUSE_DEPTH:
-        sema_error_at(k->c, generic_pos(generic), "the copies of `%.*s` name "
+        sema_error_at(k->c, generic_pos(k, generic), "the copies of `%.*s` name "
                       "ever deeper copies of it", (int)name->length,
                       name->text);
         return;
     case REFUSE_NAME:
-        sema_error_at(k->c, generic_pos(generic), "a copy of `%.*s` has a "
+        sema_error_at(k->c, generic_pos(k, generic), "a copy of `%.*s` has a "
                       "name longer than %d bytes", (int)name->length,
                       name->text, COPY_NAME_MAX);
         return;
     case REFUSE_GROWING:
-        sema_error_at(k->c, generic_pos(generic), "a copy of `%.*s` has a "
+        sema_error_at(k->c, generic_pos(k, generic), "a copy of `%.*s` has a "
                       "name longer than %d bytes, since its copies name ever "
                       "deeper copies of it", (int)name->length, name->text,
                       COPY_NAME_MAX);
         return;
     case REFUSE_COUNT:
-        sema_error_at(k->c, generic_pos(generic), "the module names more "
+        sema_error_at(k->c, generic_pos(k, generic), "the module names more "
                       "than %d copies of generic functions", COPY_COUNT_MAX);
         return;
     case REFUSE_NEST:
-        sema_refuse_deep(k->c, generic_pos(generic), name);
+        sema_refuse_deep(k->c, generic_pos(k, generic), name);
         return;
     }
 }
@@ -372,7 +371,7 @@ static void add_work(struct copies *k, const struct item *from, struct item *to,
     k->work[k->work_count].to = to;
     k->work[k->work_count].map = *map;
     k->work[k->work_count].depth = k->making + 1;
-    k->work[k->work_count].asked = k->asked;
+    k->work[k->work_count].asked = k->c->copy_at;
     k->work_count++;
 }
 
@@ -472,6 +471,7 @@ static struct item *type_item(struct copies *k, struct type *copy)
     struct item **members;
     struct item **fns;
     struct symbol *sym;
+    struct pos at = k->c->copy_at;
     size_t count;
     size_t i;
 
@@ -481,6 +481,9 @@ static struct item *type_item(struct copies *k, struct type *copy)
     generic = ptr_map_get(&k->generics, copy->generic);
     if (generic == NULL) {
         return NULL;
+    }
+    if (copy->asked.line > 0) {
+        k->c->copy_at = copy->asked;
     }
     made = arena_alloc(k->c->arena, sizeof *made);
     *made = *generic;
@@ -531,6 +534,7 @@ static struct item *type_item(struct copies *k, struct type *copy)
     k->added = alloc_grow(k->added, &k->added_capacity, k->added_count,
                           sizeof *k->added);
     k->added[k->added_count++] = made;
+    k->c->copy_at = at;
     return made;
 }
 
@@ -688,6 +692,10 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
          (owner == NULL || owner->type_param_count == 0))) {
         return NULL;
     }
+    /* The walk went into the arguments first, and the call asks. */
+    if (!cl->fresh) {
+        k->c->copy_at = e->pos;
+    }
     if (count == 0 && owner != NULL && owner->type_param_count > 0) {
         return member_of_receiver(cl, e, it);
     }
@@ -707,7 +715,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
             return NULL;
         }
     }
-    asked = cl->foreign ? k->asked : e->pos;
+    asked = cl->foreign ? k->c->copy_at : e->pos;
     if (!sema_thread_copy(k->c, sym, args, asked, asked)) {
         k->failed = true;
         return NULL;
@@ -1191,7 +1199,7 @@ static struct expr *xe(struct clone *cl, struct expr *e)
         return NULL;
     }
     if (!cl->fresh) {
-        cl->k->asked = e->pos;
+        cl->k->c->copy_at = e->pos;
     }
     if (cl->fresh) {
         n = ptr_map_get(&cl->nodes, e);
@@ -1599,7 +1607,7 @@ static void make_body(struct copies *k, struct work *w)
     cl.fresh = true;
     cl.generic = w->from->owner != NULL ? w->from->owner : w->from;
     cl.foreign = w->to->home_module != NULL;
-    k->asked = w->asked;
+    c->copy_at = w->asked;
     ptr_map_put(&cl.nodes, w->from, w->to);
     xparams(&cl, w->to, w->from);
     at.function = w->to;

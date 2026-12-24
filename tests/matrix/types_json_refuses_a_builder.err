@@ -1,1 +1,1 @@
-types_json_refuses_a_builder.anti:15:35: error: `Builder` holds memory of the library, which has no text, at `Report.lines`
+types_json_refuses_a_builder.anti:15:10: error: `Builder` holds memory of the library, which has no text, at `Report.lines`

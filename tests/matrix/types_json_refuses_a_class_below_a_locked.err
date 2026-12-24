@@ -1,1 +1,1 @@
-types_json_refuses_a_class_below_a_locked.anti:22:18: error: `Total` stands below `Locked<int>`, whose form in JSON is for no class below it, keep the `Locked<int>` in a field or implement `json.Custom`, at `Page.total`
+types_json_refuses_a_class_below_a_locked.anti:22:2: error: `Total` stands below `Locked<int>`, whose form in JSON is for no class below it, keep the `Locked<int>` in a field or implement `json.Custom`, at `Page.total`

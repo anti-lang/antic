@@ -1036,19 +1036,33 @@ static bool grows_here(const struct type *t, const struct generic_map *map)
     return grows;
 }
 
+/* DESIGN: a generic of a library file has no position, since its source is
+   not read, so a refusal of its copies stands where the module asks for the
+   first of them, as T095 has it for the body of a copy. */
+struct pos sema_generic_pos(const struct checker *c, struct pos pos)
+{
+    return pos.line > 0 ? pos : c->copy_at;
+}
+
+/* The place of a refusal of the copies of the generic type g. */
+static struct pos type_pos(const struct checker *c, const struct type *g)
+{
+    return sema_generic_pos(c, g->type_params[0]->param->pos);
+}
+
 /* Refuse the copy of generic, whose name was cut, once. */
 static void refuse_name(struct checker *c, const struct type *generic)
 {
     c->copy_name_refused = true;
     if (c->growing_type != NULL) {
         generic = c->growing_type;
-        sema_error_at(c, generic->type_params[0]->param->pos,
+        sema_error_at(c, type_pos(c, generic),
                       "a copy of `%s` has a name longer than %d bytes, since "
                       "its copies name ever deeper copies of it",
                       sema_tn(generic), COPY_NAME_MAX);
         return;
     }
-    sema_error_at(c, generic->type_params[0]->param->pos,
+    sema_error_at(c, type_pos(c, generic),
                   "a copy of `%s` has a name longer than %d bytes",
                   sema_tn(generic), COPY_NAME_MAX);
 }
@@ -1417,7 +1431,7 @@ static void fill_copy(struct checker *c, struct type *copy)
    parameter of the generic, as the refusal of a chain of copies does. */
 static void check_copy(struct checker *c, struct type *copy)
 {
-    struct pos pos = copy->generic->type_params[0]->param->pos;
+    struct pos pos = type_pos(c, copy->generic);
     const struct type *b;
     size_t i;
 
@@ -1448,13 +1462,17 @@ static void check_copy(struct checker *c, struct type *copy)
 static void fill_one(struct checker *c, struct type *copy)
 {
     const struct type *growing = c->growing_type;
+    struct pos at = c->copy_at;
 
     if (c->copy_refused) {
         return;
     }
+    if (c->copy_depth == 0 && copy->asked.line > 0) {
+        c->copy_at = copy->asked;
+    }
     if (c->copy_depth >= COPY_DEPTH_MAX) {
         c->copy_refused = true;
-        sema_error_at(c, c->copy_root->type_params[0]->param->pos,
+        sema_error_at(c, type_pos(c, c->copy_root),
                       "the copies of `%s` name ever deeper copies of it",
                       sema_tn(c->copy_root));
         return;
@@ -1469,7 +1487,7 @@ static void fill_one(struct checker *c, struct type *copy)
     c->copy_depth--;
     check_copy(c, copy);
     if (c->copy_depth == 0) {
-        sema_refuse_deep(c, copy->generic->type_params[0]->param->pos,
+        sema_refuse_deep(c, type_pos(c, copy->generic),
                          &copy->generic->name);
     }
     /* The chain ends here, and it was not refused. */
@@ -1481,6 +1499,7 @@ static void fill_one(struct checker *c, struct type *copy)
         c->copy_cut = NULL;
     }
     c->growing_type = growing;
+    c->copy_at = at;
 }
 
 void sema_generic_ready(struct checker *c, struct type *generic)
@@ -1569,7 +1588,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
        the program writes. */
     if (types_depth_above(args, count) > TYPES_NEST_MAX) {
         if (!c->copy_refused && !c->copy_name_refused) {
-            sema_error_at(c, generic->type_params[0]->param->pos,
+            sema_error_at(c, type_pos(c, generic),
                           "a copy of `%s` nests deeper than %d levels",
                           sema_tn(generic), TYPES_NEST_MAX);
         }
@@ -1583,7 +1602,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
     if (c->copy_count >= COPY_COUNT_MAX) {
         if (!c->copy_refused) {
             c->copy_refused = true;
-            sema_error_at(c, generic->type_params[0]->param->pos,
+            sema_error_at(c, type_pos(c, generic),
                           "the module names more than %d copies of "
                           "generic types", COPY_COUNT_MAX);
         }
@@ -1603,6 +1622,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
     copy->unfilled = true;
     copy->generic = generic;
     copy->args = args;
+    copy->asked = c->copy_at;
     copy->members = generic->members;
     copy->member_count = generic->member_count;
     copy->item_exported = generic->item_exported;
@@ -1638,6 +1658,8 @@ static struct type *make_copy(struct checker *c, struct type *generic,
                               struct type **args, struct pos pos)
 {
     struct generic_map map;
+    struct type *copy;
+    struct pos at = c->copy_at;
     size_t count = generic->type_param_count;
     size_t i;
 
@@ -1658,7 +1680,10 @@ static struct type *make_copy(struct checker *c, struct type *generic,
                   generic_name(generic), pos, &map);
         }
     }
-    return copy_named(c, generic, args);
+    c->copy_at = pos;
+    copy = copy_named(c, generic, args);
+    c->copy_at = at;
+    return copy;
 }
 
 /* DESIGN: a function type is no type argument, by `F-10` of

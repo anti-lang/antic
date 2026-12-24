@@ -1,0 +1,39 @@
+//! Generics whose copies name ever deeper copies of them. The library makes no
+//! copy with an argument, so antic refuses the module that asks for one.
+
+struct Two<T>
+{
+	a: T,
+	b: T,
+}
+
+/// The names of the copies grow past the length of a name.
+pub class Doubled<T>
+{
+	pub n: int = 0,
+
+	pub fn next(self) -> ?*Doubled<(T, T)>
+	{
+		return none;
+	}
+}
+
+/// The copies nest past the levels of a type.
+pub class Nested<T>
+{
+	pub n: int = 0,
+
+	pub fn next(self) -> ?*Nested<?*T>
+	{
+		return none;
+	}
+}
+
+/// The chain of calls passes the count of copies.
+pub fn deeper<T>(n: int) -> int
+{
+	if n == 0 {
+		return 0;
+	}
+	return deeper<Two<T>>(n - 1);
+}

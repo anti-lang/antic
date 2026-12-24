@@ -1,1 +1,1 @@
-types_json_refuses_a_read_of_a_class_below_a_map.anti:17:35: error: `Scores` stands below `Map<str, int>`, whose form in JSON is for no class below it, keep the `Map<str, int>` in a field or implement `json.Custom`
+types_json_refuses_a_read_of_a_class_below_a_map.anti:17:10: error: `Scores` stands below `Map<str, int>`, whose form in JSON is for no class below it, keep the `Map<str, int>` in a field or implement `json.Custom`

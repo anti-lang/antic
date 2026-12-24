@@ -4095,6 +4095,7 @@ antic_library_files(clashes LIBRARIES panel sheet knob desk plain
     limit lever crank sdk unsigned_hook signed_hook both_hooks reader
     open_end closed_end)
 antic_library_files(externs LIBRARIES first second)
+antic_library_files(growing LIBRARIES growing)
 antic_library_files(generic_hooks LIBRARIES row)
 antic_library_files(starts LIBRARIES starts)
 antic_library_files(stores LIBRARIES holder keeper)
@@ -4207,6 +4208,9 @@ foreach(case
         "modules_private_struct_as_a_type|levels"
         "modules_private_union|levels"
         "modules_private_variable|levels"
+        "modules_growing_class_in_a_field|growing"
+        "modules_growing_class_in_a_let|growing"
+        "modules_growing_function|growing"
         "modules_two_libraries_define_one_symbol|clashes"
         "modules_two_libraries_export_one_struct|clashes|header"
         "modules_two_libraries_export_one_struct_through_a_third|clashes|header"

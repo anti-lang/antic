@@ -1,1 +1,1 @@
-types_json_refuses_a_call_with_a_builder.anti:13:41: error: `Builder` holds memory of the library, which has no text
+types_json_refuses_a_call_with_a_builder.anti:13:10: error: `Builder` holds memory of the library, which has no text

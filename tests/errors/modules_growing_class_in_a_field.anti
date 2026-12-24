@@ -1,0 +1,16 @@
+// A generic class of a library whose copies nest without end, named by a field. The
+// message stands at the type of the field. [G-8]
+
+import com.example.growing.{Nested};
+
+struct Holder
+{
+	n: int,
+	next: ?*Nested<str> = none,
+}
+
+fn main() -> int
+{
+	let h = Holder { n: 0 };
+	return h.n;
+}

@@ -2607,11 +2607,14 @@ struct type *sema_check_expr(struct checker *c, struct expr *e,
 {
     struct type *t;
     bool placed = c->placed == e;
+    struct pos at = c->copy_at;
 
     if (e->prechecked) {
         return e->type;
     }
+    c->copy_at = e->pos;
     t = check_expr_inner(c, e, value_expected(e, expected), placed);
+    c->copy_at = at;
     if (!placed && !sema_is_error(t) && t->kind == TYPE_CLASS &&
         (e->kind == EXPR_STRUCT_LIT || e->kind == EXPR_CALL)) {
         /* A function that would give a class value has its message where

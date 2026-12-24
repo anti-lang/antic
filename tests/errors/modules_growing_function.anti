@@ -1,0 +1,9 @@
+// A generic function of a library that calls a deeper copy of itself. The message
+// stands at the call that asks for the first copy, not at its argument. [G-8]
+
+import com.example.growing.{deeper};
+
+fn main() -> int
+{
+	return deeper<int>(3);
+}

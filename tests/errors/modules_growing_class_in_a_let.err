@@ -1,0 +1,1 @@
+modules_growing_class_in_a_let.anti:8:17: error: a copy of `Doubled` has a name longer than 65536 bytes, since its copies name ever deeper copies of it
