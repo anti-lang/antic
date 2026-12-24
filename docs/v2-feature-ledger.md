@@ -239,6 +239,7 @@ The status is one of four:
 |---|---|---|---|
 | `anti new` | core | `TOOL-1` | Unchanged |
 | `anti build` and its cache | core | `TOOL-2`, `TOOL-3` | Unchanged |
+| C code of the project in `anti build` | core, new | `TOOL-17` | Answer 6 of 2026-12-24 |
 | `anti run` | core | `TOOL-4` | Memory checks by default |
 | `anti test`, `tests { }` | core | `TOOL-5`, `TOOL-6` | Memory checks by default |
 | `fixtures`, `setup`, `teardown` | dropped | `TOOL-5` | A helper is a private function |

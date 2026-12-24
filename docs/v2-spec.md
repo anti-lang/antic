@@ -1955,8 +1955,9 @@ with one module and a `tests` block.
 path and `https` dependencies into `anti.lock`, fetches their library files
 into the cache of the user and compiles the project. A dev build writes one
 object per module with `-g` on. The digest of its input, the compiler, the
-target, the level, the options and the digests of its imports key it. A build whose inputs did not change links nothing. A project without
-`main` is a library project.
+target, the level, the options and the digests of its imports key it.
+`TOOL-17` says what keys an object of C. A build whose inputs did not change
+links nothing. A project without `main` is a library project.
 
 `TOOL-3`. `anti build --release` compiles the whole program in one call,
 writes `<program>-symbols.zip` beside it and writes `NOTICE.txt` from
@@ -2044,6 +2045,37 @@ forms. The plain form prints the licence texts of the package.
 <binary>` reads the texts a binary carries, and `--from-archive <library>`
 those of a library. `anti.license` gives `text`, which a program calls to
 print the texts it carries.
+
+`TOOL-17`. `anti build` takes C code of the project itself, which the table
+`[c]` of `anti.toml` names. Every key is optional.
+
+| Key | Meaning |
+|---|---|
+| `sources` | the `.c` files, which a C compiler of the user compiles |
+| `compiler` | the program that compiles them |
+| `flags` | its flags, one string each |
+| `objects` | compiled objects and archives, which the link takes as they stand |
+
+`[c.<target>]` holds `compiler`, `flags` and `objects` for one target, and
+each key it holds replaces that of `[c]`. The `compiler` and the `objects` of
+`[c]` are those of the host. A build for another target that needs one and
+has no `[c.<target>]` with it is refused before anything is compiled.
+`flags` of `[c]` serve every target.
+
+anti names no compiler of its own. `sources` without a `compiler` is refused,
+and a project without `sources` starts none. The compiler runs once per
+source, in the directory of the project and without a shell, as `<compiler>
+<flags> -MD -MF <dep file> -c <source> -o <object>`. anti adds no other flag.
+What the compiler prints reaches the user as it stands. A source is compiled
+again when its bytes, a file it includes, the flags or the compiler changed.
+
+`anti build`, `anti run` and `anti test` link the objects in both modes, and
+`--lib static` and `--lib shared` put them into the library. `anti check`,
+`anti doc` and `anti fmt` compile no C. The memory checks do not see an
+access inside C code. The `[c]` of the project that is built is the only one
+that anti obeys. A path dependency with a table `[c]` is refused, and so is a
+plain build of a library project with one, since a library file holds no C
+code.
 
 ## Definition of done
 

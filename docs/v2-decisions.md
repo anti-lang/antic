@@ -1380,3 +1380,33 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-8`: `remove_dir` of the root of the file system fails with the
   code 16, the number of `EBUSY`. Reason: Linux gives it, and macOS gives 21, whose
   text "Is a directory" names no reason.
+- `[provisional]` `TOOL-17`: the C code of a project stands in the table `[c]` with
+  `sources`, `compiler`, `flags` and `objects`, and `[c.<target>]` replaces the last
+  three for one target. Reason: answer 6 of 2026-12-24 asks for a compiler that the
+  project names, and a table per target keeps two compilers apart.
+- `[provisional]` `TOOL-17`: `flags` of `[c]` serve every target, and `compiler` and
+  `objects` of `[c]` serve the host alone. `objects = []` in `[c.<target>]` says that
+  a target needs none. Reason: `-O2` names no machine. An object of the host in the
+  link of another target fails late, with a message of the linker.
+- `[provisional]` `TOOL-17`: an unknown key of `[c]` and a `[c.<name>]` that names no
+  target are refused, where other tables of the manifest ignore an unknown key.
+  Reason: `flag` in place of `flags` would compile without the flags and say nothing.
+- `[provisional]` `TOOL-17`: a source that `sources` names twice, a source that does
+  not end in `.c` and a path with a control byte are refused. Reason: a source named
+  twice defines each symbol twice, and the other two follow the rules of a dependency.
+- `[provisional]` `TOOL-17`: the path of the compiler and the size, the time of change
+  and the identity of its file stand for the compiler in the key. Reason: that costs
+  one call, where a digest reads 126 MB at every build and `--version` starts the
+  compiler. A wrapper that keeps its file while the compiler behind it changes goes
+  unseen until the build directory is removed.
+- `[provisional]` `TOOL-17`: an object gets no key when a header it read changed after
+  the compile started, and the next build compiles the source again. Reason: anti
+  learns which headers a source reads from the compile, so it has no digest from
+  before it.
+- `[provisional]` `TOOL-17`: any path dependency with a table `[c]` is refused, and so
+  is a plain build of a library project with one. Reason: a compiler that a
+  dependency names must never run, and a library file holds no C code. A library that
+  dropped its C code without a word would fail at the link of its user.
+- `[provisional]` `TOOL-17`: `--lib static` puts the members of an archive of `objects`
+  into the library one by one, with `L` of llvm-ar. Reason: a linker does not look into
+  an archive that stands inside another one.

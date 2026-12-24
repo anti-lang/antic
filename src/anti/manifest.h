@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "target.h"
 #include "text.h"
 
 /* The manifest of a project, in its root, which is where a build runs. */
@@ -83,6 +84,30 @@ struct manifest_dependency {
     struct text path;
 };
 
+/* The keys of `[c]`, and of a `[c.<target>]`, which may differ for one
+   target. A list that the file does not name has its given false, since an
+   empty list of `[c.<target>]` replaces the one of `[c]`. */
+struct manifest_c_keys {
+    struct text compiler;       /* a name on PATH or a path, or empty */
+    struct text *flags;
+    size_t flag_count;
+    bool flags_given;
+    struct text *objects;
+    size_t object_count;
+    bool objects_given;
+};
+
+/* The table `[c]`, the C code of the project, by `TOOL-17` of
+   docs/v2-spec.md. given says that the file has the table, in whatever
+   form. */
+struct manifest_c {
+    bool given;
+    struct text *sources;
+    size_t source_count;
+    struct manifest_c_keys keys;
+    struct manifest_c_keys targets[TARGET_COUNT];
+};
+
 /* Everything `anti build` reads from `anti.toml`. A field the file does
    not name is empty, and the four directories carry the defaults of
    docs/tooling.md. */
@@ -111,6 +136,7 @@ struct manifest {
     size_t repository_count;
     struct manifest_dependency *dependencies;
     size_t dependency_count;
+    struct manifest_c c;
 };
 
 /* Read the whole manifest at path. Returns false when the file is

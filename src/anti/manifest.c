@@ -1,5 +1,5 @@
 /* The reader of `anti.toml`: the package, the layout, the targets, the
-   repositories and the dependencies, with the grammar of a name, a version and
+   repositories, the dependencies and the C code, with the grammar of a name, a version and
    a digest that the manifest, the lock file and an index share.
 
    DESIGN: the tool reads the manifest with the TOML reader of toml.c, the
@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "files.h"
+#include "platform.h"
 #include "say.h"
 #include "text.h"
 #include "toml.h"
@@ -184,6 +185,21 @@ static void text_of_key(const struct anti_toml *doc, const char *key,
    one, by H of "Answers of 2026-11-19" in docs/decisions.md. A value of
    the wrong shape read as no value before, so the build went on without
    a line. */
+static bool shape_valid(const char *path, const struct anti_toml *doc,
+                        const char *key, int64_t wanted)
+{
+    const char *dot = strrchr(key, '.');
+    int64_t shape = toml_shape(doc, (const unsigned char *)key,
+                               (int64_t)strlen(key));
+
+    if (shape == ANTI_TOML_NONE || shape == wanted) {
+        return true;
+    }
+    say_anti("%s: [%.*s] %s needs %s\n", path, (int)(dot - key), key, dot + 1,
+             wanted == ANTI_TOML_STRING ? "a string" : "an array of strings");
+    return false;
+}
+
 static bool shapes_valid(const char *path, const struct anti_toml *doc)
 {
     static const struct {
@@ -207,15 +223,7 @@ static bool shapes_valid(const char *path, const struct anti_toml *doc)
     size_t i;
 
     for (i = 0; i < sizeof keys / sizeof *keys; i++) {
-        const char *key = keys[i].key;
-        const char *dot = strchr(key, '.');
-        int64_t shape = toml_shape(doc, (const unsigned char *)key,
-                                   (int64_t)strlen(key));
-        if (shape != ANTI_TOML_NONE && shape != keys[i].shape) {
-            say_anti("%s: [%.*s] %s needs %s\n", path, (int)(dot - key), key,
-                     dot + 1,
-                     keys[i].shape == ANTI_TOML_STRING ? "a string"
-                                                       : "an array of strings");
+        if (!shape_valid(path, doc, keys[i].key, keys[i].shape)) {
             return false;
         }
     }
@@ -391,6 +399,214 @@ static bool read_tables(const char *path, const struct anti_toml *doc,
     return true;
 }
 
+/* The suffix of a source of `[c]`. */
+#define C_SOURCE_SUFFIX ".c"
+
+/* The array at key of `[c]` or of a `[c.<target>]`, whose elements are
+   strings. */
+static bool c_array(const char *path, const struct anti_toml *doc,
+                    const char *key, struct text **items, size_t *count,
+                    bool *given)
+{
+    size_t i;
+
+    if (!shape_valid(path, doc, key, ANTI_TOML_ARRAY)) {
+        return false;
+    }
+    *given = toml_shape(doc, (const unsigned char *)key,
+                        (int64_t)strlen(key)) != ANTI_TOML_NONE;
+    array_of_key(doc, key, items, count);
+    for (i = 0; i < *count; i++) {
+        struct text element = {0};
+        const char *dot = strrchr(key, '.');
+        int64_t shape;
+        text_appendf(&element, "%s.%zu", key, i);
+        shape = toml_shape(doc, (const unsigned char *)text_cstr(&element),
+                           (int64_t)element.length);
+        text_free(&element);
+        if (shape != ANTI_TOML_STRING) {
+            say_anti("%s: [%.*s] %s needs an array of strings\n", path,
+                     (int)(dot - key), key, dot + 1);
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Whether a path of `[c]` holds no control byte, the rule of R166 of
+   "Rules of 2026-10-13" for the path of a dependency. The path stands in
+   the lines of a key. */
+static bool c_path_valid(const char *path, const struct text *name)
+{
+    size_t i;
+
+    for (i = 0; i < name->length; i++) {
+        unsigned char byte = (unsigned char)name->data[i];
+        if (byte < 0x20 || byte == 0x7f) {
+            say_anti("%s: the path %s of [c] holds a control byte\n", path,
+                     text_cstr(name));
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The keys that `[c]` and a `[c.<target>]` share, of the table table. */
+static bool read_c_keys(const char *path, const struct anti_toml *doc,
+                        const char *table, struct manifest_c_keys *out)
+{
+    struct text compiler = {0};
+    struct text flags = {0};
+    struct text objects = {0};
+    size_t i;
+    bool ok;
+
+    text_appendf(&compiler, "%s.compiler", table);
+    text_appendf(&flags, "%s.flags", table);
+    text_appendf(&objects, "%s.objects", table);
+    ok = shape_valid(path, doc, text_cstr(&compiler), ANTI_TOML_STRING) &&
+         c_array(path, doc, text_cstr(&flags), &out->flags, &out->flag_count,
+                 &out->flags_given) &&
+         c_array(path, doc, text_cstr(&objects), &out->objects,
+                 &out->object_count, &out->objects_given);
+    if (ok) {
+        text_of_key(doc, text_cstr(&compiler), &out->compiler);
+        ok = c_path_valid(path, &out->compiler);
+    }
+    for (i = 0; ok && i < out->object_count; i++) {
+        ok = c_path_valid(path, &out->objects[i]);
+    }
+    text_free(&compiler);
+    text_free(&flags);
+    text_free(&objects);
+    return ok;
+}
+
+/* Whether key, a key of doc without its `c.`, is one that `[c]` or
+   a `[c.<target>]` has.
+
+   [provisional] DESIGN: an unknown key of these tables is refused, as one
+   of a dependency is. A `flag` for `flags` would otherwise compile without
+   a word, and a table of a misspelt target would never be read. */
+static bool c_key_known(const char *path, const struct anti_toml *doc,
+                        const char *key)
+{
+    static const char *const names[] = {"compiler", "flags", "objects",
+                                        "sources"};
+    size_t length = strcspn(key, ".");
+    const char *table = NULL;
+    size_t table_length = 0;
+    struct text table_path = {0};
+    struct text target = {0};
+    enum target t;
+    bool in_table;
+    size_t i;
+
+    for (i = 0; i < sizeof names / sizeof *names; i++) {
+        if (strlen(names[i]) == length &&
+            memcmp(names[i], key, length) == 0) {
+            return true;
+        }
+    }
+    /* The elements of an array have a segment behind the key as well. */
+    text_append(&table_path, "c.");
+    text_append_bytes(&table_path, key, length);
+    in_table = key[length] == '.' &&
+               toml_shape(doc, (const unsigned char *)text_cstr(&table_path),
+                          (int64_t)table_path.length) == ANTI_TOML_TABLE;
+    text_free(&table_path);
+    if (in_table) {
+        text_append_bytes(&target, key, length);
+        if (!target_from_name(text_cstr(&target), &t)) {
+            say_anti("%s: [c.%s] names no target of Anti\n", path,
+                     text_cstr(&target));
+            text_free(&target);
+            return false;
+        }
+        text_free(&target);
+        table = key;
+        table_length = length;
+        key += length + 1;
+        length = strcspn(key, ".");
+        /* The sources are the same for every target. */
+        for (i = 0; i + 1 < sizeof names / sizeof *names; i++) {
+            if (strlen(names[i]) == length &&
+                memcmp(names[i], key, length) == 0) {
+                return true;
+            }
+        }
+    }
+    say_anti("%s: [c%s%.*s] has no %.*s key\n", path,
+             table != NULL ? "." : "", (int)table_length,
+             table != NULL ? table : "", (int)length, key);
+    return false;
+}
+
+/* Read `[c]` and its `[c.<target>]` tables. */
+static bool read_c(const char *path, const struct anti_toml *doc,
+                   struct manifest_c *out)
+{
+    int64_t count = toml_count(doc);
+    int64_t at;
+    size_t i;
+    size_t j;
+    bool given;
+    bool compiler;
+
+    out->given = toml_shape(doc, (const unsigned char *)"c", 1) !=
+                 ANTI_TOML_NONE;
+    for (at = 0; at < count; at++) {
+        const char *key = key_at(doc, at);
+        if (strncmp(key, "c.", 2) == 0 && !c_key_known(path, doc, key + 2)) {
+            return false;
+        }
+    }
+    if (!c_array(path, doc, "c.sources", &out->sources, &out->source_count,
+                 &given) ||
+        !read_c_keys(path, doc, "c", &out->keys)) {
+        return false;
+    }
+    compiler = out->keys.compiler.length > 0;
+    for (i = 0; i < TARGET_COUNT; i++) {
+        struct text table = {0};
+        bool ok;
+        text_appendf(&table, "c.%s", target_name((enum target)i));
+        ok = read_c_keys(path, doc, text_cstr(&table), &out->targets[i]);
+        text_free(&table);
+        if (!ok) {
+            return false;
+        }
+        compiler = compiler || out->targets[i].compiler.length > 0;
+    }
+    for (i = 0; i < out->source_count; i++) {
+        const char *source = text_cstr(&out->sources[i]);
+        if (!files_ends_with(source, C_SOURCE_SUFFIX) ||
+            platform_suffix_alone(source)) {
+            say_anti("%s: the source `%s` of [c] does not end in `.c`\n",
+                     path, source);
+            return false;
+        }
+        if (!c_path_valid(path, &out->sources[i])) {
+            return false;
+        }
+        for (j = 0; j < i; j++) {
+            if (strcmp(text_cstr(&out->sources[j]), source) == 0) {
+                say_anti("%s: [c] names the source `%s` twice\n", path,
+                         source);
+                return false;
+            }
+        }
+    }
+    /* DESIGN: anti looks for no compiler by itself and takes no other in
+       the place of one, so the project says what compiles its C. */
+    if (out->source_count > 0 && !compiler) {
+        say_anti("%s: the sources of [c] need a `compiler`, as "
+                 "compiler = \"clang\"\n", path);
+        return false;
+    }
+    return true;
+}
+
 bool manifest_read(const char *path, struct manifest *out)
 {
     struct anti_toml *doc = NULL;
@@ -424,7 +640,7 @@ bool manifest_read(const char *path, struct manifest *out)
                  &out->default_target_count);
     array_of_key(doc, "targets.all", &out->all_targets,
                  &out->all_target_count);
-    if (!read_tables(path, doc, out)) {
+    if (!read_tables(path, doc, out) || !read_c(path, doc, &out->c)) {
         goto done;
     }
     /* Q3 and Q6 of "Answers of 2026-11-01" in docs/decisions.md:
@@ -536,22 +752,36 @@ const char *manifest_repository_url(const struct manifest *m,
     return NULL;
 }
 
+static void texts_free(struct text *items, size_t count)
+{
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        text_free(&items[i]);
+    }
+    free(items);
+}
+
+static void c_keys_free(struct manifest_c_keys *k)
+{
+    text_free(&k->compiler);
+    texts_free(k->flags, k->flag_count);
+    texts_free(k->objects, k->object_count);
+}
+
 void manifest_free(struct manifest *m)
 {
     size_t i;
 
-    for (i = 0; i < m->attribution_count; i++) {
-        text_free(&m->attribution[i]);
+    texts_free(m->c.sources, m->c.source_count);
+    c_keys_free(&m->c.keys);
+    for (i = 0; i < TARGET_COUNT; i++) {
+        c_keys_free(&m->c.targets[i]);
     }
-    free(m->attribution);
-    for (i = 0; i < m->default_target_count; i++) {
-        text_free(&m->default_targets[i]);
-    }
-    free(m->default_targets);
-    for (i = 0; i < m->all_target_count; i++) {
-        text_free(&m->all_targets[i]);
-    }
-    free(m->all_targets);
+
+    texts_free(m->attribution, m->attribution_count);
+    texts_free(m->default_targets, m->default_target_count);
+    texts_free(m->all_targets, m->all_target_count);
     for (i = 0; i < m->repository_count; i++) {
         text_free(&m->repositories[i].alias);
         text_free(&m->repositories[i].url);

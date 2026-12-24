@@ -108,6 +108,53 @@ anti_message(dependency_repository_unknown
     ARGS build
     ERR "anti: ./anti.toml: the dependency com.example.units names the repository local, which [repositories] does not")
 
+# The table [c], the C code of the project [TOOL-17]. A manifest that is
+# refused compiles nothing, so no case below names a compiler that stands.
+anti_message(c_sources_without_a_compiler
+    FILES anti.toml "${manifest_package}\n[c]\nsources = [\"c/blur.c\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the sources of [c] need a `compiler`, as compiler = \"clang\"")
+anti_message(c_source_suffix
+    FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/blur.cpp\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the source `c/blur.cpp` of [c] does not end in `.c`")
+anti_message(c_source_suffix_alone
+    FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/.c\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the source `c/.c` of [c] does not end in `.c`")
+anti_message(c_source_twice
+    FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/blur.c\", \"c/blur.c\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c] names the source `c/blur.c` twice")
+anti_message(c_path_with_a_control_byte
+    FILES anti.toml "${manifest_package}\n[c]\nobjects = [\"c/a\tb.o\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the path c/a\tb.o of [c] holds a control byte")
+anti_message(c_sources_as_a_string
+    FILES anti.toml "${manifest_package}\n[c]\nsources = \"c/blur.c\"\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c] sources needs an array of strings")
+anti_message(c_flags_with_a_number
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-O2\", 3]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c] flags needs an array of strings")
+anti_message(c_compiler_of_a_target_as_an_array
+    FILES anti.toml "${manifest_package}\n[c.linux-x86_64]\ncompiler = [\"cc\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c.linux-x86_64] compiler needs a string")
+anti_message(c_unknown_key
+    FILES anti.toml "${manifest_package}\n[c]\nflag = [\"-O2\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c] has no flag key")
+anti_message(c_sources_of_a_target
+    FILES anti.toml "${manifest_package}\n[c.linux-x86_64]\nsources = [\"c/blur.c\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c.linux-x86_64] has no sources key")
+anti_message(c_unknown_target
+    FILES anti.toml "${manifest_package}\n[c.plan9-x86_64]\ncompiler = \"cc\"\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c.plan9-x86_64] names no target of Anti")
+
 # The build of a project. The module of each is the smallest program.
 set(app_source "src/com/example/app.anti")
 set(app_text "//! The smallest program.\n\nfn main() -> int\n{\n\treturn 0;\n}\n")
