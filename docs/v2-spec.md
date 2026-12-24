@@ -1211,8 +1211,9 @@ function of an exported type with such a name is refused, whatever its signature
 "`export fn fclose` has the name of a C function that module `anti.fs` uses".
 So are the names of the C functions that the runtime or the back end calls on any
 target, in every program and library: "`export fn strlen` has the name of a C
-function that the runtime uses". `lib/c-names.txt` of the package lists them. The
-module that defines the function is refused where it is compiled.
+function that the runtime uses". `lib/c-names.txt` of the package lists them. Every
+build with a runtime archive checks the module and its imports, so a library file
+that `antic -c` wrote without one is refused where it is used.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves

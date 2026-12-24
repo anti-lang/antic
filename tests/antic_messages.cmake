@@ -765,6 +765,46 @@ foreach(form IN ITEMS "library_file|-c" "static_library|--lib|static"
              "${PROJECT}/com/example/lib.anti"
         ERR "${taken_error}")
 endforeach()
+# T1459: a library compiled without a runtime archive gets no check, so each
+# build with an archive checks the functions of the imported modules as well,
+# and so does --dev of the library file itself. [P-11]
+set(taken_module "//! A library.\n\nimport anti.c;\n\nexport fn fwrite(x: c.int) -> c.int\n{\n\treturn x;\n}\n")
+set(taken_user "import anti.io;\nimport com.example.taken;\n\nfn main() -> int\n{\n\tio.println(\"text\");\n\treturn taken.fwrite(3) as int;\n}\n")
+set(taken_library "//! A library.\n\nimport anti.c;\nimport com.example.taken;\n\nexport fn twice(x: c.int) -> c.int\n{\n\treturn taken.fwrite(x) * 2;\n}\n")
+function(compile_without_a_runtime)
+    execute_process(COMMAND "${ANTI}" -c -I "${PROJECT}"
+            -o "${PROJECT}/com/example/taken.antl"
+            "${PROJECT}/com/example/taken.anti"
+        RESULT_VARIABLE status ERROR_VARIABLE err ENCODING NONE)
+    if(NOT status EQUAL 0)
+        message(FATAL_ERROR "antic -c without a runtime ended with ${status}\n${err}")
+    endif()
+endfunction()
+foreach(form IN ITEMS "release" "dev|--dev" "assembly|-S")
+    string(REPLACE "|" ";" form "${form}")
+    list(POP_FRONT form name)
+    anti_message(runtime_name_in_an_imported_module_${name}
+        FILES com/example/taken.anti "${taken_module}" main.anti "${taken_user}"
+        SETUP compile_without_a_runtime
+        ARGS ${tools} ${form} -I "${PROJECT}" -o out main.anti
+        ERR "antic: main.anti: `export fn fwrite` in module `com.example.taken` has the name of a C function that the runtime uses")
+endforeach()
+foreach(form IN ITEMS "library_file|-c" "static_library|--lib|static")
+    string(REPLACE "|" ";" form "${form}")
+    list(POP_FRONT form name)
+    anti_message(runtime_name_in_an_import_of_a_${name}
+        FILES com/example/taken.anti "${taken_module}"
+              com/example/lib.anti "${taken_library}"
+        SETUP compile_without_a_runtime
+        ARGS ${tools} ${form} -I "${PROJECT}" -o out
+             "${PROJECT}/com/example/lib.anti"
+        ERR "antic: ${PROJECT}/com/example/lib.anti: `export fn fwrite` in module `com.example.taken` has the name of a C function that the runtime uses")
+endforeach()
+anti_message(runtime_name_in_a_library_file_in_dev_mode
+    FILES com/example/taken.anti "${taken_module}"
+    SETUP compile_without_a_runtime
+    ARGS ${tools} --dev -I "${PROJECT}" -o out com/example/taken.antl
+    ERR "antic: com/example/taken.antl: `export fn fwrite` has the name of a C function that the runtime uses")
 # The stand-in archive links every part of the real one but the list.
 set(no_names "${WORK}/no-names")
 function(stand_in_without_c_names)

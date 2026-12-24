@@ -1468,7 +1468,9 @@ each, until Eddie reviews them.
   `lib/c-names.txt` of the runtime archive, serves all targets, and the build reads it
   from the finished libraries of the runtime. The names that the back end calls by
   itself stand by hand in `tools/c-names.cmake`. A runtime archive without the list
-  stops the build of a module that exports a function. Reason: the calls of the runtime
+  stops the build of a module that exports a function or imports one that does. A
+  build checks its imports as well, since `antic -c` checks nothing without a runtime
+  archive. Reason: the calls of the runtime
   would run the function of the user without a word, and a program that builds for one
   target builds for each. mimalloc and the native libraries are not covered. mimalloc
   calls `read` on linux-arm64 alone, a name that programs and the guide export. The

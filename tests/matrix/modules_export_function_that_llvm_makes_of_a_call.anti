@@ -1,0 +1,25 @@
+//! LLVM turns `pow(2.0, x)` into `exp2(x)`, and the program exports an `exp2`
+//! that calls `pow`. The call runs `pow` of C all the same. The count ends a
+//! call of the function by itself, which would never return. [P-11]
+
+import anti.io;
+
+extern fn pow(x: f64, y: f64) -> f64;
+
+let calls: int = 0;
+
+export fn exp2(x: f64) -> f64
+{
+	calls += 1;
+	if calls > 1 {
+		return -1.0;
+	}
+	return pow(2.0, x);
+}
+
+fn main(args: []str) -> int
+{
+	let r = exp2(args.len as f64 + 2.0);
+	io.println(f"2 to the power of 3: {r}, calls {calls}");
+	return 0;
+}

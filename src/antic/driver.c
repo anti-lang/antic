@@ -511,6 +511,18 @@ static const char *recorded_file(const struct options *o,
     return kept;
 }
 
+/* Append how a message names the function d, which has a C name: `export fn f`
+   or `T.f`, and its module where that is not module, the compiled one. */
+static void name_c_function(struct text *out, const struct ir_function *d,
+                            const char *module)
+{
+    text_appendf(out, "`%s%s`",
+                 strchr(d->name, '.') == NULL ? "export fn " : "", d->name);
+    if (strcmp(d->module, module) != 0) {
+        text_appendf(out, " in module `%s`", d->module);
+    }
+}
+
 /* Refuse the function d of m, with a message, where it defines a function
    of C that a module declares in declaring and it may not.
    DESIGN: a module of the standard library calls the function of the C
@@ -537,15 +549,12 @@ static bool refuse_c_function(const char *input, const char *module,
             continue;
         }
         if (modpath_reserved(f->module) && !modpath_reserved(d->module)) {
-            struct text home = {0};
-            if (strcmp(d->module, module) != 0) {
-                text_appendf(&home, " in module `%s`", d->module);
-            }
-            say_antic("%s: `%s%s`%s has the name of a C function that module "
+            struct text named = {0};
+            name_c_function(&named, d, module);
+            say_antic("%s: %s has the name of a C function that module "
                       "`%s` uses\n",
-                      input, strchr(d->name, '.') == NULL ? "export fn " : "",
-                      d->name, text_cstr(&home), f->module);
-            text_free(&home);
+                      input, text_cstr(&named), f->module);
+            text_free(&named);
             return true;
         }
         if (differs == NULL &&
@@ -578,13 +587,16 @@ static bool refuse_c_functions(const char *input, const char *module,
     return false;
 }
 
-/* Refuse a function of the module that crosses to C with the name of a C
-   function that the runtime calls. Returns false after the message.
+/* Refuse a function of m that crosses to C with the name of a C function that
+   the runtime calls. module is the compiled one. Returns false after the
+   message.
    DESIGN: the names come from RUNTIME_C_NAMES_FILE of the runtime archive and
    are those of every target, so a program that builds for one target builds
-   for each. A library file was checked when it was compiled. antic reads the
-   list where the module defines such a function alone, and an archive that
-   lacks it ends the run, as one without another file does. */
+   for each. The functions of the imported modules are checked too, since
+   `antic -c` checks nothing where it finds no runtime archive, T1459 of
+   docs/audit/tests-findings.md. The standard library is free of it. antic
+   reads the list where another module defines such a function alone, and an
+   archive that lacks it ends the run, as one without another file does. */
 static bool runtime_names_free(const struct options *o, const char *module,
                                const struct ir_module *m)
 {
@@ -598,13 +610,12 @@ static bool runtime_names_free(const struct options *o, const char *module,
     bool ok = true;
     size_t i;
 
-    if (o->runtime == NULL || modpath_reserved(module)) {
+    if (o->runtime == NULL) {
         return true;
     }
     for (i = 0; ok && !taken && i < m->function_count; i++) {
         const struct ir_function *d = m->functions[i];
-        if (d->is_extern || !d->exported ||
-            !ir_in_unit(d->module, d->unit, module)) {
+        if (d->is_extern || !d->exported || modpath_reserved(d->module)) {
             continue;
         }
         if (list.length == 0) {
@@ -621,10 +632,11 @@ static bool runtime_names_free(const struct options *o, const char *module,
                 within = strcmp(line, section) == 0;
                 found = found || within;
             } else if (within && ir_has_c_name(d, line)) {
-                say_antic("%s: `%s%s` has the name of a C function that the "
-                          "runtime uses\n", o->input,
-                          strchr(d->name, '.') == NULL ? "export fn " : "",
-                          d->name);
+                struct text named = {0};
+                name_c_function(&named, d, module);
+                say_antic("%s: %s has the name of a C function that the "
+                          "runtime uses\n", o->input, text_cstr(&named));
+                text_free(&named);
                 taken = true;
             }
             *end = '\n';
@@ -1200,7 +1212,7 @@ static int back_end(const struct options *o, struct module *tree,
                        module, program, o->dev)) {
         return 1;
     }
-    if (tree != NULL && !runtime_names_free(o, module, program)) {
+    if (!runtime_names_free(o, module, program)) {
         return 1;
     }
     /* DESIGN: the passes over the whole program run where the program is
@@ -1340,6 +1352,7 @@ static int write_library(const struct options *o, struct module *tree,
         !refuse_c_functions(o->input, module, imported, &ir) &&
         !refuse_c_functions(o->input, module, imported, imported) &&
         runtime_names_free(o, module, &ir) &&
+        runtime_names_free(o, module, imported) &&
         own_interface(o, tree, module, arena, &iface)) {
         antl_note_uses(&ir, tree, libraries, library_count);
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
