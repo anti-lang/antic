@@ -1,0 +1,16 @@
+//! `inherits Object` names the root, which a class without `inherits` has as
+//! well. [C-1] [LIB-5]
+
+import anti.io;
+
+class Crate inherits Object
+{
+	pub label: str = "tea",
+}
+
+fn main() -> int
+{
+	let crate = Crate { };
+	io.println(f"{crate.label} {crate.type_name()}");
+	return 0;
+}

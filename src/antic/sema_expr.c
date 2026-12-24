@@ -1856,16 +1856,18 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
         }
     } else {
         sym = sema_module_find(c, name);
-        if (sym == NULL && sema_name_is(name, LANG_OBJECT)) {
-            sema_error_at(c, e->pos, "`" LANG_OBJECT "` is never made");
-            return sema_builtin(c, TYPE_ERROR);
-        } else if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
+        t = sym == NULL ? types_declared(c->types, name)
+            : sym->kind == SYMBOL_STRUCT ? sym->type
+                                         : NULL;
+        if (t == NULL) {
             sema_error_at(c, e->pos, "unknown struct `%.*s`",
                           (int)name->length, name->text);
             return sema_builtin(c, TYPE_ERROR);
-        } else {
-            t = sym->type;
         }
+    }
+    if (types_is_declared(t)) {
+        sema_error_at(c, e->pos, "`" LANG_OBJECT "` is never made");
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* The inference reads the fields of the generic, and a copy takes its
        own from them. */

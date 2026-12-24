@@ -248,16 +248,19 @@ struct symbol *sema_library_item(const struct interface *lib,
 /* DESIGN: `Regex` and `Match` stand in `anti.lang`, by R-3 of
    docs/v2-spec.md, and `anti.regex` declares them. Every search for a name
    of a module goes through here, so an alias of `anti.lang`, a path and a
-   listed name find the two as `Regex` alone does. */
+   listed name find the two as `Regex` alone does. `Object` is an item of
+   `anti.lang` by LIB-5, and the compiler declares it. */
 struct symbol *sema_module_item(const struct checker *c,
                                 const struct interface *lib,
                                 const struct name *name)
 {
     struct symbol *found = sema_library_item(lib, name);
 
-    return found == NULL && strcmp(lib->module, LANG_MODULE) == 0
-               ? sema_regex_type(c, name)
-               : found;
+    if (found != NULL || strcmp(lib->module, LANG_MODULE) != 0) {
+        return found;
+    }
+    return sema_name_is(name, LANG_OBJECT) ? c->object
+                                           : sema_regex_type(c, name);
 }
 
 /* Put a name and its symbol into the scope s. */
@@ -1182,8 +1185,9 @@ static void check_boundary(struct checker *c)
     sema_check_frameworks(c, module->frameworks, module->framework_count);
 }
 
-/* The symbol of `anti.lang`, which no import declares. It stays NULL in the
-   module itself and where no search root holds the library file. */
+/* The symbols of `anti.lang`, which no import declares, and of its `Object`,
+   which its library file lacks. They stay NULL in the module itself and where
+   no search root holds the library file. */
 static void open_lang(struct checker *c)
 {
     static const struct name short_name = {"lang", 4};
@@ -1196,6 +1200,11 @@ static void open_lang(struct checker *c)
     c->lang->kind = SYMBOL_MODULE;
     c->lang->name = short_name;
     c->lang->home = lib;
+    c->object = arena_alloc(c->arena, sizeof *c->object);
+    c->object->kind = SYMBOL_STRUCT;
+    c->object->type = types_object(c->types);
+    c->object->name = c->object->type->name;
+    c->object->home = lib;
 }
 
 /* DESIGN: sema_check runs its passes in order. Each walks

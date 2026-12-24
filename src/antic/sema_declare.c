@@ -388,9 +388,7 @@ static void check_c_names(struct checker *c, const struct import *imp)
    declares the name of the module as a plain one does. The listed names
    go in after the items of the module, so a clash with an item, with the
    name of a module or with a name of another list is found here. It is
-   reported at the listed name and names both. A name the compiler
-   declares, such as `Object`, stays behind the entry, as it stays
-   behind an item of the module. */
+   reported at the listed name and names both. */
 void sema_declare_direct_names(struct checker *c, const struct import *imp)
 {
     const struct interface *lib = sema_find_library(c, &imp->module);
@@ -569,7 +567,8 @@ static bool refuse_private_abstract(struct checker *c, const struct item *it,
    whole at offset 0, so the checker resolves it before the fields,
    which put the base at index 0. A base that is not a class is
    refused. A class without `inherits` takes the root
-   `anti.lang.Object`, which the compiler declares. */
+   `anti.lang.Object`, which the compiler declares and which a header
+   may name as well. */
 static void resolve_base(struct checker *c, struct item *it)
 {
     struct symbol *base;
@@ -588,9 +587,9 @@ static void resolve_base(struct checker *c, struct item *it)
         }
     } else {
         base = sema_module_find(c, &it->base_name);
-        base_type = base != NULL && base->kind == SYMBOL_STRUCT
-                        ? base->type
-                        : NULL;
+        base_type = base == NULL ? types_declared(c->types, &it->base_name)
+                    : base->kind == SYMBOL_STRUCT ? base->type
+                                                  : NULL;
     }
     /* A generic base is named with its arguments,
        `inherits Source<T>`. */

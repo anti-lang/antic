@@ -1,9 +1,15 @@
-//! `Object` is a name the compiler declares in `anti.lang` and no item of its
-//! library file, so a direct import refuses it.
+//! `Object` is a name the compiler declares in `anti.lang`, and a direct import
+//! lists it as any other item of the module. [LIB-5]
 
+import anti.io;
 import anti.lang.{Object};
+
+class Crate { }
 
 fn main() -> int
 {
+	let crate = Crate { };
+	let o: *Object = &crate;
+	io.println(f"{o.type_name()}");
 	return 0;
 }

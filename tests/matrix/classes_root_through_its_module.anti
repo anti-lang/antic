@@ -1,0 +1,53 @@
+//! `lang.Object` names the root of every class as `Object` does: as the type of
+//! a parameter, a local, a field, an element, a type argument and a result, as
+//! the target of `as?`, as the owner of a function and as the base of a class.
+//! [LIB-5] [C-1]
+
+import anti.collection.{List};
+import anti.io;
+import anti.lang as root;
+
+class Crate
+{
+	pub label: str = "tea",
+}
+
+class Lid inherits lang.Object
+{
+	pub open: bool = true,
+}
+
+class Shelf
+{
+	first: ?*lang.Object = none,
+	own all: List<*lang.Object>,
+}
+
+fn same(o: *lang.Object) -> *lang.Object
+{
+	return o;
+}
+
+fn main() -> int
+{
+	let crate = Crate { };
+	let lid = Lid { };
+	let o: *lang.Object = &crate;
+	let p: *Object = o;
+	io.println(f"parameter and result {same(p).type_name()}");
+	io.println(f"alias {(&lid as *root.Object).type_name()} {lid.open}");
+	if let c = o as? *Crate {
+		io.println(f"back {c.label}");
+	}
+	io.print("function ");
+	lang.Object.to_text(&lid, io.out());
+	io.println("");
+	let shelf = Shelf { };
+	shelf.first = alloc Crate { };
+	shelf.all.push(alloc Lid { });
+	for x in shelf.all {
+		io.println(f"element {x.type_name()}");
+	}
+	delete(shelf.first);
+	return 0;
+}

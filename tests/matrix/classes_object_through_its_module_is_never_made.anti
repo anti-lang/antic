@@ -1,0 +1,10 @@
+//! `lang.Object` is never made, by a literal, after `alloc` or by a call.
+//! [C-19] [LIB-5]
+
+fn main() -> int
+{
+	let a = lang.Object { };
+	let b = alloc lang.Object { };
+	let c = lang.Object();
+	return 0;
+}

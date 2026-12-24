@@ -120,6 +120,7 @@ struct checker {
     bool header;                /* the build writes a C header */
     struct scope module_scope;
     struct symbol *lang;        /* `anti.lang` as a module name, or NULL */
+    struct symbol *object;      /* `Object` as an item of it, or NULL */
     struct context ctx;         /* written by sema_enter and sema_leave */
     /* The enums of the module whose values are declared or being
        declared, and those whose values are declared. */

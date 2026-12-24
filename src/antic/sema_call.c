@@ -1727,6 +1727,11 @@ static struct type *check_construct(struct checker *c, struct expr *e,
     size_t i;
     bool ok = true;
 
+    if (types_is_declared(t)) {
+        sema_error_at(c, e->as.call.callee->pos,
+                      "`" LANG_OBJECT "` is never made");
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (m == NULL) {
         sema_error_at(c, e->pos, "`%s` has no `construct`, write `%s { ... }`",
                       sema_tn(t), sema_tn(t));
@@ -2510,13 +2515,6 @@ static bool type_namespace(struct checker *c, struct expr *e,
                 sema_generic_named(c, e->as.field.base, sym->type,
                                    &e->as.field.base->as.field.name, NULL);
             *member = sema_is_error(t) ? t : check_type_member(c, e, t);
-            return true;
-        }
-        /* The root stands under its name as a type, so a function that it
-           lacks is missed by that name. */
-        if (sym == NULL &&
-            sema_name_is(&e->as.field.base->as.name, LANG_OBJECT)) {
-            *member = check_type_member(c, e, types_object(c->types));
             return true;
         }
     }
