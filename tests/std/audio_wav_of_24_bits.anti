@@ -1,0 +1,92 @@
+//! A WAV of 24 bits opens as a sound and as music, both under a test and on a
+//! machine without a sound device. raylib turns its samples into 16 bits. The
+//! program writes the file, and holds the `dlopen` and the `pthread_create`
+//! that miniaudio calls, so no device opens. [LIB-30] [LIB-31]
+
+import anti.audio;
+import anti.c;
+import anti.fs;
+import anti.io;
+import anti.raylib as rl;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
+
+let count_refused: int = 0;
+
+export fn pthread_create(thread: ?*byte, attributes: ?*byte, start: ?*byte, value: ?*byte) -> c.int
+{
+	count_refused += 1;
+	return 35;
+}
+
+const FILE: str = "audio_wav_of_24_bits.wav";
+const FRAMES: int = 441;
+const HEADER: int = 44;
+
+fn put(b: []byte, at: int, bytes: int, value: int)
+{
+	for i in 0..bytes {
+		b[at + i] = (value >> (8 * i) & 255) as byte;
+	}
+}
+
+fn put_text(b: []byte, at: int, s: []byte)
+{
+	for i in 0..s.len {
+		b[at + i] = s[i];
+	}
+}
+
+// One channel at 44100 Hz, three bytes a sample.
+fn write() may fail
+{
+	let size = FRAMES * 3;
+	let b = alloc [HEADER + size]byte;
+	defer delete(b);
+	put_text(b, 0, b"RIFF");
+	put(b, 4, 4, HEADER - 8 + size);
+	put_text(b, 8, b"WAVEfmt ");
+	put(b, 16, 4, 16);
+	put(b, 20, 2, 1);
+	put(b, 22, 2, 1);
+	put(b, 24, 4, 44100);
+	put(b, 28, 4, 44100 * 3);
+	put(b, 32, 2, 3);
+	put(b, 34, 2, 24);
+	put_text(b, 36, b"data");
+	put(b, 40, 4, size);
+	for i in 0..FRAMES {
+		put(b, HEADER + 3 * i, 3, (i % 100) * 40000);
+	}
+	try fs.write_file(FILE, b);
+}
+
+fn opens(where: str) may fail
+{
+	let sound = try audio.load(FILE);
+	sound.play();
+	sound.unload();
+	let song = try audio.music(FILE);
+	song.play();
+	audio.update();
+	song.unload();
+	io.println(f"{where}: a sound and music, device open {rl.IsAudioDeviceReady()}, refused {count_refused > 0}");
+}
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	write() catch fatal;
+	let test = "a test";
+	anti_rt_test_running(test.ptr, test.len);
+	opens("under a test") catch fatal;
+	anti_rt_test_running(none, 0);
+	opens("without a device") catch fatal;
+	fs.remove(FILE) catch fatal;
+	return 0;
+}

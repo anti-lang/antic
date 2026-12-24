@@ -1200,6 +1200,9 @@ if(ANTIC_HOST_OS STREQUAL "macos")
             ARGUMENTS "${antic_sound_files}"
             WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
     endforeach()
+    antic_program_test(std_audio_wav_of_24_bits
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_wav_of_24_bits.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-wav")
     # The end of a program whose device the module opened, and of one that
     # opened the device itself.
     antic_program_test(std_audio_exit
