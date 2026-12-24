@@ -35,7 +35,8 @@ ends. The same holds after the program closed the device through `anti.raylib`.
 
 - raylib reads through NULL for a sound file without an extension. `load` refuses it.
 - raylib opens a WAV of 8 bits as music, never reads its samples and plays what the
-  buffer held before. `music` fails for samples that have neither 16 nor 32 bits.
+  buffer held before. `music` fails for samples of other than 16, 24 or 32 bits.
+- raylib turns the samples of a WAV of 24 bits into 16 and reports a stream of 16.
 - raylib allocates at the first update of a stream that plays. `music` updates the
   stream once while it is paused, so `play()` and `update()` allocate nothing.
 - raylib leaves a paused stream paused at a stop, and a later resume would start it.

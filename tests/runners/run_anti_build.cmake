@@ -110,7 +110,7 @@ set(release "${project}/dist/${HOST}/release/app${exe}")
 program_expect("the release program" COMMAND "${release}" STATUS 9
                OUT "one\n")
 
-# A release binary carries no symbol data, so the build writes the
+# A release binary carries no debug information, so the build writes the
 # archive that names it: the same link with the debug sections kept and
 # the map of the program, which carries the build id of the binary. [B-6]
 set(archive "${project}/dist/${HOST}/release/app-symbols.zip")

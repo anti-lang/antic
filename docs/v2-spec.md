@@ -600,7 +600,8 @@ where the source shows none in seven places alone:
 7. the `Error` that `fail "text"` and `fail f"..."` allocate, with its copy
    of the message.
 
-The library adds four. The audio device opens at the first sound. The end
+The library adds four. The first `tone`, `load` or `music` opens the audio
+device. The end
 of the loop of `frames()` closes the window, and the loop updates the
 music. Dev mode traps a collection changed under a loop. Each has its
 test. A further test reads the IR of a program that uses none of the
@@ -1474,7 +1475,8 @@ path.
 | tuple | an array | element by element |
 | `?T`, `own ?*T` | `null` or the value | the same |
 | inline class field | an object with `$type` | the class the field names |
-| `own *T`, `own` interface pointer | an object with `$type` | a new object of the type `$type` names |
+| `own *T` of a class, `own` interface pointer | an object with `$type` | a new object of the type `$type` names |
+| `own *T` of a struct | an object by field names, without `$type` | a new object of `T` |
 | `?*T` and `?*I` without `own` | `null` | `none` |
 | `?fn` | `null` | `none` |
 | `List`, `Set` | an array | through `json.Custom` |
@@ -1622,8 +1624,10 @@ message ends with the name of its warning: `shadowed-catch`,
 `nothing-exported`.
 
 `B-6`. `-g` writes the line of every statement and an entry per function.
-A dev build of `anti build` has it on. A release program carries no symbol
-data, and `anti build --release` writes `<program>-symbols.zip` beside it.
+A dev build of `anti build` has it on. A release program carries no debug
+information. On macOS and Linux it keeps the names of its functions, which a
+stack trace reads. `anti build --release` writes `<program>-symbols.zip`
+beside it, which adds the files and the lines.
 
 `B-7`. The memory checks find a use after free, a double free and an access
 outside a heap block. They find a free of memory that `alloc` did not give,
@@ -1924,9 +1928,11 @@ A sound has `play()`, `stop()`, `set_volume(v)`, `set_pitch(p)`,
 `LIB-29`. `audio.music(path) may fail` gives a `Music` stream with `play()`,
 `stop()`, `pause()`, `resume()`, `set_volume(v)`, `playing() -> bool` and
 `unload()`. The loop of `frames()` updates it, and a program without a
-window calls `audio.update()` in its own loop.
+window calls `audio.update()` in its own loop. A WAV whose samples have other
+than 16, 24 or 32 bits fails, and samples of 24 bits are turned into 16.
 
-`LIB-30`. The audio device opens at the first sound. Without a device every
+`LIB-30`. The first call of `tone`, `load` or `music` opens the audio device,
+before anything plays. Without a device every
 sound is silent, and no call fails for it.
 
 `LIB-31`. Under `anti test` audio is silent, and `audio.recorded()` gives

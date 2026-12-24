@@ -1018,7 +1018,7 @@ each, until Eddie reviews them.
   does not load. Reason: a loop that waits for an end that never comes hangs, and a
   file that is missing is no lack of a device.
 - `[provisional]` `LIB-29`: music begins again at its end until `stop()`. A WAV of
-  other than 16 or 32 bits fails in `audio.music`. Reason: that is the default of
+  other than 16, 24 or 32 bits fails in `audio.music`. Reason: that is the default of
   raylib, which plays the wrong samples for the others.
 - `[provisional]` `LIB-28`: a tone is the bare sine wave at full height, with no fade
   at its ends. It lasts ten minutes at most, and one of no length is silent. Reason:

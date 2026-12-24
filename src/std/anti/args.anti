@@ -95,9 +95,8 @@ pub class Parser
 	///
 	/// An unknown option fails with an error of the code `UNKNOWN_OPTION`, an
 	/// option that takes a value and has none with `MISSING_VALUE`, and a flag
-	/// given a value with `FLAG_WITH_VALUE`. The message of the error points
-	/// into the parser, so the parser lives as long as the program reads it,
-	/// and the next failed `parse` writes over it.
+	/// given a value with `FLAG_WITH_VALUE`. The error holds a copy of its
+	/// message, which outlives the parser and the next `parse`.
 	pub fn parse(self, argv: []str) may fail
 	{
 		let only_rest = false;
@@ -204,10 +203,8 @@ pub class Parser
 		}
 	}
 
-	/// The message `head` and `tail` spell, kept by the parser.
-	///
-	/// An error of `parse` points its message here, so the parser lives as long
-	/// as the error the program reads.
+	/// The message `head` and `tail` spell, in the builder of the parser until
+	/// the next call. An error of `parse` copies it.
 	fn say(self, head: str, tail: str) -> str
 	{
 		self.said.clear();

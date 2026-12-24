@@ -19,7 +19,7 @@ files
   no sound: the sound does not load
 streams
   music, playing false
-  no music: the samples of the music have neither 16 nor 32 bits
+  no music: the samples of the music have none of 16, 24 and 32 bits
   music, playing false
   music, playing false
   music, playing false

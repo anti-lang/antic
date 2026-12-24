@@ -5,9 +5,10 @@
 //! file. A volume is 1.0 for the sound as it is, a pitch is 1.0 for its own
 //! speed, and a pan runs from -1.0 at the left to 1.0 at the right.
 //!
-//! The audio device opens at the first sound or music, and closes when the
-//! program ends. Without a device every sound is silent, and no call fails for
-//! it. A silent sound never plays, so a loop that waits for its end ends.
+//! The first call of `tone`, `load` or `music` opens the audio device, which
+//! closes when the program ends. Without a device every sound is silent, and no
+//! call fails for it. A silent sound never plays, so a loop that waits for its
+//! end ends.
 //!
 //! The loop of `frames()` of `anti.graphics` keeps the music filled. A program
 //! without a window calls `update` in its own loop, many times a second.
@@ -344,8 +345,8 @@ pub fn load(path: str) -> Sound may fail
 
 /// The music of the file at `path`, as `LoadMusicStream`: a WAV, OGG, MP3, QOA,
 /// XM or MOD, which is read while it plays. It begins again at its end. It
-/// fails where the file does not load, and for a WAV whose samples have neither
-/// 16 nor 32 bits.
+/// fails where the file does not load, and for a WAV whose samples have other
+/// than 16, 24 or 32 bits. Samples of 24 bits are turned into 16.
 pub fn music(path: str) -> Music may fail
 {
 	let plays = device_plays();
@@ -356,12 +357,13 @@ pub fn music(path: str) -> Music may fail
 	if stream.ctxData == none {
 		fail "the music does not load";
 	}
-	// raylib opens a WAV of 8 bits and never reads its samples, so it would play
+	// raylib gives 16 for a WAV of 24 bits, whose samples it converts. It opens
+	// a WAV of 8 bits and never reads its samples, so it would play
 	// what its buffer held before.
 	let bits = stream.stream.sampleSize;
 	if bits != 16 && bits != 32 {
 		drop_stream(stream, keeps_decoder);
-		fail "the samples of the music have neither 16 nor 32 bits";
+		fail "the samples of the music have none of 16, 24 and 32 bits";
 	}
 	let held: ?rl.Music = none;
 	if plays {
