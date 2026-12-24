@@ -9,6 +9,13 @@ allow(escaping-local, "a safety check is an error");
 allow(no-such-name, "no warning has this name");
 allow(never-fails, "");
 
+enum Side
+	allow(no-such-name, "no warning has this name")
+{
+	Left,
+	Right,
+}
+
 fn main() -> int
 	allow(escaping-local, "a safety check is an error")
 {

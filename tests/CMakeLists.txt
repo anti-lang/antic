@@ -4838,7 +4838,7 @@ endfunction()
 # a static library, which runs that check.
 antic_warnings_test(warning_unused_clauses
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused.s,allow_unused.anti"
-    "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:12:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:32:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
+    "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:12:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:25:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:39:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
     "allow(nothing-exported)")
 # A call in the condition of an `assert` is a warning in a dev build. The
 # listing `assert_call` holds the release build. [S-23]

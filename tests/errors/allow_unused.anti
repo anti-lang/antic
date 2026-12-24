@@ -21,6 +21,13 @@ struct Pair
 	b: int,
 }
 
+enum Side
+	allow(shadowed-catch, "an enum has no handler")
+{
+	Left,
+	Right,
+}
+
 fn fails(n: int) may fail
 	allow(never-fails, "this one fails")
 {
