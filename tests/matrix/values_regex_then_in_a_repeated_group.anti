@@ -1,0 +1,16 @@
+//! In the second round `(*THEN)` stands in no alternation of its own, so it
+//! ends the try. The group with the alternatives finished in the first round,
+//! and the search does not go back into it [R-4].
+
+import anti.io;
+
+fn main() -> int
+	allow(pattern-verb, "the test holds what PCRE2 gives here")
+{
+	let found = re"(?:-(*THEN)(?:ab|a))+b".find("-ab-b") else {
+		io.println("none");
+		return 0;
+	};
+	io.println(f"{found.start} {found.end}");
+	return 0;
+}

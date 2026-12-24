@@ -4,6 +4,7 @@
 import anti.io;
 
 fn main() -> int
+	allow(pattern-verb, "the test holds what PCRE2 gives here")
 {
 	let found = re"(?!(?=a)((?(1)b|(*ACCEPT))))a".find("a") != none;
 	io.println(f"{found}");

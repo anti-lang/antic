@@ -25,6 +25,7 @@ static const struct name_entry NAMES[NAME_COUNT] = {
     [NAME_SINGLE_SEGMENT_PATH] = {"single-segment-path", KIND_WARNING},
     [NAME_UNUSED_ALLOW] = {"unused-allow", KIND_WARNING},
     [NAME_NOTHING_EXPORTED] = {"nothing-exported", KIND_WARNING},
+    [NAME_PATTERN_VERB] = {"pattern-verb", KIND_WARNING},
     [NAME_ESCAPING_LOCAL] = {"escaping-local", KIND_SAFETY_CHECK},
 };
 

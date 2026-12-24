@@ -1387,7 +1387,10 @@ quotes inside. antic compiles every literal with the pinned PCRE2 in UTF
 mode. A malformed one is refused at the byte PCRE2 names: "the pattern
 misses a closing parenthesis at byte 4". The settings `(*ANY)` and
 `(*ANYCRLF)` are refused at their byte, and the message names what matches
-the same line ends.
+the same line ends. An `(*ACCEPT)` or a `(*THEN)` beside a
+lookaround, a scan of a substring or a call of a group is the warning
+`pattern-verb` where PCRE2 may give a wrong match. So is a `(*THEN)` beside a
+repeated group and a `|`, or after a `.*` at the start.
 
 `R-2`. Each module compiles its literals once, before `main`. A literal
 never fails at run time and lives until the program exits.
@@ -1696,8 +1699,8 @@ constant that does not fit its bitfield.
 `B-5`. A warning prints and the build goes on in dev mode, and a release
 build refuses it. `--warnings-as-errors` gives a dev build the same. Each
 message ends with the name of its warning: `shadowed-catch`,
-`never-fails`, `assert-call`, `unused-allow`, `single-segment-path` and
-`nothing-exported`.
+`never-fails`, `assert-call`, `unused-allow`, `single-segment-path`,
+`nothing-exported` and `pattern-verb`.
 
 `B-6`. `-g` writes the line of every statement and an entry per function.
 A dev build of `anti build` has it on. A release program carries no debug

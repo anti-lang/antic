@@ -1,8 +1,9 @@
 /* The compile of a pattern of src/rt/regex.c on every prefix of one
-   pattern, the words of a refusal in a buffer shorter than them, and the
-   pieces of a template, and the walks of src/rt/patterns.c to the end of a
-   text. Each prefix and each text is a heap copy without a NUL, so
-   AddressSanitizer reports a read past its end. */
+   pattern, the words of a refusal in a buffer shorter than them, the pieces
+   of a template, the walks of src/rt/patterns.c to the end of a text, and the
+   look of src/antic/pattern.c for a doubtful verb. Each prefix and each text
+   is a heap copy without a NUL, so AddressSanitizer reports a read past its
+   end. */
 
 #include <stdarg.h>
 #include <stdlib.h>
@@ -12,6 +13,7 @@
 #include "check.h"
 #include "alloc.h"
 #include "fail.h"
+#include "pattern.h"
 #include "regex.h"
 
 /* The trap of src/rt/trap.c, without its frames. */
@@ -168,10 +170,33 @@ static void walks_to_the_end(void)
     CHECK(walked("\x80", 1) == 1);
 }
 
+/* Whether the length bytes of text hold a doubtful verb. */
+static bool doubtful(const char *text, size_t length)
+{
+    struct pattern_verb found;
+    char *bytes = alloc_zeroed(length > 0 ? length : 1, 1);
+    bool result;
+
+    memcpy(bytes, text, length);
+    result = pattern_doubtful_verb(bytes, length, &found);
+    free(bytes);
+    return result;
+}
+
+/* PCRE2 gives the item at the end of a pattern after `(?)` a length past it. */
+static void doubtful_verbs_at_the_end(void)
+{
+    CHECK(!doubtful("", 0));
+    CHECK(!doubtful("(*THEN)a(?)", 11));
+    CHECK(!doubtful("(*THEN)a(?-i)", 13));
+    CHECK(doubtful("(?=a)(*THEN)", 12));
+}
+
 void test_regex(void)
 {
     every_prefix();
     refusals();
     template_names();
     walks_to_the_end();
+    doubtful_verbs_at_the_end();
 }

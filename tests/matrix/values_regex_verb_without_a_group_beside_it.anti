@@ -1,0 +1,55 @@
+//! The warning `pattern-verb` comes for a verb with a group beside it and not
+//! for their letters. Quoted text, a class, a comment, an escape and the name
+//! of a verb hold none. Neither does a pattern with a verb alone, or one with a
+//! lookaround, a repeat or a call that cannot take the verb. A release build
+//! refuses a warning, so this program shows that none comes [B-5] [R-1].
+
+import anti.io;
+
+fn show(name: str, r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println(f"{name}: none");
+		return;
+	};
+	io.println(f"{name}: {m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show("both quoted", re"\Q(*THEN)(?=\E", "(*THEN)(?=");
+	show("both quoted to the end", re"\Q(*ACCEPT)(?=", "(*ACCEPT)(?=");
+	show("verb quoted", re"(?=.)\Q(*THEN)\E", "(*THEN)");
+	show("group quoted", re"(*THEN)\Q(?=\E", "(?=");
+	show("verb in a class", re"(?=.)[(*THEN)]", "T");
+	show("group in a class", re"(*THEN)[(?=]", "=");
+	show("verb in a comment", re"(?#(*THEN)(?=a)a", "a");
+	show("group in a comment", re"(*THEN)(?#(?=)a", "a");
+	show("verb in a line comment", re"(?x)(?=a) # (*THEN)
+		a", "a");
+	show("group in a line comment", re"(?x)(*ACCEPT) # (?=
+		a", "a");
+	show("verb escaped", re"(?=.)\(\*THEN\)", "(*THEN)");
+	show("group in a name", re"(*THEN:(?=)a", "a");
+	show("verb in a name", re"(*PRUNE:(*THEN)(?=a)a", "a");
+	show("verb alone", re"a(*THEN)b|ac", "ac");
+	show("accept alone", re"a(*ACCEPT)b", "a");
+	show("other verbs", re"(?=a)a(*COMMIT)(*PRUNE)(*SKIP)\Q(*THEN\E", "a(*THEN");
+	show("negative ahead", re"(?!b)(*THEN)a", "a");
+	show("negative behind", re"(?<!b)(*THEN)a", "a");
+	show("condition", re"(?(?=a)a(*THEN)b|c)", "ab");
+	show("condition behind", re"(?(?<=a)b(*ACCEPT)|a)", "ab");
+	show("negative and accept", re"(?!b)a(*ACCEPT)b", "a");
+	show("negative and options", re"(?!b)(?-i)a(*ACCEPT)b", "a");
+	show("atomic", re"(?>a)(*THEN)(*ACCEPT)b", "a");
+	show("no repeat", re"(?:-(*THEN)(?:ab|a))?b", "-ab");
+	show("no alternatives", re"(?:-(*THEN)(?:ab))+", "-ab-ab");
+	show("star after the start", re"a.*(*THEN)b|c", "cab");
+	show("accept and a call", re"(b(*ACCEPT)c)(?1)", "bb");
+	show("alternatives without a repeat", re"(?:ab|a)(*THEN)c", "abc");
+	show("anchored star", re"^.*(*THEN)b|c", "cb");
+	show("bar in a class", re"(?:a(*THEN)[|])+", "a|a|");
+	show("bar escaped", re"(?:a(*THEN)\|)+", "a|a|");
+	show("bar in a comment", re"(?:a(*THEN)(?#|))+", "aa");
+	return 0;
+}

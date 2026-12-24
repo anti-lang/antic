@@ -1,0 +1,26 @@
+//! A pattern literal that the checker reads more than once gets the warning
+//! `pattern-verb` once [B-5] [R-1].
+
+import anti.regex;
+import anti.text;
+
+fn num() -> int may fail
+{
+	return try text.parse_int("1");
+}
+
+fn pat() -> *Regex may fail
+{
+	return try regex.compile("b");
+}
+
+fn main() -> int
+{
+	let a: *Regex = num() catch {
+		yield re"1(?=)(*THEN)";
+	};
+	let b: int = pat() catch {
+		yield re"2(?=)(*THEN)";
+	};
+	return 0;
+}

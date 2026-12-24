@@ -87,12 +87,24 @@ struct type *sema_check_pattern(struct checker *c, struct expr *e)
 {
     char message[ANTI_PATTERN_MESSAGE];
     size_t offset = 0;
+    struct pattern_verb verb;
     struct type *t;
 
     if (!pattern_compiles(e->as.text.bytes, e->as.text.length, &offset,
                           message, sizeof message)) {
         sema_error_at(c, pattern_position(e, offset), "%s", message);
         return sema_builtin(c, TYPE_ERROR);
+    }
+    /* A quiet check of the literal says nothing, since the one that counts
+       follows. */
+    if (c->ctx.quiet == 0 &&
+        pattern_doubtful_verb(e->as.text.bytes, e->as.text.length, &verb)) {
+        struct pos at = pattern_position(e, verb.offset);
+
+        diagnostics_warn(c->diags, NAME_PATTERN_VERB, at.line, at.column,
+                         "PCRE2 may give a wrong match for `%s` beside %s, "
+                         "test the pattern",
+                         verb.verb, verb.beside);
     }
     t = regex_type(c, e->pos, &e->symbol);
     if (t == NULL) {

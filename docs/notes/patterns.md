@@ -52,10 +52,20 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
 - `pcre2_match` gives a wrong result without an error for two verbs. A positive lookaround
   that has finished stays on its frame chain and takes a later `(*ACCEPT)` or `(*THEN)` as
   its own. So does a lookaround around the call of a group with an `(*ACCEPT)`. T1671 and
-  T1672 hold the patterns. The interpreter of 10.49 has these defects too, and its JIT
-  gave the right result for every form tried. `pcre2_callout_enumerate` over a compile
-  with `PCRE2_AUTO_CALLOUT` gives the place and the length of each item, so a verb can be
-  found exactly.
+  T1672 hold the patterns. A finished group with alternatives takes a `(*THEN)` too, when
+  the verb stands before the end of the alternative in the text and runs after it, in the
+  next round of a repeat or after a call. A finished call takes one that runs in a call of
+  the same group. T1700 holds both, and T1701 a `(*THEN)` after a `.*` at the start. A
+  `(*PRUNE)` is lost to a finished call as well, T1702, and gets no warning. The
+  interpreter of 10.49 has the defects of T1671 and T1672 too. The JIT of PCRE2 gave the
+  right result for every form of T1671, T1672 and T1700 tried. `pattern_doubtful_verb` of
+  `src/antic/pattern.c` finds such a pattern for the warning `pattern-verb`. It compiles
+  the pattern again with `PCRE2_AUTO_CALLOUT`, and `pcre2_callout_enumerate` gives the
+  place and the length of each item. A letter of quoted text is an item of length 1, so the
+  length keeps it apart from a verb. The rule asks which items the pattern holds and not
+  how they nest. A run of 5.7 million random patterns against a matcher written after the
+  manual found no wrong match without the warning. A literal without the letters of a verb
+  skips that compile, which takes two to three times as long as the first.
 - `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
   walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit

@@ -1496,6 +1496,7 @@ Every warning and every safety check has a stable name at the end of its message
 | `single-segment-path` | The module path of a library has one segment, which is for a program's own files. |
 | `nothing-exported` | `--lib static` builds a module without an exported item. |
 | `unused-allow` | An `allow` silences nothing. |
+| `pattern-verb` | A pattern literal holds an `(*ACCEPT)` or a `(*THEN)` beside a lookaround, a repeat or a call where PCRE2 may give a wrong match. |
 
 | Safety check | Meaning |
 |---|---|

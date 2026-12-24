@@ -245,6 +245,20 @@ yes to both
 2. Anti refuses a pattern with the setting `(*ANY)` or `(*ANYCRLF)`, since PCRE2
    then reads outside a text with bad UTF-8, T1601.
 
+## Answers of 2026-12-25
+
+The question was whether Anti refuses a pattern only when it combines `(*ACCEPT)` or
+`(*THEN)` with a positive lookaround. PCRE2 gives a wrong match for some of them, T1671
+and T1672. Eddie said:
+
+```text
+Yes, let's issue a warning so the programmer can test it
+```
+
+1. antic does not refuse such a pattern literal. It gives the warning `pattern-verb` at
+   the verb. A release build refuses the warning, as it does each, and
+   `allow(pattern-verb, "reason")` silences it once the programmer has tested the pattern.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
@@ -1527,6 +1541,19 @@ each, until Eddie reviews them.
   such a search with an error of its own where the match should go on, and its sources are
   not patched. A match made up from there could be a wrong one. `find_all` and `split` stop
   there, as at the match limit, also where a match stands further on.
+- `[provisional]` `R-1`, `B-5`: the warning `pattern-verb` looks at what else the pattern
+  holds. A `(*THEN)` gets it beside a positive lookaround, a scan of a substring, a call of
+  a group, a repeated group together with a `|`, or a `.*` at the start. An `(*ACCEPT)`
+  gets it beside the first two. Where the pattern calls a group, it gets it beside any
+  lookaround and beside a call that takes groups back, `(?1(1))`. A literal gets one
+  warning, at the first such verb. Reason: PCRE2 gives a wrong match in each of these, T1670
+  to T1672, T1700 and T1701. antic does not look how the groups nest, which takes much code
+  for two rare verbs, so most warnings are needless. In a random run 68% of the patterns
+  with a `(*THEN)` and no call or lookaround got one, and 98% of those with a call. Fewer
+  than 1 in 400 of these gave a wrong match on 25 short texts.
+- `[provisional]` `R-1`: a long literal gets no warning `pattern-verb`. Reason: antic
+  finds the verbs in a second compile, whose callouts take the pattern past the size limit
+  of PCRE2. A literal of 8,000 letters gets the warning, and one of 9,500 does not.
 - `[provisional]` `R-2`, `R-6`: a search of a text with bad UTF-8 stops no program. A bad
   byte matches nothing, and the text around it is searched, as PCRE2 does it with
   `PCRE2_MATCH_INVALID_UTF`. The pattern compiles again with that option when the first

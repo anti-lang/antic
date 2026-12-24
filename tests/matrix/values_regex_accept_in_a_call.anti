@@ -20,6 +20,7 @@ fn show(name: str, r: *Regex, s: str)
 }
 
 fn main() -> int
+	allow(pattern-verb, "the test holds what PCRE2 gives here")
 {
 	show("called after", re"(?=(a(*ACCEPT)))(?1)", "ba");
 	show("called before", re"(?1)(?=(a(*ACCEPT)))", "baa");

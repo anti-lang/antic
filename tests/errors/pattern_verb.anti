@@ -1,0 +1,63 @@
+//! A pattern literal with an `(*ACCEPT)` or a `(*THEN)` beside a group that may
+//! take the verb for its own is a warning at the verb, one for each literal. A
+//! release build refuses each [B-5] [R-1]. The groups are every form of a
+//! positive lookaround and the scan of a substring. A negative lookaround and
+//! one that is a condition take an `(*ACCEPT)` from a group that the pattern
+//! calls.
+
+fn patterns()
+{
+	re"a+(?=)(*THEN)ab".find("");
+	re"a+(?=)(*THEN:n)ab".find("");
+	re"a+(?<=)(*THEN)ab".find("");
+	re"a+(*pla:)(*THEN)ab".find("");
+	re"a+(*plb:)(*THEN)ab".find("");
+	re"a+(*positive_lookahead:)(*THEN)ab".find("");
+	re"a+(*positive_lookbehind:)(*THEN)ab".find("");
+	re"a+(?*)(*THEN)ab".find("");
+	re"a+(?<*)(*THEN)ab".find("");
+	re"a+(*napla:)(*THEN)ab".find("");
+	re"a+(*naplb:)(*THEN)ab".find("");
+	re"a+(*non_atomic_positive_lookahead:)(*THEN)ab".find("");
+	re"a+(*non_atomic_positive_lookbehind:)(*THEN)ab".find("");
+	re"(a)a*(*scs:(1))(*THEN)ab".find("");
+	re"(a)a*(*scan_substring:(1))(*THEN)ab".find("");
+	re"(?!(?=a)((?(1)b|(*ACCEPT))))a".find("");
+	re"(?!(?<=)((?(1)b|(*ACCEPT:n))))a".find("");
+	re"(?!(a(*ACCEPT)b))?(?!(?1)c)".find("");
+	re"(?<!(a(*ACCEPT)b))?(?<!(?-1)c)".find("");
+	re"(*nla:(a(*ACCEPT)b))?(*nla:(?+1)c)(x)".find("");
+	re"(*nlb:(?<n>a(*ACCEPT)b))?(*nlb:(?&n)c)".find("");
+	re"(*negative_lookahead:(?<n>a(*ACCEPT)b))?(*negative_lookahead:(?P>n)c)".find("");
+	re"(*negative_lookbehind:(?<n>a(*ACCEPT)b))?(*negative_lookbehind:\g<n>c)".find("");
+	re"(?!(a(*ACCEPT)b))?(?(?=\g'1'c)a|x)".find("");
+	re"(?(?!(a(*ACCEPT)b)|(?R))a|x)".find("");
+	re"(*THEN)a(*ACCEPT)(?<=a)(?=b)(*THEN)".find("");
+}
+
+fn second_line()
+{
+	re"(?x)
+		(?=a)
+		(*THEN)".find("");
+	re#"(?=")(*THEN)"#.find("");
+}
+
+fn copied<T>(x: T) -> bool
+{
+	return re"(?=)(*THEN)".find("") != none;
+}
+
+fn main() -> int
+{
+	allow(pattern-verb, "nothing here warns")
+	let quiet = re"(?=a)a".find("a") != none;
+	allow(pattern-verb, "tested with every text the program searches")
+	let found = re"(?=a)(*THEN)a".find("a") != none;
+	patterns();
+	second_line();
+	if copied(1) || copied("") || found || quiet {
+		return 0;
+	}
+	return 1;
+}

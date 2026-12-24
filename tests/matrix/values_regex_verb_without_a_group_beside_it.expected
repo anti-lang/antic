@@ -1,0 +1,33 @@
+exit 0
+both quoted: 0 10
+both quoted to the end: 0 12
+verb quoted: 0 7
+group quoted: 0 3
+verb in a class: 0 1
+group in a class: 0 1
+verb in a comment: 0 1
+group in a comment: 0 1
+verb in a line comment: 0 1
+group in a line comment: 0 0
+verb escaped: 0 7
+group in a name: 0 1
+verb in a name: 0 1
+verb alone: 0 2
+accept alone: 0 1
+other verbs: 0 7
+negative ahead: 0 1
+negative behind: 0 1
+condition: 0 2
+condition behind: 0 1
+negative and accept: 0 1
+negative and options: 0 1
+atomic: 0 1
+no repeat: 0 3
+no alternatives: 0 6
+star after the start: 0 1
+accept and a call: 0 1
+alternatives without a repeat: 0 3
+anchored star: 0 1
+bar in a class: 0 4
+bar escaped: 0 4
+bar in a comment: 0 2

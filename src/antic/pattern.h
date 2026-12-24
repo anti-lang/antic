@@ -15,4 +15,18 @@
 bool pattern_compiles(const char *bytes, size_t length, size_t *offset,
                       char *message, size_t room);
 
+/* A verb that PCRE2 may lose: the byte where it stands, its name as
+   `(*THEN)`, and what stands beside it, as "the lookaround `(?=`". */
+struct pattern_verb {
+    size_t offset;
+    const char *verb;
+    const char *beside;
+};
+
+/* Whether the pattern of length bytes, which compiles, holds an `(*ACCEPT)`
+   or a `(*THEN)` that PCRE2 may lose to something beside it, with the first
+   such verb in *found. */
+bool pattern_doubtful_verb(const char *bytes, size_t length,
+                           struct pattern_verb *found);
+
 #endif

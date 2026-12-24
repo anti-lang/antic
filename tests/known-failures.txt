@@ -30,3 +30,18 @@ matrix_values_regex_accept_after_a_lookahead_memory_checks T1671 PCRE2 lets an `
 matrix_values_regex_then_after_a_lookahead_dev T1672 PCRE2 takes a `(*THEN)` after a finished lookahead for a plain failure, and goes back into `a+`.
 matrix_values_regex_then_after_a_lookahead_release T1672 PCRE2 takes a `(*THEN)` after a finished lookahead for a plain failure, and goes back into `a+`.
 matrix_values_regex_then_after_a_lookahead_memory_checks T1672 PCRE2 takes a `(*THEN)` after a finished lookahead for a plain failure, and goes back into `a+`.
+matrix_values_regex_then_in_a_repeated_group_dev T1700 PCRE2 lets the alternatives of an earlier round take a `(*THEN)`, and goes back into them.
+matrix_values_regex_then_in_a_repeated_group_release T1700 PCRE2 lets the alternatives of an earlier round take a `(*THEN)`, and goes back into them.
+matrix_values_regex_then_in_a_repeated_group_memory_checks T1700 PCRE2 lets the alternatives of an earlier round take a `(*THEN)`, and goes back into them.
+matrix_values_regex_then_after_a_called_alternation_dev T1700 PCRE2 lets the alternatives that a call has run take a `(*THEN)` after it, and goes back into them.
+matrix_values_regex_then_after_a_called_alternation_release T1700 PCRE2 lets the alternatives that a call has run take a `(*THEN)` after it, and goes back into them.
+matrix_values_regex_then_after_a_called_alternation_memory_checks T1700 PCRE2 lets the alternatives that a call has run take a `(*THEN)` after it, and goes back into them.
+matrix_values_regex_then_after_a_call_of_its_group_dev T1700 PCRE2 lets a finished call take a `(*THEN)` that runs in the call around it, which then fails as a whole.
+matrix_values_regex_then_after_a_call_of_its_group_release T1700 PCRE2 lets a finished call take a `(*THEN)` that runs in the call around it, which then fails as a whole.
+matrix_values_regex_then_after_a_call_of_its_group_memory_checks T1700 PCRE2 lets a finished call take a `(*THEN)` that runs in the call around it, which then fails as a whole.
+matrix_values_regex_then_after_a_star_at_the_start_dev T1701 PCRE2 tries a pattern that starts with `.*` at the start of a line alone, also where a `(*THEN)` ends that try.
+matrix_values_regex_then_after_a_star_at_the_start_release T1701 PCRE2 tries a pattern that starts with `.*` at the start of a line alone, also where a `(*THEN)` ends that try.
+matrix_values_regex_then_after_a_star_at_the_start_memory_checks T1701 PCRE2 tries a pattern that starts with `.*` at the start of a line alone, also where a `(*THEN)` ends that try.
+matrix_values_regex_prune_after_a_call_of_its_group_dev T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
+matrix_values_regex_prune_after_a_call_of_its_group_release T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
+matrix_values_regex_prune_after_a_call_of_its_group_memory_checks T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.

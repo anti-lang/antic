@@ -1449,6 +1449,7 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `unused-allow` | warning | an `allow` that silences nothing | 6 |
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |
 | `single-segment-path` | warning | a library whose module path has one segment | 18 |
+| `pattern-verb` | warning | an `(*ACCEPT)` or a `(*THEN)` of a pattern where PCRE2 may lose it | 3 |
 | `escaping-local` | safety check | a reference to a local that would outlive it | 11 |
 
 A dev build prints a warning and goes on, and antic exits with 0. A release build refuses every warning as an error with the same message and name, so a program that compiles in release mode has none. `--warnings-as-errors` gives a dev build the same rule, and `anti check` passes it. A safety check refuses the program in every build.

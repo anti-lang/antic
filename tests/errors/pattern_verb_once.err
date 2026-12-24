@@ -1,0 +1,4 @@
+pattern_verb_once.anti:20:17: error: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb]
+pattern_verb_once.anti:19:18: error: expected `*Regex`, found `int`
+pattern_verb_once.anti:23:17: error: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb]
+pattern_verb_once.anti:22:15: error: expected `int`, found `*Regex`

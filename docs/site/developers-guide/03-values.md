@@ -1794,7 +1794,38 @@ A `Match` owns nothing. It points at the searched text and at the pattern, and e
 
 A search never fails. PCRE2 tries every way to split a text between two nested repeats such as `(a+)+`, so a text that fails to match costs time exponential in its length. The match limit of PCRE2 ends such a search after 10 million steps, and the search gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. A group that calls itself without moving on, as `(?R)` in place, gives no match either. The search ends in the same way at a call such as `(?1)` when the `(*ACCEPT)` of that group stands in a lookaround, or when the call takes the groups of such a group back, as `(?1(1))`. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, keep PCRE2 from going back into what they matched.
 
-Do not write `(*ACCEPT)` or `(*THEN)` in a pattern with a positive lookaround, `(?=...)` or `(?<=...)`. PCRE2 may take the verb for one of the lookaround, also after the lookaround has finished, and then finds a wrong match or misses one. `re"a+(?=)(*THEN)ab"` matches `aaab`, and without `(?=)` it does not.
+PCRE2 may give a wrong match for `(*ACCEPT)` or `(*THEN)` in a pattern with a positive lookaround, `(?=...)` or `(?<=...)`, or miss one. It takes the verb for one of the lookaround, also after the lookaround has finished. `re"a+(?=)(*THEN)ab"` matches `aaab`, and without `(?=)` it does not. A literal with such a pair is the warning `pattern-verb`, which a release build refuses.
+
+```anti refused
+//! error: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb]
+let found = re"a+(?=)(*THEN)ab".find("aaab");
+```
+
+Both verbs get the warning beside the scan of a substring, `(*scs:(1)...)`, too. A `(*THEN)` also gets it beside a call of a group, beside a repeated group together with a `|`, as in `(?:-(*THEN)(?:ab|a))+b`, and after a `.*` at the start. When the pattern calls a group, an `(*ACCEPT)` gets it beside every lookaround, also one that is negative or a condition, and beside a call that takes groups back, `(?1(1))`. Many of these patterns match right.
+
+Write the pattern without the verb where you can. Otherwise test it with the texts that matter, and say so in an `allow`:
+
+```anti
+import anti.io;
+
+fn main() -> int
+{
+	allow(pattern-verb, "tested with a word, a number and both")
+	let r = re"(?=\w)(?:\d+(*THEN)px|\d+em)";
+	for s in ["12px", "12em", "em"] {
+		io.println(f"{s} {r.find(s) != none}");
+	}
+	return 0;
+}
+```
+
+```text output
+12px true
+12em true
+em false
+```
+
+`regex.compile` compiles its text while the program runs and gives no warning. Test a text with one of the two verbs in the same way.
 
 A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A walk over a long text with bad bytes may be slow for a pattern that starts with `.*` or `(?m)^`, or holds `\A`, `\G`, `\z`, `\Z` or a `(*`, since each search checks the text again.
 

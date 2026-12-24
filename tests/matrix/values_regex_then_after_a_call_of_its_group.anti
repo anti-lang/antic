@@ -1,0 +1,16 @@
+//! A `(*THEN)` stays in the call it runs in. The call inside has finished
+//! before it, and the second alternative `a+` follows once the first fails
+//! [R-4].
+
+import anti.io;
+
+fn main() -> int
+	allow(pattern-verb, "the test holds what PCRE2 gives here")
+{
+	let found = re"((?:a(?1)|a+)(*THEN)b)".find("aaab") else {
+		io.println("none");
+		return 0;
+	};
+	io.println(f"{found.start} {found.end}");
+	return 0;
+}

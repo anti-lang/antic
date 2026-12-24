@@ -1,0 +1,14 @@
+//! A `(*PRUNE)` ends the call it runs in and no more. The second round of the
+//! group then fails, and the match keeps the first round [R-4].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"b(((?R))(*PRUNE)c){0,2}".find("abbcbb") else {
+		io.println("none");
+		return 0;
+	};
+	io.println(f"{found.start} {found.end}");
+	return 0;
+}

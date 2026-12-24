@@ -1,0 +1,51 @@
+//! The warning `pattern-verb` names what stands beside the verb. PCRE2 may lose
+//! a `(*THEN)` where the pattern holds a repeated group and a `|`, a call of a
+//! group or a `.*` at the start. It loses an `(*ACCEPT)` in a call that takes
+//! groups back. antic does not look how the groups nest [B-5] [R-1].
+
+fn repeated()
+{
+	re"(?:-(*THEN)(?:ab|a))+b".find("");
+	re"(?:-(*THEN)(?:ab|a))*b".find("");
+	re"(?:-(*THEN)(?:ab|a)){2,}b".find("");
+	re"(?:-(*THEN)(?:ab|a)){2,}?b".find("");
+	re"(?x) (?:-(*THEN)(?:ab|a)) (?#+) +? b".find("");
+	re"(?:-(*THEN)(?:ab|a))++b".find("");
+	re"(?:-(*THEN)(?:ab|a)){2}b".find("");
+	re"(?:a(*THEN)b|c)+".find("");
+	re"(*THEN)a|(?:b)+".find("");
+	re"(?:x(*THEN)|y)(?:-(*THEN)(?|ab|a))+b".find("");
+	re"\Q(?:\E(?:-(*THEN)\Q(\E(?:ab|a))+b".find("");
+}
+
+fn called()
+{
+	re"(?1)c(*THEN)d((?:b|bc))".find("");
+	re"(?&n)c(*THEN)d(?<n>a(?:b|bc))".find("");
+	re"(?:(*THEN)d((?:b|bc))\g<1>)*".find("");
+	re"((?:a(?1)|a+)(*THEN)b)".find("");
+	re"(?:a(?R)|a+)(*THEN)b".find("");
+}
+
+fn started()
+{
+	re".*?(*THEN)b|.*c".find("");
+	re"(?s)(?:.*(*THEN)b)".find("");
+}
+
+fn taken_back()
+{
+	re"(?1(1))(b(*ACCEPT))".find("");
+	re"(?R(1))?(b(*ACCEPT))".find("");
+	re"(?&n(1))(?<n>b(*ACCEPT))".find("");
+	re"(?P>n(<n>))(?<n>b(*ACCEPT))".find("");
+}
+
+fn main() -> int
+{
+	repeated();
+	called();
+	started();
+	taken_back();
+	return 0;
+}

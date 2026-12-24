@@ -1,0 +1,16 @@
+//! `(*THEN)` stands outside every alternation and ends the try. The group with
+//! the alternatives ran in a call before the verb, and the search does not go
+//! back into it [R-4].
+
+import anti.io;
+
+fn main() -> int
+	allow(pattern-verb, "the test holds what PCRE2 gives here")
+{
+	let found = re"(?1)c(*THEN)d((?:b|bc))".find("bccdb") else {
+		io.println("none");
+		return 0;
+	};
+	io.println(f"{found.start} {found.end}");
+	return 0;
+}

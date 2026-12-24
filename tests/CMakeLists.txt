@@ -5080,6 +5080,14 @@ antic_warnings_test(warning_assert_call
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/assert_call.s,assert_call.anti"
     "assert_call.anti:24:9: warning: this `assert` condition calls a function, which a release build does not run [assert-call]"
     "assert_call.anti:26:")
+# An `(*ACCEPT)` or a `(*THEN)` of a pattern literal beside a lookaround is a
+# warning in a dev build, which goes on. An `allow` silences one, and one over
+# a pattern without the verb silences nothing. The listing `pattern_verb` holds
+# the release build with every form. [B-5] [R-1] [S-25]
+antic_warnings_test(warning_pattern_verb
+    "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/pattern_verb.s,pattern_verb.anti"
+    "pattern_verb.anti:10:11: warning: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb];pattern_verb.anti:53:2: warning: `allow(pattern-verb)` silences nothing [unused-allow]"
+    "pattern_verb.anti:56:")
 # A clause may name `unused-allow`, and the second round lets it silence
 # the warning of a clause inside it. One that silences nothing is a warning
 # of its own.
@@ -5276,6 +5284,9 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "concrete_signature|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/concrete_signature.s,concrete_signature.anti"
         "refused_base_uses|-S,-o,${LISTINGS}/refused_base_uses.s,refused_base_uses.anti"
         "assert_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/assert_call.s,assert_call.anti"
+        "pattern_verb|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_verb.s,pattern_verb.anti"
+        "pattern_verb_beside|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_verb_beside.s,pattern_verb_beside.anti"
+        "pattern_verb_once|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_verb_once.s,pattern_verb_once.anti"
         "abstract_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/abstract_call.s,abstract_call.anti"
         "quiet_constant|-S,-o,${LISTINGS}/quiet_constant.s,quiet_constant.anti"
         "link_framework|-S,-o,${LISTINGS}/link_framework.s,link_framework.anti"
