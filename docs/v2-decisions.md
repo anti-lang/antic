@@ -215,6 +215,10 @@ When it is empty v == 5 will be false. 6. yes
 5. `==` and `!=` compare a `?T` with a `T` where `T` has `==`, on either side.
    A `none` is equal to no `T`, so `v == 5` is false and `v != 5` is true.
 6. `anti build` takes C code of the user's own project into the program.
+   Choice A was compiled objects alone. Choice B adds `.c` files, which a C
+   compiler of the user compiles. Eddie said "yes build B".
+   The compiler is one that the project names, and a project without `.c`
+   files needs none.
 
 ## Provisional
 
