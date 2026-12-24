@@ -21,6 +21,7 @@
 
 #include "cache.h"
 #include "digest.h"
+#include "fault.h"
 #include "inputs.h"
 #include "platform.h"
 #include "say.h"
@@ -41,11 +42,32 @@
    object. */
 enum { CCODE_NAME_DIGITS = 16 };
 
-/* A file that a compile read, with its digest and the state it had then. */
+/* The files of one directory that an include of a file may have named
+   instead. lines holds a line of a key for each, and newest is the latest
+   time of change among them. */
+struct ccode_rivals {
+    bool known;
+    struct text lines;
+    int64_t newest;
+};
+
+/* A file that a compile read, with its digest and the state it had then.
+   directory is the index of its directory in the list of struct ccode, and
+   rivals[i] belongs to the directory i of that list. */
 struct ccode_read {
     struct text path;
     struct platform_identity identity;
     char hex[65];
+    size_t directory;
+    struct ccode_rivals *rivals;
+    size_t rival_room;
+};
+
+/* A directory in which a compiler looks for a header. user is the number of
+   the last source whose compile read a file of it. */
+struct ccode_directory {
+    struct text path;
+    size_t user;
 };
 
 /* What the compiles of one build share.
@@ -72,6 +94,13 @@ struct ccode {
     size_t read_count;
     size_t read_room;
     size_t next;
+    /* The include directories of the flags, flag_directories of them, and
+       then those of the files that the compiles read. */
+    struct ccode_directory *directories;
+    size_t directory_count;
+    size_t directory_room;
+    size_t flag_directories;
+    size_t source;              /* the number of the source, from 1 */
 };
 
 static bool is_host(enum target t)
@@ -196,13 +225,143 @@ static struct ccode_read *read_before(struct ccode *c, const char *path)
     return NULL;
 }
 
+/* The index of the directory at path, whose length is given. */
+static size_t directory_of(struct ccode *c, const char *path, size_t length)
+{
+    struct ccode_directory *one;
+    size_t i;
+
+    for (i = 0; i < c->directory_count; i++) {
+        const struct text *known = &c->directories[i].path;
+        if (known->length == length &&
+            (length == 0 || memcmp(known->data, path, length) == 0)) {
+            return i;
+        }
+    }
+    if (c->directory_count == c->directory_room) {
+        c->directories = files_grow(c->directories, &c->directory_room,
+                                    sizeof *c->directories);
+    }
+    one = &c->directories[c->directory_count];
+    memset(one, 0, sizeof *one);
+    text_append_bytes(&one->path, path, length);
+    return c->directory_count++;
+}
+
+/* The include directories of the flags, in the forms that clang and gcc
+   read: the directory in the same flag or in the next one. */
+static void flag_directories(struct ccode *c,
+                             const struct manifest_c_keys *flags)
+{
+    static const char *const names[] = {
+        "-iquote", "-isystem", "-idirafter", "--include-directory=",
+        "--include-directory", "-I"};
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < flags->flag_count; i++) {
+        const char *flag = text_cstr(&flags->flags[i]);
+        /* The compiler looks for the file of `-include` in its own
+           directory first. */
+        if (strncmp(flag, "-include", 8) == 0 ||
+            strncmp(flag, "-imacros", 8) == 0) {
+            directory_of(c, "", 0);
+        }
+        for (j = 0; j < sizeof names / sizeof *names; j++) {
+            size_t length = strlen(names[j]);
+            if (strncmp(flag, names[j], length) != 0) {
+                continue;
+            }
+            if (flag[length] != '\0') {
+                directory_of(c, flag + length, strlen(flag + length));
+            } else if (i + 1 < flags->flag_count) {
+                const struct text *given = &flags->flags[++i];
+                directory_of(c, text_cstr(given), given->length);
+            }
+            break;
+        }
+    }
+    c->flag_directories = c->directory_count;
+}
+
+static bool is_separator(char byte)
+{
+    return byte == '/' || byte == platform_separator();
+}
+
+/* The rivals of c->reads[at] in the directory i.
+
+   DESIGN: a compile takes the first header that has the name of an include.
+   A new file in a directory that comes earlier would take the place of the
+   one in the dep file, and no byte of the files there changes. So the key
+   also names every file that an include could have meant instead. The dep
+   file gives the path of a header and not the name in the include, but that
+   name is an end of the path, after a separator. Each end is therefore tried
+   in each include directory of the flags and in each directory of a file of
+   the same compile, for a header in quotes. The order of the directories is
+   that of the compiler and not known here. A file in a later one so compiles
+   once too often, and none in an earlier one goes unseen.
+
+   PERF DECISION: the answer for a file and a directory is kept for the
+   build, since most sources read the same headers. A kept answer that has
+   grown old stores a key that no longer holds, and the next build compiles
+   again. A build with 100 sources over four headers of C, two flags `-I`
+   and nothing to do took 0.26 s with a Debug anti, against 0.20 s without
+   the rivals. */
+static const struct ccode_rivals *rivals_of(struct ccode *c, size_t at,
+                                            size_t i)
+{
+    struct ccode_read *one = &c->reads[at];
+    const struct text *directory = &c->directories[i].path;
+    const char *path = text_cstr(&one->path);
+    struct ccode_rivals *rivals;
+    struct text file = {0};
+    const char *p;
+
+    while (one->rival_room <= i) {
+        size_t before = one->rival_room;
+        one->rivals = files_grow(one->rivals, &one->rival_room,
+                                 sizeof *one->rivals);
+        memset(one->rivals + before, 0,
+               (one->rival_room - before) * sizeof *one->rivals);
+    }
+    rivals = &one->rivals[i];
+    if (rivals->known) {
+        return rivals;
+    }
+    rivals->known = true;
+    text_append_bytes(&file, directory->data, directory->length);
+    if (file.length > 0 && !is_separator(file.data[file.length - 1])) {
+        text_append(&file, "/");
+    }
+    for (p = path; *p != '\0'; p++) {
+        struct platform_identity id;
+        size_t start = file.length;
+        if (is_separator(*p) || (p > path && !is_separator(p[-1]))) {
+            continue;
+        }
+        text_append(&file, p);
+        if (strcmp(text_cstr(&file), path) != 0 &&
+            platform_identity(text_cstr(&file), &id)) {
+            text_appendf(&rivals->lines, "beside %s\n", text_cstr(&file));
+            if (id.changed > rivals->newest) {
+                rivals->newest = id.changed;
+            }
+        }
+        file.length = start;
+        file.data[start] = '\0';
+    }
+    text_free(&file);
+    return rivals;
+}
+
 /* The digest of the file at path in hex. since is the state of a file that
    was written right before a compile, and NULL for a check. After a compile
    the file has to be the one the compiler read, and *settled goes false when
    it may be another. Returns false when the file cannot be read. */
 static bool read_digest(struct ccode *c, const char *path,
                         const struct platform_identity *since, bool *settled,
-                        char hex[65])
+                        size_t *at, char hex[65])
 {
     struct platform_identity now;
     struct platform_identity after;
@@ -217,6 +376,7 @@ static bool read_digest(struct ccode *c, const char *path,
     one = read_before(c, path);
     if (one != NULL && platform_same_identity(&one->identity, &now)) {
         memcpy(hex, one->hex, sizeof one->hex);
+        *at = (size_t)(one - c->reads);
         return true;
     }
     if (!sha256_file(path, hex)) {
@@ -227,38 +387,92 @@ static bool read_digest(struct ccode *c, const char *path,
         *settled = false;
     }
     if (one == NULL) {
+        const char *cut = platform_last_separator(path);
         if (c->read_count == c->read_room) {
             c->reads = files_grow(c->reads, &c->read_room, sizeof *c->reads);
         }
         one = &c->reads[c->read_count++];
         memset(one, 0, sizeof *one);
         text_append(&one->path, path);
+        one->directory = directory_of(
+            c, path, cut == NULL ? 0 : (size_t)(cut - path) + (cut == path));
     }
     one->identity = now;
     memcpy(one->hex, hex, sizeof one->hex);
+    *at = (size_t)(one - c->reads);
     return true;
 }
 
-/* Append to key a line for every file that the dep file at deps names. bytes
-   takes its text. Returns false when it or a file of it cannot be read, and
-   the source is then compiled again. */
+/* Append to key the rivals of the files of one compile, which stand in
+   reads, count of them. */
+static void rivals_key(struct ccode *c, const size_t *reads, size_t count,
+                       const struct platform_identity *since, bool *settled,
+                       struct text *key)
+{
+    size_t *used = files_array(c->directory_count + 1, sizeof *used);
+    size_t used_count = c->flag_directories;
+    size_t i;
+    size_t j;
+
+    c->source++;
+    for (i = 0; i < used_count; i++) {
+        used[i] = i;
+        c->directories[i].user = c->source;
+    }
+    for (i = 0; i < count; i++) {
+        size_t directory = c->reads[reads[i]].directory;
+        if (c->directories[directory].user != c->source) {
+            c->directories[directory].user = c->source;
+            used[used_count++] = directory;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < used_count; j++) {
+            const struct ccode_rivals *rivals =
+                rivals_of(c, reads[i], used[j]);
+            if (rivals->lines.length == 0) {
+                continue;
+            }
+            text_append(key, text_cstr(&rivals->lines));
+            if (since != NULL && rivals->newest >= since->changed) {
+                *settled = false;
+            }
+        }
+    }
+    free(used);
+}
+
+/* Append to key a line for every file that the dep file at deps names, and
+   the rivals of each. bytes takes its text. Returns false when it or a file
+   of it cannot be read, and the source is then compiled again. unread then
+   takes the name of that file and stays empty for the dep file itself. */
 static bool reads_key(struct ccode *c, const char *deps,
                       const struct platform_identity *since, bool *settled,
-                      struct text *bytes, struct text *key)
+                      struct text *bytes, struct text *key,
+                      struct text *unread)
 {
     struct files_list files = {0};
+    size_t *reads;
     size_t i;
     bool ok = files_read(deps, bytes) &&
               ccode_dependencies(text_cstr(bytes), &files);
 
+    reads = files_array(files.count + 1, sizeof *reads);
     for (i = 0; ok && i < files.count; i++) {
         char hex[65];
-        ok = read_digest(c, text_cstr(&files.items[i]), since, settled, hex);
-        if (ok) {
+        ok = read_digest(c, text_cstr(&files.items[i]), since, settled,
+                         &reads[i], hex);
+        if (!ok) {
+            text_append(unread, text_cstr(&files.items[i]));
+        } else {
             text_appendf(key, "read %s %s\n", text_cstr(&files.items[i]),
                          hex);
         }
     }
+    if (ok) {
+        rivals_key(c, reads, files.count, since, settled, key);
+    }
+    free(reads);
     files_list_free(&files);
     return ok;
 }
@@ -317,6 +531,7 @@ static bool compiler_find(struct ccode *c, const struct manifest_c *m)
     for (i = 0; i < flags->flag_count; i++) {
         text_appendf(&c->head, "flag %s\n", text_cstr(&flags->flags[i]));
     }
+    flag_directories(c, flags);
     if (target_info(c->target)->os == OS_MACOS) {
         least_macos(c);
         text_appendf(&c->head, "least %s\n", text_cstr(&c->least));
@@ -352,16 +567,20 @@ static bool object_base(const struct ccode *c, const char *source,
 }
 
 /* Run the compiler on source. The files are named in the directory of the
-   project, where anti runs. */
+   project, where anti runs. A source that starts with a `-` would be a flag,
+   and one that starts with an `@` a file of flags, so each gets a `./`. */
 static bool compiler_run(const struct ccode *c, const char *source,
                          const char *object, const char *deps)
 {
     const struct manifest_c_keys *flags = flags_of(c);
     const char **argv = files_array(flags->flag_count + 10, sizeof *argv);
+    struct text named = {0};
     size_t count = 0;
     size_t i;
     bool ok;
 
+    text_appendf(&named, "%s%s",
+                 source[0] == '-' || source[0] == '@' ? "./" : "", source);
     argv[count++] = text_cstr(&c->compiler);
     for (i = 0; i < flags->flag_count; i++) {
         argv[count++] = text_cstr(&flags->flags[i]);
@@ -370,15 +589,20 @@ static bool compiler_run(const struct ccode *c, const char *source,
     argv[count++] = "-MF";
     argv[count++] = deps;
     argv[count++] = "-c";
-    argv[count++] = source;
+    argv[count++] = text_cstr(&named);
     argv[count++] = "-o";
     argv[count++] = object;
     ok = (target_info(c->target)->os == OS_MACOS
               ? platform_run_with(argv, CCODE_MACOS_MIN, text_cstr(&c->least))
               : platform_run(argv)) == 0;
     free((void *)argv);
+    text_free(&named);
     if (!ok) {
         say_anti("the C compiler failed on %s\n", source);
+    } else if (!files_exists(object)) {
+        say_anti("the C compiler %s ended well on %s and wrote no object\n",
+                 text_cstr(&c->compiler), source);
+        ok = false;
     }
     return ok;
 }
@@ -400,7 +624,10 @@ static bool compiler_run(const struct ccode *c, const char *source,
    may not be the one the compiler read. The object is then linked and gets
    no key, so the next build compiles it again. A header that another file
    with an older time replaces during the compile goes unseen, unless a
-   source of the same build read it before. */
+   source of the same build read it before.
+
+   An object also gets no key when the compiler left no dep file that names
+   files that are there. That happens at every build, so a line says it. */
 static bool source_compile(struct ccode *c, const char *source,
                            const char *base, const char *place, const char *deps,
                            const struct text *head, struct inputs *in,
@@ -416,7 +643,9 @@ static bool source_compile(struct ccode *c, const char *source,
     struct text bytes = {0};
     struct text key = {0};
     struct text rules = {0};
+    struct text unread = {0};
     bool settled;
+    bool keyed;
     bool ok = false;
 
     cache_drop(place);
@@ -441,8 +670,16 @@ static bool source_compile(struct ccode *c, const char *source,
         goto done;
     }
     text_append(&key, text_cstr(head));
-    if (settled && reads_key(c, text_cstr(&written), &since, &settled, &rules,
-                             &key) && settled) {
+    keyed = reads_key(c, text_cstr(&written), settled ? &since : NULL,
+                      &settled, &rules, &key, &unread);
+    if (!keyed && unread.length > 0) {
+        say_anti("%s is compiled at every build: its dep file names `%s`, "
+                 "which anti cannot read\n", source, text_cstr(&unread));
+    } else if (!keyed) {
+        say_anti("%s is compiled at every build: the C compiler wrote no dep "
+                 "file that anti can read\n", source);
+    }
+    if (keyed && settled) {
         ok = files_replace_or_say(deps, &rules) &&
              cache_store_output(place, &key, &bytes, in, hex);
     } else {
@@ -460,6 +697,7 @@ done:
     text_free(&bytes);
     text_free(&key);
     text_free(&rules);
+    text_free(&unread);
     return ok;
 }
 
@@ -474,6 +712,7 @@ static bool source_object(struct ccode *c, const char *source,
     struct text head = {0};
     struct text key = {0};
     struct text rules = {0};
+    struct text unread = {0};
     char digest[65];
     bool settled = true;
     bool ok = false;
@@ -491,7 +730,8 @@ static bool source_object(struct ccode *c, const char *source,
     text_appendf(&head, "source %s %s\n%s", source, digest,
                  text_cstr(&c->head));
     text_append(&key, text_cstr(&head));
-    ok = (reads_key(c, text_cstr(&deps), NULL, &settled, &rules, &key) &&
+    ok = (reads_key(c, text_cstr(&deps), NULL, &settled, &rules, &key,
+                    &unread) &&
           cache_holds_output(text_cstr(out), &key, hex)) ||
          source_compile(c, source, text_cstr(&base), text_cstr(out),
                         text_cstr(&deps), &head, &in, hex);
@@ -502,16 +742,43 @@ done:
     text_free(&head);
     text_free(&key);
     text_free(&rules);
+    text_free(&unread);
     return ok;
 }
 
+/* Whether the file at path is a thin archive, which holds the paths of its
+   objects and not the objects. */
+static bool is_thin(const char *path)
+{
+    static const char magic[] = "!<thin>\n";
+    char start[sizeof magic - 1];
+    FILE *f = platform_open(path, false);
+    bool thin;
+
+    if (f == NULL) {
+        return false;
+    }
+    thin = fread(start, 1, sizeof start, f) == sizeof start &&
+           memcmp(start, magic, sizeof start) == 0;
+    ANTI_FCLOSE(f);
+    return thin;
+}
+
 /* Give an object or an archive of the manifest by its absolute path, through
-   its links, since the link of the program takes a second name of it. */
+   its links, since the link of the program takes a second name of it. A thin
+   archive names its objects from its own directory, so the second name finds
+   none, and a change of one of them changes no byte of the archive. */
 static bool given_object(const struct ccode *c, const char *path,
                          struct text *out, char hex[65])
 {
     if (platform_absolute_path(path, out) && sha256_file(text_cstr(out), hex)) {
-        return true;
+        if (!is_thin(text_cstr(out))) {
+            return true;
+        }
+        say_anti("%s: `%s` of [c] is a thin archive, which holds no object "
+                 "itself. Make it without the `T` of ar\n", c->manifest_path,
+                 path);
+        return false;
     }
     say_anti("%s: cannot read `%s`, an object of [c]\n", c->manifest_path,
              path);
@@ -550,8 +817,17 @@ bool ccode_build(const struct manifest *m, const char *manifest_path,
                            out->digests[i].hex);
     }
     for (i = 0; i < c.read_count; i++) {
+        size_t j;
+        for (j = 0; j < c.reads[i].rival_room; j++) {
+            text_free(&c.reads[i].rivals[j].lines);
+        }
+        free(c.reads[i].rivals);
         text_free(&c.reads[i].path);
     }
+    for (i = 0; i < c.directory_count; i++) {
+        text_free(&c.directories[i].path);
+    }
+    free(c.directories);
     free(c.reads);
     text_free(&c.compiler);
     text_free(&c.least);

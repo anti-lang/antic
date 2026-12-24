@@ -38,12 +38,23 @@
 #   source_changed        a changed source is compiled again
 #   deps_unreadable       a dep file that is empty compiles its file again
 #   flags_changed         another flag compiles every file again
+#   shadow_<how>          a new file compiles a source again when it stands
+#                         where the compiler looks before the header that it
+#                         took. <how> is the form of the flags: joined,
+#                         separate, iquote, isystem, idirafter, long, or
+#                         quoted for the directory of the including file,
+#                         nested for a header of a header, and own for a
+#                         header of the compiler itself
+#   shadow_unrelated      and a new file of another name compiles nothing
 #   compiler_changed      and so does another file of the compiler
 #   minimum               a [c] of a source and a compiler alone builds for the
 #                         macOS that the program runs on, so the whole
 #                         standard error is empty, in either mode
 #   minimum_kept          MACOSX_DEPLOYMENT_TARGET of the user stays
 #   minimum_changed       and another value of it compiles again
+#   arch                  the table of the other macOS target that the guide
+#                         shows gives the least version as well
+#   leading_dash          a source whose path starts with `-` is no flag
 #   same_names            two util.c of two directories
 #   object                an object of `objects`
 #   archive               an archive of `objects`, through a symbolic link
@@ -307,6 +318,85 @@ elseif(CASE STREQUAL "flags_changed")
     file(WRITE "${project}/anti.toml" "${package}\n${table}")
     expect("another flag" 0 COMPILED twice area ARGS build)
     expect("the second build" 0 ARGS build)
+elseif(CASE MATCHES "^shadow_(.*)$")
+    set(how "${CMAKE_MATCH_1}")
+    set(include "<f.h>")
+    set(found "inc2/f.h")
+    set(new "inc1/f.h")
+    set(given "\"-Iinc1\", \"-Iinc2\"")
+    if(how STREQUAL "separate")
+        set(given "\"-I\", \"inc1\", \"-I\", \"inc2/\"")
+    elseif(how STREQUAL "iquote")
+        set(include "\"f.h\"")
+        set(given "\"-iquote\", \"inc1\", \"-iquoteinc2\"")
+    elseif(how STREQUAL "isystem")
+        set(given "\"-isystem\", \"inc1\", \"-isysteminc2\"")
+    elseif(how STREQUAL "idirafter")
+        set(given "\"-idirafter\", \"inc1\", \"-idirafterinc2\"")
+    elseif(how STREQUAL "long")
+        set(given "\"--include-directory\", \"inc1\", \"--include-directory=inc2\"")
+    elseif(how STREQUAL "quoted")
+        set(include "\"f.h\"")
+        set(new "c/f.h")
+    elseif(how STREQUAL "nested")
+        # The header h/g.h finds sub/f.h through -I, and h/ comes before.
+        set(include "\"../h/g.h\"")
+        file(WRITE "${project}/h/g.h" "#include \"sub/f.h\"\n")
+        set(found "inc2/sub/f.h")
+        set(new "h/sub/f.h")
+    elseif(how STREQUAL "own")
+        set(include "<stdbool.h>")
+        set(found "")
+        set(new "inc1/stdbool.h")
+    endif()
+    write_project("[c]\n${sources}compiler = \"${CLANG}\"\nflags = [\"--target=${triple}\", ${given}]\n")
+    file(MAKE_DIRECTORY "${project}/inc1" "${project}/inc2")
+    file(WRITE "${project}/c/twice.c" "#include ${include}\n#ifndef FACTOR\n#define FACTOR 2\n#endif\n#pragma message(\"compiled twice\")\nint twice(int n);\nint twice(int n)\n{\n    return n * FACTOR;\n}\n")
+    if(NOT found STREQUAL "")
+        file(WRITE "${project}/${found}" "#define FACTOR 2\n")
+    endif()
+    expect("the first build" 0 COMPILED twice area ARGS build)
+    expect_program("the first program" dev "${right}")
+    if(how STREQUAL "unrelated")
+        file(WRITE "${project}/inc1/g.h" "#define FACTOR 3\n")
+        expect("a file of another name" 0 ARGS build)
+        return()
+    endif()
+    file(WRITE "${project}/${new}" "#define FACTOR 3\n")
+    expect("a header before the one it took" 0 COMPILED twice ARGS build)
+    expect_program("the changed program" dev "twice 12, area 9\n")
+    # A header with a time of now may give no key, so its time goes back.
+    if(NOT CMAKE_HOST_WIN32)
+        execute_process(COMMAND touch -t 200001010000 "${project}/${new}"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        anti_run(code out err "${project}" COMMAND build ${tools})
+        expect("nothing changed" 0 ARGS build)
+    endif()
+elseif(CASE STREQUAL "leading_dash")
+    write_project("[c]\nsources = [\"-twice.c\", \"c/area.c\"]\ncompiler = \"${CLANG}\"\n${flags}")
+    string(REPLACE "twice.h" "c/twice.h" twice_c "${twice_c}")
+    file(WRITE "${project}/-twice.c" "${twice_c}")
+    expect("a source with a dash" 0 COMPILED twice area ARGS build)
+    expect_program("the program" dev "${right}")
+    expect("nothing changed" 0 ARGS build)
+elseif(CASE STREQUAL "arch")
+    if(NOT HOST MATCHES "^macos-")
+        message("SKIP: -arch is a flag of macOS")
+        return()
+    endif()
+    set(other macos-x86_64)
+    set(arch x86_64)
+    if(HOST STREQUAL "macos-x86_64")
+        set(other macos-arm64)
+        set(arch arm64)
+    endif()
+    write_project("[c]\n${sources}compiler = \"${CLANG}\"\n\n[c.${other}]\ncompiler = \"${CLANG}\"\nflags = [\"-arch\", \"${arch}\"]\n")
+    file(WRITE "${project}/c/twice.h" "#define FACTOR 2\n#if __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__ != 110000\n#error another least version\n#endif\nint twice(int n);\n")
+    expect("the other target" 0 COMPILED twice area
+           ENV --unset=MACOSX_DEPLOYMENT_TARGET ARGS build --target ${other})
+    if(RUN_ERR MATCHES "ld64")
+        message(FATAL_ERROR "the linker printed\n${RUN_ERR}")
+    endif()
 elseif(CASE STREQUAL "compiler_changed")
     if(CMAKE_HOST_WIN32)
         message("SKIP: the compiler of this case is a script of sh")

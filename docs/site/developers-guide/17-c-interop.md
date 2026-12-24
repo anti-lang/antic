@@ -1355,6 +1355,16 @@ Every path starts from the directory of the project. The compiler runs there as 
 compiler = "x86_64-linux-musl-gcc"
 ```
 
+A compiler that serves both processors of a Mac needs a flag that names the other one. On an Apple silicon Mac this table builds for `macos-x86_64`, and the least macOS stays 11.0.
+
+```toml
+[c.macos-x86_64]
+compiler = "clang"
+flags = ["-O2", "-Wall", "-arch", "x86_64"]
+```
+
+Write `--target=x86_64-apple-macos11`, with the version, if you prefer that form.
+
 A target that needs no object while `[c]` names some says `objects = []`. A Linux program of Anti links musl, so its C code needs the headers of musl.
 
 Only the `[c]` of the project that you build counts. A dependency with a `[c]` is refused, so no package starts a program on your machine through it. A library project with a `[c]` does not build into library files, since those hold no C code. Its `--lib static` and `--lib shared` do work.
@@ -1363,12 +1373,18 @@ Only the `[c]` of the project that you build counts. A dependency with a `[c]` i
 |---|---|
 | no program `clnag` | ``anti: ./anti.toml: `compiler` of [c] names `clnag`, which is no program that runs`` |
 | an error in the C file | the lines of the compiler, and then `anti: the C compiler failed on c/soften.c` |
+| a flag `@flags.txt` | `` anti: ./anti.toml: the flag @flags.txt of [c] names a file of flags, and anti would not see a change of it. Write its flags in `flags` `` |
+| an archive made with the `T` of `ar` | ``anti: ./anti.toml: `lib/libblur.a` of [c] is a thin archive, which holds no object itself. Make it without the `T` of ar`` |
 | an object that is not there | ``anti: ./anti.toml: cannot read `lib/blur.o`, an object of [c]`` |
 | `--target linux-x86_64` without its table | ``anti: ./anti.toml: [c] has sources, so a build for linux-x86_64 needs a `compiler` in [c.linux-x86_64]`` |
 
 ### How antic builds it
 
 Each object stands in `obj/c-files/` of the build directory. The compiler writes a dep file beside it, which names every header that the source read. The next build takes the digest of each of them. It compiles the source again when one differs, and also when the source, the flags, the compiler or `MACOSX_DEPLOYMENT_TARGET` changed.
+
+With `-Iinc1` and `-Iinc2` among the flags, a new `inc1/f.h` takes the place of `inc2/f.h` in `#include <f.h>`. The build looks for such files and compiles the source again. It reads the directories of `-I`, `-iquote`, `-isystem` and `-idirafter`, and those of the including files.
+
+Some compilers write no dep file for some sources. The object is linked then, and a line says that the file is compiled at every build.
 
 `anti` knows the compiler by its path and by the size, the time and the identity of its file. On macOS `/usr/bin/clang` starts the compiler of the selected Xcode, and its own file stays the same. Remove `build/` after you select another Xcode.
 
@@ -1394,6 +1410,7 @@ For a Java programmer:
 For a C programmer:
 
 - A change of a variable of the environment, such as `CPATH`, compiles nothing again. `MACOSX_DEPLOYMENT_TARGET` is the exception.
+- A file that `__has_include` did not find and that appears later compiles nothing again. Nor does a new header in a directory that the compiler knows in another way, such as `-F` or its own configuration. Remove `build/` after such a change.
 - The entry function is `main` of Anti, so no C file of the project defines `main`.
 
 For a C++ programmer:

@@ -476,7 +476,15 @@ static bool read_c_keys(const char *path, const struct anti_toml *doc,
         ok = c_text_valid(path, "path", &out->compiler);
     }
     for (i = 0; ok && i < out->flag_count; i++) {
+        const char *flag = text_cstr(&out->flags[i]);
         ok = c_text_valid(path, "flag", &out->flags[i]);
+        /* Such a file is no header, so no dep file names it. */
+        if (ok && flag[0] == '@') {
+            say_anti("%s: the flag %s of [c] names a file of flags, and "
+                     "anti would not see a change of it. Write its flags in "
+                     "`flags`\n", path, flag);
+            ok = false;
+        }
     }
     for (i = 0; ok && i < out->object_count; i++) {
         ok = c_text_valid(path, "path", &out->objects[i]);
@@ -547,6 +555,31 @@ static bool c_key_known(const char *path, const struct anti_toml *doc,
     return false;
 }
 
+/* Whether a and b spell one path, apart from each `.` and each doubled
+   separator in them. */
+static bool same_path(const char *a, const char *b)
+{
+    bool start = true;
+
+    if ((*a == '/') != (*b == '/')) {
+        return false;
+    }
+    for (;;) {
+        while (start && (*a == '/' || (*a == '.' && a[1] == '/'))) {
+            a += *a == '/' ? 1 : 2;
+        }
+        while (start && (*b == '/' || (*b == '.' && b[1] == '/'))) {
+            b += *b == '/' ? 1 : 2;
+        }
+        if (*a != *b || *a == '\0') {
+            return *a == *b;
+        }
+        start = *a == '/';
+        a++;
+        b++;
+    }
+}
+
 /* Read `[c]` and its `[c.<target>]` tables. */
 static bool read_c(const char *path, const struct anti_toml *doc,
                    struct manifest_c *out)
@@ -595,7 +628,7 @@ static bool read_c(const char *path, const struct anti_toml *doc,
             return false;
         }
         for (j = 0; j < i; j++) {
-            if (strcmp(text_cstr(&out->sources[j]), source) == 0) {
+            if (same_path(text_cstr(&out->sources[j]), source)) {
                 say_anti("%s: [c] names the source `%s` twice\n", path,
                          source);
                 return false;

@@ -98,6 +98,12 @@ a compiler for its version, since that would start it at every build. For a targ
 macOS the key also holds the value of `MACOSX_DEPLOYMENT_TARGET` that the
 compiler got, through `platform_run_with`.
 
+A line `beside <path>` of the key names a file that an include could have
+taken instead of the one it took. `rivals_of` finds them. It tries each end of
+the path of a header in each include directory of the flags. It does the same
+in the directory of each file of the compile. A new header in one of them so changes
+the key.
+
 Which headers a source reads is known after its compile alone, so `anti` writes
 a file right before the compile. A header with the same or a later time of
 change may not be the one the compiler read. The object is linked then and gets

@@ -1393,8 +1393,8 @@ each, until Eddie reviews them.
   Reason: `flag` in place of `flags` would compile without the flags and say nothing.
 - `[provisional]` `TOOL-17`: a source that `sources` names twice, a source that does
   not end in `.c` and a path or a flag with a control byte are refused. Reason: a
-  source named twice defines each symbol twice, and the other two follow the rules of
-  a dependency. Each stands on a line of a key.
+  source named twice, also as `./c/f.c` and `c//f.c`, defines each symbol twice. The
+  other two follow the rules of a dependency, and each stands on a line of a key.
 - `[provisional]` `TOOL-17`: the path of the compiler and the size, the time of change
   and the identity of its file stand for the compiler in the key. Reason: that costs
   one call, where a digest reads 126 MB at every build and `--version` starts the
@@ -1405,6 +1405,20 @@ each, until Eddie reviews them.
   a value of the user stays. The value goes into the key of each object. Reason: the
   program says that it runs on 11.0, and clang alone builds C for the macOS of the
   machine. It is no flag, so the flags stay those of the manifest.
+- `[provisional]` `TOOL-17`: the key of an object names each file that an include could
+  have taken instead of the one it took, in the directories of `-I`,
+  `--include-directory`, `-iquote`, `-isystem` and `-idirafter` and in those of the
+  including files. Reason: a new header before the old one changes no byte that the
+  compile read. The order of the directories is that of the compiler, so a new file in
+  a later one compiles once too often. A file that `__has_include` looked for and did
+  not find stays unseen. So does a new header in a directory that the compiler gets in
+  another way, such as `-F`, `CPATH` or its own configuration.
+- `[provisional]` `TOOL-17`: a flag that starts with `@` and a thin archive in `objects`
+  are refused. Reason: the file behind the flag stands in no dep file, and the bytes
+  of a thin archive do not change with its objects.
+- `[provisional]` `TOOL-17`: a compile that leaves no dep file that anti can read links
+  its object, stores no key and says so in one line. Reason: the object is right, and
+  a build that starts the compiler every time without a word looks like a defect.
 - `[provisional]` `TOOL-17`: an object gets no key when a header it read changed after
   the compile started, and the next build compiles the source again. Reason: anti
   learns which headers a source reads from the compile, so it has no digest from

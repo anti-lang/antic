@@ -970,7 +970,7 @@ The lines after it hold what else reaches the output. They name the package with
 
 The key of a library file or an object ends with the line `output <SHA-256>`, the digest of that file itself. The key of a program holds such a line for each file of its link. Two builds may run at once over two versions of a source, and the older file could end up under the newer key. The digest shows it, and the next build writes the file again.
 
-The object of a C source stands in `obj/c-files/`, as `soften-<16 digits>.o`, with its dep file and its key. The digits come from the path of the source, so two files `util.c` in two directories do not meet. The key names the source, the compiler, the flags, the value of `MACOSX_DEPLOYMENT_TARGET` for a macOS target and every header the compiler read, with their digests.
+The object of a C source stands in `obj/c-files/`, as `soften-<16 digits>.o`, with its dep file and its key. The digits come from the path of the source, so two files `util.c` in two directories do not meet. The key names the source, the compiler, the flags, the value of `MACOSX_DEPLOYMENT_TARGET` for a macOS target and every header the compiler read, with their digests. A new header that an include would take before the old one changes the key as well.
 
 A build compiles an output again when it is missing or its key differs from the one the build would write. It removes the key before the compile and writes it after, so a build that stops halfway leaves no key to trust.
 

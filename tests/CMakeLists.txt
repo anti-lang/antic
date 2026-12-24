@@ -6891,7 +6891,10 @@ endif()
 foreach(case dev release run test test_release lib_static lib_shared unchanged
         header_changed header_undone header_gone header_newer source_changed
         deps_unreadable flags_changed compiler_changed minimum minimum_kept
-        minimum_changed same_names object
+        minimum_changed arch leading_dash
+        shadow_joined shadow_separate shadow_iquote shadow_isystem
+        shadow_idirafter shadow_long shadow_quoted shadow_nested shadow_own
+        shadow_unrelated same_names object
         archive object_changed target target_no_objects host_table no_compile
         guide dependency)
     add_test(NAME anti_build_c_${case}

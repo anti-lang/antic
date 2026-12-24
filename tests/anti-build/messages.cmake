@@ -134,6 +134,14 @@ anti_message(c_flag_with_a_control_byte
     FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-DA\t-DB\"]\n"
     ARGS build
     ERR "anti: ./anti.toml: the flag -DA\t-DB of [c] holds a control byte")
+anti_message(c_flag_of_a_file_of_flags
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-O2\", \"@flags.txt\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag @flags.txt of [c] names a file of flags, and anti would not see a change of it. Write its flags in `flags`")
+anti_message(c_source_twice_in_two_spellings
+    FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/blur.c\", \"./c//./blur.c\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: [c] names the source `./c//./blur.c` twice")
 anti_message(c_sources_as_a_string
     FILES anti.toml "${manifest_package}\n[c]\nsources = \"c/blur.c\"\n"
     ARGS build
@@ -1982,6 +1990,22 @@ anti_message(c_compiler_fails
           ${app_source} "${c_app}" c/twice.c "#error \"no twice here\"\n"
     ARGS build ${tools}
     ERR_MATCH "c/twice\\.c:1:2: error: \"no twice here\"\n.*1 error generated\\.\nanti: the C compiler failed on c/twice\\.c\n")
+anti_message(c_compiler_writes_no_object
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}flags = [\"-Qunused-arguments\", \"-fsyntax-only\"]\n"
+          ${app_source} "${c_app}" c/twice.c "${c_twice}"
+    ARGS build ${tools}
+    ERR "anti: the C compiler ${CLANG_DIR}/bin/clang${EXE} ended well on c/twice.c and wrote no object")
+# clang writes no dep file for a source of LLVM IR.
+anti_message(c_compiler_writes_no_dep_file STATUS 0
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}flags = [\"-Qunused-arguments\", \"-w\", \"-x\", \"ir\"]\n"
+          ${app_source} "${c_app}" c/twice.c "define i32 @twice(i32 %n) {\n  ret i32 0\n}\n"
+    ARGS build ${tools}
+    ERR "anti: c/twice.c is compiled at every build: the C compiler wrote no dep file that anti can read")
+anti_message(c_dep_file_names_no_file STATUS 0
+    FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}flags = [\"-MT\", \"twice.o: ghost.h \"]\n"
+          ${app_source} "${c_app}" c/twice.c "${c_twice}"
+    ARGS build ${tools}
+    ERR "anti: c/twice.c is compiled at every build: its dep file names `ghost.h`, which anti cannot read")
 anti_message(c_source_missing
     FILES anti.toml "${manifest_package}\n[c]\n${c_sources}${c_clang}"
           ${app_source} "${c_app}"
@@ -1992,6 +2016,11 @@ anti_message(c_object_missing
           ${app_source} "${c_app}"
     ARGS build ${tools}
     ERR "anti: ./anti.toml: cannot read `lib/twice.o`, an object of [c]")
+anti_message(c_thin_archive
+    FILES anti.toml "${manifest_package}\n[c]\nobjects = [\"lib/twice.a\"]\n"
+          ${app_source} "${c_app}" lib/twice.a "!<thin>\n"
+    ARGS build ${tools}
+    ERR "anti: ./anti.toml: `lib/twice.a` of [c] is a thin archive, which holds no object itself. Make it without the `T` of ar")
 # A build for another target takes nothing of the host. It is refused before
 # anything is compiled: neither the module nor the C file would compile.
 anti_message(c_target_without_a_compiler

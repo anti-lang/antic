@@ -2070,7 +2070,11 @@ For a target of macOS the environment of the compiler holds the least version
 of the program in `MACOSX_DEPLOYMENT_TARGET`, unless the user has set the
 variable. What the compiler prints reaches the user as it stands. A source
 is compiled again when its bytes, a file it includes, the flags, the compiler
-or that variable changed.
+or that variable changed. It is also compiled again when a new file stands
+where an include could find it in place of the one it took. That covers the
+directories of the flags `-I`, `-iquote`, `-isystem` and `-idirafter` and
+those of the including files. A flag `@<file>` and a thin archive are
+refused, since anti would not see a change behind them.
 
 `anti build`, `anti run` and `anti test` link the objects in both modes, and
 `--lib static` and `--lib shared` put them into the library. `anti check`,
