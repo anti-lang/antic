@@ -1392,13 +1392,19 @@ each, until Eddie reviews them.
   target are refused, where other tables of the manifest ignore an unknown key.
   Reason: `flag` in place of `flags` would compile without the flags and say nothing.
 - `[provisional]` `TOOL-17`: a source that `sources` names twice, a source that does
-  not end in `.c` and a path with a control byte are refused. Reason: a source named
-  twice defines each symbol twice, and the other two follow the rules of a dependency.
+  not end in `.c` and a path or a flag with a control byte are refused. Reason: a
+  source named twice defines each symbol twice, and the other two follow the rules of
+  a dependency. Each stands on a line of a key.
 - `[provisional]` `TOOL-17`: the path of the compiler and the size, the time of change
   and the identity of its file stand for the compiler in the key. Reason: that costs
   one call, where a digest reads 126 MB at every build and `--version` starts the
   compiler. A wrapper that keeps its file while the compiler behind it changes goes
   unseen until the build directory is removed.
+- `[provisional]` `TOOL-17`: for a target of macOS anti sets
+  `MACOSX_DEPLOYMENT_TARGET` of the compiler to the least version of the program, and
+  a value of the user stays. The value goes into the key of each object. Reason: the
+  program says that it runs on 11.0, and clang alone builds C for the macOS of the
+  machine. It is no flag, so the flags stay those of the manifest.
 - `[provisional]` `TOOL-17`: an object gets no key when a header it read changed after
   the compile started, and the next build compiles the source again. Reason: anti
   learns which headers a source reads from the compile, so it has no digest from

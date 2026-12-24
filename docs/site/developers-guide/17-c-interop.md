@@ -1333,7 +1333,7 @@ A makefile or a CMake project names the C files, the compiler and its flags, and
 |---|---|
 | `sources` | the `.c` files. Another suffix is refused |
 | `compiler` | a path, or a name that `anti` finds through `PATH` |
-| `flags` | the flags, one string each. No shell reads them, so `"-I c"` is one flag with a space in it |
+| `flags` | the flags, one string each. No shell reads them, so `"-I c"` is one flag with a space in it. The manifest knows no escape, so write a flag with a double quote as `'-DNAME="x"'` |
 | `objects` | compiled objects and archives, for code that another build compiles. They need no `compiler` |
 
 Every path starts from the directory of the project. The compiler runs there as well.
@@ -1342,7 +1342,8 @@ Every path starts from the directory of the project. The compiler runs there as 
 <compiler> <flags> -MD -MF <dep file> -c <source> -o <object>
 ```
 
-- `anti` adds no other flag. Write `-g` for the lines of C in a debugger, and `-O2` for fast code. Write `-fPIC` for the shared library of a Linux target.
+- `anti` adds no other flag. For a macOS target it sets the variable `MACOSX_DEPLOYMENT_TARGET` of the compiler to 11.0, the oldest macOS that a program of Anti runs on. A value that you set yourself stays, and `-mmacosx-version-min` in `flags` wins over both.
+- Write `-g` for the lines of C in a debugger, and `-O2` for fast code. Write `-fPIC` for the shared library of a Linux target.
 - `anti build`, `anti run` and `anti test` of a project link the C code, in dev mode and in release mode. `--lib static` and `--lib shared` put it into the library.
 - `anti check`, `anti doc` and `anti fmt` compile no C.
 - `anti test` with `-I` tests files outside a project, so it takes no C code.
@@ -1367,7 +1368,7 @@ Only the `[c]` of the project that you build counts. A dependency with a `[c]` i
 
 ### How antic builds it
 
-Each object stands in `obj/c-files/` of the build directory. The compiler writes a dep file beside it, which names every header that the source read. The next build takes the digest of each of them. It compiles the source again when one differs, and also when the source, the flags or the compiler changed.
+Each object stands in `obj/c-files/` of the build directory. The compiler writes a dep file beside it, which names every header that the source read. The next build takes the digest of each of them. It compiles the source again when one differs, and also when the source, the flags, the compiler or `MACOSX_DEPLOYMENT_TARGET` changed.
 
 `anti` knows the compiler by its path and by the size, the time and the identity of its file. On macOS `/usr/bin/clang` starts the compiler of the selected Xcode, and its own file stays the same. Remove `build/` after you select another Xcode.
 
@@ -1392,7 +1393,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- A change of a variable of the environment, such as `CPATH`, compiles nothing again.
+- A change of a variable of the environment, such as `CPATH`, compiles nothing again. `MACOSX_DEPLOYMENT_TARGET` is the exception.
 - The entry function is `main` of Anti, so no C file of the project defines `main`.
 
 For a C++ programmer:

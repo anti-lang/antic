@@ -6890,7 +6890,8 @@ if(ANTIC_FAULTS)
 endif()
 foreach(case dev release run test test_release lib_static lib_shared unchanged
         header_changed header_undone header_gone header_newer source_changed
-        deps_unreadable flags_changed compiler_changed same_names object
+        deps_unreadable flags_changed compiler_changed minimum minimum_kept
+        minimum_changed same_names object
         archive object_changed target target_no_objects host_table no_compile
         guide dependency)
     add_test(NAME anti_build_c_${case}

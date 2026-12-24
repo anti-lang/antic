@@ -525,6 +525,38 @@ int platform_run(const char *const argv[])
     return platform_run_in(NULL, argv);
 }
 
+/* The program gets a copy of the environment of the tool, so the variable
+   stands in that one while the program starts. */
+int platform_run_with(const char *const argv[], const char *name,
+                      const char *value)
+{
+    PROCESS_INFORMATION info;
+    const char *before = platform_getenv(name);
+    wchar_t *wide_name = platform_widen(name);
+    wchar_t *wide_value = platform_widen(value);
+    wchar_t *wide_before = before != NULL ? platform_widen(before) : NULL;
+    int status = -1;
+
+    if (wide_name == NULL || wide_value == NULL ||
+        !SetEnvironmentVariableW(wide_name, wide_value)) {
+        fprintf(stderr, "%s: cannot run %s: %s is not set\n", tool, argv[0],
+                name);
+    } else {
+        status = start(NULL, argv, NULL, false, &info);
+        SetEnvironmentVariableW(wide_name, wide_before);
+    }
+    free(wide_name);
+    free(wide_value);
+    free(wide_before);
+    if (status != 0) {
+        return -1;
+    }
+    status = wait_for(info.hProcess, argv[0]);
+    CloseHandle(info.hProcess);
+    CloseHandle(info.hThread);
+    return status;
+}
+
 /* Run argv with the standard error or the standard output on a pipe, and
    append what it writes there to out. */
 static int capture(const char *const argv[], bool errors, struct text *out)
@@ -811,14 +843,42 @@ static int wait_for(pid_t pid, const char *name)
     return -1;
 }
 
-/* Start argv[0] with the given file actions. posix_spawnp searches PATH
-   the way a shell does. */
+/* The environment of the tool with name set to value: a copy of environ
+   whose entry of name gives way to the new one. The strings stay those of
+   environ, and the caller frees the list and entry. */
+static char **environment_with(const char *name, const char *value,
+                               struct text *entry)
+{
+    size_t length = strlen(name);
+    size_t count = 0;
+    size_t kept = 0;
+    char **list;
+    size_t i;
+
+    while (environ != NULL && environ[count] != NULL) {
+        count++;
+    }
+    list = alloc_zeroed(alloc_sum(count, 2), sizeof *list);
+    for (i = 0; i < count; i++) {
+        if (strncmp(environ[i], name, length) != 0 ||
+            environ[i][length] != '=') {
+            list[kept++] = environ[i];
+        }
+    }
+    text_appendf(entry, "%s=%s", name, value);
+    list[kept++] = entry->data;
+    list[kept] = NULL;
+    return list;
+}
+
+/* Start argv[0] with the given file actions and the environment env.
+   posix_spawnp searches PATH the way a shell does. */
 static int spawn(const char *const argv[], posix_spawn_file_actions_t *actions,
-                 pid_t *pid)
+                 char **env, pid_t *pid)
 {
     int err = ANTI_FAULT(RUN, errno,
                          posix_spawnp(pid, argv[0], actions, NULL,
-                                      (char *const *)argv, environ));
+                                      (char *const *)argv, env));
     if (err != 0) {
         fprintf(stderr, "%s: cannot run %s: %s\n", tool, argv[0],
                 strerror(err));
@@ -831,10 +891,23 @@ int platform_run(const char *const argv[])
 {
     pid_t pid;
 
-    if (spawn(argv, NULL, &pid) != 0) {
+    if (spawn(argv, NULL, environ, &pid) != 0) {
         return -1;
     }
     return wait_for(pid, argv[0]);
+}
+
+int platform_run_with(const char *const argv[], const char *name,
+                      const char *value)
+{
+    struct text entry = {0};
+    char **env = environment_with(name, value, &entry);
+    pid_t pid;
+    int started = spawn(argv, NULL, env, &pid);
+
+    free(env);
+    text_free(&entry);
+    return started == 0 ? wait_for(pid, argv[0]) : -1;
 }
 
 /* DESIGN: posix_spawn sets no working directory before POSIX.1-2024, so
@@ -887,7 +960,7 @@ static int capture(const char *const argv[], bool errors, struct text *out)
                                      errors ? STDERR_FILENO : STDOUT_FILENO);
     posix_spawn_file_actions_addclose(&actions, fds[0]);
     posix_spawn_file_actions_addclose(&actions, fds[1]);
-    started = spawn(argv, &actions, &pid);
+    started = spawn(argv, &actions, environ, &pid);
     posix_spawn_file_actions_destroy(&actions);
     close(fds[1]);
     if (started != 0) {
@@ -913,34 +986,6 @@ int platform_capture_errors(const char *const argv[], struct text *out)
     return capture(argv, true, out);
 }
 
-/* The environment of the tool with name set to value: a copy of environ
-   whose entry of name gives way to the new one. The strings stay those of
-   environ, and the caller frees the list and entry. */
-static char **environment_with(const char *name, const char *value,
-                               struct text *entry)
-{
-    size_t length = strlen(name);
-    size_t count = 0;
-    size_t kept = 0;
-    char **list;
-    size_t i;
-
-    while (environ != NULL && environ[count] != NULL) {
-        count++;
-    }
-    list = alloc_zeroed(alloc_sum(count, 2), sizeof *list);
-    for (i = 0; i < count; i++) {
-        if (strncmp(environ[i], name, length) != 0 ||
-            environ[i][length] != '=') {
-            list[kept++] = environ[i];
-        }
-    }
-    text_appendf(entry, "%s=%s", name, value);
-    list[kept++] = entry->data;
-    list[kept] = NULL;
-    return list;
-}
-
 int platform_run_lines(const char *const argv[], const char *name,
                        const char *value, platform_line_fn *each,
                        void *context)
@@ -953,7 +998,7 @@ int platform_run_lines(const char *const argv[], const char *name,
     pid_t pid;
     char buffer[4096];
     ssize_t n;
-    int err;
+    int started;
 
     env = environment_with(name, value, &entry);
     if (ANTI_FAULT(RUN, -1, pipe(fds)) != 0) {
@@ -966,16 +1011,12 @@ int platform_run_lines(const char *const argv[], const char *name,
     posix_spawn_file_actions_adddup2(&actions, fds[1], STDERR_FILENO);
     posix_spawn_file_actions_addclose(&actions, fds[0]);
     posix_spawn_file_actions_addclose(&actions, fds[1]);
-    err = ANTI_FAULT(RUN, errno,
-                     posix_spawnp(&pid, argv[0], &actions, NULL,
-                                  (char *const *)argv, env));
+    started = spawn(argv, &actions, env, &pid);
     posix_spawn_file_actions_destroy(&actions);
     close(fds[1]);
     free(env);
     text_free(&entry);
-    if (err != 0) {
-        fprintf(stderr, "%s: cannot run %s: %s\n", tool, argv[0],
-                strerror(err));
+    if (started != 0) {
         close(fds[0]);
         return -1;
     }

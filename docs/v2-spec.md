@@ -2066,8 +2066,11 @@ anti names no compiler of its own. `sources` without a `compiler` is refused,
 and a project without `sources` starts none. The compiler runs once per
 source, in the directory of the project and without a shell, as `<compiler>
 <flags> -MD -MF <dep file> -c <source> -o <object>`. anti adds no other flag.
-What the compiler prints reaches the user as it stands. A source is compiled
-again when its bytes, a file it includes, the flags or the compiler changed.
+For a target of macOS the environment of the compiler holds the least version
+of the program in `MACOSX_DEPLOYMENT_TARGET`, unless the user has set the
+variable. What the compiler prints reaches the user as it stands. A source
+is compiled again when its bytes, a file it includes, the flags, the compiler
+or that variable changed.
 
 `anti build`, `anti run` and `anti test` link the objects in both modes, and
 `--lib static` and `--lib shared` put them into the library. `anti check`,

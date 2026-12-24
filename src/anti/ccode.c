@@ -3,7 +3,15 @@
 
    DESIGN: anti runs the compiler that the manifest names and no other. It
    adds no flag that says how to compile, so no `--target`, no `-g`, no `-O2`
-   and no sanitizer. What the user reads in anti.toml is what runs. */
+   and no sanitizer. What the user reads in anti.toml is what runs.
+
+   DESIGN: for a target of macOS the compiler gets the least version that
+   antic writes into the program, in MACOSX_DEPLOYMENT_TARGET of its
+   environment. Without it clang takes the version of the machine or of its
+   SDK. The program would say that it runs on 11.0 with C code that may not,
+   and the linker warns of that for each object. A variable that the user
+   has set stays, and `-mmacosx-version-min` and the version of a
+   `--target` among the flags win in clang over both. */
 
 #include "ccode.h"
 
@@ -24,6 +32,10 @@
 
 /* The suffix of the dep file beside each object. */
 #define CCODE_DEPS_SUFFIX ".d"
+
+/* The variable by which a C compiler learns the least macOS that its code
+   runs on. */
+#define CCODE_MACOS_MIN "MACOSX_DEPLOYMENT_TARGET"
 
 /* The digits of the digest of the path of a source in the name of its
    object. */
@@ -53,6 +65,8 @@ struct ccode {
     const struct manifest_c_keys *keys;     /* of `[c]` */
     const struct manifest_c_keys *own;      /* of `[c.<target>]` */
     struct text compiler;       /* the program that runs */
+    struct text least;          /* the value of CCODE_MACOS_MIN for a target
+                                   of macOS, and empty for another */
     struct text head;           /* what every key starts with */
     struct ccode_read *reads;
     size_t read_count;
@@ -255,8 +269,21 @@ static const struct manifest_c_keys *flags_of(const struct ccode *c)
     return c->own->flags_given ? c->own : c->keys;
 }
 
-/* Find the compiler, and start the key of every object with it and the
-   flags.
+/* The value of CCODE_MACOS_MIN for the compiler: that of the user, or the
+   least version of the program. */
+static void least_macos(struct ccode *c)
+{
+    const char *given = platform_getenv(CCODE_MACOS_MIN);
+
+    if (given != NULL) {
+        text_append(&c->least, given);
+    } else {
+        text_appendf(&c->least, "%d.%d", MACOS_MIN_MAJOR, MACOS_MIN_MINOR);
+    }
+}
+
+/* Find the compiler, and start the key of every object with it, the flags
+   and the least macOS.
 
    DESIGN: the path of the compiler and the state of its file, its size, its
    time of change and its identity, stand for the compiler. A digest would
@@ -289,6 +316,10 @@ static bool compiler_find(struct ccode *c, const struct manifest_c *m)
                  id.changed, id.device, id.file);
     for (i = 0; i < flags->flag_count; i++) {
         text_appendf(&c->head, "flag %s\n", text_cstr(&flags->flags[i]));
+    }
+    if (target_info(c->target)->os == OS_MACOS) {
+        least_macos(c);
+        text_appendf(&c->head, "least %s\n", text_cstr(&c->least));
     }
     return true;
 }
@@ -342,7 +373,9 @@ static bool compiler_run(const struct ccode *c, const char *source,
     argv[count++] = source;
     argv[count++] = "-o";
     argv[count++] = object;
-    ok = platform_run(argv) == 0;
+    ok = (target_info(c->target)->os == OS_MACOS
+              ? platform_run_with(argv, CCODE_MACOS_MIN, text_cstr(&c->least))
+              : platform_run(argv)) == 0;
     free((void *)argv);
     if (!ok) {
         say_anti("the C compiler failed on %s\n", source);
@@ -521,6 +554,7 @@ bool ccode_build(const struct manifest *m, const char *manifest_path,
     }
     free(c.reads);
     text_free(&c.compiler);
+    text_free(&c.least);
     text_free(&c.head);
     return ok;
 }

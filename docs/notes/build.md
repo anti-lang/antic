@@ -94,7 +94,9 @@ path of the source. Its key holds the source, the path of the compiler with
 the state of its file, the flags, and the path and the digest of every file
 that the dep file of the last compile names. The state is what
 `platform_identity` gives, as for an archive of the runtime. `anti` never asks
-a compiler for its version, since that would start it at every build.
+a compiler for its version, since that would start it at every build. For a target of
+macOS the key also holds the value of `MACOSX_DEPLOYMENT_TARGET` that the
+compiler got, through `platform_run_with`.
 
 Which headers a source reads is known after its compile alone, so `anti` writes
 a file right before the compile. A header with the same or a later time of

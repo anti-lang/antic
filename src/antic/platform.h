@@ -110,6 +110,11 @@ void platform_binary_stdout(void);
    standard output and standard error. */
 int platform_run(const char *const argv[]);
 
+/* Run a program as platform_run does, with the environment variable name
+   set to value. */
+int platform_run_with(const char *const argv[], const char *name,
+                      const char *value);
+
 /* Run a program as platform_run does, with directory as its working
    directory, where every relative path of its arguments then starts. A
    relative argv[0] with a separator names the program from directory as

@@ -433,18 +433,20 @@ static bool c_array(const char *path, const struct anti_toml *doc,
     return true;
 }
 
-/* Whether a path of `[c]` holds no control byte, the rule of R166 of
-   "Rules of 2026-10-13" for the path of a dependency. The path stands in
-   the lines of a key. */
-static bool c_path_valid(const char *path, const struct text *name)
+/* Whether a path or a flag of `[c]`, which what says, holds no control byte,
+   the rule of R166 of "Rules of 2026-10-13" for the path of a dependency.
+   Each stands on a line of a key. The TOML reader itself refuses a line
+   break in a string and decodes no escape. */
+static bool c_text_valid(const char *path, const char *what,
+                         const struct text *name)
 {
     size_t i;
 
     for (i = 0; i < name->length; i++) {
         unsigned char byte = (unsigned char)name->data[i];
         if (byte < 0x20 || byte == 0x7f) {
-            say_anti("%s: the path %s of [c] holds a control byte\n", path,
-                     text_cstr(name));
+            say_anti("%s: the %s %s of [c] holds a control byte\n", path,
+                     what, text_cstr(name));
             return false;
         }
     }
@@ -471,10 +473,13 @@ static bool read_c_keys(const char *path, const struct anti_toml *doc,
                  &out->object_count, &out->objects_given);
     if (ok) {
         text_of_key(doc, text_cstr(&compiler), &out->compiler);
-        ok = c_path_valid(path, &out->compiler);
+        ok = c_text_valid(path, "path", &out->compiler);
+    }
+    for (i = 0; ok && i < out->flag_count; i++) {
+        ok = c_text_valid(path, "flag", &out->flags[i]);
     }
     for (i = 0; ok && i < out->object_count; i++) {
-        ok = c_path_valid(path, &out->objects[i]);
+        ok = c_text_valid(path, "path", &out->objects[i]);
     }
     text_free(&compiler);
     text_free(&flags);
@@ -586,7 +591,7 @@ static bool read_c(const char *path, const struct anti_toml *doc,
                      path, source);
             return false;
         }
-        if (!c_path_valid(path, &out->sources[i])) {
+        if (!c_text_valid(path, "path", &out->sources[i])) {
             return false;
         }
         for (j = 0; j < i; j++) {

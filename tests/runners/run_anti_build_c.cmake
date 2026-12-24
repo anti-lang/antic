@@ -39,6 +39,11 @@
 #   deps_unreadable       a dep file that is empty compiles its file again
 #   flags_changed         another flag compiles every file again
 #   compiler_changed      and so does another file of the compiler
+#   minimum               a [c] of a source and a compiler alone builds for the
+#                         macOS that the program runs on, so the whole
+#                         standard error is empty, in either mode
+#   minimum_kept          MACOSX_DEPLOYMENT_TARGET of the user stays
+#   minimum_changed       and another value of it compiles again
 #   same_names            two util.c of two directories
 #   object                an object of `objects`
 #   archive               an archive of `objects`, through a symbolic link
@@ -319,6 +324,56 @@ elseif(CASE STREQUAL "compiler_changed")
                ARGS build)
         expect("the build after it" 0 ARGS build)
     endforeach()
+elseif(CASE MATCHES "^minimum")
+    if(NOT HOST MATCHES "^macos-")
+        message("SKIP: the least version is one of macOS")
+        return()
+    endif()
+    # The least version stands in tools/target-compile.cmake as well, whose
+    # triple ends in it.
+    string(REGEX MATCH "[0-9.]+$" least "${triple}")
+    string(REGEX REPLACE "\\..*" "" least "${least}")
+    write_project("[c]\nsources = [\"c/least.c\"]\ncompiler = \"${CLANG}\"\n")
+    file(WRITE "${project}/src/com/example/app.anti" [[
+//! A program that prints the least macOS that its C code was built for.
+
+import anti.c;
+import anti.io;
+
+extern fn least() -> c.int;
+
+fn main() -> int
+{
+	io.println(f"least {least() / 10000}");
+	return 0;
+}
+]])
+    file(WRITE "${project}/c/least.c" "int least(void);\nint least(void)\n{\n    return __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__;\n}\n")
+    set(name MACOSX_DEPLOYMENT_TARGET)
+    if(CASE STREQUAL "minimum")
+        foreach(mode dev release)
+            set(option "")
+            if(mode STREQUAL "release")
+                set(option --release)
+            endif()
+            expect("a ${mode} build" 0 ENV --unset=${name}
+                   ARGS build ${option})
+            if(NOT RUN_ERR STREQUAL "")
+                message(FATAL_ERROR "a ${mode} build printed\n${RUN_ERR}")
+            endif()
+            expect_program("the ${mode} program" ${mode} "least ${least}\n")
+        endforeach()
+    elseif(CASE STREQUAL "minimum_kept")
+        expect("the variable of the user" 0 ENV ${name}=13.0 ARGS build)
+        expect_program("the program" dev "least 13\n")
+    else()
+        expect("no variable" 0 ENV --unset=${name} ARGS build)
+        expect_program("the first program" dev "least ${least}\n")
+        expect("the variable of the user" 0 ENV ${name}=13.0 ARGS build)
+        expect_program("the second program" dev "least 13\n")
+        expect("no variable again" 0 ENV --unset=${name} ARGS build)
+        expect_program("the third program" dev "least ${least}\n")
+    endif()
 elseif(CASE STREQUAL "same_names")
     write_project("[c]\nsources = [\"a/util.c\", \"b/util.c\"]\ncompiler = \"${CLANG}\"\n${flags}")
     file(WRITE "${project}/a/util.c" "#include \"../c/twice.h\"\n${twice_c}")

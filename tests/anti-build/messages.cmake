@@ -130,6 +130,10 @@ anti_message(c_path_with_a_control_byte
     FILES anti.toml "${manifest_package}\n[c]\nobjects = [\"c/a\tb.o\"]\n"
     ARGS build
     ERR "anti: ./anti.toml: the path c/a\tb.o of [c] holds a control byte")
+anti_message(c_flag_with_a_control_byte
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-DA\t-DB\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag -DA\t-DB of [c] holds a control byte")
 anti_message(c_sources_as_a_string
     FILES anti.toml "${manifest_package}\n[c]\nsources = \"c/blur.c\"\n"
     ARGS build
