@@ -2111,7 +2111,7 @@ fn squire() -> *Hero
 }
 ```
 
-`return s;` is refused where the `=` stands before it in the same block with no call between. Beside the object such a value goes where the program needs it. `g.player = p; g.all.push(p);` compiles for a local `g` that owns `player` and lists its heroes in `all`. An `=` takes an element out as it does a field: `let p = h.parts[0]; h.parts[0] = none; return p;`. In a loop `for i, x in h.parts` the line `h.parts[i] = none;` does it for `x`. A loop that moves every hero to another list empties the first one after it: `for x in g.items { out.push(x); } g.items.clear();`.
+`return s;` is refused where the `=` stands before it in the same block with no call between. Beside the object such a value goes where the program needs it. `g.player = p; g.all.push(p);` compiles for a local `g` that owns `player` and lists its heroes in `all`. An `=` takes an element out as it does a field: `let p = h.parts[0]; h.parts[0] = none; return p;`. In a loop `for i, x in h.parts` the line `h.parts[i] = none;` does it for `x`. A loop that moves every hero to another list empties the first one after it: `for x in g.items { out.push(x); } g.items.clear();`. For a `return` the `=` or the call stands before it, since a `defer` does not count there. A place outside that holds an element for a moment is refused as well, `current = x; show(); current = none;`.
 
 One object has one owner. A name at two `own` fields of a literal is refused, `Game { player: e, boss: e }`. So is `g.player = e; g.boss = e;` in the block of a local `g`, unless a later line empties a field or calls a function that reaches `g`. A class with a `destruct` is left out, because its `destruct` may empty one of the two.
 
@@ -2457,6 +2457,7 @@ The check sees one function, and what a type does not show it does not see. Each
 - A value given to a field, `g.player = e;`, and then used in another form than a plain `return e;`: `out.push(e);`, `return e.s;` or `return (e, 1);`. The same holds for an element `x` that goes through a function, `return id(x);`.
 - A place inside a collection that also stores a pointer of that type. The `iter` of a pool with `nodes: [8]Node` and `first: ?*Node` may give `&self.nodes[i]`, and the check takes it for a pointer that the program put in.
 - A value that goes into an own list of a local and is used on, `g.items.push(e); return e;`. The same holds for a function that stores it, `h.set(t); return t;`, for a swap, and for an `=` in another block or before a call.
+- An element that goes to a list outside, with a call after it that could have emptied the object: `for x in g.items { out.push(x); } return g.items.len();`. The check does not know what the call does. It also takes a pointer or a text in a later local for a way to the object. So `let s = "done"; io.println(s);` after the loop has the same effect.
 - Another name for a given value, `let u = t; h.s = t; return u;`, and a part read before, `let n = e.next; g.player = e; return n;`.
 - An element of an own list that your own iterator walks, or that went through a second list: `for x in g.items { g.all.push(x); }` and then `for y in g.all { out.push(y); }`.
 - An element that a local object owns, stored through a pointer: `let w = world(); for x in g.items { w.hero = x; }`.

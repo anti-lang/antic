@@ -832,7 +832,9 @@ each, until Eddie reviews them.
   none`, is one to that place. A store passes as well where a statement that may run
   after it, up to the end of the block of the object, holds an `=` to an `own` place or
   a call that gets a way to the object: `for x in g.items { out.push(x); }
-  g.items.clear();`. A `return` looks at what stands before it alone. An object whose
+  g.items.clear();`. A `return` looks at what stands before it alone, and a `defer` does
+  not count for it: `defer g.items.clear(); for x in g.items { return x; }` stays
+  refused, as `defer g.player = none; return g.player;` is. An object whose
   `destruct` may empty the place is left out. A value lent to a place outside, `current
   = x; show(); current = none;`, stays refused, as the read of a field is. Reason: each
   is a pointer to an object of `alloc`, which programs share beside its owner, and a
@@ -854,7 +856,11 @@ each, until Eddie reviews them.
   program walks is one, and so is one that went through another list, `for x in g.items
   { g.all.push(x); }` and then `for y in g.all { out.push(y); }`. An element or a given
   value stored behind a pointer of a local is one too, and so is one in an object of
-  `alloc` that is returned. Reason: a function or a list between hides the owner.
+  `alloc` that is returned. The last is a store before a call that only seems to reach
+  the object. The check takes any pointer or text in a local declared after the store
+  for a way to it, as in `for x in g.items { o.push(x); } let s = "done";
+  io.println(s);`. A call that reaches the object without emptying it counts as well,
+  `return g.items.len();`. Reason: a function or a list between hides the owner.
 - `[provisional]` `M-11`: two results of a call stay open past `as?`: a text of
   a local, `if let l = text_of(b.text()) as? *L { return l.t; }` of a `Builder` `b`, and a
   part of a tuple, `let (b, i) = pair(&x);` with `b as? *L`. Reason: the class of the
