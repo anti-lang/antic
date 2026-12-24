@@ -66,7 +66,10 @@ set(TEXTS_ANTI
 set(TEXTS_INDIRECT
     "lexer.c|prefix->refused|`fr\\\"` is not a prefix, write `rf\\\"`"
     # `refuse` of the file wrote the text, and its own row reads each.
-    "sema_json.c|text_cstr(&w.refusal)|%s %s a function, which has no text")
+    "sema_json.c|text_cstr(&w.refusal)|%s %s a function, which has no text"
+    # `anti_rt_regex_refusal_into` of src/rt/regex.c writes the whole text,
+    # and the guard does not read the runtime.
+    "sema_pattern.c|message|%s")
 
 # A `;`, a `[`, a `]` and a `\` are bytes a CMake list reads, so every
 # text is held with four other bytes in their place.

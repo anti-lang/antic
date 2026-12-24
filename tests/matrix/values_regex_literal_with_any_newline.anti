@@ -1,0 +1,12 @@
+//! antic refuses the setting `(*ANY)` in a pattern literal, since PCRE2 then
+//! reads outside a text with bad UTF-8. The message says what matches the same
+//! line ends, and its place is that of the setting [R-1] [R-6].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"(*UCP)(*ANY)(?m)^b".find("a\nb") != none;
+	io.println(f"{found}");
+	return 0;
+}

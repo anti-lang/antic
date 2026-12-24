@@ -24,7 +24,7 @@ bool pattern_compiles(const char *bytes, size_t length, size_t *offset,
         return true;
     }
     *offset = (size_t)at;
-    (void)anti_rt_regex_refusal_into(code, -1, (unsigned char *)message,
+    (void)anti_rt_regex_refusal_into(code, at, (unsigned char *)message,
                                      (int64_t)room);
     return false;
 }

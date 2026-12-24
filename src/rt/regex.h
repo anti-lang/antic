@@ -20,8 +20,9 @@
 
 /* The compiled form of the pattern of length bytes at bytes, or NULL when
    it does not compile. Then *code holds the error number of PCRE2 and
-   *offset the byte of the pattern where PCRE2 stopped. The caller owns
-   the handle and gives it back with anti_rt_regex_free. */
+   *offset the byte of the pattern where PCRE2 stopped, or *code one of the
+   two numbers below and *offset the byte of the setting. The caller owns the
+   handle and gives it back with anti_rt_regex_free. */
 void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
                             int32_t *code, int64_t *offset);
 
@@ -29,6 +30,11 @@ void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
    searches a text holding bad UTF-8. */
 void *anti_rt_regex_compile_lenient(const unsigned char *bytes,
                                     int64_t length);
+
+/* The numbers of a pattern refused for its setting `(*ANY)` or `(*ANYCRLF)`.
+   PCRE2 numbers the errors of a compile from 101 on. */
+#define ANTI_RT_REGEX_ANY 1
+#define ANTI_RT_REGEX_ANYCRLF 2
 
 /* Give back what one of the two made. A NULL does nothing. */
 void anti_rt_regex_free(void *compiled);
@@ -44,8 +50,8 @@ void anti_rt_regex_message_into(int32_t code, unsigned char *out,
 /* Write why a pattern did not compile into out, a buffer of room bytes,
    ended by a NUL and cut to fit: the words of the error number code and
    the byte offset, as `BadPattern` and the refusal of a literal give
-   them. An offset below 0 leaves the byte out, which the checker writes
-   itself. Returns the count of bytes before the NUL. */
+   them. An offset below 0 leaves the byte out. Returns the count of bytes
+   before the NUL. */
 int64_t anti_rt_regex_refusal_into(int32_t code, int64_t offset,
                                    unsigned char *out, int64_t room);
 

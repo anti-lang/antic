@@ -1800,6 +1800,37 @@ A text may hold bytes that are no UTF-8, as a line of a file in another encoding
 
 `\d`, `\w` and `\s` mean their ASCII sets, and a pattern that starts with `(*UCP)` gives them their Unicode meaning. The flags are the inline flags of PCRE2, as `(?i)`.
 
+antic and `regex.compile` refuse the settings `(*ANY)` and `(*ANYCRLF)` at the start of a pattern. With them PCRE2 may read outside a text that holds bad UTF-8. `\R` matches every line end that `(*ANY)` knows, and `(?:\r\n|\n|\r)` the three of `(*ANYCRLF)`. The settings `(*LF)`, `(*CR)`, `(*CRLF)`, `(*NUL)` and `(*BSR_ANYCRLF)` stay, and with the last one `\R` knows the same three line ends alone.
+
+`(?m)^` and `(?m)$` take only LF for a line end. `(?<=\A|\R)` before a pattern and `(?=\R|\z)` after it hold at every line end, and neither takes the line end into the match. The second one alone, with no character before it, also holds between a CR and its LF.
+
+```anti
+import anti.io;
+
+fn main() -> int
+{
+	let lines = "ab\r\nb\n\nb\rb\u{2028}ba";
+	for m in re"(?<=\A|\R)b".find_all(lines) {
+		io.println(f"starts a line: {m.start}");
+	}
+	for m in re"b(?=\R|\z)".find_all(lines) {
+		io.println(f"ends a line: {m.start}");
+	}
+	return 0;
+}
+```
+
+```text output
+starts a line: 4
+starts a line: 7
+starts a line: 9
+starts a line: 13
+ends a line: 1
+ends a line: 4
+ends a line: 7
+ends a line: 9
+```
+
 ```anti
 //! name: pats
 import anti.io;

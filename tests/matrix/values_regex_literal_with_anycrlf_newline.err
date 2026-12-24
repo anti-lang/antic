@@ -1,0 +1,1 @@
+values_regex_literal_with_anycrlf_newline.anti:8:17: error: the setting `(*ANYCRLF)` at byte 0 is not allowed, match a line end with `(?:\r\n|\n|\r)`

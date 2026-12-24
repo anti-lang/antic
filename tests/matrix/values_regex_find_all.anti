@@ -26,8 +26,6 @@ fn main() -> int
 	walk("after a match", re"\b|a", "a");
 	walk("cr lf", re"(*CRLF)x*", "a\r\nb");
 	walk("cr and lf", re"x*", "a\r\nb");
-	walk("any line end", re"(*ANY)(?m)$", "a\r\nb");
-	walk("anycrlf", re"(*ANYCRLF)(?m)$", "a\r\nb");
 	walk("lf", re"(*LF)(?m)$", "a\r\nb");
 	let sum = 0;
 	let pairs = re"(\w)=(\d)";

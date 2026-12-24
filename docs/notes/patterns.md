@@ -62,6 +62,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   The walk then steps on by one character and finds the empty match before the bad byte.
   `run_end` of the walk holds the place of the bad byte until the walk passes it.
 - The compile refuses `\C`, whose match would cut a character.
+- `refused_newline` of `src/rt/regex.c` refuses `(*ANY)` and `(*ANYCRLF)` for antic and for
+  `compile`. It asks PCRE2 for the newline of the compiled pattern, so `[(*ANY)]` is text.
+  The two alone make PCRE2 call `_pcre2_is_newline_8` and `_pcre2_was_newline_8`, which
+  read a cut character at its full length.
 - `compile` hands the runtime a record of the heap for the code and the offset. By `M-11`
   the result of a call that took the address of a local counts as a reference to it.
 - `Regex.literal` marks its object as kept, and the runtime the pattern of PCRE2, so

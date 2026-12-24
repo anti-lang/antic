@@ -39,10 +39,39 @@ static void compile_failed(int error, int64_t length)
     }
 }
 
+/* DESIGN: a pattern whose newline is `(*ANY)` or `(*ANYCRLF)` is refused, by
+   R-1 of docs/v2-spec.md. PCRE2 then reads the character beside a place at its
+   full length, also where a bad byte cuts it. In a text with bad UTF-8 it so
+   reads outside the text and may take a cut character for a newline. The other
+   newlines are compared byte by byte inside the text. PCRE2 says which newline
+   the pattern has, so the same letters in the middle of a pattern are text.
+   The settings stand at its start, so the first of that name is the setting.
+   Gives the number of the refusal, or 0. */
+static int32_t refused_newline(const pcre2_code *compiled,
+                               const unsigned char *bytes, int64_t *offset)
+{
+    const char *setting;
+    uint32_t newline = 0;
+    int64_t at = 0;
+
+    (void)pcre2_pattern_info(compiled, PCRE2_INFO_NEWLINE, &newline);
+    if (newline != PCRE2_NEWLINE_ANY && newline != PCRE2_NEWLINE_ANYCRLF) {
+        return 0;
+    }
+    setting = newline == PCRE2_NEWLINE_ANY ? "(*ANY)" : "(*ANYCRLF)";
+    while (memcmp(bytes + at, setting, strlen(setting)) != 0) {
+        at++;
+    }
+    *offset = at;
+    return newline == PCRE2_NEWLINE_ANY ? ANTI_RT_REGEX_ANY
+                                        : ANTI_RT_REGEX_ANYCRLF;
+}
+
 void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
                             int32_t *code, int64_t *offset)
 {
     int error = 0;
+    int32_t refused;
     PCRE2_SIZE at = 0;
     pcre2_code *compiled = pcre2_compile(bytes, (PCRE2_SIZE)length,
                                          TEXT_OPTIONS, &error, &at, NULL);
@@ -51,6 +80,13 @@ void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
         compile_failed(error, length);
         *code = (int32_t)error;
         *offset = (int64_t)at;
+        return NULL;
+    }
+    refused = refused_newline(compiled, bytes, offset);
+    if (refused != 0) {
+        *code = refused;
+        pcre2_code_free(compiled);
+        return NULL;
     }
     return compiled;
 }
@@ -105,6 +141,14 @@ int64_t anti_rt_regex_refusal_into(int32_t code, int64_t offset,
     if (code == PCRE2_ERROR_MISSING_CLOSING_PARENTHESIS) {
         n = snprintf((char *)out, (size_t)room,
                      "the pattern misses a closing parenthesis%s", at);
+    } else if (code == ANTI_RT_REGEX_ANY) {
+        n = snprintf((char *)out, (size_t)room,
+                     "the setting `(*ANY)`%s is not allowed, match a line "
+                     "end with `\\R`", at);
+    } else if (code == ANTI_RT_REGEX_ANYCRLF) {
+        n = snprintf((char *)out, (size_t)room,
+                     "the setting `(*ANYCRLF)`%s is not allowed, match a line "
+                     "end with `(?:\\r\\n|\\n|\\r)`", at);
     } else {
         anti_rt_regex_message_into(code, text, sizeof text);
         n = snprintf((char *)out, (size_t)room, "malformed pattern: %s%s",

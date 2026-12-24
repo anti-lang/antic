@@ -1,0 +1,41 @@
+//! `regex.compile` fails for the settings `(*ANY)` and `(*ANYCRLF)` with what
+//! antic says of a literal, and the code is no number of PCRE2 [R-7]. The other
+//! settings compile, and so do the same letters as text. What the messages name
+//! matches the line ends that the two settings gave [R-1] [R-6].
+
+import anti.io;
+import anti.regex;
+
+fn walk(pattern: str, s: str)
+{
+	let r = regex.compile(pattern) catch e {
+		io.println(f"{e.message}, code {e.code}");
+		return;
+	};
+	defer delete(r);
+	io.print(f"{pattern}:");
+	for m in r.find_all(s) {
+		io.print(f" {m.start}-{m.end}");
+	}
+	io.println("");
+}
+
+fn main() -> int
+{
+	let lines = "a\r\nb\nc\rd\u{2028}e";
+	walk("(*ANY)(?m)$", lines);
+	walk("(*ANYCRLF)(?m)$", lines);
+	walk("(*LF)(*ANY)(*ANY)a", lines);
+	walk(r"\R", lines);
+	walk(r"(?:\r\n|\n|\r)", lines);
+	walk("(*ANY)(*LF)(?m)$", lines);
+	walk("(*LF)(?m)$", lines);
+	walk("(*CR)(?m)$", lines);
+	walk("(*CRLF)(?m)$", lines);
+	walk("(*NUL)(?m)$", lines);
+	walk(r"(*BSR_ANYCRLF)\R", lines);
+	walk("[(*ANY)]", "(*ANY)");
+	walk(r"\(\*ANY\)", "(*ANY)");
+	walk(r"\(\*ANYCRLF\)", "(*ANYCRLF)");
+	return 0;
+}

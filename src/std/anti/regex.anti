@@ -36,7 +36,8 @@ const REFUSAL_ROOM: int = 320;
 /// A pattern that does not compile.
 ///
 /// The code is PCRE2's number of the error, and the message names the byte of
-/// the pattern where PCRE2 stopped.
+/// the pattern where PCRE2 stopped. The code is 1 for the setting `(*ANY)` and
+/// 2 for `(*ANYCRLF)`, which no pattern may have.
 pub class BadPattern inherits lang.Error
 {
 	/// The failure of a pattern with a code and a copy of `message`.

@@ -82,12 +82,11 @@ struct pattern {
 
 /* DESIGN: whether code may search one run of valid UTF-8 of a text with bad
    UTF-8, where the second form would search the whole. A run is no text of its
-   own for `\A`, `\G`, `\z` and `\Z`. A `(*` may ask for another newline, whose
-   search reads on both sides of a bad byte, or start a verb. Where every match
-   starts after a newline or at the start of the text, as for `.*` and `(?m)^`,
-   the second form passes over the first line after a bad byte. One look at the
-   text decides, and takes such letters after an escaped backslash for the escape
-   as well, which costs time and no match. */
+   own for `\A`, `\G`, `\z` and `\Z`. A `(*` may ask for another newline or start
+   a verb. Where every match starts after a newline or at the start of the text,
+   as for `.*` and `(?m)^`, the second form passes over the first line after a
+   bad byte. One look at the text decides, and takes such letters after an
+   escaped backslash for the escape as well, which costs time and no match. */
 static bool searches_in_runs(const struct pattern *p)
 {
     uint32_t first = 0;
@@ -302,8 +301,7 @@ static int crlf_newline(const void *pattern)
 
     (void)pcre2_pattern_info(code_of(pattern), PCRE2_INFO_NEWLINE,
                              &newline);
-    return newline == PCRE2_NEWLINE_CRLF || newline == PCRE2_NEWLINE_ANY ||
-           newline == PCRE2_NEWLINE_ANYCRLF;
+    return newline == PCRE2_NEWLINE_CRLF;
 }
 
 /* The bytes of the character that the byte lead starts, 1 for a byte that

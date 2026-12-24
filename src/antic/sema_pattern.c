@@ -91,8 +91,7 @@ struct type *sema_check_pattern(struct checker *c, struct expr *e)
 
     if (!pattern_compiles(e->as.text.bytes, e->as.text.length, &offset,
                           message, sizeof message)) {
-        sema_error_at(c, pattern_position(e, offset), "%s at byte %zu",
-                      message, offset);
+        sema_error_at(c, pattern_position(e, offset), "%s", message);
         return sema_builtin(c, TYPE_ERROR);
     }
     t = regex_type(c, e->pos, &e->symbol);

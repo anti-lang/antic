@@ -1507,6 +1507,10 @@ each, until Eddie reviews them.
 - `[provisional]` `R-4`, `R-6`: the search after an empty match looks at its own place
   alone and ends at the next bad byte. A match limit past that byte ends the walk when the
   walk comes there, and the matches before it stand. Reason: a valid text gives the same.
+- `[provisional]` `R-1`, `R-6`, `R-7`: a pattern with the setting `(*ANY)` or `(*ANYCRLF)`
+  is refused, by antic and by `compile`, whose code is 1 or 2. The message names `\R` or
+  `(?:\r\n|\n|\r)`, which match the same line ends. Reason: PCRE2 then reads outside a text
+  with bad UTF-8 and may find a match in the wrong place, and its sources are not patched.
 - `[provisional]` `B-2`: the values of a check stand before its place, as in
   `trap: index out of bounds: index 4, length 2 at f.anti:3:9`. The place is the
   start of the expression that fails, the index of an index and the `for` of a

@@ -1,0 +1,11 @@
+//! antic refuses the setting `(*ANYCRLF)` in a pattern literal, as it does
+//! `(*ANY)`, and names the three line ends of this one [R-1] [R-6].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"(*ANYCRLF)(?m)^b".find("a\nb") != none;
+	io.println(f"{found}");
+	return 0;
+}

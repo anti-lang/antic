@@ -32,12 +32,6 @@ cr and lf 2..2
 cr and lf 3..3 
 cr and lf 4..4 
 cr and lf: 5
-any line end 1..1 
-any line end 4..4 
-any line end: 2
-anycrlf 1..1 
-anycrlf 4..4 
-anycrlf: 2
 lf 2..2 
 lf 4..4 
 lf: 2

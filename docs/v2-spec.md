@@ -1380,7 +1380,9 @@ fn main() -> int
 `R-1`. `re"..."` is a raw literal of type `*Regex`, and `re#"..."#` takes
 quotes inside. antic compiles every literal with the pinned PCRE2 in UTF
 mode. A malformed one is refused at the byte PCRE2 names: "the pattern
-misses a closing parenthesis at byte 4".
+misses a closing parenthesis at byte 4". The settings `(*ANY)` and
+`(*ANYCRLF)` are refused at their byte, and the message names what matches
+the same line ends.
 
 `R-2`. Each module compiles its literals once, before `main`. A literal
 never fails at run time and lives until the program exits.
