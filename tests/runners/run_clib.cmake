@@ -15,8 +15,9 @@
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names, joined_names,
-#             near_names, guard_taken, out_names, type_order, error_in_field,
-#             error_in_pointer, error_in_optional,
+#             near_names, guard_taken, guard_digit, out_names,
+#             type_order, error_in_field, error_in_pointer,
+#             error_in_optional,
 #             levels, notice_static, options_static or
 #             memory_checks_static
 #   CC        the C compiler of the build, with its options
@@ -437,6 +438,22 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
             endif()
         endforeach()
     endif()
+elseif(CASE STREQUAL "guard_digit")
+    # The name of the file gives the include guard, and no macro starts with
+    # a digit. [P-11]
+    file(MAKE_DIRECTORY "${dir}")
+    antic_build(OUTPUT tool_stdout COMMAND --lib static
+                --llvm-ar "${LLVM_AR}" --runtime "${RUNTIME}"
+                -I "${SOURCES}" -o "${dir}/${PREFIX}3d${STATIC_SUFFIX}"
+                "${SOURCES}/com/example/joined_names.anti")
+    file(READ "${dir}/3d.h" header)
+    string(FIND "${header}" "\n#ifndef LIB3D_H\n#define LIB3D_H\n" at)
+    if(at EQUAL -1)
+        message(FATAL_ERROR "3d.h has no include guard LIB3D_H:\n${header}")
+    endif()
+    file(WRITE "${dir}/include.c"
+         "#include \"3d.h\"\n\nint main(void)\n{\n    return 0;\n}\n")
+    tool_run("" ${CC} -std=c11 -fsyntax-only -I "${dir}" "${dir}/include.c")
 elseif(CASE STREQUAL "forged_notice")
     # A trace reads the build id of a module from its notice
     # anti_licenses, here the one a C program carries. A notice in the

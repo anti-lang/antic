@@ -1181,7 +1181,8 @@ module with the name of another in the header is refused, also where that one
 is an item of an imported library. The name of
 an enum is a tag of C, so a function of an imported library may share it.
 The include guard is the name of the header in capitals with `_H`, and it
-gets a trailing `_` where a name of the header is that word. Two parameters
+gets a trailing `_` where a name of the header is that word. A name that
+starts with a digit gets `LIB` before it, so `3d.h` has `LIB3D_H`. Two parameters
 of a function and two fields of a type with one name in the header are
 refused. The pointer of the result of a `may fail` function gives way to
 them.

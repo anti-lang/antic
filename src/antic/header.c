@@ -1134,6 +1134,11 @@ static void guard_name(struct text *out, const char *name,
 {
     size_t i;
 
+    /* DESIGN: no name of C starts with a digit, and one that starts with `_`
+       is reserved for the file scope, so `3d` gives `LIB3D_H`. */
+    if (name[0] >= '0' && name[0] <= '9') {
+        text_append(out, "LIB");
+    }
     for (i = 0; name[i] != '\0'; i++) {
         char c = name[i];
         text_appendf(out, "%c", (c >= 'a' && c <= 'z') ? (char)(c - 32)
