@@ -1476,3 +1476,10 @@ each, until Eddie reviews them.
   calls `read` on linux-arm64 alone, a name that programs and the guide export. The
   tests of `anti.audio` give miniaudio an `export fn dlopen` that refuses, so no device
   opens, and they need an object of C for it first.
+- [provisional] A program that defines functions with C names writes `no-builtin-<name>`
+  for each on every function of its LLVM text, and for a name that starts with `_`
+  the name without it as well. Reason: LLVM made `pow(2.0, x)` a call of an exported
+  `exp2`, and computed `floor(2.5)` where the program has a `floor` of its own. The
+  attribute stops both for that name alone, and needs no list of the names that LLVM
+  knows. A program without such a function keeps its bytes. One whose names LLVM does
+  not know keeps its code, and its build id changes, since that digests the text.

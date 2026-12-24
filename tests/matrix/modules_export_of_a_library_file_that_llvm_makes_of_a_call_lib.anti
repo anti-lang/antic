@@ -1,0 +1,9 @@
+//! A library module that exports an `exp2` of its own.
+
+pub let calls: int = 0;
+
+export fn exp2(x: f64) -> f64
+{
+	calls += 1;
+	return -1.0;
+}

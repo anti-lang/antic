@@ -1,0 +1,15 @@
+//! The library module exports `exp2`, and the program calls `pow(2.0, x)`,
+//! which LLVM would turn into a call of it. The call runs `pow` of C. [P-11]
+
+import anti.io;
+import matrix.modules_export_of_a_library_file_that_llvm_makes_of_a_call_lib as own;
+
+extern fn pow(x: f64, y: f64) -> f64;
+
+fn main(args: []str) -> int
+{
+	let x = args.len as f64 + 2.0;
+	io.println(f"2 to the power of 3: {pow(2.0, x)}, calls {own.calls}");
+	io.println(f"exp2 of the library: {own.exp2(x)}, calls {own.calls}");
+	return 0;
+}

@@ -523,7 +523,7 @@ The work orders of v1 and what each session built stand in this section of
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
   `host=windows`, and the lines of T841, T921, T1064, T1101, T1105, T1106,
-  T1110, T1113, T1400, T1426 and T1460.
+  T1110, T1113, T1400 and T1426.
   The ASan and the UBSan builds run 7545 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths

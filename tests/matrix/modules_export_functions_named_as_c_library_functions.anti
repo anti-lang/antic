@@ -1,0 +1,96 @@
+//! LLVM knows the functions of the C library by name. It makes a call of one
+//! into a call of another, and computes a call of some itself. A program that
+//! exports a function with such a name has a function of its own, so its body
+//! runs for each call, and no call of another function becomes one of it. The
+//! count shows each run. [P-11]
+
+import anti.c;
+import anti.io;
+
+extern fn cos(x: f64) -> f64;
+extern fn exp2(x: f64) -> f64;
+extern fn pow(x: f64, y: f64) -> f64;
+extern fn sin(x: f64) -> f64;
+extern fn sprintf(out: ?*byte, form: ?*byte, ...) -> c.int;
+
+let calls: int = 0;
+
+// The functions that LLVM would call for `pow(10.0, x)`, for `exp2` of a whole
+// number, for `pow(x, 0.5)`, for `sin` beside `cos` and for `sprintf` of "%s".
+// macOS calls its exp10 `__exp10`.
+export fn __exp10(x: f64) -> f64
+{
+	calls += 1;
+	return -11.0;
+}
+
+export fn ldexp(x: f64, n: c.int) -> f64
+{
+	calls += 1;
+	return -12.0;
+}
+
+export fn sqrt(x: f64) -> f64
+{
+	calls += 1;
+	return -13.0;
+}
+
+export fn sincos(x: f64, s: *f64, c: *f64)
+{
+	calls += 1;
+	*s = -14.0;
+	*c = -15.0;
+}
+
+export fn strcpy(to: *byte, from: *byte) -> *byte
+{
+	calls += 1;
+	return to;
+}
+
+export fn stpcpy(to: *byte, from: *byte) -> *byte
+{
+	calls += 1;
+	return to;
+}
+
+// Three that LLVM computes where the argument is known, or turns into an
+// instruction.
+export fn floor(x: f64) -> f64
+{
+	calls += 1;
+	return x + 100.0;
+}
+
+export fn abs(x: c.int) -> c.int
+{
+	calls += 1;
+	return x + 100;
+}
+
+export fn isdigit(x: c.int) -> c.int
+{
+	calls += 1;
+	return x + 100;
+}
+
+fn main(args: []str) -> int
+{
+	let one = args.len;
+	let x = one as f64;
+	io.println(f"pow of 10: {pow(10.0, x + 1.0)}, calls {calls}");
+	io.println(f"exp2 of a whole number: {exp2((one + 2) as i32 as f64)}, calls {calls}");
+	io.println(f"pow with 0.5: {pow(x + 8.0, 0.5)}, calls {calls}");
+	let both = sin(x - 1.0) + cos(x - 1.0);
+	io.println(f"sin and cos of 0: {both}, calls {calls}");
+	let room: [8]byte = [0; 8];
+	let written = sprintf(&room[0], "%s".ptr, "text".ptr) as int;
+	io.println(f"sprintf: {written}, calls {calls}");
+	io.println(f"floor: {floor(2.5)}, calls {calls}");
+	io.println(f"abs: {abs(-3 as c.int)}, calls {calls}");
+	io.println(f"isdigit: {isdigit(48 as c.int)}, calls {calls}");
+	io.println(f"sqrt: {sqrt(9.0)}, calls {calls}");
+	io.println(f"ldexp: {ldexp(1.0, 3 as c.int)}, calls {calls}");
+	return 0;
+}

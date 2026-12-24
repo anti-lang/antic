@@ -1,0 +1,11 @@
+exit 0
+pow of 10: 100, calls 0
+exp2 of a whole number: 8, calls 0
+pow with 0.5: 3, calls 0
+sin and cos of 0: 1, calls 0
+sprintf: 4, calls 0
+floor: 102.5, calls 1
+abs: 97, calls 2
+isdigit: 148, calls 3
+sqrt: -13, calls 4
+ldexp: -12, calls 5

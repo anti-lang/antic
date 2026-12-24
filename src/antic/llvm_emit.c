@@ -338,6 +338,40 @@ static void declaration(struct emitter *e, const struct ir_function *f)
     }
 }
 
+/* Append `no-builtin-<name>` for each function with a C name that a module of
+   the program defines. DESIGN: LLVM knows the functions of the C library by
+   name. It makes a call of one into a call of another, as pow(2.0, x) into
+   exp2(x), and computes a call of some itself. With the attribute, as clang
+   writes it for -fno-builtin-<name>, it does neither for that name in the
+   function that carries it. It stands on every function, so a program that
+   defines no such name keeps every call that LLVM improves. A name that LLVM
+   does not know changes nothing. The full LTO keeps the attribute per
+   function. T1460 of docs/audit/tests-findings.md. */
+static void own_c_names(struct emitter *e)
+{
+    size_t i;
+
+    for (i = 0; i < e->m->function_count; i++) {
+        const struct ir_function *f = e->m->functions[i];
+        struct text name = {0};
+        const char *plain;
+
+        if (!f->exported || f->module == NULL) {
+            continue;
+        }
+        target_c_name(&name, f->name);
+        text_appendf(e->out, " \"no-builtin-%s\"", text_cstr(&name));
+        /* LLVM gives a function two names where a system has its own, as
+           __exp10 of macOS for exp10, and the attribute takes the plain
+           one. */
+        plain = text_cstr(&name) + strspn(text_cstr(&name), "_");
+        if (plain != text_cstr(&name)) {
+            text_appendf(e->out, " \"no-builtin-%s\"", plain);
+        }
+        text_free(&name);
+    }
+}
+
 /* DESIGN: every Anti function is nounwind, since Anti has no exceptions
    and fails through a return value. A declaration is a function of
    another module or a function of C, which unwinds through no Anti frame
@@ -364,6 +398,7 @@ static void attributes(struct emitter *e)
     if (tune != NULL) {
         text_appendf(e->out, " \"tune-cpu\"=\"%s\"", tune);
     }
+    own_c_names(e);
     text_append(e->out, " }\n");
     text_append(e->out, "attributes #1 = { nounwind }\n\n");
 }

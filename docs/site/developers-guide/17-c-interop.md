@@ -139,6 +139,8 @@ fn start() -> int
 
 The declaration and the definition are one function, so a call through the `extern fn` runs `app_init` of the program. Their signatures agree as C passes them, as `i32` and `c.int` do. Another signature stops every build with a message that names the two modules and what differs. C passes `u8` as `bool` and `i32` as `u32`, so the compiler does not find a wrong pair of these.
 
+A function of your own may have the name of a C function that nothing in the program uses, as `exp2` or `floor`. Each call of the name then runs your function. LLVM replaces no call of another C function by it, as it does with `pow(2.0, x)` and the `exp2` of C.
+
 The C functions that the standard library calls are taken. `anti.fs` calls `fclose`, so a program that imports it gets `` `export fn fclose` has the name of a C function that module `anti.fs` uses ``. The names of raylib are taken in a program that imports `anti.raylib`.
 
 The runtime calls C as well, and so does the code that LLVM writes. Those names are taken in every module, whatever it imports: `` `export fn strlen` has the name of a C function that the runtime uses ``. The names of all six targets count, so `Sleep` of Windows is taken in a program for macOS too. `lib/c-names.txt` of the package lists them. Each build checks the module and its imports. `antic -c` finds no list where it has no package, and the library file it writes is then refused by the build that imports it. The names of the native libraries are not in it. An `export fn dlopen` therefore builds in a program with `anti.audio`, and it takes the calls of the sound library.

@@ -563,6 +563,10 @@ Function attributes on every definition:
   Windows. llc emits `__chkstk` calls as the native back end does.
 - `noreturn cold` on the failure functions of the runtime that lowering
   marks as never returning.
+- `"no-builtin-<name>"` for each function with a C name that the program
+  defines. LLVM then takes no call of it for the function of C, and makes no
+  call of another one into it. T1460 of `docs/audit/tests-findings.md`
+  found an exported `exp2` that called itself.
 
 Parameter and return attributes:
 

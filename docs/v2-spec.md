@@ -1205,6 +1205,9 @@ the `extern fn` of each module, and the order of the modules does not matter. C
 passes `u8` as `bool`, `*T` as `?*T` and every other pointer, and `i32` as `u32`,
 so a wrong pair of these is not found.
 
+A function of the program may have the name of a C function. It then runs for each
+call of that name. No call of another C function becomes a call of it.
+
 The names of C that a module of the standard library in the program declares as
 `extern fn` are taken, those of `anti.raylib` too. An `export fn` or a public
 function of an exported type with such a name is refused, whatever its signature:
