@@ -1531,3 +1531,6 @@ one `ctest -j14` beside other work on the same Mac. `host` ran 7209 tests in
 555 s, `asan` 7207 in 915 s and `ubsan` 7207 in 1073 s. The Developer Tools
 permission of macOS was on for the terminal. A new program then starts in
 0.002 s, where its first start took 1.2 to 4.2 s before.
+The batch of the answers of 2026-12-24 ran the suites on the commit 67ba0a775,
+each as one `ctest -j14` beside other work. `host` ran 7348 tests in 534 s,
+`asan` 7346 in 1055 s and `ubsan` 7346 in 1033 s.
