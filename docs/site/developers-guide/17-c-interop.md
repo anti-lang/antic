@@ -1412,7 +1412,7 @@ For a Java programmer:
 For a C programmer:
 
 - A change of a variable of the environment, such as `CPATH`, compiles nothing again. `MACOSX_DEPLOYMENT_TARGET` is the exception.
-- A file that `__has_include` did not find and that appears later compiles nothing again. Nor does a new header in a directory that the compiler knows in another way, such as `-F`, `-fmodules` or its own configuration. Remove `build/` after such a change.
+- A file that `__has_include` did not find and that appears later compiles nothing again. Nor does a new header in a directory that the compiler knows in another way, such as `-F`, `-fmodules` or its own configuration. A changed file of `-fprofile-use` or of `.incbin` compiles nothing either. Remove `build/` after such a change.
 - The entry function is `main` of Anti, so no C file of the project defines `main`.
 
 For a C++ programmer:

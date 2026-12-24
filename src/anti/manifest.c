@@ -453,6 +453,10 @@ static bool c_text_valid(const char *path, const char *what,
     return true;
 }
 
+/* The flag that hands the next one to the linker, so that one is no flag of
+   the compiler. */
+#define LINKER_WORD "-Xlinker"
+
 static void add_word(struct files_list *out, const char *bytes, size_t length)
 {
     if (out->count == out->capacity) {
@@ -477,6 +481,10 @@ void manifest_c_words(const struct text *flags, size_t count,
             strncmp(flag, "-Xarch_", 7) == 0) {
             continue;
         }
+        if (strcmp(flag, LINKER_WORD) == 0) {
+            i++;
+            continue;
+        }
         if (strncmp(flag, xclang, sizeof xclang - 1) == 0) {
             flag += sizeof xclang - 1;
         } else if (strncmp(flag, wp, sizeof wp - 1) == 0) {
@@ -495,7 +503,8 @@ void manifest_c_words(const struct text *flags, size_t count,
 
    DESIGN: a later `-MD` does not undo `-MMD`, which leaves each header of a
    system directory out of the dep file, those of `-isystem` too. A change of
-   one would go unseen. So anti takes no flag of the family. */
+   one would go unseen. So anti takes no flag of the family. `-MJ` alone
+   passes, which writes a piece of compile_commands.json. */
 static bool asks_for_deps(const struct text *flag)
 {
     static const char *const names[] = {
@@ -509,9 +518,10 @@ static bool asks_for_deps(const struct text *flag)
 
     manifest_c_words(flag, 1, &words);
     for (i = 0; i < words.count; i++) {
+        const char *word = text_cstr(&words.items[i]);
         for (j = 0; j < sizeof names / sizeof *names; j++) {
-            asks = asks || strncmp(text_cstr(&words.items[i]), names[j],
-                                   strlen(names[j])) == 0;
+            asks = asks || (strncmp(word, names[j], strlen(names[j])) == 0 &&
+                            strncmp(word, "-MJ", 3) != 0);
         }
     }
     files_list_free(&words);
@@ -549,7 +559,13 @@ static bool read_c_keys(const char *path, const struct anti_toml *doc,
                      "anti would not see a change of it. Write its flags in "
                      "`flags`\n", path, flag);
             ok = false;
-        } else if (ok && asks_for_deps(&out->flags[i])) {
+        }
+    }
+    for (i = 0; ok && i < out->flag_count; i++) {
+        const char *flag = text_cstr(&out->flags[i]);
+        if (strcmp(flag, LINKER_WORD) == 0) {
+            i++;
+        } else if (asks_for_deps(&out->flags[i])) {
             say_anti("%s: the flag `%s` of [c] changes the dep file, which "
                      "anti asks for itself. Leave it out\n", path, flag);
             ok = false;

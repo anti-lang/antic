@@ -43,8 +43,8 @@
 #                         took. <how> is the form of the flags: joined,
 #                         separate, iquote, isystem, idirafter, long,
 #                         after, prefix, long_prefix, sysroot, embed, or
-#                         one that hands a flag on: preprocessor, xclang and
-#                         wp. The names from include to imacros_long are the
+#                         one that hands a flag on: preprocessor, xclang,
+#                         xclang_joined and wp. The names from include to imacros_long are the
 #                         flags of a file that the compiler reads first, and
 #                         it looks for that in its own directory. The rest is
 #                         quoted for the directory of the including file,
@@ -59,6 +59,9 @@
 #   minimum_changed       and another value of it compiles again
 #   arch                  the table of the other macOS target that the guide
 #                         shows gives the least version as well
+#   database              `-MJ` writes a piece of compile_commands.json and is
+#                         no flag of a dep file, in either form
+#   linker_word           a word that `-Xlinker` hands on is none either
 #   leading_dash          a source whose path starts with `-` is no flag
 #   same_names            two util.c of two directories
 #   object                an object of `objects`
@@ -352,7 +355,9 @@ elseif(CASE MATCHES "^shadow_(.*)$")
     elseif(how STREQUAL "preprocessor")
         set(given "\"-Xpreprocessor\", \"-isystem\", \"-Xpreprocessor\", \"inc1\", \"-Xpreprocessor\", \"-isysteminc2\"")
     elseif(how STREQUAL "xclang")
-        set(given "\"-Xclang\", \"-internal-isystem\", \"-Xclang\", \"inc1\", \"-Xclang=-c-isystem\", \"-Xclang=inc1\", \"-idirafterinc2\"")
+        set(given "\"-Xclang\", \"-internal-isystem\", \"-Xclang\", \"inc1\", \"-idirafterinc2\"")
+    elseif(how STREQUAL "xclang_joined")
+        set(given "\"-Xclang=-c-isystem\", \"-Xclang=inc1\", \"-idirafterinc2\"")
     elseif(how STREQUAL "wp")
         set(given "\"-Wp,-isystem,inc1,-DX,-isysteminc2\"")
     elseif(how MATCHES "^(include|imacros)(_long|_long_apart)?$")
@@ -416,6 +421,18 @@ elseif(CASE MATCHES "^shadow_(.*)$")
         anti_run(code out err "${project}" COMMAND build ${tools})
         expect("nothing changed" 0 ARGS build)
     endif()
+elseif(CASE MATCHES "^(database|linker_word)$")
+    if(CASE STREQUAL "database")
+        set(given "\"-MJ\", \"apart.json\", \"-MJjoined.json\"")
+    else()
+        set(given "\"-Xlinker\", \"-Map\"")
+    endif()
+    write_project("[c]\n${sources}compiler = \"${CLANG}\"\nflags = [\"--target=${triple}\", ${given}]\n")
+    expect("the first build" 0 COMPILED twice area ARGS build)
+    if(CASE STREQUAL "database" AND NOT EXISTS "${project}/joined.json")
+        message(FATAL_ERROR "the compiler wrote no joined.json")
+    endif()
+    expect("nothing changed" 0 ARGS build)
 elseif(CASE STREQUAL "leading_dash")
     write_project("[c]\nsources = [\"-twice.c\", \"c/area.c\"]\ncompiler = \"${CLANG}\"\n${flags}")
     string(REPLACE "twice.h" "c/twice.h" twice_c "${twice_c}")

@@ -1418,11 +1418,14 @@ each, until Eddie reviews them.
   for and did not find stays unseen. So does a new header in a directory of `-F` or its
   forms, in one that starts from a sysroot, and in one of `CPATH` or of the compiler
   itself. The same holds for what `-ivfsoverlay`, `-fmodules`, `--config` and a
-  precompiled header hide.
+  precompiled header hide. A file of `-fprofile-use` and one of `.incbin` stand in no
+  dep file, so a change of one compiles nothing.
 - `[provisional]` `TOOL-17`: a flag that asks for a dep file or changes it is refused:
   each that starts with `-M`, its long names and `-dependency-file`, also behind
   `-Wp,`, `-Xclang`, `-Xpreprocessor` and `-Xarch_<arch>`. Reason: `-MMD` leaves the
   headers of `-isystem` out of the dep file, and a later `-MD` does not undo it.
+  `-MJ` passes, since it writes a piece of `compile_commands.json`, and so does the
+  word after `-Xlinker`.
 - `[provisional]` `TOOL-17`: a flag that starts with `@` and a thin archive in `objects`
   are refused. Reason: the file behind the flag stands in no dep file, and the bytes
   of a thin archive do not change with its objects.

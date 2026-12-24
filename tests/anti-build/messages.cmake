@@ -159,6 +159,11 @@ anti_message(c_dep_file_after_xclang
     FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-Xclang\", \"-dependency-file\", \"-Xclang\", \"x.d\"]\n"
     ARGS build
     ERR "anti: ./anti.toml: the flag `-dependency-file` of [c] changes the dep file, which anti asks for itself. Leave it out")
+# The word after `-Xlinker` is that of the linker, and the next is a flag.
+anti_message(c_dep_flag_after_a_linker_word
+    FILES anti.toml "${manifest_package}\n[c]\nflags = [\"-Xlinker\", \"-Xlinker\", \"-MMD\"]\n"
+    ARGS build
+    ERR "anti: ./anti.toml: the flag `-MMD` of [c] changes the dep file, which anti asks for itself. Leave it out")
 anti_message(c_source_twice_in_two_spellings
     FILES anti.toml "${manifest_package}\n[c]\ncompiler = \"cc\"\nsources = [\"c/blur.c\", \"./c//./blur.c\"]\n"
     ARGS build
