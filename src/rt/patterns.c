@@ -10,6 +10,7 @@
 #include "regex.h"
 #include "std.h"
 #include "str.h"
+#include "utf.h"
 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -301,6 +302,57 @@ static int64_t next_character(const struct anti_matches *it, int64_t at)
     return at;
 }
 
+/* The first byte of the text s at or after from that starts no character, or
+   the length of s without one. ASCII passes eight bytes at a time. */
+static int64_t valid_end(const struct anti_text *s, int64_t from)
+{
+    const uint64_t high = UINT64_C(0x8080808080808080);
+    uint64_t word;
+    size_t length;
+
+    while (from < s->len) {
+        if (s->len - from >= (int64_t)sizeof word) {
+            memcpy(&word, s->ptr + from, sizeof word);
+            if ((word & high) == 0) {
+                from += (int64_t)sizeof word;
+                continue;
+            }
+        }
+        (void)anti_rt_utf8_decode(s->ptr + from, (size_t)(s->len - from),
+                                  &length);
+        if (length == 0) {
+            break;
+        }
+        from += (int64_t)length;
+    }
+    return from;
+}
+
+/* DESIGN: the search of the walk it after an empty match, which is bound to
+   the byte at, in a text with bad UTF-8. The second form goes on past a bad
+   byte, also where the search is bound to one place, and a limit that it
+   reached there would end the walk and lose the matches before the bad byte.
+   So it sees the text up to the next bad byte and that byte, and stops at it.
+   The byte stays in the text, since the text goes on there and `\z` does not
+   hold. The walk keeps the place of the bad byte until it passes it, so all its
+   searches look for it once. */
+static int search_at_place(struct anti_matches *it, pcre2_match_data *md)
+{
+    const struct anti_text *s = &it->subject;
+
+    /* The second form would start after the bytes that start no character. */
+    if (it->at < s->len && (s->ptr[it->at] & 0xC0) == 0x80) {
+        return PCRE2_ERROR_NOMATCH;
+    }
+    if (it->run_end < it->at) {
+        it->run_end = valid_end(s, it->at);
+    }
+    return pcre2_match(form_of(it->pattern, it->options), s->ptr,
+                       (PCRE2_SIZE)(it->run_end < s->len ? it->run_end + 1
+                                                         : s->len),
+                       (PCRE2_SIZE)it->at, (uint32_t)it->options, md, NULL);
+}
+
 static struct anti_text slice(const struct anti_text *s, int64_t from,
                               int64_t to)
 {
@@ -338,9 +390,8 @@ static void reads_subject(const struct anti_text *s, int64_t options)
    skips the check, so a walk over a valid text reads it once. Where the first
    search finds bad UTF-8, the walk goes on with the second form of the
    pattern, and each of its matches does. That form looks for the next place
-   past bad bytes by itself, also where the search is bound to one place. A
-   match that starts past that place is no answer there, so the walk steps on
-   and finds an empty match before the bad bytes as well. */
+   past bad bytes by itself. After an empty match search_at_place keeps it at
+   its place, so the walk finds an empty match before the bad bytes as well. */
 static int32_t advance(struct anti_matches *it, struct anti_match *out,
                        pcre2_match_data *md)
 {
@@ -354,17 +405,18 @@ static int32_t advance(struct anti_matches *it, struct anti_match *out,
             return NONE;
         }
         reads_subject(&it->subject, it->options);
-        rc = pcre2_match(form_of(it->pattern, it->options), s,
-                         (PCRE2_SIZE)length,
-                         (PCRE2_SIZE)it->at, (uint32_t)it->options, md, NULL);
-        if (rc <= PCRE2_ERROR_UTF8_ERR1 && rc >= PCRE2_ERROR_UTF8_ERR21) {
-            it->options |= LENIENT;
-            continue;
+        if ((it->options & LENIENT) != 0 && (it->options & RETRY) != 0) {
+            rc = search_at_place(it, md);
+        } else {
+            rc = pcre2_match(form_of(it->pattern, it->options), s,
+                             (PCRE2_SIZE)length, (PCRE2_SIZE)it->at,
+                             (uint32_t)it->options, md, NULL);
         }
-        if (rc >= 0 && (it->options & LENIENT) != 0 &&
-            (it->options & RETRY) != 0 &&
-            (int64_t)pcre2_get_startchar(md) != it->at) {
-            rc = PCRE2_ERROR_NOMATCH;
+        if (rc <= PCRE2_ERROR_UTF8_ERR1 && rc >= PCRE2_ERROR_UTF8_ERR21) {
+            /* PCRE2 names the bad byte that it met. */
+            it->options |= LENIENT;
+            it->run_end = (int64_t)pcre2_get_startchar(md);
+            continue;
         }
         if (rc >= 0) {
             break;

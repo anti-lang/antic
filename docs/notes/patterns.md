@@ -50,9 +50,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit
   `LENIENT` in the options of the walk and of each match names the form for `group`. The
   comment of `struct pattern` holds what that form costs.
-- PCRE2 looks past a bad byte by itself. After an empty match before one, `advance` takes no
-  match that starts later. The walk then steps on by one byte and finds the empty match
-  there.
+- PCRE2 looks past a bad byte by itself, also in a search bound to one place. After an empty
+  match `search_at_place` therefore hands it the text up to the next bad byte and that byte.
+  The walk then steps on by one character and finds the empty match before the bad byte.
+  `run_end` of the walk holds the place of the bad byte until the walk passes it.
 - The compile refuses `\C`, whose match would cut a character.
 - `compile` hands the runtime a record of the heap for the code and the offset. By `M-11`
   the result of a call that took the address of a local counts as a reference to it.
@@ -64,5 +65,5 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   a walk checks the whole text and a later one its two ends. The tests are
   `memory_checks_freed_*`.
 - The tests are `matrix/values_regex_*`, `matrix/values_pattern_*`,
-  `programs/pattern_literals` in both modes, `std/faults_regex`,
+  `programs/pattern_literals` in both modes, `std/faults_regex`, `std/regex_*`,
   `errors/pattern_malformed`, `errors/pattern_level`, `unit_regex` and `unit_contract`.

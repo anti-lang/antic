@@ -107,12 +107,14 @@ struct anti_match {
 };
 
 /* The layout of anti.regex.Matches: the pattern, the searched text, the
-   byte where the next search starts and its options. */
+   byte where the next search starts and its options. No bad UTF-8 stands
+   from that byte up to run_end. A run_end before it says nothing. */
 struct anti_matches {
     const void *pattern;
     struct anti_text subject;
     int64_t at;
     int64_t options;
+    int64_t run_end;
 };
 
 /* The next match of the walk it into *out. 1 for a match and 0 after the

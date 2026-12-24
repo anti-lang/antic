@@ -100,7 +100,8 @@ pub class Regex
 	/// The matches in `s` from left to right, for a `for`.
 	///
 	/// No two overlap. After an empty match the search goes on one character
-	/// later. A search that reaches the match limit ends the walk.
+	/// later. A search that reaches the match limit ends the walk, and the
+	/// matches before it stand.
 	pub fn find_all(self, s: str) -> Matches
 	{
 		return Matches { handle: self.handle, subject: s };
@@ -217,6 +218,8 @@ pub struct Matches
 	at: int = 0,
 	/// The options of the next search.
 	options: int = 0,
+	/// Where the valid UTF-8 from `at` on ends, or a byte before `at`.
+	run_end: int = -1,
 
 	/// The next match, or `none` after the last.
 	operator fn next(self) -> ?Match

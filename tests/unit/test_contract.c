@@ -266,7 +266,8 @@ static void regex_contract(void)
         C_MEMBER(anti_matches, pattern),
         C_MEMBER(anti_matches, subject),
         C_MEMBER(anti_matches, at),
-        C_MEMBER(anti_matches, options)
+        C_MEMBER(anti_matches, options),
+        C_MEMBER(anti_matches, run_end)
     };
     static const struct c_struct match_c = C_STRUCT(anti_match, match);
     static const struct c_struct matches_c = C_STRUCT(anti_matches, matches);

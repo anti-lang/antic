@@ -1948,7 +1948,7 @@ define internal noundef i64 @tested.main()
   %v4.i.i = load ptr, ptr %v2.i.i, align 8, !tbaa !44
   store ptr %v4.i.i, ptr %a1.i, align 8
 ...
-  %v29.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(40) %a1.i, ptr nonnull %s1.i.i)
+  %v29.i.i = call i32 @anti_rt_regex_next(ptr nonnull dereferenceable(48) %a1.i, ptr nonnull %s1.i.i)
   %v31.i.i = icmp eq i32 %v29.i.i, 0
 ...
 define internal void @"tested.patterns.start$3awritten"()
@@ -1965,7 +1965,7 @@ b0:
 Line by line:
 
 - `load ... @tested.pattern.0.0` reads the pointer to the `Regex` from the global of the literal.
-- `%v4.i.i` is the pattern of PCRE2 in the object. It goes into `%a1.i`, the 40 bytes of the `Matches` that `find` walks one step. `opt` inlined `find`, `find_all` and `next`.
+- `%v4.i.i` is the pattern of PCRE2 in the object. It goes into `%a1.i`, the 48 bytes of the `Matches` that `find` walks one step. `opt` inlined `find`, `find_all` and `next`.
 - `anti_rt_regex_next` searches and writes the `Match` into `%s1.i.i`. It gives 0 for no match, which is the `none` of the `?Match`.
 - `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. `anti_rt_regex_literal` compiles the 3 bytes of `\d+` at `@tested.0`.
 - `malloc` takes the 16 bytes of the object, whose second word is the record of the pattern. `anti_rt_regex_kept` keeps it out of the leak report, and the last line stores the pointer in the global.

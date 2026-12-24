@@ -1,0 +1,64 @@
+//! The search after an empty match ends at its place, so a match limit past a
+//! bad byte takes no match before that byte [R-6]. `find_all`, `split` and
+//! `replace` give there what they give with a `-` in the place of the byte. A
+//! byte that only stands inside a character holds no empty match before it,
+//! with a limit and without one.
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+/// The bytes at `bytes` as text, bad UTF-8 included, as `io.read_line` gives
+/// it.
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+
+/// Print the matches of `r` in `s`, the count of the parts and what `replace`
+/// writes before the first `a`.
+fn walk(what: str, r: *Regex, s: str)
+{
+	io.print(f"{what}:");
+	for m in r.find_all(s) {
+		io.print(f" {m.start}-{m.end}");
+	}
+	let parts = r.split(s);
+	defer delete(parts);
+	let b = text.Builder { };
+	r.replace(&b, s, "#");
+	let out = b.text();
+	io.print(f" | {parts.len} | ");
+	for i in 0..out.len {
+		if out[i] == 97 {
+			break;
+		}
+		if out[i] < 128 {
+			io.print(out[i..i + 1]);
+		} else {
+			io.print(f"<{out[i]}>");
+		}
+	}
+	io.println("");
+}
+
+/// Walk over `before` times `z`, the byte `between` and 31 times `a`.
+fn each(what: str, r: *Regex, before: int, between: byte)
+{
+	let bytes = alloc [before + 32]byte;
+	defer delete(bytes);
+	for i in 0..bytes.len {
+		bytes[i] = 97;
+		if i < before {
+			bytes[i] = 122;
+		}
+	}
+	bytes[before] = between;
+	walk(what, r, anti_rt_text_slice(bytes.ptr, bytes.len));
+}
+
+fn main() -> int
+{
+	each("a bad byte", re"(a+)+b|", 2, 0xFF);
+	each("a valid one", re"(a+)+b|", 2, 45);
+	each("a byte inside a character", re"(a+)+b|", 2, 0x80);
+	each("the bad byte first", re"(a+)+b|", 0, 0xFF);
+	return 0;
+}

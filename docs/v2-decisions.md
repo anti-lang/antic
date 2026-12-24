@@ -1448,6 +1448,9 @@ each, until Eddie reviews them.
   `PCRE2_MATCH_INVALID_UTF`. The pattern compiles again with that option when the first
   such text comes. Reason: `io.read_line` and a cut text may give one, and the option makes
   each search check the rest of the text.
+- `[provisional]` `R-4`, `R-6`: the search after an empty match looks at its own place
+  alone and ends at the next bad byte. A match limit past that byte ends the walk when the
+  walk comes there, and the matches before it stand. Reason: a valid text gives the same.
 - `[provisional]` `B-2`: the values of a check stand before its place, as in
   `trap: index out of bounds: index 4, length 2 at f.anti:3:9`. The place is the
   start of the expression that fails, the index of an index and the `for` of a
