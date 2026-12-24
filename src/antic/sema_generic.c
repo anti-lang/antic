@@ -1539,6 +1539,12 @@ static struct type *copy_named(struct checker *c, struct type *generic,
     copy->members = generic->members;
     copy->member_count = generic->member_count;
     copy->item_exported = generic->item_exported;
+    /* DESIGN: a field may name a slice of the copy before the copy is filled,
+       and sema_slice_of refuses one of an abstract class there. The word
+       `abstract` marks the generic before any type is resolved. A generic with
+       an open function and without the word is marked later, and is refused
+       itself. */
+    copy->has_abstract = generic->has_abstract;
     copy->next_copy = generic->copies;
     generic->copies = copy;
     if (generic->generic_ready) {

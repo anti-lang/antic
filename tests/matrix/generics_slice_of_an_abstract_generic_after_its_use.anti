@@ -1,0 +1,53 @@
+//! A slice and an array of an abstract generic class hold no complete values in
+//! a field, where the generic stands after the field as well. A slice of
+//! pointers to it passes. [C-6] [G-7]
+
+class Plain
+{
+	right: ?*[]*Shelf<int> = none,
+	slice: []Shelf<str>,
+	pointer: ?*[]Shelf<int> = none,
+	array: [2]Shelf<int>,
+	own owned: [2]Shelf<int>,
+}
+
+struct Record
+{
+	slice: []Shelf<str>,
+	pointer: ?*[]Shelf<int>,
+}
+
+class Base
+{
+}
+
+class Below inherits Base
+{
+	pointer: ?*[]Shelf<int> = none,
+}
+
+class Holder<T>
+{
+	pointer: ?*[]Shelf<T> = none,
+}
+
+class Boxed inherits Box<[]Shelf<int>>
+{
+}
+
+class Box<T>
+{
+	held: ?*T = none,
+}
+
+abstract class Shelf<T>
+{
+	first: ?*T = none,
+
+	abstract fn area(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

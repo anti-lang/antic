@@ -1,0 +1,2 @@
+generics_slice_of_a_generic_with_an_inherited_open_function.anti:7:15: error: `[]Shelf<int>` holds no complete values, use `[]*Shelf<int>`
+generics_slice_of_a_generic_with_an_inherited_open_function.anti:8:14: error: `[]Panel<int>` holds no complete values, use `[]*Panel<int>`

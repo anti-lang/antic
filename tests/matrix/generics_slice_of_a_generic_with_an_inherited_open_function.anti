@@ -1,0 +1,38 @@
+//! A generic class that leaves a function of its base open is `abstract`, with
+//! an interface or without one, so a slice of it is refused in a field before
+//! it. [C-6] [C-13] [G-7]
+
+class Holder
+{
+	inherited: ?*[]Shelf<int> = none,
+	promised: ?*[]Panel<int> = none,
+}
+
+abstract class Shelf<T> inherits Shape
+{
+	first: ?*T = none,
+}
+
+abstract class Panel<T> inherits Shape implements Painter
+{
+	first: ?*T = none,
+
+	pub fn paint(self)
+	{
+	}
+}
+
+interface Painter
+{
+	fn paint(self);
+}
+
+abstract class Shape
+{
+	abstract fn area(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

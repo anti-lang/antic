@@ -1,0 +1,49 @@
+//! A generic class without `abstract` that does not fill its base or its
+//! interface is refused itself, after a slice of it as before one, and the
+//! slice gives no second message. [C-6] [C-13]
+
+class Holder
+{
+	inherited: ?*[]Shelf<int> = none,
+	promised: ?*[]Panel<int> = none,
+	open: ?*[]Frame<int> = none,
+}
+
+class Shelf<T> inherits Shape
+{
+	first: ?*T = none,
+}
+
+class Panel<T> implements Painter
+{
+	first: ?*T = none,
+}
+
+class Frame<T>
+{
+	first: ?*T = none,
+
+	abstract fn area(self) -> int;
+}
+
+class After
+{
+	inherited: ?*[]Shelf<int> = none,
+	promised: ?*[]Panel<int> = none,
+	open: ?*[]Frame<int> = none,
+}
+
+interface Painter
+{
+	fn paint(self);
+}
+
+abstract class Shape
+{
+	abstract fn area(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

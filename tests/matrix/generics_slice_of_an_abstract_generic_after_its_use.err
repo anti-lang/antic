@@ -1,0 +1,9 @@
+generics_slice_of_an_abstract_generic_after_its_use.anti:34:26: error: `[]Shelf<int>` holds no complete values, use `[]*Shelf<int>`
+generics_slice_of_an_abstract_generic_after_its_use.anti:8:9: error: `[]Shelf<str>` holds no complete values, use `[]*Shelf<str>`
+generics_slice_of_an_abstract_generic_after_its_use.anti:9:13: error: `[]Shelf<int>` holds no complete values, use `[]*Shelf<int>`
+generics_slice_of_an_abstract_generic_after_its_use.anti:10:9: error: `Shelf<int>` is abstract and has no complete value
+generics_slice_of_an_abstract_generic_after_its_use.anti:11:13: error: `Shelf<int>` is abstract and has no complete value
+generics_slice_of_an_abstract_generic_after_its_use.anti:16:9: error: `[]Shelf<str>` holds no complete values, use `[]*Shelf<str>`
+generics_slice_of_an_abstract_generic_after_its_use.anti:17:13: error: `[]Shelf<int>` holds no complete values, use `[]*Shelf<int>`
+generics_slice_of_an_abstract_generic_after_its_use.anti:26:13: error: `[]Shelf<int>` holds no complete values, use `[]*Shelf<int>`
+generics_slice_of_an_abstract_generic_after_its_use.anti:31:13: error: `[]Shelf<T>` holds no complete values, use `[]*Shelf<T>`
