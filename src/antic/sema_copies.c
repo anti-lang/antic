@@ -281,7 +281,7 @@ static struct symbol *xsym(struct clone *cl, struct symbol *s)
 
 static struct item *type_item(struct copies *k, struct type *copy);
 static struct item *fn_copy(struct copies *k, const struct item *generic,
-                            struct type **args);
+                            struct type **args, bool grows);
 
 /* Where a refusal of the copies of the generic it stands: its first
    type parameter, or its name when it has none of its own. */
@@ -291,8 +291,11 @@ static struct pos generic_pos(const struct item *it)
 }
 
 /* Refuse the copies of generic once, for the reason why: "name ever
-   deeper copies of it", "a name longer than" the bound, or the count. */
-enum refusal { REFUSE_DEPTH, REFUSE_NAME, REFUSE_COUNT, REFUSE_NEST };
+   deeper copies of it", "a name longer than" the bound, which a generic that
+   grows gets the reason for, or the count. */
+enum refusal {
+    REFUSE_DEPTH, REFUSE_NAME, REFUSE_GROWING, REFUSE_COUNT, REFUSE_NEST
+};
 
 static void refuse(struct copies *k, const struct item *generic,
                    enum refusal why)
@@ -314,6 +317,12 @@ static void refuse(struct copies *k, const struct item *generic,
                       "name longer than %d bytes", (int)name->length,
                       name->text, COPY_NAME_MAX);
         return;
+    case REFUSE_GROWING:
+        sema_error_at(k->c, generic_pos(generic), "a copy of `%.*s` has a "
+                      "name longer than %d bytes, since its copies name ever "
+                      "deeper copies of it", (int)name->length, name->text,
+                      COPY_NAME_MAX);
+        return;
     case REFUSE_COUNT:
         sema_error_at(k->c, generic_pos(generic), "the module names more "
                       "than %d copies of generic functions", COPY_COUNT_MAX);
@@ -333,17 +342,27 @@ static void refuse_nest(struct copies *k, const struct item *generic)
     }
 }
 
+/* Whether no more copies are made. DESIGN: a copy of a type whose refusal was
+   given ends the pass as well. The chain it stands in goes on to the bound of
+   its depth, and each step makes every function of the class with a name of up
+   to COPY_NAME_MAX bytes. */
+static bool has_stopped(struct copies *k)
+{
+    if (k->c->copy_refused || k->c->copy_name_refused) {
+        k->failed = true;
+    }
+    return k->failed;
+}
+
 /* DESIGN: a body of a copy may name a copy of another function, and
    `deep<T>` calling `deep<Tag<T>>` names new copies without end. A body
    made at the end of a chain of COPY_DEPTH_MAX copies is refused, as a
    chain of copies of types is, and so is a module that names more than
-   COPY_COUNT_MAX copies of functions. A chain that doubles a name has the
-   message on the name. */
+   COPY_COUNT_MAX copies of functions. */
 static void add_work(struct copies *k, const struct item *from, struct item *to,
                      const struct generic_map *map)
 {
     if (k->making >= COPY_DEPTH_MAX) {
-        k->failed = k->failed || k->c->copy_name_refused;
         refuse(k, from, REFUSE_DEPTH);
         return;
     }
@@ -491,6 +510,10 @@ static struct item *type_item(struct copies *k, struct type *copy)
     made->member_count = 0;
     for (i = 0; i < count; i++) {
         struct item *m = copy->generic->members[i];
+        if (has_stopped(k)) {
+            members[i] = m;
+            continue;
+        }
         if (m->kind == ITEM_CONST && m->symbol != NULL) {
             members[i] = member_const_copy(k, made, copy, m);
             continue;
@@ -529,7 +552,7 @@ static struct name copy_name(struct copies *k, const struct name *generic,
    name is the name of its symbol. */
 static struct item *copy_function(struct copies *k, const struct item *generic,
                                   const struct generic_map *map,
-                                  struct name name)
+                                  struct name name, bool grows)
 {
     size_t count = map->count;
     struct item *n;
@@ -550,7 +573,7 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
         refuse(k, generic, REFUSE_COUNT);
     }
     if (name.length > COPY_NAME_MAX) {
-        refuse(k, generic, REFUSE_NAME);
+        refuse(k, generic, grows ? REFUSE_GROWING : REFUSE_NAME);
     }
     n = arena_alloc(k->c->arena, sizeof *n);
     *n = *generic;
@@ -588,7 +611,7 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
 }
 
 static struct item *fn_copy(struct copies *k, const struct item *generic,
-                            struct type **args)
+                            struct type **args, bool grows)
 {
     size_t count = generic->type_param_count;
     struct generic_map map;
@@ -605,7 +628,7 @@ static struct item *fn_copy(struct copies *k, const struct item *generic,
     map.args = args;
     map.count = count;
     return copy_function(k, generic, &map,
-                         copy_name(k, &generic->name, args, count));
+                         copy_name(k, &generic->name, args, count), grows);
 }
 
 /* The function of a copy that a call reaches without the arguments of
@@ -657,6 +680,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
     struct type **args;
     struct pos asked;
     size_t count = e->as.call.copy_count;
+    bool grows = false;
     size_t i;
 
     if (it == NULL || sym->kind != SYMBOL_FN ||
@@ -674,6 +698,9 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
     args = types_alloc_array(k->c->arena, count + 1, sizeof *args);
     for (i = 0; i < count; i++) {
         args[i] = ty(cl, e->as.call.copy_args[i], e->pos);
+        grows = grows || (cl->generic == it && i < it->type_param_count &&
+                          sema_grows(e->as.call.copy_args[i],
+                                     it->type_params[i].type));
         if (args[i] != NULL && sema_has_params(args[i])) {
             copy_failed(cl, e->pos, &sym->name,
                         "since the call names no copy of it");
@@ -701,7 +728,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
                     "since the copy of its class lacks it");
         return NULL;
     }
-    return fn_copy(k, it, args)->symbol;
+    return fn_copy(k, it, args, grows)->symbol;
 }
 
 /* Whether the callee of a call names its function directly: a name, or
@@ -1624,7 +1651,7 @@ static bool items_of_copies(struct copies *k, const struct item *it)
     if (!generic_type_item(it)) {
         return false;
     }
-    for (copy = it->symbol->type->copies; copy != NULL;
+    for (copy = it->symbol->type->copies; copy != NULL && !has_stopped(k);
          copy = copy->next_copy) {
         if (!sema_has_params(copy) && ptr_map_get(&k->items, copy) == NULL) {
             type_item(k, copy);
@@ -1699,11 +1726,11 @@ void sema_compile_copies(struct checker *c)
         }
     }
     do {
-        while (done < k.work_count && !k.failed) {
+        while (done < k.work_count && !has_stopped(&k)) {
             struct work w = k.work[done++];
             make_body(&k, &w);
         }
-    } while (!k.failed && copies_without_items(&k));
+    } while (!has_stopped(&k) && copies_without_items(&k));
     if (!k.failed && k.added_count > 0) {
         items = types_alloc_array(c->arena, count + k.added_count + 1,
                                   sizeof *items);

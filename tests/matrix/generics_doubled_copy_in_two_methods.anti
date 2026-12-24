@@ -1,0 +1,28 @@
+//! [G-8] Two generic classes whose methods name each other, one with a pair of
+//! its `T`. antic sees a long name and no single generic that grows.
+
+class Other<T>
+{
+	n: int = 0,
+
+	pub fn next(self) -> ?*Grow<T>
+	{
+		return none;
+	}
+}
+
+class Grow<T>
+{
+	n: int = 0,
+
+	pub fn next(self) -> ?*Other<(T, T)>
+	{
+		return none;
+	}
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

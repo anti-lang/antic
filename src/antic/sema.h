@@ -325,6 +325,9 @@ bool sema_holds_own_pointer(const struct type *t);
 bool sema_keeps(const struct symbol *sym, size_t i);
 /* Whether t names a type parameter, itself or in a type it holds. */
 bool sema_has_params(const struct type *t);
+/* Whether arg holds param and more, so a generic that names a copy of itself
+   with it in place of param names ever deeper copies. */
+bool sema_grows(const struct type *arg, const struct type *param);
 
 /* A type parameter of the generics among the count items of a library file
    that their checked trees use in a way the file does not name, or NULL. */

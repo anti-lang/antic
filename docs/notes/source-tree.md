@@ -615,6 +615,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_antic_calls.cmake` | Refuses a runner that runs antic in an `execute_process` of its own instead of `antic_run` or `antic_build`. |
 | `tests/runners/run_antic_options.cmake` | Runs antic with one option beside the run without it, and names what differs. |
 | `tests/runners/run_antic_many_locals.cmake` | Checks a function of 1000 locals within a time limit. |
+| `tests/runners/run_antic_many_methods.cmake` | Refuses a growing generic of 1000 functions within a time limit. |
 | `tests/runners/run_antic_stack.cmake` | Compiles the deepest accepted expression on a small stack. |
 | `tests/runners/run_antl.cmake` | Compares the bytes of a library file with a hex listing. |
 | `tests/runners/run_antl_verify.cmake` | Changes one byte of a library file and expects the refusal of the verifier. |

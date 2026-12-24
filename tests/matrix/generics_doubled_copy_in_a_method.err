@@ -1,1 +1,1 @@
-generics_doubled_copy_in_a_method.anti:4:12: error: a copy of `Grow` has a name longer than 65536 bytes
+generics_doubled_copy_in_a_method.anti:4:12: error: a copy of `Grow` has a name longer than 65536 bytes, since its copies name ever deeper copies of it

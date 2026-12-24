@@ -1,0 +1,19 @@
+//! [G-8] A generic class that inherits a copy of itself with a longer argument.
+//! The field and the function stand in each class of the chain, and the chain
+//! is the one mistake.
+
+class Grow<T> inherits Grow<?*T>
+{
+	n: int = 0,
+
+	pub fn get(self) -> int
+	{
+		return self.n;
+	}
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

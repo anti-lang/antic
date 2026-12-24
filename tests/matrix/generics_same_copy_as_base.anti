@@ -1,0 +1,13 @@
+//! [G-8] A generic class that inherits a copy with a fixed argument, which
+//! inherits itself. The field that both have is no second mistake.
+
+class Grow<T> inherits Grow<int>
+{
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let g = Grow<int> { };
+	return g.n;
+}

@@ -387,6 +387,26 @@ static void check_contracts(struct checker *c, const struct item *it,
     }
 }
 
+/* Whether a generic class of the chain of t inherits a copy of itself. DESIGN:
+   such a chain has no end or comes back to a copy in it, which has its message.
+   Each class of it repeats the names of the one before, so none of them is a
+   mistake of its own. */
+static bool inherits_its_copy(const struct type *t)
+{
+    const struct type *base;
+
+    for (; t != NULL; t = sema_inherited(t)) {
+        const struct type *g = t->generic != NULL ? t->generic : t;
+        for (base = sema_inherited(t); base != NULL;
+             base = sema_inherited(base)) {
+            if (base->generic == g) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* DESIGN: a struct may not redeclare a name that its chain already
    has. A `concrete fn` is the exception, because it fills the abstract
    function of that name. */
@@ -396,6 +416,9 @@ static void refuse_redeclared(struct checker *c, const struct item *it,
     const struct type *base;
     size_t j;
 
+    if (inherits_its_copy(t)) {
+        return;
+    }
     for (base = sema_inherited(t); base != NULL; base = sema_inherited(base)) {
         for (j = 0; j < t->field_count; j++) {
             if (t->fields[j].form == FIELD_BASE ||

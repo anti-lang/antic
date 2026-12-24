@@ -4933,6 +4933,13 @@ add_test(NAME antic_many_locals
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/antic-many-locals"
         -P "${ANTIC_RUNNERS}/run_antic_many_locals.cmake")
 
+# A chain of copies ends at its refusal, whatever the class holds. [G-8]
+add_test(NAME antic_many_methods
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/antic-many-methods"
+        -P "${ANTIC_RUNNERS}/run_antic_many_methods.cmake")
+
 # Diagnostics. A refusal of a program exits with 1, and its messages
 # equal the .err file beside it.
 add_expect_test(error_missing_semicolon STATUS 1

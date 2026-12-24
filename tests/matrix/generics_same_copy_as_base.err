@@ -1,0 +1,1 @@
+generics_same_copy_as_base.anti:4:12: error: class `Grow<int>` inherits itself

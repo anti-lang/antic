@@ -219,6 +219,9 @@ struct checker {
     bool deep_refused;              /* a type too deep was reported */
     const struct type *copy_root;   /* the generic the chain began with */
     const struct type *copy_cut;    /* a copy in the chain has a cut name */
+    /* The generic whose copy is asking for a deeper copy of it now, or
+       NULL, see sema_grows. */
+    const struct type *growing_type;
     /* The answers of the question of a default being asked, which
        sema_has_default keeps while its parts ask again: of `==`, then of
        `hash`. */

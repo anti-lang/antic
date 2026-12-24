@@ -929,12 +929,13 @@ void sema_run_placing(struct checker *c)
 
 /* Substitution */
 
-/* Whether t names a type parameter. answered holds the tuples, the
-   function types and the copies met so far, each of which names none,
-   since the walk ends at the first that does. A copy may name another
-   twice, as `Pair<T, T>` does, and a chain of them would be walked
-   once per path through it. */
-static bool has_params(const struct type *t, struct ptr_set *answered)
+/* Whether t names the type parameter param, or any where it is NULL.
+   answered holds the tuples, the function types and the copies met so far,
+   each of which names none, since the walk ends at the first that does. A copy
+   may name another twice, as `Pair<T, T>` does, and a chain of them would be
+   walked once per path through it. */
+static bool has_param(const struct type *t, const struct type *param,
+                      struct ptr_set *answered)
 {
     size_t i;
 
@@ -943,24 +944,24 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
     }
     switch (t->kind) {
     case TYPE_PARAM:
-        return true;
+        return param == NULL || t == param;
     case TYPE_POINTER:
     case TYPE_SLICE:
     case TYPE_OPTIONAL:
-        return has_params(t->element, answered);
+        return has_param(t->element, param, answered);
     case TYPE_ARRAY:
-        return has_params(t->element, answered);
+        return has_param(t->element, param, answered);
     case TYPE_FN:
     case TYPE_TUPLE:
         if (!ptr_set_add(answered, t)) {
             return false;
         }
         for (i = 0; i < t->param_count; i++) {
-            if (has_params(t->params[i], answered)) {
+            if (has_param(t->params[i], param, answered)) {
                 return true;
             }
         }
-        return t->kind == TYPE_FN && has_params(t->result, answered);
+        return t->kind == TYPE_FN && has_param(t->result, param, answered);
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_INTERFACE:
@@ -969,11 +970,16 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
         }
         for (i = 0; t->generic != NULL && i < t->generic->type_param_count;
              i++) {
-            if (has_params(t->args[i], answered)) {
+            if (has_param(t->args[i], param, answered)) {
                 return true;
             }
         }
-        return t->type_param_count > 0;
+        for (i = 0; i < t->type_param_count; i++) {
+            if (param == NULL || t->type_params[i] == param) {
+                return true;
+            }
+        }
+        return false;
     default:
         return false;
     }
@@ -985,9 +991,66 @@ bool sema_has_params(const struct type *t)
     bool found;
 
     memset(&answered, 0, sizeof answered);
-    found = has_params(t, &answered);
+    found = has_param(t, NULL, &answered);
     ptr_set_free(&answered);
     return found;
+}
+
+/* DESIGN: a generic whose copy names one with its own parameter inside the
+   argument, as `G<T>` names `G<(T, T)>`, grows at every copy without end,
+   since each copy of a body names the next. antic says so in the refusal of
+   a long name. An optional counts as no growth, since `?T` of a `?*U` may be
+   one type with it. Two generics that grow through each other are not told
+   from a name that is only long, and get the words without the reason. */
+bool sema_grows(const struct type *arg, const struct type *param)
+{
+    struct ptr_set answered;
+    bool grows;
+
+    while (arg != NULL && arg->kind == TYPE_OPTIONAL) {
+        arg = arg->element;
+    }
+    if (arg == NULL || arg == param) {
+        return false;
+    }
+    memset(&answered, 0, sizeof answered);
+    grows = has_param(arg, param, &answered);
+    ptr_set_free(&answered);
+    return grows;
+}
+
+/* Whether t is a copy of the generic that map gives the arguments of, and
+   deeper than it. */
+static bool grows_here(const struct type *t, const struct generic_map *map)
+{
+    const struct type *g = t->generic;
+    bool grows = false;
+    size_t i;
+
+    for (i = 0; i < g->type_param_count; i++) {
+        if (i >= map->count || map->params[i] != g->type_params[i]) {
+            return false;
+        }
+        grows = grows || sema_grows(t->args[i], g->type_params[i]);
+    }
+    return grows;
+}
+
+/* Refuse the copy of generic, whose name was cut, once. */
+static void refuse_name(struct checker *c, const struct type *generic)
+{
+    c->copy_name_refused = true;
+    if (c->growing_type != NULL) {
+        generic = c->growing_type;
+        sema_error_at(c, generic->type_params[0]->param->pos,
+                      "a copy of `%s` has a name longer than %d bytes, since "
+                      "its copies name ever deeper copies of it",
+                      sema_tn(generic), COPY_NAME_MAX);
+        return;
+    }
+    sema_error_at(c, generic->type_params[0]->param->pos,
+                  "a copy of `%s` has a name longer than %d bytes",
+                  sema_tn(generic), COPY_NAME_MAX);
 }
 
 static struct type *subst(struct checker *c, struct type *t,
@@ -1043,6 +1106,7 @@ static struct type *subst(struct checker *c, struct type *t,
     struct type **params;
     struct type *result;
     struct type *fn;
+    const struct type *growing = c->growing_type;
     bool changed = false;
     size_t i;
 
@@ -1124,11 +1188,16 @@ static struct type *subst(struct checker *c, struct type *t,
         }
         params = types_alloc_array(c->arena, t->generic->type_param_count + 1,
                                    sizeof *params);
+        if (growing == NULL && grows_here(t, map)) {
+            c->growing_type = t->generic;
+        }
         for (i = 0; i < t->generic->type_param_count; i++) {
             params[i] = subst(c, t->args[i], map);
             changed = changed || params[i] != t->args[i];
         }
-        return changed ? copy_named(c, t->generic, params) : t;
+        result = changed ? copy_named(c, t->generic, params) : t;
+        c->growing_type = growing;
+        return result;
     default:
         return t;
     }
@@ -1378,6 +1447,8 @@ static void check_copy(struct checker *c, struct type *copy)
    each step, so no copy is filled after a refusal. */
 static void fill_one(struct checker *c, struct type *copy)
 {
+    const struct type *growing = c->growing_type;
+
     if (c->copy_refused) {
         return;
     }
@@ -1392,6 +1463,7 @@ static void fill_one(struct checker *c, struct type *copy)
         c->copy_root = copy->generic;
     }
     c->copy_depth++;
+    c->growing_type = NULL;
     fill_copy(c, copy);
     copy->unfilled = false;
     c->copy_depth--;
@@ -1403,14 +1475,12 @@ static void fill_one(struct checker *c, struct type *copy)
     /* The chain ends here, and it was not refused. */
     if (c->copy_depth == 0 && c->copy_cut != NULL && !c->copy_refused &&
         !c->copy_name_refused) {
-        c->copy_name_refused = true;
-        sema_error_at(c, c->copy_cut->type_params[0]->param->pos,
-                      "a copy of `%s` has a name longer than %d bytes",
-                      sema_tn(c->copy_cut), COPY_NAME_MAX);
+        refuse_name(c, c->copy_cut);
     }
     if (c->copy_depth == 0) {
         c->copy_cut = NULL;
     }
+    c->growing_type = growing;
 }
 
 void sema_generic_ready(struct checker *c, struct type *generic)
@@ -1526,10 +1596,7 @@ static struct type *copy_named(struct checker *c, struct type *generic,
         c->copy_cut = generic;
     }
     if (cut && c->copy_depth == 0 && !c->copy_name_refused) {
-        c->copy_name_refused = true;
-        sema_error_at(c, generic->type_params[0]->param->pos,
-                      "a copy of `%s` has a name longer than %d bytes",
-                      sema_tn(generic), COPY_NAME_MAX);
+        refuse_name(c, generic);
     }
     c->copy_count++;
     copy->kind = generic->kind;
