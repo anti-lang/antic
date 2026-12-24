@@ -1534,3 +1534,6 @@ permission of macOS was on for the terminal. A new program then starts in
 The batch of the answers of 2026-12-24 ran the suites on the commit 67ba0a775,
 each as one `ctest -j14` beside other work. `host` ran 7348 tests in 534 s,
 `asan` 7346 in 1055 s and `ubsan` 7346 in 1033 s.
+The second batch of 2026-12-24, with the C code of a project, ran the suites on
+the commit e29f09983, each as one `ctest -j14`. `host` ran 7547 tests in 389 s,
+`asan` 7545 in 1042 s and `ubsan` 7545 in 928 s.

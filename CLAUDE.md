@@ -98,8 +98,8 @@ not re-open a settled decision without asking Eddie.
   Mac, by answer 1 of "Answers of 2026-12-03" in `docs/v2-decisions.md`.
   Until then the limit was 9 minutes for each. Every
   time a step measured stands in `docs/notes/suite-times.md`. The last ones
-  are `host` 534 s, `asan` 1055 s and `ubsan` 1033 s, of the batch of
-  2026-12-24, beside other builds. A suite past its limit gets faster tests, never fewer: see
+  are `host` 389 s, `asan` 1042 s and `ubsan` 928 s, of the second batch of
+  2026-12-24. A suite past its limit gets faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
 - Every comment and every `.md` file follows the docs-style rules of
   `tools/docs-style/rules.md`. The checker reads `.md` files alone. Run `python3 tools/docs-style/check_docs.py <files>`
@@ -517,12 +517,14 @@ The work orders of v1 and what each session built stand in this section of
   `docs/reports/2026-12-23-v2-manual.md` lists the defects that the check of the
   manual found. `docs/reports/2026-12-24-v2-answers-and-defects.md` says which
   of them are mended, and how Eddie's answers of that day were built.
-- 7348 ctest tests pass on the development Mac, and two of them, the
+  `docs/reports/2026-12-24-v2-c-code.md` holds the C code of a project and the rest
+  of those defects.
+- 7547 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
   `host=windows`, and the lines of T841, T921, T1064, T1101, T1105, T1106,
-  T1110, T1113, T1400 and T1426.
-  The ASan and the UBSan builds run 7346 each
+  T1110, T1113, T1400, T1426 and T1460.
+  The ASan and the UBSan builds run 7545 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
