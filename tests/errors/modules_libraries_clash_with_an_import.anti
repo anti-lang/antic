@@ -1,0 +1,9 @@
+// A library file of the command line defines the symbol of an imported module. The
+// message stands at the import. [P-11]
+
+import com.example.panel;
+
+fn main() -> int
+{
+	return 0;
+}

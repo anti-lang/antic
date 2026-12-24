@@ -692,18 +692,20 @@ static size_t import_of(const struct checker *c, const struct interface *lib)
     return i;
 }
 
-/* The position of the import i, or the top of the file for no import. */
+/* The position of the import i, or none for no import. */
 static struct pos import_pos(const struct checker *c, size_t i)
 {
-    struct pos top = {1, 1};
+    struct pos none = {0, 0};
 
     return i < c->module->import_count ? c->module->imports[i].module_pos
-                                       : top;
+                                       : none;
 }
 
 /* DESIGN: two libraries that clash have no place in the source of either
    that this build reads, so the error stands at the import that brings the
-   second of them. Two functions with one symbol are refused in every build,
+   second of them. Of a library that the command line names and an imported
+   one, it stands at the import, and of two from the command line nowhere in
+   the source. Two functions with one symbol are refused in every build,
    since no program links. Any other two names of the header are refused
    where a header is written, since a program that imports both libraries
    holds no such name. Of one library the first clash is reported. */
@@ -722,8 +724,9 @@ static void check_libraries(struct checker *c,
                 (c->header || (is_symbol(n) && is_symbol(other)))) {
                 size_t at = import_of(c, n->home);
                 size_t before = import_of(c, other->home);
+                size_t none = c->module->import_count;
                 reported = n->home;
-                if (at < before) {
+                if (before < none && (at < before || at == none)) {
                     refuse_c_name(c, import_pos(c, before), other, n);
                 } else {
                     refuse_c_name(c, import_pos(c, at), n, other);

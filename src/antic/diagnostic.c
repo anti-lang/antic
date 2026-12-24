@@ -76,8 +76,12 @@ void diagnostics_print(const char *path, const struct diagnostics *d)
 
     for (i = 0; i < d->count; i++) {
         const struct diagnostic *item = &d->items[i];
-        fprintf(stderr, "%s:%d:%d: %s: %s", path, item->line, item->column,
-                item->warning ? "warning" : "error", item->message);
+        if (item->line == 0) {
+            fprintf(stderr, "antic: %s: %s", path, item->message);
+        } else {
+            fprintf(stderr, "%s:%d:%d: %s: %s", path, item->line, item->column,
+                    item->warning ? "warning" : "error", item->message);
+        }
         if (item->name != NAME_NONE) {
             fprintf(stderr, " [%s]", warnings_name(item->name));
         }

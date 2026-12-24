@@ -1,0 +1,1 @@
+modules_libraries_clash_with_an_import.anti:4:8: error: `Dial.turn` in module `com.example.panel` is `Dial_turn` in C, the name of export fn `Dial_turn` in module `com.example.knob`

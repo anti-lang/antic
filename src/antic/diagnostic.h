@@ -80,7 +80,8 @@ void diagnostics_free(struct diagnostics *d);
 
 /* Print each diagnostic of d on standard error, one line each, as
    `path:line:column: kind: message`, with ` [name]` after a message that
-   has a name. It is the one printer of a message at a position of a
+   has a name. A message at line 0 stands nowhere in the source, and is
+   written as the driver writes one, `antic: path: message`. It is the one printer of a message at a position of a
    source, which the test `message_forms` holds. */
 void diagnostics_print(const char *path, const struct diagnostics *d);
 

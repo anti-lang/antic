@@ -4236,6 +4236,22 @@ foreach(case
         FIXTURES_REQUIRED ${tree}_antl)
 endforeach()
 
+# Two libraries with one symbol, one or both named on the command line. T1682
+# of docs/audit/tests-findings.md. [P-11]
+foreach(program IN ITEMS modules_libraries_clash_beside_the_module.anti
+        modules_libraries_clash_with_an_import.anti)
+    string(REPLACE ".anti" "" case "${program}")
+    add_expect_test(error_${case} STATUS 1
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+        EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/${case}.err"
+        COMMAND "$<TARGET_FILE:antic>" --front-end -I "${LIBS}/clashes"
+                --runtime "${ANTIC_RUNTIME_DIR}" ${program}
+                "${LIBS}/clashes/com/example/panel.antl"
+                "${LIBS}/clashes/com/example/knob.antl")
+    set_tests_properties(error_${case}
+        PROPERTIES FIXTURES_REQUIRED clashes_antl)
+endforeach()
+
 # Two libraries whose names clash in a header stand in one program, which
 # writes none. [P-11]
 add_test(NAME modules_two_libraries_with_one_struct_in_a_program

@@ -1223,7 +1223,9 @@ name, so the function `local` of a struct `thread` is refused, and the value
 module with the name of another in the header is refused, also where that one
 is an item of an imported library. Two imported libraries with one name in the
 header are refused at the import that brings the second, by a build that writes
-a header, and by every build where the name is the symbol of two functions. The
+a header, and by every build where the name is the symbol of two functions. A
+library that only the command line names has no import, so the message stands at
+the other, or nowhere in the source where neither has one. The
 name of an enum is a tag of C, so a function of an imported library may share it.
 The include guard is the name of the header in capitals with `_H`, and it
 gets a trailing `_` where a name of the header is that word. A name that

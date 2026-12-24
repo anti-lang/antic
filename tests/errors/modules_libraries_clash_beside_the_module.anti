@@ -1,0 +1,7 @@
+// Two library files of the command line define one symbol, and the module imports
+// neither. The message stands nowhere in the source. [P-11]
+
+fn main() -> int
+{
+	return 0;
+}

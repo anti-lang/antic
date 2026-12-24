@@ -476,6 +476,9 @@ each, until Eddie reviews them.
   the short words. Reason: these are the two refusals of v1 for such a chain, and one
   mistake gets one message. A name can be long without a chain that grows, and antic
   gives the reason only where it is certain.
+- `[provisional]` `P-11`: two libraries of the command line that clash get the message
+  as `antic: <file>: <message>`, without a line. Reason: the source holds no place of
+  it, and the driver writes its own messages about a file so.
 - `[provisional]` `G-1`, `G-11`: a type parameter written `N: int` is refused with
   "`int` is no constraint, and a generic takes types alone", as is every other
   built-in type after the `:`, and a `worker fn` with a list of type parameters

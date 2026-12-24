@@ -1,0 +1,1 @@
+antic: modules_libraries_clash_beside_the_module.anti: export fn `Dial_turn` in module `com.example.knob` has the C name of `Dial.turn` in module `com.example.panel`
