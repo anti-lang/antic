@@ -1483,7 +1483,8 @@ each, until Eddie reviews them.
   module of the project. C may call each exported function, and the start of the program
   compiles each pattern, so antic keeps both. An `export fn read` that nothing imports
   took the calls of raylib. No other code of such a module can run, so what it calls
-  does not count.
+  does not count. Two `extern fn` of one name with different signatures are refused in
+  any two files of the command line, by the rule of one signature in a program.
 - `[provisional]` `P-11`: the names that mimalloc calls are not taken. Every program for
   Linux links it, so they would be taken in every program or in none. Beyond the names
   of the runtime they are `access`, `clock`, `close`, `getrusage`, `madvise`, `mmap`,
