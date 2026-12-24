@@ -977,7 +977,49 @@ static void prototype(struct text *out, const struct symbol *sym)
 
 /* The include guard of the header name: the name in capitals, every
    other character but a digit as `_`, and `_H`. */
-static void guard_name(struct text *out, const char *name)
+static bool is_word_byte(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '_';
+}
+
+/* Whether the C text code holds word outside its comments and strings. */
+static bool code_has_word(const char *code, const struct text *word)
+{
+    const char *p = code;
+
+    while (*p != '\0') {
+        size_t n = 0;
+        if (p[0] == '/' && p[1] == '*') {
+            const char *end = strstr(p + 2, "*/");
+            p = end != NULL ? end + 2 : p + strlen(p);
+        } else if (*p == '"') {
+            for (p++; *p != '\0' && *p != '"'; p++) {
+                p += *p == '\\' && p[1] != '\0';
+            }
+            p += *p == '"';
+        } else if (is_word_byte(*p)) {
+            while (is_word_byte(p[n])) {
+                n++;
+            }
+            if (n == word->length && memcmp(p, word->data, n) == 0) {
+                return true;
+            }
+            p += n;
+        } else {
+            p++;
+        }
+    }
+    return false;
+}
+
+/* DESIGN: the include guard is `<NAME>_H`, an empty macro. An item, a value,
+   a field or a parameter of body may have that name, and the preprocessor
+   would take it away. The guard is ours, so it gives way with a trailing
+   `_`. No item is refused for it, since its name comes from the file name
+   of the library, and every other header keeps its guard. */
+static void guard_name(struct text *out, const char *name,
+                       const char *body)
 {
     size_t i;
 
@@ -990,6 +1032,9 @@ static void guard_name(struct text *out, const char *name)
                                     : '_');
     }
     text_append(out, "_H");
+    while (code_has_word(body, out)) {
+        text_append(out, "_");
+    }
 }
 
 /* Whether an exported constant of the interfaces is a float that is not
@@ -1013,20 +1058,22 @@ static bool needs_math(const struct interface *const *ifaces, size_t count)
 }
 
 /* The comment at the top, the include guard, the headers of C and the
-   opening of `extern "C"`. */
+   opening of `extern "C"`, before the declarations of body. */
 static void write_preamble(struct text *out, const char *name,
+                           const char *body,
                            const struct interface *const *ifaces,
                            size_t count)
 {
+    struct text guard = {0};
+
     text_appendf(out, "/* %s.h, the C interface of %s, written by antic.\n"
                       "   Do not edit. A failure that Anti cannot report calls "
                       "abort(). */\n",
                  name, count > 0 ? ifaces[count - 1]->module : name);
-    text_append(out, "#ifndef ");
-    guard_name(out, name);
-    text_append(out, "\n#define ");
-    guard_name(out, name);
-    text_append(out, "\n\n");
+    guard_name(&guard, name, body);
+    text_appendf(out, "#ifndef %s\n#define %s\n\n", text_cstr(&guard),
+                 text_cstr(&guard));
+    text_free(&guard);
     text_append(out, needs_math(ifaces, count) ? "#include <math.h>\n" : "");
     text_append(out, "#include <stdbool.h>\n"
                      "#include <stddef.h>\n"
@@ -1192,7 +1239,6 @@ void header_write(struct text *out, const char *name,
 
     macro_ifaces = ifaces;
     macro_iface_count = count;
-    write_preamble(out, name, ifaces, count);
     write_error_class(&body, ifaces, count);
     for (i = 0; i < count; i++) {
         for (j = 0; j < ifaces[i]->item_count; j++) {
@@ -1206,6 +1252,7 @@ void header_write(struct text *out, const char *name,
     write_symbols(&body, ifaces, count, SYMBOL_CONST);
     write_symbols(&body, ifaces, count, SYMBOL_FN);
     write_body_functions(&body, ifaces, count);
+    write_preamble(out, name, text_cstr(&body), ifaces, count);
     /* DESIGN: a function that returns `never` is `_Noreturn` in C and
        `[[noreturn]]` in C++, which has no `_Noreturn`, by T116. The
        macro is defined in a header that names it alone, as the

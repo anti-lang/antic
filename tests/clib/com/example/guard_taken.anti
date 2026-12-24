@@ -1,0 +1,20 @@
+//! Names that are the include guard `GUARD_TAKEN_H` of the header.
+
+import anti.c;
+
+/// The field has the name of the guard, and the function joins to it.
+export struct GUARD_TAKEN
+{
+	GUARD_TAKEN_H: c.int,
+
+	pub fn H(self) -> c.int
+	{
+		return self.GUARD_TAKEN_H;
+	}
+}
+
+/// The guard gets one `_` more than this name.
+export fn GUARD_TAKEN_H_(GUARD_TAKEN_H: c.int) -> c.int
+{
+	return GUARD_TAKEN_H;
+}

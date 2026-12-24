@@ -23,7 +23,8 @@ export fn Mode_HIGH() -> c.int
 	return 2;
 }
 
-/// The tag of an enum shares no name with the function of the library.
+/// This text names `NEAR_NAMES_H`, which leaves the include guard as it is. The
+/// tag of an enum shares no name with the function of the library.
 export enum Thing: u8
 {
 	A,

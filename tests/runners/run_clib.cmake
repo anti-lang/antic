@@ -15,8 +15,8 @@
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names, joined_names,
-#             near_names, type_order, error_in_field, error_in_pointer,
-#             error_in_optional,
+#             near_names, guard_taken, type_order, error_in_field,
+#             error_in_pointer, error_in_optional,
 #             levels, notice_static, options_static or
 #             memory_checks_static
 #   CC        the C compiler of the build, with its options
@@ -369,7 +369,7 @@ elseif(CASE STREQUAL "callbacks")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
        CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR
-       CASE MATCHES "^(joined|near)_names$" OR CASE MATCHES "^error_in_")
+       CASE MATCHES "^(joined_names|near_names|guard_taken)$" OR CASE MATCHES "^error_in_")
     # The header of a library compiles as C11 and as C++17. doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
     # name a parameter and a field carry, and keyword_names export items named
@@ -408,6 +408,21 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
                     "joined_names.h holds no `${line}`:\n${header}")
             endif()
         endforeach()
+    endif()
+    if(CASE MATCHES "^(near_names|guard_taken)$")
+        # The include guard is the name of the library in capitals with `_H`,
+        # and it gives way to an item, a field or a parameter of that name.
+        # A doc text with the name changes nothing. [P-11]
+        set(guard NEAR_NAMES_H)
+        if(CASE STREQUAL "guard_taken")
+            set(guard GUARD_TAKEN_H__)
+        endif()
+        file(READ "${dir}/${CASE}.h" header)
+        string(FIND "${header}" "\n#ifndef ${guard}\n#define ${guard}\n" at)
+        if(at EQUAL -1)
+            message(FATAL_ERROR
+                "${CASE}.h has no include guard ${guard}:\n${header}")
+        endif()
     endif()
     if(CASE STREQUAL "keyword_names")
         file(READ "${dir}/keyword_names.h" header)
