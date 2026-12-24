@@ -1,0 +1,22 @@
+//! A module that is not found has one message, and none at a use of its name or
+//! of a name that its import lists.
+
+// [P-2]
+
+import com.example.nowhere.{Thing};
+
+fn first(x: *nowhere.A, y: *nowhere.B, z: *nowhere.C) -> ?*nowhere.D
+{
+	return none;
+}
+
+fn second(x: *absent.A, y: *absent.B, z: *Thing) -> ?*Thing
+{
+	return none;
+}
+
+fn main() -> int
+{
+	nowhere.start();
+	return zork;
+}

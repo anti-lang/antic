@@ -224,6 +224,9 @@ static void add_constraint(struct checker *c, struct type *p,
             p->hooks |= TYPE_PARAM_TEXT;
             return;
         }
+        if (sym == NULL && sema_is_lost(c, &r->name)) {
+            return;
+        }
         if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
             sema_error_at(c, r->pos, "`%.*s` is no hook of the operator "
                           "table, no interface and no constraint",

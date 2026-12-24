@@ -1,0 +1,9 @@
+flow_signature_with_two_wrong_types.anti:15:18: error: unknown type `Lost`
+flow_signature_with_two_wrong_types.anti:8:14: error: `[]Shape` holds no complete values, use `[]*Shape`
+flow_signature_with_two_wrong_types.anti:8:26: error: `[]Shape` holds no complete values, use `[]*Shape`
+flow_signature_with_two_wrong_types.anti:10:13: error: unknown type `Lost`
+flow_signature_with_two_wrong_types.anti:17:13: error: unknown type `Missing`
+flow_signature_with_two_wrong_types.anti:17:25: error: unknown type `Absent`
+flow_signature_with_two_wrong_types.anti:17:36: error: unknown type `Gone`
+flow_signature_with_two_wrong_types.anti:24:23: error: `[]Shape` holds no complete values, use `[]*Shape`
+flow_signature_with_two_wrong_types.anti:24:35: error: unknown type `Nowhere`

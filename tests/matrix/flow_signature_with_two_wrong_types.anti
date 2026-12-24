@@ -1,0 +1,30 @@
+//! Each parameter and the result is a type of its own, so every wrong one of a
+//! signature has its message. An unknown type has one in the module.
+
+// [F-1]
+
+abstract class Shape { pub abstract fn area(self) -> int; }
+
+fn slices(a: []Shape, b: []Shape) { }
+
+fn twice(a: Lost, b: Lost) -> Lost
+{
+	return a;
+}
+
+struct Pair { a: Lost, b: Lost, }
+
+fn names(a: Missing, b: Absent) -> Gone
+{
+	return a;
+}
+
+class Holder
+{
+	pub fn both(self, a: []Shape, b: Nowhere) { }
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -471,6 +471,12 @@ each, until Eddie reviews them.
   that message alone. The value of a `yield` in its handler may have the type
   of the call or of the place. One that fits neither gets a message. Reason: one mistake
   gets one message, and antic cannot tell which of the two types is wrong.
+- `[provisional]` `P-2`: an unknown module, and a name that a refused import would have
+  declared, have one message in a file. An unknown type that no import names has one
+  message in each signature, each body of a type and each function body. A name missing
+  from a module that is found counts as a refused import, whose message stands at the
+  import alone. Reason: a missing import is one mistake, and each declaration without
+  its `<T>` is one.
 - `[provisional]` `G-8`: a chain of copies that doubles its argument, `?*G<(T, T)>`, has
   the message of any other, "the copies of `G` name ever deeper copies of it". Where
   a signature or a body names the next copy, the name passes 65536 bytes first. The

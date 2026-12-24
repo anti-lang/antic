@@ -571,6 +571,106 @@ struct type *sema_array_of(struct checker *c, struct expr *e,
     return types_array(c->types, element, v.as.integer);
 }
 
+/* DESIGN: an unknown module has one message in a module, and so has a name
+   that a refused import would have declared. A missing import would otherwise
+   give one for each type that names it. An unknown type that no import names
+   has one message in a declaration, `P-2` of docs/v2-decisions.md. */
+
+/* The declaration being checked: the function whose signature or whose body it
+   is, or the type. An anonymous function is part of the body around it. NULL
+   in a constant or a variable of the module. */
+static const struct item *declaration_of(const struct checker *c, bool *body)
+{
+    const struct item *it = c->ctx.signature;
+
+    *body = it == NULL && c->ctx.function != NULL;
+    if (it == NULL) {
+        it = *body ? c->ctx.function : c->ctx.within;
+    }
+    while (it != NULL && it->enclosing != NULL) {
+        it = it->enclosing;
+        *body = true;
+    }
+    return it;
+}
+
+/* The unknown name that c has noted as kind, in the declaration in for
+   UNKNOWN_TYPE, or NULL. */
+static const struct unknown_name *find_unknown(const struct checker *c,
+                                               const struct name *name,
+                                               enum unknown_kind kind,
+                                               const struct item *in, bool body)
+{
+    size_t i;
+
+    for (i = 0; i < c->unknown_count; i++) {
+        const struct unknown_name *n = &c->unknown[i];
+        if (n->kind == kind && n->in == in && n->body == body &&
+            types_same_name(&n->name, name)) {
+            return n;
+        }
+    }
+    return NULL;
+}
+
+static void note_unknown(struct checker *c, const struct name *name,
+                         enum unknown_kind kind, const struct item *in,
+                         bool body)
+{
+    struct unknown_name *n;
+
+    /* A quiet check gives no message, so it leaves the name for a later
+       one. */
+    if (c->ctx.quiet > 0) {
+        return;
+    }
+    c->unknown = alloc_grow(c->unknown, &c->unknown_capacity,
+                            c->unknown_count, sizeof *c->unknown);
+    n = &c->unknown[c->unknown_count++];
+    n->name = *name;
+    n->kind = kind;
+    n->in = in;
+    n->body = body;
+}
+
+void sema_unknown_module(struct checker *c, const struct name *name,
+                         struct pos pos)
+{
+    if (!sema_is_lost(c, name) &&
+        find_unknown(c, name, UNKNOWN_MODULE, NULL, false) == NULL) {
+        sema_error_at(c, pos, "cannot find module `%.*s`", (int)name->length,
+                      name->text);
+        note_unknown(c, name, UNKNOWN_MODULE, NULL, false);
+    }
+}
+
+/* Report an unknown type at pos, once in a declaration. */
+static void unknown_type(struct checker *c, const struct name *name,
+                         struct pos pos)
+{
+    bool body;
+    const struct item *in = declaration_of(c, &body);
+
+    if (sema_is_lost(c, name) ||
+        (in != NULL &&
+         find_unknown(c, name, UNKNOWN_TYPE, in, body) != NULL)) {
+        return;
+    }
+    sema_error_at(c, pos, "unknown type `%.*s`", (int)name->length,
+                  name->text);
+    note_unknown(c, name, UNKNOWN_TYPE, in, body);
+}
+
+void sema_note_lost(struct checker *c, const struct name *name)
+{
+    note_unknown(c, name, UNKNOWN_IMPORT, NULL, false);
+}
+
+bool sema_is_lost(const struct checker *c, const struct name *name)
+{
+    return find_unknown(c, name, UNKNOWN_IMPORT, NULL, false) != NULL;
+}
+
 /* The library that the module name refers to, or NULL after an error. */
 static const struct interface *module_of(struct checker *c,
                                          const struct name *module,
@@ -579,8 +679,7 @@ static const struct interface *module_of(struct checker *c,
     struct symbol *sym = sema_lookup(c, module);
 
     if (sym == NULL || sym->kind != SYMBOL_MODULE) {
-        sema_error_at(c, pos, "cannot find module `%.*s`", (int)module->length,
-                      module->text);
+        sema_unknown_module(c, module, pos);
         return NULL;
     }
     return sym->home;
@@ -661,8 +760,7 @@ static struct type *resolve_named(struct checker *c, struct type_expr *t)
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
-        sema_error_at(c, t->pos, "unknown type `%.*s`", (int)t->name.length,
-                      t->name.text);
+        unknown_type(c, &t->name, t->pos);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* A generic is named with its type arguments, and the name of
@@ -1057,6 +1155,10 @@ static struct type *function_type_of(struct checker *c, struct item *it)
        docs/v2-spec.md gives in full is refused by the check of the hook,
        which names the right one. */
     bool signs = it->is_operator && sema_operator_signs(&it->name);
+    /* Each parameter and the result is a type of its own, so every wrong one
+       has its message, as every field of a struct has. One unknown name has
+       one message in the signature. */
+    bool ok = true;
     size_t i;
 
     if (it->has_self) {
@@ -1078,9 +1180,7 @@ static struct type *function_type_of(struct checker *c, struct item *it)
                                                 it->params[i].pos);
         }
         sema_leave(c, &saved);
-        if (sema_is_error(params[i + extra])) {
-            return params[i + extra];
-        }
+        ok = ok && !sema_is_error(params[i + extra]);
     }
     if (it->result != NULL) {
         sema_enter(c, &next, &saved);
@@ -1099,6 +1199,9 @@ static struct type *function_type_of(struct checker *c, struct item *it)
     }
     if (it->result != NULL && !signs &&
         sema_refuse_class_value(c, it->result->pos, result)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (!ok) {
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `construct` and `destruct` keep the forms the object model
@@ -1324,6 +1427,7 @@ bool sema_check(struct module *module, const struct sema_inputs *in)
     }
     free(c.used_values);
     free(c.used_types);
+    free(c.unknown);
     ptr_set_free(&c.used);
     ptr_set_free(&c.enums_started);
     ptr_set_free(&c.enums_declared);

@@ -1,0 +1,35 @@
+//! A name that a refused import lists has no message at a use, wherever it
+//! stands. The import has it, also where the module is found and has no such
+//! name.
+
+// [P-2]
+
+import com.example.nowhere.{Thing};
+import anti.text.{Zork};
+
+struct Holder { a: Thing, b: *Zork, }
+
+class Below inherits Thing { }
+
+class Under inherits Zork { }
+
+fn hook<T: Thing>(v: T) -> T
+{
+	return v;
+}
+
+fn other<T: Zork>(v: *Zork, w: T) -> T
+{
+	return w;
+}
+
+fn main() -> int
+{
+	let a = Thing { x: 1 };
+	let b = alloc Zork { };
+	let c = Thing<int> { };
+	let d = Zork<int>(1);
+	let e = Zork.make();
+	let f = 1 as Thing;
+	return size_of(Zork);
+}

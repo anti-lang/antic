@@ -1,5 +1,5 @@
-//! A declaration named `lang` hides the module, so `lang.` reaches neither a
-//! type name nor a class of `anti.lang`.
+//! A declaration named `lang` hides the module, so `lang.` reaches no type name
+//! of `anti.lang`.
 
 struct lang
 {
@@ -7,10 +7,6 @@ struct lang
 }
 
 fn number(n: lang.int)
-{
-}
-
-fn error(e: *lang.Error)
 {
 }
 

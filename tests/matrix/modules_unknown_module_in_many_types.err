@@ -1,0 +1,3 @@
+modules_unknown_module_in_many_types.anti:6:8: error: cannot find module `com.example.nowhere`
+modules_unknown_module_in_many_types.anti:13:15: error: cannot find module `absent`
+modules_unknown_module_in_many_types.anti:21:9: error: unknown name `zork`

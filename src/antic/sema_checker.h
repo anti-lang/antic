@@ -243,8 +243,38 @@ struct checker {
        given, see yield_mistakes of sema_stmt.c. */
     int trial_quiet;
     size_t trial_mistakes;
+    /* The unknown names of the module that have their message. */
+    struct unknown_name *unknown;
+    size_t unknown_count;
+    size_t unknown_capacity;
     bool ok;
 };
+
+enum unknown_kind {
+    UNKNOWN_MODULE,
+    UNKNOWN_TYPE,
+    UNKNOWN_IMPORT              /* a refused import would have declared it */
+};
+
+/* An unknown name that a message has named. A type counts in one signature or
+   body, that of in, and in is NULL for the others. */
+struct unknown_name {
+    struct name name;
+    enum unknown_kind kind;
+    const struct item *in;
+    bool body;
+};
+
+/* Report an unknown module at pos, once in a module. */
+void sema_unknown_module(struct checker *c, const struct name *name,
+                         struct pos pos);
+
+/* Record a name that a refused import would have declared, whose message
+   stands at the import. */
+void sema_note_lost(struct checker *c, const struct name *name);
+
+/* Whether a refused import would have declared name. */
+bool sema_is_lost(const struct checker *c, const struct name *name);
 
 /* Where a refusal of the copies of a generic stands, whose first type
    parameter or whose name stands at pos. */

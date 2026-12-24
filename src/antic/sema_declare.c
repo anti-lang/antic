@@ -326,6 +326,10 @@ void sema_declare_import(struct checker *c, const struct import *imp)
     if (lib == NULL) {
         sema_error_at(c, imp->module_pos, "cannot find module `%.*s`",
                       (int)module->length, module->text);
+        sema_note_lost(c, imp->alias.length > 0 ? &imp->alias : &local);
+        for (i = 0; i < imp->name_count; i++) {
+            sema_note_lost(c, &imp->names[i].name);
+        }
         return;
     }
     if (depends_on(c, lib, &c->module_name)) {
@@ -369,6 +373,7 @@ static void check_c_names(struct checker *c, const struct import *imp)
             sema_error_at(c, n->pos, "`%.*s` has no public item `%.*s`",
                           (int)imp->module.length, imp->module.text,
                           (int)n->name.length, n->name.text);
+            sema_note_lost(c, &n->name);
         }
         for (j = 0; j < i; j++) {
             if (types_same_name(&imp->names[j].name, &n->name)) {
@@ -409,6 +414,7 @@ void sema_declare_direct_names(struct checker *c, const struct import *imp)
             sema_error_at(c, n->pos, "`%.*s` has no public item `%.*s`",
                           (int)imp->module.length, imp->module.text,
                           (int)n->name.length, n->name.text);
+            sema_note_lost(c, &n->name);
             continue;
         }
         held = sema_scope_find_local(&c->module_scope, &n->name);
@@ -606,7 +612,7 @@ static void resolve_base(struct checker *c, struct item *it)
             sema_error_at(c, it->base_pos, "`%.*s.%.*s` is not a class",
                           (int)it->base_module.length, it->base_module.text,
                           (int)it->base_name.length, it->base_name.text);
-        } else {
+        } else if (base_type != NULL || !sema_is_lost(c, &it->base_name)) {
             sema_error_at(c, it->base_pos, "`%.*s` is not a class",
                           (int)it->base_name.length, it->base_name.text);
         }

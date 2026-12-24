@@ -7,18 +7,18 @@ expression_forms.anti:52:16: error: unknown type `Circle`
 expression_forms.anti:53:16: error: cannot find module `nope`
 expression_forms.anti:54:16: error: cannot find module `f`
 expression_forms.anti:55:11: error: unknown name `nothing`
-expression_forms.anti:55:22: error: unknown type `Circle`
+expression_forms.anti:55:22: error: unknown type `Ellipse`
 expression_forms.anti:56:11: error: unknown name `nothing`
 expression_forms.anti:57:11: error: unknown name `nothing`
 expression_forms.anti:57:22: error: cannot find module `Nope`
 expression_forms.anti:58:11: error: unknown name `nothing`
-expression_forms.anti:58:22: error: cannot find module `f`
+expression_forms.anti:58:22: error: cannot find module `g`
 expression_forms.anti:59:11: error: unknown name `nothing`
-expression_forms.anti:59:22: error: cannot find module `H`
+expression_forms.anti:59:22: error: cannot find module `J`
 expression_forms.anti:61:26: error: `*int` does not meet `Text`
 expression_forms.anti:62:25: error: unknown format `{n:e}` for `int`
 expression_forms.anti:63:25: error: unknown format `{n:f}` for `int`
-expression_forms.anti:65:11: error: cannot find module `nope`
+expression_forms.anti:65:11: error: cannot find module `none_such`
 expression_forms.anti:66:11: error: unknown struct `f`
 expression_forms.anti:67:11: error: call `get`, a function of a value is no function value, write `k.get()`
 expression_forms.anti:68:12: error: unknown name `nothing`

@@ -1,0 +1,6 @@
+flow_unknown_type_in_many_declarations.anti:16:18: error: unknown type `T`
+flow_unknown_type_in_many_declarations.anti:20:5: error: unknown type `T`
+flow_unknown_type_in_many_declarations.anti:6:13: error: unknown type `T`
+flow_unknown_type_in_many_declarations.anti:11:15: error: unknown type `T`
+flow_unknown_type_in_many_declarations.anti:23:23: error: unknown type `T`
+flow_unknown_type_in_many_declarations.anti:36:9: error: unknown type `T`

@@ -1,0 +1,39 @@
+//! An unknown type that no import names has one message in a signature, in a
+//! function body and in the body of a type.
+
+// [F-1]
+
+fn first(x: T, y: T) -> T
+{
+	return x;
+}
+
+fn second(x: *T) -> *T
+{
+	return x;
+}
+
+struct Pair { a: T, b: T, }
+
+class Holder
+{
+	a: T,
+	b: ?*T = none,
+
+	pub fn give(self, x: T) -> T
+	{
+		return x;
+	}
+}
+
+fn call(f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
+fn main() -> int
+{
+	let a: T = 0;
+	let b = 1 as T;
+	return call(fn(n: T) -> T { return n; });
+}

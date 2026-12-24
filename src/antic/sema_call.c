@@ -1853,9 +1853,7 @@ struct type *sema_interface_named(struct checker *c,
               ? sym->home
               : sema_find_library(c, qualifier);
     if (lib == NULL) {
-        sema_error_at(c, pos, "cannot find module `%.*s`",
-                      (int)qualifier->length,
-                      qualifier->text);
+        sema_unknown_module(c, qualifier, pos);
         return NULL;
     }
     sym = sema_module_item(c, lib, name);

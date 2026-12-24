@@ -1,0 +1,2 @@
+modules_names_of_a_refused_import.anti:7:8: error: cannot find module `com.example.nowhere`
+modules_names_of_a_refused_import.anti:8:19: error: `anti.text` has no public item `Zork`

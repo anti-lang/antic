@@ -1685,6 +1685,9 @@ static struct type *check_name(struct checker *c, struct expr *e)
             return t;
         }
     }
+    if (sym == NULL && sema_is_lost(c, &e->as.name)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (sym == NULL) {
         sema_error_at(c, e->pos, "unknown name `%.*s`",
                       (int)e->as.name.length,
@@ -1877,6 +1880,9 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
         t = sym == NULL ? types_declared(c->types, name)
             : sym->kind == SYMBOL_STRUCT ? sym->type
                                          : NULL;
+        if (sym == NULL && t == NULL && sema_is_lost(c, name)) {
+            return sema_builtin(c, TYPE_ERROR);
+        }
         if (t == NULL) {
             sema_error_at(c, e->pos, "unknown struct `%.*s`",
                           (int)name->length, name->text);
