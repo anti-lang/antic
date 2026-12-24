@@ -4,6 +4,8 @@
 #   ANTI     the anti executable
 #   RUNTIME  the runtime archive
 #   STRIP    llvm-strip
+#   CLANG    the pinned clang
+#   LLD      ld64.lld
 #   HOST     the target name of this host
 #   CASE     one of
 #     program  a trap of the library in a program of `anti build`
@@ -22,11 +24,17 @@
 #     moved    a program that moved, whose build directory is gone, keeps
 #              its names and has no lines
 #     stripped a program without its symbols writes raw frames
+#     rebuilt  a program that waits while `anti build` writes its objects
+#              again names no line of a module that changed
+#     rebuilt_c  the same for a changed C source
+#     copied   the same for a copy of the program from before the build
+#     library  a stripped library of C names no function it lost
 #   WORK     a directory for the files
 
 cmake_minimum_required(VERSION 3.21)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../tools/target-compile.cmake")
 
 file(REMOVE_RECURSE "${WORK}")
 set(project "${WORK}/app")
@@ -244,5 +252,110 @@ elseif(CASE STREQUAL "stripped")
                    "^${trap}${modules}(0x[0-9a-f]+ 0\\+0x[0-9a-f]+\n)+(${address}[^\n]*\n)*$")
     if(program_stderr MATCHES "\n0x[0-9a-f]+ 0\\+0x[0-9a-f]+ ")
         message(FATAL_ERROR "a stripped program names a frame\n${program_stderr}")
+    endif()
+elseif(CASE MATCHES "^(rebuilt|rebuilt_c|copied|library)$")
+    # Anti calls C, C calls Anti back, and that traps.
+    antic_target_triple(TRIPLE "${HOST}")
+    file(APPEND "${project}/anti.toml" "\n[c]\nsources = [\"c/go.c\"]\ncompiler = \"${CLANG}\"\nflags = [\"--target=${TRIPLE}\", \"-g\"]\n")
+    set(lib "//! Picks an element.
+
+/// The element \`i\` of a list of two.
+export fn at(i: i32) -> i32
+{
+	let a = [1, 2];
+	let l: []int = a[0..2];
+	return l[i as int] as i32;
+}
+")
+    set(go "int at(int i);\nint go(int i);\nint go(int i)\n{\n    return at(i) + 1;\n}\n")
+    file(WRITE "${project}/src/com/example/lib.anti" "${lib}")
+    file(WRITE "${project}/c/go.c" "${go}")
+    file(WRITE "${project}/src/com/example/app.anti" "//! Waits for its input and picks past the end.
+
+import anti.io;
+import com.example.lib;
+
+extern fn go(i: i32) -> i32;
+extern fn getchar() -> i32;
+extern fn fflush(file: ?*byte) -> i32;
+
+fn main() -> int
+{
+	io.println(\"started\");
+	fflush(none);
+	while getchar() != -1 do {
+	}
+	return go(9) as int;
+}
+")
+    set(at "trap: index out of bounds: index 9, length 2 at com/example/lib\\.anti:8:[0-9]+\n${modules}")
+    set(anti "${address} at")
+    set(c "${address} go")
+    set(main "${address} com\\.example\\.app\\.main com/example/app\\.anti:[0-9]+\n${below}$")
+    build()
+    file(WRITE "${WORK}/empty" "")
+    if(CASE STREQUAL "library")
+        # The library has a static function before the one it exports, and
+        # its own symbols hide nothing. After the strip that function has no
+        # name, and the exported one must not lend its own.
+        file(WRITE "${WORK}/plug.c" "int plug_first(void);\nint plug_first(void)\n{\n    return 3;\n}\nstatic __attribute__((noinline)) int helper(int (*f)(int), int i)\n{\n    return f(i) + 1;\n}\nint plug_go(int (*f)(int), int i);\nint plug_go(int (*f)(int), int i)\n{\n    return helper(f, i) + 1;\n}\n")
+        file(WRITE "${project}/c/go.c" "void *dlopen(const char *path, int mode);\nvoid *dlsym(void *library, const char *name);\nint at(int i);\nint go(int i);\nint go(int i)\n{\n    int (*plug)(int (*)(int), int) = (int (*)(int (*)(int), int))dlsym(dlopen(\"${WORK}/libplug.dylib\", 2), \"plug_go\");\n    return plug(at, i) + 1;\n}\n")
+        string(REGEX REPLACE "-.*" "" arch "${TRIPLE}")
+        execute_process(COMMAND "${CLANG}" "--target=${TRIPLE}" -c
+                                "${WORK}/plug.c" -o "${WORK}/plug.o"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        execute_process(COMMAND "${LLD}" -dylib -arch "${arch}"
+                                -platform_version macos 13.0 13.0
+                                "${WORK}/plug.o" -o "${WORK}/libplug.dylib"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        build()
+        program_expect(whole COMMAND "${program}" INPUT "${WORK}/empty" ABORTS
+                       OUT "started\n" ERR_MATCH
+                       "${address} helper\n${address} plug_go\n${c} ")
+        execute_process(COMMAND "${STRIP}" -x "${WORK}/libplug.dylib"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        program_expect(stripped COMMAND "${program}" INPUT "${WORK}/empty"
+                       ABORTS OUT "started\n" ERR_MATCH
+                       "lib\\.anti:8\n${address}\n${address}( plug_go)?\n${c} ")
+        return()
+    endif()
+    # The program waits until its input ends, which is after the build.
+    if(CASE STREQUAL "rebuilt_c")
+        file(WRITE "${WORK}/new.c" "/* One.\n   Two. */\n${go}")
+        set(change "${WORK}/new.c" "${project}/c/go.c")
+        string(CONCAT frames "${anti} com/example/lib\\.anti:8\n${c}\n")
+    else()
+        string(REPLACE "/// The" "/// One.\n/// Two.\n/// The" lib "${lib}")
+        file(WRITE "${WORK}/new.anti" "${lib}")
+        set(change "${WORK}/new.anti" "${project}/src/com/example/lib.anti")
+        string(CONCAT frames "${anti}\n${c} [^\n]*c/go\\.c:5\n")
+    endif()
+    if(CASE STREQUAL "copied")
+        file(COPY_FILE "${program}" "${WORK}/copy")
+        file(COPY_FILE ${change})
+        build()
+        # The copy is the newest file of all.
+        file(TOUCH "${WORK}/copy")
+        program_expect(trap COMMAND "${WORK}/copy" INPUT "${WORK}/empty"
+                       ABORTS OUT "started\n"
+                       ERR_MATCH "^${at}${frames}${main}")
+        return()
+    endif()
+    file(WRITE "${WORK}/wait.sh" "mkfifo \"$1\"
+{ read started < \"$1\"; cp \"$2\" \"$3\"; cd \"$4\" && \"$5\" build --runtime \"$6\" > \"$1.log\" 2>&1; echo $? >> \"$1.log\"; } | \"$7\" > \"$1\"
+")
+    set(ENV{XDG_CACHE_HOME} "${WORK}/cache")
+    execute_process(COMMAND sh "${WORK}/wait.sh" "${WORK}/up" ${change}
+                            "${project}" "${ANTI}" "${RUNTIME}" "${program}"
+                    ERROR_FILE "${WORK}/err" TIMEOUT 60)
+    file(READ "${WORK}/up.log" log)
+    if(NOT log MATCHES "(^|\n)0\n$")
+        message(FATAL_ERROR "the build beside the program failed\n${log}")
+    endif()
+    # The shell may say how the program ended after the last frame.
+    string(REPLACE "$" "" main "${main}")
+    file(READ "${WORK}/err" err)
+    if(NOT err MATCHES "^${at}${frames}${main}")
+        message(FATAL_ERROR "the program that waited wrote\n${err}")
     endif()
 endif()

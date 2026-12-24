@@ -409,10 +409,46 @@ int anti_rt_directory_list(const char *path,
     return status;
 }
 
+/* The time of the last change of a file in nanoseconds since 1970. */
+static int64_t changed_at(const struct stat *info)
+{
+#if defined(__APPLE__)
+    const struct timespec *at = &info->st_mtimespec;
+#else
+    const struct timespec *at = &info->st_mtim;
+#endif
+
+    return (int64_t)at->tv_sec * 1000000000 + (int64_t)at->tv_nsec;
+}
+
+/* DESIGN: a build writes the objects, then the program, which then starts. An
+   object that is newer than one of the two comes from a later build.
+   `fstatat` stands for `stat`, a plain word. */
+bool anti_rt_older_than_program(int64_t changed, const char *path)
+{
+#if defined(__APPLE__)
+    struct proc_bsdinfo self;
+    struct stat info;
+
+    return fstatat(AT_FDCWD, path, &info, 0) == 0 &&
+           changed <= changed_at(&info) &&
+           proc_pidinfo(getpid(), PROC_PIDTBSDINFO, 0, &self,
+                        sizeof self) == sizeof self &&
+           changed / 1000 <= (int64_t)self.pbi_start_tvsec * 1000000 +
+                                 (int64_t)self.pbi_start_tvusec;
+#else
+    /* An ELF module holds its own lines. */
+    (void)changed;
+    (void)path;
+    return false;
+#endif
+}
+
 /* DESIGN: antic refuses an `export fn` with the name of a C function that
    the runtime calls. So this calls `openat` and `pread`, since a program may
    well export an `open` or a `read`. */
-bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
+bool anti_rt_pages_read(const char *path, bool trap,
+                        struct anti_rt_pages *out)
 {
     struct stat info;
     void *room = MAP_FAILED;
@@ -423,12 +459,14 @@ bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
 
     out->bytes = NULL;
     out->size = 0;
+    out->changed = 0;
     if (file < 0) {
         return false;
     }
     if (ANTI_FAULT(STAT, -1, fstat(file, &info)) == 0 &&
         S_ISREG(info.st_mode) && info.st_size > 0) {
         out->size = (size_t)info.st_size;
+        out->changed = changed_at(&info);
         room = ANTI_FAULT(ALLOC, MAP_FAILED,
                           mmap(NULL, out->size, PROT_READ | PROT_WRITE,
                                MAP_PRIVATE | MAP_ANON, -1, 0));
@@ -451,7 +489,9 @@ bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
             anti_rt_pages_free(out);
         }
     }
-    close(file);
+    if (!trap) {
+        close(file);
+    }
     return out->bytes != NULL;
 }
 
@@ -846,6 +886,11 @@ void anti_rt_stream_hold(FILE *f)
     flockfile(f);
 }
 
+bool anti_rt_stream_try(FILE *f)
+{
+    return ftrylockfile(f) == 0;
+}
+
 void anti_rt_stream_release(FILE *f)
 {
     funlockfile(f);
@@ -885,11 +930,6 @@ __attribute__((weak)) void anti_rt_memory_kept(const void *p)
 __attribute__((weak)) int anti_rt_leaks_found(void)
 {
     return 0;
-bool anti_rt_stream_try(FILE *f)
-{
-    return ftrylockfile(f) == 0;
-}
-
 }
 
 #if defined(ANTI_RT_X86_64)

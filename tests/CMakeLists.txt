@@ -6787,12 +6787,15 @@ endif()
 # of the runner lists the cases.
 if(ANTIC_HOST_OS STREQUAL "macos")
     foreach(case program checked run test error printed no_fail thread stack
-            text resolve release moved stripped)
+            text resolve release moved stripped rebuilt rebuilt_c copied
+            library)
         add_test(NAME trap_names_${case}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTI=$<TARGET_FILE:anti>"
                 "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
                 "-DSTRIP=${ANTIC_DEPS_DIR}/llvm/bin/llvm-strip"
+                "-DCLANG=${ANTIC_CLANG_DIR}/bin/clang"
+                "-DLLD=${ANTIC_DEPS_DIR}/llvm/bin/ld64.lld"
                 "-DHOST=${ANTIC_HOST_TARGET}"
                 -DCASE=${case}
                 "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-names-${case}"

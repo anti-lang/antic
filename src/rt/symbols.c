@@ -946,12 +946,48 @@ uint64_t anti_rt_elf_loaded_room(const uint8_t *headers, size_t count,
     return 0;
 }
 
+const uint8_t *anti_rt_elf_file_bytes(const uint8_t *file, size_t size,
+                                      const uint8_t *headers, size_t count,
+                                      uint64_t vaddr, size_t *room)
+{
+    struct bytes b = {file, size};
+    size_t i;
+
+    for (i = 0; i < count; i++) {
+        const uint8_t *p = headers + i * ELF_PHDR;
+        uint64_t offset = get(p + 8, 8);
+        uint64_t start = get(p + 16, 8);
+        uint64_t length = get(p + 32, 8);
+        if (get(p, 4) == ELF_PT_LOAD && vaddr >= start &&
+            vaddr - start < length && inside(&b, offset, length)) {
+            *room = (size_t)(length - (vaddr - start));
+            return file + offset + (vaddr - start);
+        }
+    }
+    return NULL;
+}
+
+bool anti_rt_elf_same_headers(const uint8_t *file, size_t size,
+                              const uint8_t *headers, size_t count)
+{
+    struct bytes b = {file, size};
+    uint64_t length = (uint64_t)count * ELF_PHDR;
+    uint64_t at;
+
+    if (!inside(&b, 0, 64)) {
+        return false;
+    }
+    at = get(file + 32, 8);
+    return get(file + 56, 2) == count && inside(&b, at, length) &&
+           memcmp(file + at, headers, (size_t)length) == 0;
+}
+
 /* Mach-O */
 
 #define MACHO_MAGIC_64 0xfeedfacfu
 
 enum {
-    MACHO_SEGMENT_64 = 0x19, MACHO_SYMTAB = 0x2,
+    MACHO_SEGMENT_64 = 0x19, MACHO_SYMTAB = 0x2, MACHO_STARTS = 0x26,
     MACHO_N_STAB = 0xe0, MACHO_N_TYPE = 0x0e, MACHO_N_SECT = 0x0e,
     MACHO_N_FUN = 0x24, MACHO_N_OSO = 0x66, MACHO_NLIST = 16
 };
@@ -1142,9 +1178,74 @@ bool anti_rt_macho_function(const struct anti_macho_table *t, uint64_t vaddr,
     if (n.name == NULL) {
         return false;
     }
+    out->start = n.value;
     out->function = n.name;
     out->function_length = strlen(n.name);
     return true;
+}
+
+/* The place of the starts in the file, and the segments that turn it into an
+   address. PERF DECISION: a walk of its own, since the table of the symbols is
+   read by release programs, and they need no starts. */
+struct macho_starts {
+    struct macho_layout layout;
+    uint64_t text;
+    uint32_t offset;
+    uint32_t size;
+};
+
+static bool macho_starts_visit(void *context, uint32_t kind,
+                               const uint8_t *command, uint32_t size)
+{
+    struct macho_starts *s = context;
+
+    if (kind == MACHO_SEGMENT_64 && size >= 72 &&
+        strncmp((const char *)command + 8, "__TEXT", 16) == 0) {
+        s->text = get(command + 24, 8);
+    } else if (kind == MACHO_STARTS && size >= 16) {
+        s->offset = (uint32_t)get(command + 8, 4);
+        s->size = (uint32_t)get(command + 12, 4);
+    }
+    return macho_layout_visit(&s->layout, kind, command, size);
+}
+
+void anti_rt_macho_starts(const uint8_t *header, intptr_t slide,
+                          struct anti_macho_starts *out)
+{
+    struct bytes b = {header, SIZE_MAX};
+    struct macho_starts s;
+
+    memset(&s, 0, sizeof s);
+    macho_commands(&b, macho_starts_visit, &s);
+    out->bytes = (const uint8_t *)(uintptr_t)(s.layout.linkedit_vmaddr +
+                                              (uint64_t)slide -
+                                              s.layout.linkedit_fileoff +
+                                              s.offset);
+    out->size = s.layout.has_linkedit ? s.size : 0;
+    out->text = s.text;
+}
+
+/* The table holds the distance of each start from the one before it, the
+   first from the segment, and ends with a 0. */
+bool anti_rt_macho_function_between(const struct anti_macho_starts *s,
+                                    uint64_t start, uint64_t vaddr)
+{
+    struct cursor c = {s->bytes, s->bytes + s->size, false};
+    uint64_t at = s->text;
+
+    if (s->size == 0) {
+        return true;
+    }
+    for (;;) {
+        uint64_t step = uleb(&c);
+        if (c.bad || step == 0) {
+            return false;
+        }
+        at += step;
+        if (at > start) {
+            return at <= vaddr;
+        }
+    }
 }
 
 bool anti_rt_macho_symbol(const struct anti_macho_table *t, const char *name,
@@ -1176,6 +1277,38 @@ bool anti_rt_macho_symbol(const struct anti_macho_table *t, const char *name,
    an object entry leaves the functions after it without an object, and
    a function start closes the function before it. Either would otherwise
    lend its range or its file to a function it does not describe. */
+const char *anti_rt_macho_object_id(const struct anti_macho_table *t,
+                                    const char *object)
+{
+    bool inside_object = false;
+    uint32_t i;
+
+    for (i = 0; i < t->count; i++) {
+        uint8_t type;
+        uint8_t sect;
+        uint64_t value;
+        const char *s = macho_symbol(t, i, &type, &sect, &value);
+        if (type == MACHO_N_OSO) {
+            inside_object = s == object;
+        } else if (inside_object && s != NULL && (type & MACHO_N_STAB) != 0 &&
+                   strncmp(unprefixed(s), ANTI_OBJECT_ID,
+                           sizeof ANTI_OBJECT_ID - 1) == 0) {
+            return unprefixed(s);
+        }
+    }
+    return NULL;
+}
+
+bool anti_rt_macho_object_has(const uint8_t *file, size_t size,
+                              const char *id)
+{
+    struct anti_macho_table t;
+    uint64_t vaddr;
+
+    return anti_rt_macho_table(file, size, false, 0, &t) &&
+           anti_rt_macho_symbol(&t, id, &vaddr);
+}
+
 bool anti_rt_macho_debug_map(const struct anti_macho_table *t, uint64_t vaddr,
                              const char **object, const char **symbol,
                              uint64_t *start)

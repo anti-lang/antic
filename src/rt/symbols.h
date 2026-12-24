@@ -16,6 +16,8 @@
 struct anti_found {
     const char *function;
     size_t function_length;
+    /* Mach-O alone: the address of the symbol, before the slide. */
+    uint64_t start;
     /* The directory of the file, or a length of 0. A table that names the
        directory of the build or a path from the root gives none, so no path
        of the machine that built the program comes out. */
@@ -94,6 +96,16 @@ bool anti_rt_elf_symbol(const uint8_t *file, size_t size, const char *name,
    as the dynamic loader gives them. */
 uint64_t anti_rt_elf_loaded_room(const uint8_t *headers, size_t count,
                                  uint64_t vaddr);
+/* The bytes of the ELF file that load at vaddr, by the count program headers,
+   and into room how many the file has there. NULL for an address that no
+   byte of the file loads at. */
+const uint8_t *anti_rt_elf_file_bytes(const uint8_t *file, size_t size,
+                                      const uint8_t *headers, size_t count,
+                                      uint64_t vaddr, size_t *room);
+/* Whether the ELF file has the count program headers of a module in memory.
+   A file that another build put at the path of a library differs there. */
+bool anti_rt_elf_same_headers(const uint8_t *file, size_t size,
+                              const uint8_t *headers, size_t count);
 
 /* The address of the __TEXT segment of a 64-bit Mach-O header, which is
    where the header lies when the image runs. size bounds every read of a
@@ -122,6 +134,22 @@ bool anti_rt_macho_functions(const struct anti_macho_table *t,
 /* The function that holds vaddr, an address before the slide. */
 bool anti_rt_macho_function(const struct anti_macho_table *t, uint64_t vaddr,
                             struct anti_found *out);
+/* The starts of the functions of a Mach-O image, which a strip keeps. */
+struct anti_macho_starts {
+    const uint8_t *bytes;
+    size_t size;
+    uint64_t text;                  /* the address of the segment __TEXT */
+};
+
+/* The starts of the image in memory that begins at header. The size is 0
+   where it has none. */
+void anti_rt_macho_starts(const uint8_t *header, intptr_t slide,
+                          struct anti_macho_starts *out);
+/* Whether a function starts after start and at vaddr or before it. The
+   symbol of start then names another function than the one of vaddr, whose
+   own symbol a strip took away. An image without starts gives true. */
+bool anti_rt_macho_function_between(const struct anti_macho_starts *s,
+                                    uint64_t start, uint64_t vaddr);
 /* The address of the symbol name, without the `_` that Mach-O adds. */
 bool anti_rt_macho_symbol(const struct anti_macho_table *t, const char *name,
                           uint64_t *vaddr);
@@ -130,6 +158,20 @@ bool anti_rt_macho_symbol(const struct anti_macho_table *t, const char *name,
 bool anti_rt_macho_debug_map(const struct anti_macho_table *t, uint64_t vaddr,
                              const char **object, const char **symbol,
                              uint64_t *start);
+/* The start of the name of a symbol in each dev object that antic writes for
+   macOS. The digest of the object follows in hex.
+
+   DESIGN: the debug map names an object by its path alone, and the next
+   build writes that path again. The linker copies this symbol of the object
+   into the debug map, so a program knows the object it was linked with. */
+#define ANTI_OBJECT_ID "anti.object."
+/* The name of that symbol in the part of the debug map for object, a path
+   that anti_rt_macho_debug_map gave, or NULL where the object has none. */
+const char *anti_rt_macho_object_id(const struct anti_macho_table *t,
+                                    const char *object);
+/* Whether the Mach-O object file holds the symbol id. */
+bool anti_rt_macho_object_has(const uint8_t *file, size_t size,
+                              const char *id);
 /* Resolve the relocations of the line table of a Mach-O object file in
    place, so it holds the addresses of the object. */
 void anti_rt_macho_relocate(uint8_t *file, size_t size);

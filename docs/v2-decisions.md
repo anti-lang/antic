@@ -1571,9 +1571,13 @@ each, until Eddie reviews them.
 - `[provisional]` `B-2`, `E-6`: a program that ends takes no lock of the runtime that its
   own thread may hold. A trap reads its frames without one, and an exit waits a second for
   the lock of the handles and then leaves them open. Reason: a handler of a signal may trap
-  or call `fatal` inside a call of the runtime, which waited for itself without end. The
-  runtime calls `openat`, `pread`, `close`, `mmap`, `munmap` and `pthread_mutex_trylock`
-  for it on macOS and Linux, so a program exports none of these names.
+  or call `fatal` inside a call of the runtime, which waited for itself without end. For that the
+  runtime calls `openat`, `pread`, `close`, `fstatat`, `mmap`, `munmap`,
+  `ftrylockfile`, `proc_pidinfo` and `pthread_mutex_trylock`. A program exports none of
+  these names.
+- `[provisional]` `B-2`: a trap waits a second for the lock of stdout and then writes its
+  line without the flush of stdout before it. Reason: a thread that writes to a full pipe
+  holds that lock as long as nobody reads, and the trap never came.
 - `[provisional]` `TOOL-15`, `B-6`: the file of a frame is its path under the search root, as
   `com/example/app.anti:6`, in `anti symbols resolve`, in the map of a symbols archive and
   in `StackTrace.symbolize()`. They gave `app.anti:6` before. A directory that the line
@@ -1585,5 +1589,11 @@ each, until Eddie reviews them.
   `StackTrace.text()` in every build. A trap leaves out the functions of the runtime at
   its top. A frame stays raw
   where it has no name, in a stripped program, with little stack left and on Windows,
-  whose DbgHelp takes the heap and stands behind a lock. Reason: the one who runs a dev
-  build stands beside it and had only addresses to read.
+  whose DbgHelp takes the heap and stands behind a lock. So does a function of a
+  stripped library. A frame has no place where a later build wrote the object of its
+  module again. Reason: the one who runs a dev build stands beside it and had only
+  addresses to read, and a wrong line is worse than none.
+- `[provisional]` `B-2`, `B-6`: a dev object for macOS holds a symbol with the digest of its
+  text. Reason: a program names its objects by path alone. That symbol tells it
+  whether the file there is still the one it was linked with. An object of a C compiler
+  has none, so the times of the files decide there.

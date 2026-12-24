@@ -1214,6 +1214,63 @@ static bool maps_to(const struct anti_macho_table *t, uint64_t vaddr,
            strcmp(o, object) == 0 && strcmp(s, symbol) == 0;
 }
 
+/* The functions start at 0x1000, 0x1040 and 0x1100, and the symbol of the
+   last is gone. */
+static void macho_starts(void)
+{
+    static const uint8_t starts[] = {0x80, 0x20, 0x40, 0xc0, 0x01, 0};
+    struct anti_macho_starts s;
+
+    s.text = 0;
+    s.bytes = starts;
+    s.size = sizeof starts;
+    CHECK(!anti_rt_macho_function_between(&s, 0x1000, 0x1000));
+    CHECK(!anti_rt_macho_function_between(&s, 0x1000, 0x103f));
+    CHECK(anti_rt_macho_function_between(&s, 0x1000, 0x1040));
+    CHECK(!anti_rt_macho_function_between(&s, 0x1040, 0x10ff));
+    CHECK(anti_rt_macho_function_between(&s, 0x1040, 0x1100));
+    CHECK(!anti_rt_macho_function_between(&s, 0x1100, UINT64_MAX));
+    /* The address of the segment comes before the first start, and a table
+       cut inside a number ends there. */
+    s.text = 0x1000;
+    CHECK(anti_rt_macho_function_between(&s, 0x1040, 0x2000));
+    s.size = 1;
+    CHECK(!anti_rt_macho_function_between(&s, 0, UINT64_MAX));
+    s.size = 0;
+    CHECK(anti_rt_macho_function_between(&s, 0x1000, 0x1010));
+}
+
+/* A module in memory and the file that another build put at its path. */
+static void elf_same_file(void)
+{
+    uint8_t file[256] = {0};
+    uint8_t headers[56];
+    const uint8_t *bytes;
+    size_t room = 0;
+
+    /* One segment: 0x40 bytes at 0xa0 of the file, for 0x4000. */
+    put(file + 32, 64, 8);
+    put(file + 56, 1, 2);
+    put(file + 64, 1, 4);
+    put(file + 72, 0xa0, 8);
+    put(file + 80, 0x4000, 8);
+    put(file + 96, 0x40, 8);
+    memcpy(headers, file + 64, sizeof headers);
+    CHECK(anti_rt_elf_same_headers(file, sizeof file, headers, 1));
+    CHECK(!anti_rt_elf_same_headers(file, 100, headers, 1));
+    CHECK(!anti_rt_elf_same_headers(file, 40, headers, 1));
+    CHECK(!anti_rt_elf_same_headers(file, sizeof file, headers, 2));
+    bytes = anti_rt_elf_file_bytes(file, sizeof file, headers, 1, 0x4010,
+                                   &room);
+    CHECK(bytes == file + 0xb0 && room == 0x30);
+    CHECK(anti_rt_elf_file_bytes(file, sizeof file, headers, 1, 0x4040,
+                                 &room) == NULL);
+    CHECK(anti_rt_elf_file_bytes(file, 0xc0, headers, 1, 0x4010, &room) ==
+          NULL);
+    put(file + 96, 0x41, 8);
+    CHECK(!anti_rt_elf_same_headers(file, sizeof file, headers, 1));
+}
+
 static void macho_symbols(void)
 {
     uint8_t image[512];
@@ -1245,6 +1302,8 @@ static void macho_symbols(void)
     CHECK(object != NULL && strcmp(object, "/tmp/a.o") == 0);
     CHECK(symbol != NULL && strcmp(symbol, "_f") == 0 && start == 0x1000);
     CHECK(!anti_rt_macho_debug_map(&t, 0x1020, &object, &symbol, &start));
+    CHECK(found.start == 0x1040);
+    CHECK(anti_rt_macho_object_id(&t, object) == NULL);
     CHECK(anti_rt_macho_table(image, SIZE_MAX, true,
                               (intptr_t)((uintptr_t)image - MACHO_VMADDR), &t));
     CHECK(t.count == 5 && macho_count(&t) == 2);
@@ -1593,6 +1652,8 @@ void test_symbols(void)
     line_unit_forms();
     macho_text();
     macho_symbols();
+    macho_starts();
+    elf_same_file();
     macho_debug_map();
     macho_object_lines();
     macho_object_strings();

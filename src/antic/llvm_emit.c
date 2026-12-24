@@ -17,6 +17,10 @@
 #include "rt_abi.h"
 #include "shared.h"
 
+/* The hash of the runtime and the name that a trap looks for. */
+#include "../rt/digest.h"
+#include "../rt/symbols.h"
+
 /* Whether name is an LLVM identifier that needs no quotes. */
 static bool plain_name(const char *name)
 {
@@ -705,6 +709,22 @@ void llvm_emit_licenses(struct text *out, enum target t, const char *bytes,
                  sections[target_info(t)->format]);
     text_free(&symbol);
     text_free(&text);
+}
+
+/* DESIGN: nothing refers to the byte, and the attribute of its section keeps
+   the linker from dropping it. The version and the text decide the
+   code and the lines of the object. The text holds the options that change
+   them, the processor in the attributes of each function. */
+void llvm_emit_object_id(struct text *text, size_t length)
+{
+    struct anti_sha256 s;
+    char hex[65];
+
+    anti_rt_sha256_init(&s);
+    anti_rt_sha256_update(&s, text->data, length);
+    anti_rt_sha256_hex(&s, hex);
+    text_appendf(text, "@" ANTI_OBJECT_ID "%s = hidden constant i8 0, section "
+                       "\"__DATA,__anti_id,regular,no_dead_strip\"\n", hex);
 }
 
 bool llvm_emit_module(struct text *out, const struct llvm_emit_options *o,

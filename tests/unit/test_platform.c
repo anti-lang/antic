@@ -598,6 +598,17 @@ static void stack_left(void)
     CHECK(below < left && left - below >= 4096);
 }
 
+#if !defined(_WIN32)
+/* The lowest number that no open file of this process has. */
+static int lowest_file(void)
+{
+    int file = dup(2);
+
+    close(file);
+    return file;
+}
+#endif
+
 /* A file goes into pages whole, and what is no file with bytes into none.
    Windows reads no file so. */
 static void pages(void)
@@ -607,19 +618,36 @@ static void pages(void)
     struct anti_rt_pages p;
     struct anti_rt_monitor *m = anti_rt_monitor_of(ANTI_RT_LOCK_TEST);
     FILE *f = anti_rt_file_open(path, ANTI_FILE_WRITE);
+#if !defined(_WIN32)
+    int free_file;
+#endif
 
     CHECK(f != NULL && fwrite(bytes, 1, sizeof bytes, f) == sizeof bytes);
     CHECK(f != NULL && fclose(f) == 0);
 #if defined(_WIN32)
-    CHECK(!anti_rt_pages_read(path, &p));
+    CHECK(!anti_rt_pages_read(path, false, &p));
 #else
-    CHECK(anti_rt_pages_read(path, &p) && p.size == sizeof bytes);
+    /* The read closes its descriptor, and the read of a trap leaves it. */
+    free_file = lowest_file();
+    CHECK(anti_rt_pages_read(path, false, &p) && p.size == sizeof bytes);
     CHECK(p.bytes != NULL && memcmp(p.bytes, bytes, sizeof bytes) == 0);
+    CHECK(lowest_file() == free_file);
+#if defined(__APPLE__)
+    /* The file is newer than this process, and a time of long ago is older
+       than both. */
+    CHECK(!anti_rt_older_than_program(p.changed, path));
+    CHECK(anti_rt_older_than_program(1, path));
+    CHECK(!anti_rt_older_than_program(p.changed + 1000000000, path));
+    CHECK(!anti_rt_older_than_program(1, "no-such-file"));
+#endif
+    anti_rt_pages_free(&p);
+    CHECK(anti_rt_pages_read(path, true, &p));
+    CHECK(lowest_file() > free_file);
     anti_rt_pages_free(&p);
 #endif
     CHECK(anti_rt_file_remove(path) == 0);
-    CHECK(!anti_rt_pages_read(path, &p) && p.bytes == NULL);
-    CHECK(!anti_rt_pages_read(".", &p) && p.bytes == NULL);
+    CHECK(!anti_rt_pages_read(path, false, &p) && p.bytes == NULL);
+    CHECK(!anti_rt_pages_read(".", false, &p) && p.bytes == NULL);
     /* The lock that a thread holds is refused to this one as well. */
     CHECK(anti_rt_monitor_try(m));
     CHECK(!anti_rt_monitor_try(m));

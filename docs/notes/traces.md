@@ -73,8 +73,30 @@ these rules:
   follows them.
 - With less than 64 KB of stack left the frames stay raw. The raw frames need
   about 6 KB, and with less than that the line of the trap stands alone.
-- An object file that is gone leaves the function without its line.
+- An object file that is gone leaves the function without its line, and so does
+  one that a later build wrote again at its path. Each dev object of antic for
+  macOS holds a symbol `anti.object.<digest>`, by `llvm_emit_object_id`. The digest
+  is that of the LLVM text without the notice, so it covers the code and the lines. The
+  linker copies the symbol into the debug map, where the program finds it.
+  `anti_rt_macho_object_id` reads it, and a line needs the same symbol in the
+  object. `StackTrace.symbolize()` does not compare them, since that code would stand
+  in every release program that prints an error. The digest does not cover the version of the LLVM tools.
+- An object of a C compiler has no such symbol. Its lines count where it is older
+  than the file of the program and than the start of the process, by
+  `anti_rt_older_than_program`. That does not see a copy of an old program that is
+  newer than the object.
+- A symbol names a function on macOS where no other function starts between the two, by
+  the function starts that a strip keeps. So a static function of a stripped library stays
+  raw. An image of the system cache takes the nearest symbol.
+- On Linux the file of a module counts where its program headers are those in
+  memory. The file of the module that holds the runtime needs the same build id as
+  well.
 - Windows names no frame. DbgHelp takes the heap and stands behind a lock.
+
+The line of a trap comes after a flush of stdout. Another thread may hold that
+stream, as one that writes to a full pipe does. `write_line` of `src/rt/assert.c`
+tries its lock for a second and then writes the line without the flush. T1541
+holds the case.
 
 The tests `trap_names_<case>` hold these rules, and `check_trap_signal_names` a
 trap inside the reader of the names.

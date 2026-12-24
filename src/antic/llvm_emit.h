@@ -53,6 +53,13 @@ bool llvm_emit_module(struct text *out, const struct llvm_emit_options *o,
                       const struct ir_module *m, struct layouts *l,
                       char *error, size_t error_size);
 
+/* Append to text the symbol that names the object it becomes, ANTI_OBJECT_ID
+   of src/rt/symbols.h with the digest of the first length bytes. Those are the
+   module without the notice, whose build id follows every other object of the
+   program. A dev object of macOS has the symbol, since a trap reads the lines
+   of the object. */
+void llvm_emit_object_id(struct text *text, size_t length);
+
 /* Append the text of the object that holds the copy of the package
    header of a static library for target t: the bytes in a private
    constant in the section of the format, which no symbol names. */

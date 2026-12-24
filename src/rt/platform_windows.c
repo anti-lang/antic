@@ -566,12 +566,23 @@ int anti_rt_directory_list(const char *path,
     return status < 0 ? -1 : 0;
 }
 
-bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out)
+bool anti_rt_pages_read(const char *path, bool trap,
+                        struct anti_rt_pages *out)
 {
     /* No format of Windows has its tables read from a file. */
     (void)path;
+    (void)trap;
     out->bytes = NULL;
     out->size = 0;
+    out->changed = 0;
+    return false;
+}
+
+bool anti_rt_older_than_program(int64_t changed, const char *path)
+{
+    /* Only a Mach-O image names object files. */
+    (void)changed;
+    (void)path;
     return false;
 }
 
@@ -1106,6 +1117,13 @@ void anti_rt_stream_hold(FILE *f)
     _lock_file(f);
 }
 
+/* The C runtime of Windows has no call that tries the lock of a stream. */
+bool anti_rt_stream_try(FILE *f)
+{
+    _lock_file(f);
+    return true;
+}
+
 void anti_rt_stream_release(FILE *f)
 {
     _unlock_file(f);
@@ -1117,13 +1135,6 @@ void anti_rt_stream_release(FILE *f)
    releases an `own` slice the same way, so the memory stays that of
    malloc and stands at 16. "What the rules run added" in
    docs/decisions.md holds the alignment above it that Windows lacks. */
-/* The C runtime of Windows has no call that tries the lock of a stream. */
-bool anti_rt_stream_try(FILE *f)
-{
-    _lock_file(f);
-    return true;
-}
-
 void *anti_rt_malloc_aligned(size_t size, size_t align)
 {
     /* The alignment is one Windows cannot give, see above. */

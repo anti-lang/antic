@@ -377,10 +377,12 @@ int64_t anti_rt_trace_walk(uint64_t *into, int64_t room, int64_t skip);
    where the caller stands on another stack, as a handler of a signal may. */
 size_t anti_rt_stack_left(void);
 
-/* The bytes of a file in pages of the system. */
+/* The bytes of a file in pages of the system, and the time of its last
+   change in nanoseconds since 1970. */
 struct anti_rt_pages {
     uint8_t *bytes;
     size_t size;
+    int64_t changed;
 };
 
 /* Read the file at path whole into pages of the system, which the caller
@@ -389,11 +391,20 @@ struct anti_rt_pages {
 
    DESIGN: a trap reads its files through this, since it may come while the
    heap is damaged or its lock is held. Windows gives false: no file is read
-   there, since DbgHelp reads the PDB. */
-bool anti_rt_pages_read(const char *path, struct anti_rt_pages *out);
+   there, since DbgHelp reads the PDB.
+
+   A trap, which trap says, leaves its descriptors open, since the program
+   aborts right after. */
+bool anti_rt_pages_read(const char *path, bool trap,
+                        struct anti_rt_pages *out);
 
 /* Give the pages of p back, whose bytes are NULL after it. */
 void anti_rt_pages_free(struct anti_rt_pages *p);
+
+/* Whether a file that last changed at the time changed is older than both the
+   file at path and the start of this process. false where the system gives one
+   of them not. Mach-O alone asks. */
+bool anti_rt_older_than_program(int64_t changed, const char *path);
 
 enum anti_rt_image_format {
     /* The header of the image lies at base, and its symbol table is read

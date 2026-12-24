@@ -1094,6 +1094,7 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
         fputs(text_cstr(&out), stdout);
         status = 2;
     } else if (ok) {
+        size_t module_length = out.length;
         status = o->dev && !extras->program ? DRIVER_OBJECT_ONLY : 0;
         /* The build id digests the text without the notice, which holds
            it. */
@@ -1116,6 +1117,10 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
                 target_c_name(&extras->exports, f->name);
                 text_append(&extras->exports, "\n");
             }
+        }
+        if (ok && o->dev && o->debug &&
+            target_info(o->target)->format == FORMAT_MACHO) {
+            llvm_emit_object_id(&out, module_length);
         }
         if (ok) {
             text_append_bytes(llvm_text, out.data, out.length);

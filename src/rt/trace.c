@@ -236,6 +236,9 @@ static const struct loaded *load(const char *path, bool object)
     return found;
 }
 
+/* The flag of a Mach-O header for an image in the cache of the system. */
+#define MACHO_IN_CACHE 0x80000000u
+
 /* The distance between where the image lies and where it was linked,
    which is its header against the address of its __TEXT segment. 0 where
    the header names no __TEXT. */
@@ -271,7 +274,7 @@ static struct anti_text macho_notice(const uint8_t *header)
     intptr_t slide = image_slide(header);
 
     memcpy(&flags, header + 24, 4);
-    if ((flags & 0x80000000u) == 0 &&
+    if ((flags & MACHO_IN_CACHE) == 0 &&
         anti_rt_macho_table(header, SIZE_MAX, true, slide, &t) &&
         anti_rt_macho_symbol(&t, "anti_licenses", &vaddr)) {
         return notice_id((const char *)(uintptr_t)(vaddr + (uint64_t)slide),
@@ -576,7 +579,7 @@ static struct anti_text trap_id(const struct anti_rt_module *m)
         return macho_notice((const uint8_t *)(uintptr_t)m->base);
     }
     if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_ELF &&
-        anti_rt_pages_read(m->path, &file)) {
+        anti_rt_pages_read(m->path, true, &file)) {
         id = elf_notice(m, file.bytes, file.size);
         anti_rt_pages_free(&file);
     }
@@ -594,6 +597,7 @@ enum { NAME_STACK = 64 * 1024 };
 struct name_file {
     uint64_t key;
     struct anti_rt_pages pages;
+    bool trap;
 };
 
 static void name_file_close(struct name_file *file)
@@ -611,7 +615,7 @@ static bool name_file_open(struct name_file *file, uint64_t key,
     if (file->key != key) {
         name_file_close(file);
         file->key = key;
-        if (anti_rt_pages_read(path, &file->pages) && object) {
+        if (anti_rt_pages_read(path, file->trap, &file->pages) && object) {
             anti_rt_macho_relocate(file->pages.bytes, file->pages.size);
         }
     }
@@ -675,6 +679,53 @@ static void name_place(struct name_room *r, const struct anti_found *found)
     }
 }
 
+/* Whether file holds the object that the image of the module m was linked
+   with. object is its path in the debug map of t.
+
+   DESIGN: a wrong line is worse than none, and `anti build` writes an object
+   again while an old program runs. An object of antic holds a digest of its
+   code and its lines in a symbol, which the debug map names, so the two are
+   compared. An object of a C compiler has none, and the times decide. They do
+   not see a copy of an old program that is newer than the object. */
+static bool same_object(const struct anti_macho_table *t, const char *object,
+                        const struct name_file *file,
+                        const struct anti_rt_module *m)
+{
+    const char *id = anti_rt_macho_object_id(t, object);
+
+    return id != NULL ? anti_rt_macho_object_has(file->pages.bytes,
+                                                 file->pages.size, id)
+                      : anti_rt_older_than_program(file->pages.changed,
+                                                   m->path);
+}
+
+/* Whether file holds the bytes that the ELF module m was loaded from. A
+   build replaces a library while a program that loaded it runs. The program
+   headers differ there, and so does the build id of the module that holds the
+   runtime. */
+static bool same_module(const struct name_file *file,
+                        const struct anti_rt_module *m)
+{
+    const uint8_t *notice;
+    struct anti_text id;
+    size_t room;
+
+    if (!anti_rt_elf_same_headers(file->pages.bytes, file->pages.size,
+                                  (const uint8_t *)m->headers,
+                                  m->header_count)) {
+        return false;
+    }
+    if (!m->notice_read || m->notice == NULL) {
+        return true;
+    }
+    id = notice_id(m->notice, SIZE_MAX);
+    notice = anti_rt_elf_file_bytes(
+        file->pages.bytes, file->pages.size, (const uint8_t *)m->headers,
+        m->header_count, (uint64_t)(uintptr_t)id.ptr - m->base, &room);
+    return id.len > 0 && notice != NULL && room >= (size_t)id.len &&
+           memcmp(notice, id.ptr, (size_t)id.len) == 0;
+}
+
 /* Write the function and the place of address, which lies in the module m.
 
    DESIGN: the symbols of a Mach-O image stand in memory and those of an ELF
@@ -694,20 +745,30 @@ static void name_frame(struct name_room *r, const struct anti_rt_module *m,
         const char *object;
         const char *symbol;
         uint64_t start;
+        struct anti_macho_starts starts;
+        uint32_t flags;
         if (!anti_rt_macho_table(header, SIZE_MAX, true, slide, &t)) {
             return;
         }
-        if (anti_rt_macho_function(&t, vaddr, &found)) {
+        /* The images of the system lie in one cache, which names most of
+           their functions. */
+        memcpy(&flags, header + 24, 4);
+        anti_rt_macho_starts(header, slide, &starts);
+        if (anti_rt_macho_function(&t, vaddr, &found) &&
+            ((flags & MACHO_IN_CACHE) != 0 ||
+             !anti_rt_macho_function_between(&starts, found.start, vaddr))) {
             name_function(r, &found);
         }
         if (anti_rt_macho_debug_map(&t, vaddr, &object, &symbol, &start) &&
             name_file_open(file, (uint64_t)(uintptr_t)object, object, true) &&
+            same_object(&t, object, file, m) &&
             anti_rt_macho_object_line(file->pages.bytes, file->pages.size,
                                       symbol, vaddr - start, &found)) {
             name_place(r, &found);
         }
     } else if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_ELF &&
-               name_file_open(file, m->base, m->path, false)) {
+               name_file_open(file, m->base, m->path, false) &&
+               same_module(file, m)) {
         const uint8_t *bytes = file->pages.bytes;
         uint64_t vaddr = address - m->base;
         if (anti_rt_elf_function(bytes, file->pages.size, vaddr, &found)) {
@@ -722,7 +783,7 @@ static void name_frame(struct name_room *r, const struct anti_rt_module *m,
 /* Whether the module of the runtime has the symbol of anti_rt_trace_named.
    A program that was stripped keeps the symbols it exports, and each would
    name every function up to the next. */
-static bool symbols_kept(void)
+static bool symbols_kept(bool trap)
 {
     static const char own[] = "anti_rt_trace_named";
     struct anti_rt_module m;
@@ -740,24 +801,30 @@ static bool symbols_kept(void)
                                    image_slide(header), &t) &&
                anti_rt_macho_symbol(&t, own, &vaddr);
     }
-    if (anti_rt_pages_read(m.path, &file)) {
+    if (anti_rt_pages_read(m.path, trap, &file)) {
         kept = anti_rt_elf_symbol(file.bytes, file.size, own, &vaddr);
         anti_rt_pages_free(&file);
     }
     return kept;
 }
 
-bool anti_rt_trace_named(void)
+/* Whether the frames get names, for a trap or for a printed error. */
+static bool frames_named(bool trap)
 {
     return ANTI_RT_IMAGE_SYSTEM != ANTI_RT_IMAGE_PE &&
            anti_rt_backtrace_default.on != 0 &&
-           anti_rt_stack_left() >= NAME_STACK && symbols_kept();
+           anti_rt_stack_left() >= NAME_STACK && symbols_kept(trap);
+}
+
+bool anti_rt_trace_named(void)
+{
+    return frames_named(false);
 }
 
 int64_t anti_rt_trace_name(uint64_t address, unsigned char *room,
                            int64_t size)
 {
-    struct name_file file = {0, {NULL, 0}};
+    struct name_file file = {0, {NULL, 0, 0}, false};
     struct name_room r = {(char *)room, (size_t)size, 0, 0};
     struct anti_rt_module m;
 
@@ -836,8 +903,8 @@ void anti_rt_trace_write(const uint64_t *addresses, int64_t count)
     struct anti_raw_frame frames[ANTI_RT_TRACE_FRAMES];
     struct anti_rt_module m;
     struct trap_line line;
-    struct name_file file = {0, {NULL, 0}};
-    bool named = anti_rt_trace_named();
+    struct name_file file = {0, {NULL, 0, 0}, true};
+    bool named = frames_named(true);
     int64_t modules = 0;
     int64_t i;
 
