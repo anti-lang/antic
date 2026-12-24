@@ -55,6 +55,10 @@ fn damage()
 
 fn main(args: []str) -> int
 {
+	if args[1] == "names" {
+		signal(WINDOW_CHANGE, trap_on);
+		trap_on(WINDOW_CHANGE);
+	}
 	if args[1] == "trap" {
 		signal(WINDOW_CHANGE, trap_on);
 		let t = lang.StackTrace.capture(0);

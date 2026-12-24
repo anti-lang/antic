@@ -55,6 +55,27 @@ needs goes into pages of the system through `anti_rt_pages_read`. It holds the
 stream of the standard error, which a thread may take again, and writes each
 line at once.
 
+A dev build puts the function of each frame after its raw form, and the file and
+line where the line table names one. The raw form stays the same, so
+`anti symbols resolve` leaves such a line as it is. The symbols of a macOS
+program come from its image in memory, and the lines from the object files that
+its debug map names. A Linux program gives both from its file. The names follow
+these rules:
+
+- The functions of the runtime at the top go, told by their names. A function of
+  Anti has a `.` in its name, and no C function has. Of the C functions before
+  the first Anti one, all up to the last `anti_rt_` go.
+- A program without the symbol of `anti_rt_trace_write` was stripped, and its
+  frames stay raw. The few symbols it exports would name every function that
+  follows them.
+- With less than 64 KB of stack left the frames stay raw. The raw frames need
+  about 6 KB, and with less than that the line of the trap stands alone.
+- An object file that is gone leaves the function without its line.
+- Windows names no frame. DbgHelp takes the heap and stands behind a lock.
+
+The tests `trap_names_<case>` hold these rules, and `check_trap_signal_names` a
+trap inside the reader of the names.
+
 A capture in a program that lives on keeps its texts under a lock, as below. A
 handler of a signal that captures, as `fail` does in a dev build, may still wait
 for that lock. An exit waits a second for the lock of the handles, by

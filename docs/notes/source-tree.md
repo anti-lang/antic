@@ -846,6 +846,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |
 | `tests/runners/run_trap_form.cmake` | Holds the text, the place and the frames of every check that antic writes. |
+| `tests/runners/run_trap_names.cmake` | Builds a project and holds the functions, files and lines that a dev build gives the frames of a trap, and the raw frames of every other case. |
 | `tests/runners/run_trap_out_of_memory.cmake` | Fails each allocation of a program in turn and holds that a trap keeps its line and its frames. |
 | `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode. |
 | `tests/runners/run_trap_signal.cmake` | Sends a signal from inside each allocation of the runtime and holds that the program ends with its line. |

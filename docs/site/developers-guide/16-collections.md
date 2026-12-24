@@ -241,36 +241,22 @@ A list of objects holds pointers, `List<*Key>`. So does a map of lists, `Map<str
 
 An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. The line that the message names is one of `anti/collection.anti`. A release build checks nothing there, as for an array. `get` tests the index in every build and gives `none`.
 
-The function `third` of the project `scores` reads `scores[3]` from a list of one element. `anti run` prints this, with the path shortened:
+The function `third` of the project `scores` reads `scores[3]` from a list of one element. `anti run` prints this on a Mac, with the path shortened:
 
 ```text
 trap: index out of bounds: index 3, length 1 at anti/collection.anti:266:23
-module 0 e09c96359668d00e841d6e300f912403928a8c5d95b3c1afeee1358f445d950b 0x0000000104dc0000 scores
+module 0 9410e8470d41a6a2bec276b863f2fca7ed9883a6ad9d487fafc74f029a9ccdf3 0x0000000104120000 scores
 module 1 - 0x00000001864a5000 /usr/lib/dyld
-0x0000000104dccba8 0+0xcba8
-0x0000000104dca09c 0+0xa09c
-0x0000000104dc1d68 0+0x1d68
-0x0000000104dc09a0 0+0x9a0
-0x0000000104dc2974 0+0x2974
-...
+0x0000000104121d38 0+0x1d38 anti.collection.List<int>.index anti/collection.anti:266
+0x00000001041209a0 0+0x9a0 com.example.scores.third com/example/scores.anti:6
+0x0000000104120a84 0+0xa84 com.example.scores.main com/example/scores.anti:13
+0x0000000104129a70 0+0x9a70 main
+0x00000001864c54e4 1+0x204e4 start
 ```
 
-Each address is one call, the innermost first. Two ways lead from there to your own line.
+Each of the last five lines is one call, the innermost first. It gives the address, the function, and the file and line where a file is known. Look at the first name with your own module in it, here `third`. Its line is the line of the mistake.
 
-- Read the list through its slice, `scores.items()[3]`. The index then stands in your file, and the message names it: `index out of bounds: index 3, length 1 at com/example/scores.anti:6:24`. This works on every system.
-- On a Mac with the Command Line Tools, `atos` names the function of each address. It takes the program, the address in the line `module 0` and the addresses of the calls.
-
-```sh
-atos -o dist/macos-arm64/dev/scores -l 0x0000000104dc0000 0x0000000104dc1d68 0x0000000104dc09a0 0x0000000104dc2974
-```
-
-```text
-anti.collection.List$3cint$3e.index$$2f0aec15 (in scores) + 264
-com.example.scores.third (in scores) + 96
-com.example.scores.main.0 (in scores) + 52
-```
-
-The first name with your own module in it is the function to look at, here `third`. `$3c` and `$3e` stand for `<` and `>`. `anti symbols resolve` does not read this trace, since a dev build writes no symbols archive.
+On Windows a trap names no function, and each call is an address alone. Read the list through its slice there, `scores.items()[3]`. The index then stands in your file, and the first line names it: `index out of bounds: index 3, length 1 at com/example/scores.anti:6:24`.
 
 A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. The end of its block frees the block of the list and deletes no object. Three things delete them:
 

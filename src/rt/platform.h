@@ -368,6 +368,10 @@ int anti_rt_directory_list(const char *path,
    gives the room of the frames it keeps. */
 int64_t anti_rt_trace_walk(uint64_t *into, int64_t room, int64_t skip);
 
+/* The bytes that the stack of this thread has left below its caller, or 0
+   where the caller stands on another stack, as a handler of a signal may. */
+size_t anti_rt_stack_left(void);
+
 /* The bytes of a file in pages of the system. */
 struct anti_rt_pages {
     uint8_t *bytes;

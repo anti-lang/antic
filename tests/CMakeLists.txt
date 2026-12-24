@@ -2038,7 +2038,7 @@ endif()
 # damaged heap. Windows has no SIGWINCH.
 if(ANTIC_FAULTS AND NOT ANTIC_HOST_OS STREQUAL "windows")
     antic_dev_inputs(trap_signal_objects trap_signal_fixtures lang)
-    foreach(case trap exit damage)
+    foreach(case trap exit damage names)
         add_test(NAME check_trap_signal_${case}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTIC=$<TARGET_FILE:antic>"
@@ -6773,6 +6773,25 @@ if(NOT ANTIC_HOST_OS STREQUAL "windows")
             "-DHOST=${ANTIC_HOST_TARGET}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/symbols-moved"
             -P "${ANTIC_RUNNERS}/run_symbols_moved.cmake")
+endif()
+
+# A dev build names the frames of a trap, and every other frame stays raw.
+# On Windows the names come from DbgHelp, which takes a lock and the heap,
+# so a trap there writes raw frames. The header of the runner lists the
+# cases.
+if(ANTIC_HOST_OS STREQUAL "macos")
+    foreach(case program checked run test thread stack text resolve release
+            moved stripped)
+        add_test(NAME trap_names_${case}
+            COMMAND "${CMAKE_COMMAND}"
+                "-DANTI=$<TARGET_FILE:anti>"
+                "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+                "-DSTRIP=${ANTIC_DEPS_DIR}/llvm/bin/llvm-strip"
+                "-DHOST=${ANTIC_HOST_TARGET}"
+                -DCASE=${case}
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trap-names-${case}"
+                -P "${ANTIC_RUNNERS}/run_trap_names.cmake")
+    endforeach()
 endif()
 
 # The same frame resolves after the build directory is gone, so a frame of

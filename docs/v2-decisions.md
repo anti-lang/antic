@@ -1577,3 +1577,9 @@ each, until Eddie reviews them.
   in `StackTrace.symbolize()`. They gave `app.anti:6` before. A directory that the line
   table names from the root of a file system is left out. Reason: a trap line names the
   file so, and a frame names no path of the machine that built the program.
+- `[provisional]` `B-2`, `B-6`: a dev build puts the function of each frame of a trap and
+  its place, `<file>:<line>`, after the raw form of the frame. A release build writes the
+  raw form alone. The functions of the runtime at the top are left out. A frame stays raw
+  where it has no name, in a stripped program, with little stack left and on Windows,
+  whose DbgHelp takes the heap and stands behind a lock. Reason: the one who runs a dev
+  build stands beside it and had only addresses to read.

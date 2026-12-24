@@ -583,6 +583,215 @@ static struct anti_text trap_id(const struct anti_rt_module *m)
     return id;
 }
 
+/* The bytes of stack that the names of a frame may take. The readers take
+   less than a tenth of it. A trap on a stack with less left writes its raw
+   frames, which take less than 8 KB. */
+enum { NAME_STACK = 64 * 1024 };
+
+/* The file whose line table gave the last line. Frames of one module follow
+   each other, so it is read once for them. key is an address that tells it
+   from any other: its path in the debug map, or the base of its module. */
+struct name_file {
+    uint64_t key;
+    struct anti_rt_pages pages;
+};
+
+static void name_file_close(struct name_file *file)
+{
+    if (file->pages.bytes != NULL) {
+        anti_rt_pages_free(&file->pages);
+    }
+    file->key = 0;
+}
+
+/* Hold the file at path in file, and give whether it could be read. */
+static bool name_file_open(struct name_file *file, uint64_t key,
+                           const char *path, bool object)
+{
+    if (file->key != key) {
+        name_file_close(file);
+        file->key = key;
+        if (anti_rt_pages_read(path, &file->pages) && object) {
+            anti_rt_macho_relocate(file->pages.bytes, file->pages.size);
+        }
+    }
+    return file->pages.bytes != NULL;
+}
+
+/* The name of a frame as it is written: function bytes of the function and
+   its blank, and used bytes with the place. */
+struct name_room {
+    char *bytes;
+    size_t size;
+    size_t function;
+    size_t used;
+};
+
+/* Write the function of found. The linker puts `_mh_execute_header` at the
+   start of a program, and a program without its other symbols has it before
+   every address, so it names no function. */
+static void name_function(struct name_room *r, const struct anti_found *found)
+{
+    static const char header[] = "_mh_";
+    size_t n = found->function_length;
+
+    if (n == 0 || r->size == 0 ||
+        (n >= sizeof header - 1 &&
+         memcmp(found->function, header, sizeof header - 1) == 0)) {
+        return;
+    }
+    n = anti_rt_symbol_unescape(found->function, n, r->bytes + 1,
+                                r->size - 1);
+    if (n == 0) {
+        n = found->function_length;
+        if (n > r->size - 1) {
+            return;
+        }
+        memcpy(r->bytes + 1, found->function, n);
+    }
+    r->bytes[0] = ' ';
+    r->function = n + 1;
+    r->used = n + 1;
+}
+
+/* Write the place of found after the function, where the whole of it has
+   room. */
+static void name_place(struct name_room *r, const struct anti_found *found)
+{
+    size_t room = r->size - r->used;
+    int n;
+
+    if (r->used == 0 || found->file == NULL) {
+        return;
+    }
+    n = snprintf(r->bytes + r->used, room, " %.*s%s%.*s:%" PRId64,
+                 anti_rt_print_width((int64_t)found->directory_length),
+                 found->directory_length > 0 ? found->directory : "",
+                 found->directory_length > 0 ? "/" : "",
+                 anti_rt_print_width((int64_t)found->file_length),
+                 found->file, found->line);
+    if (n > 0 && (size_t)n < room) {
+        r->used += (size_t)n;
+    }
+}
+
+/* Write the function and the place of address, which lies in the module m.
+
+   DESIGN: the symbols of a Mach-O image stand in memory and those of an ELF
+   module in its file. DbgHelp of Windows takes the heap and stands behind a
+   lock, so a frame of a PE module has no name here. */
+static void name_frame(struct name_room *r, const struct anti_rt_module *m,
+                       uint64_t address, struct name_file *file)
+{
+    struct anti_found found;
+
+    memset(&found, 0, sizeof found);
+    if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_MACHO) {
+        const uint8_t *header = (const uint8_t *)(uintptr_t)m->base;
+        intptr_t slide = image_slide(header);
+        uint64_t vaddr = address - (uint64_t)slide;
+        struct anti_macho_table t;
+        const char *object;
+        const char *symbol;
+        uint64_t start;
+        if (!anti_rt_macho_table(header, SIZE_MAX, true, slide, &t)) {
+            return;
+        }
+        if (anti_rt_macho_function(&t, vaddr, &found)) {
+            name_function(r, &found);
+        }
+        if (anti_rt_macho_debug_map(&t, vaddr, &object, &symbol, &start) &&
+            name_file_open(file, (uint64_t)(uintptr_t)object, object, true) &&
+            anti_rt_macho_object_line(file->pages.bytes, file->pages.size,
+                                      symbol, vaddr - start, &found)) {
+            name_place(r, &found);
+        }
+    } else if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_ELF &&
+               name_file_open(file, m->base, m->path, false)) {
+        const uint8_t *bytes = file->pages.bytes;
+        uint64_t vaddr = address - m->base;
+        if (anti_rt_elf_function(bytes, file->pages.size, vaddr, &found)) {
+            name_function(r, &found);
+        }
+        if (anti_rt_elf_line(bytes, file->pages.size, vaddr, &found)) {
+            name_place(r, &found);
+        }
+    }
+}
+
+/* Whether the module of the runtime has the symbol of anti_rt_trace_write.
+   A program that was stripped keeps the symbols it exports, and each would
+   name every function up to the next. */
+static bool symbols_kept(void)
+{
+    static const char own[] = "anti_rt_trace_write";
+    struct anti_rt_module m;
+    struct anti_rt_pages file;
+    uint64_t vaddr;
+    bool kept = false;
+
+    if (!anti_rt_module_at((uint64_t)(uintptr_t)anti_rt_trace_write, &m)) {
+        return false;
+    }
+    if (ANTI_RT_IMAGE_SYSTEM == ANTI_RT_IMAGE_MACHO) {
+        const uint8_t *header = (const uint8_t *)(uintptr_t)m.base;
+        struct anti_macho_table t;
+        return anti_rt_macho_table(header, SIZE_MAX, true,
+                                   image_slide(header), &t) &&
+               anti_rt_macho_symbol(&t, own, &vaddr);
+    }
+    if (anti_rt_pages_read(m.path, &file)) {
+        kept = anti_rt_elf_symbol(file.bytes, file.size, own, &vaddr);
+        anti_rt_pages_free(&file);
+    }
+    return kept;
+}
+
+/* Whether the frames of a trap are named: in a dev build whose program
+   keeps its symbols, where the stack has room for the readers. */
+static bool names_frames(void)
+{
+    return ANTI_RT_IMAGE_SYSTEM != ANTI_RT_IMAGE_PE &&
+           anti_rt_backtrace_default.on != 0 &&
+           anti_rt_stack_left() >= NAME_STACK && symbols_kept();
+}
+
+/* The count of the frames at the top of a trap that belong to the runtime.
+
+   DESIGN: they are told by their names and not by a count, since the C
+   compiler may put one function of the runtime into another. The functions
+   that antic and the library call begin with `anti_rt_`, and those that they
+   call in one file do not. So the frames up to the last `anti_rt_` go, among
+   those before the first function of Anti, whose name alone holds a `.`. A
+   frame without a name ends the search, and so does one with a line, which
+   no function of the runtime has. */
+static int64_t runtime_frames(const uint64_t *addresses, int64_t count,
+                              struct name_file *file)
+{
+    static const char prefix[] = " anti_rt_";
+    char bytes[LINE_ROOM - NUMBERS_ROOM];
+    struct anti_rt_module m;
+    int64_t last = 0;
+    int64_t i;
+
+    for (i = 0; i < count; i++) {
+        struct name_room r = {bytes, sizeof bytes, 0, 0};
+        if (addresses[i] == 0 || !anti_rt_module_at(addresses[i] - 1, &m)) {
+            break;
+        }
+        name_frame(&r, &m, addresses[i] - 1, file);
+        if (r.used == 0 || r.used > r.function ||
+            memchr(bytes, '.', r.function) != NULL) {
+            break;
+        }
+        if (r.function >= sizeof prefix - 1 &&
+            memcmp(bytes, prefix, sizeof prefix - 1) == 0) {
+            last = i + 1;
+        }
+    }
+    return last < count ? last : 0;
+}
+
 /* DESIGN: the text of a trace names every module once, in the order the
    frames reach them, as `module <n> <build id> <base> <path>`. Each frame
    follows as its address and `<n>+<offset>` into its module, or `-`
@@ -598,17 +807,28 @@ static struct anti_text trap_id(const struct anti_rt_module *m)
    module again, reads a file into pages of the system and writes each line
    as it goes. The one lock is that of the stream, which a thread may take
    again, by the DESIGN of write_line in assert.c. It keeps the frames of
-   two threads apart. */
+   two threads apart.
+
+   DESIGN: a dev build names its own frames after the raw form, since the
+   one who runs it stands beside the build. The raw form stays, so a
+   resolver reads the line as before. */
 void anti_rt_trace_write(const uint64_t *addresses, int64_t count)
 {
     struct anti_raw_frame frames[ANTI_RT_TRACE_FRAMES];
     struct anti_rt_module m;
     struct trap_line line;
+    struct name_file file = {0, {NULL, 0}};
+    bool named = names_frames();
     int64_t modules = 0;
     int64_t i;
 
     if (count > ANTI_RT_TRACE_FRAMES) {
         count = ANTI_RT_TRACE_FRAMES;
+    }
+    if (named) {
+        int64_t top = runtime_frames(addresses, count, &file);
+        addresses += top;
+        count -= top;
     }
     line.used = 0;
     anti_rt_stream_hold(stderr);
@@ -642,8 +862,15 @@ void anti_rt_trace_write(const uint64_t *addresses, int64_t count)
             line_add_numbers(&line, "0x%016" PRIx64 " %" PRId64 "+0x%" PRIx64,
                              f->address, number, f->address - f->base);
         }
+        if (named && number >= 0 && anti_rt_module_at(f->address - 1, &m)) {
+            struct name_room r = {line.bytes + line.used,
+                                  sizeof line.bytes - line.used - 1, 0, 0};
+            name_frame(&r, &m, f->address - 1, &file);
+            line.used += r.used;
+        }
         line_end(&line);
     }
+    name_file_close(&file);
     fflush(stderr);
     anti_rt_stream_release(stderr);
 }

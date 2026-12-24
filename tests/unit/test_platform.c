@@ -578,6 +578,26 @@ static int64_t walk_deep(int depth, uint64_t *into, int64_t room)
     return n;
 }
 
+/* What a call takes is gone from the rest of the stack. */
+static size_t left_below(volatile unsigned char *mark)
+{
+    volatile unsigned char room[4096];
+
+    room[0] = mark[0];
+    mark[0] = room[0];
+    return anti_rt_stack_left();
+}
+
+static void stack_left(void)
+{
+    volatile unsigned char mark[1] = {0};
+    size_t left = anti_rt_stack_left();
+    size_t below = left_below(mark);
+
+    CHECK(left > 64 * 1024);
+    CHECK(below < left && left - below >= 4096);
+}
+
 /* A file goes into pages whole, and what is no file with bytes into none.
    Windows reads no file so. */
 static void pages(void)
@@ -850,6 +870,7 @@ int main(int argc, char **argv)
     traces();
     deep_traces();
     pages();
+    stack_left();
     aligned_memory();
     process_arguments(argc, argv);
     process_environment();

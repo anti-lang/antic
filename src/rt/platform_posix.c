@@ -481,6 +481,16 @@ static void stack_bounds(uintptr_t *low, uintptr_t *high)
 #endif
 }
 
+size_t anti_rt_stack_left(void)
+{
+    uintptr_t at = (uintptr_t)__builtin_frame_address(0);
+    uintptr_t low;
+    uintptr_t high;
+
+    stack_bounds(&low, &high);
+    return at > low && at < high ? at - low : 0;
+}
+
 /* DESIGN: the walk follows the chain of frame records, which antic keeps
    in every function on both architectures. A record holds the frame
    pointer of the caller and the return address. The walk stops at a

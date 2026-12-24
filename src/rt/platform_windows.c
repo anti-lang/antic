@@ -594,6 +594,16 @@ static HMODULE module_holding(const void *address)
     return module;
 }
 
+size_t anti_rt_stack_left(void)
+{
+    ULONG_PTR low;
+    ULONG_PTR high;
+    ULONG_PTR at = (ULONG_PTR)&low;
+
+    GetCurrentThreadStackLimits(&low, &high);
+    return at > low && at < high ? (size_t)(at - low) : 0;
+}
+
 /* DESIGN: the x64 convention of Windows keeps no chain of frame pointers
    through C code. The walk takes the unwind data instead, which antic
    writes for every function and the C compiler for its own. The names

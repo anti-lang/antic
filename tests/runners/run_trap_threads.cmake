@@ -23,5 +23,5 @@ set(frame "0x[0-9a-f]+ [0-9]+\\+0x[0-9a-f]+")
 # runs meet the mix.
 foreach(run RANGE 1 200)
     program_expect(threads COMMAND "${WORK}/dev" ABORTS TIMEOUT 60 ERR_MATCH
-        "^${trap}\n((${trap}|${module}|${frame})\n)*$")
+        "^${trap}\n((${trap}|${module}|${frame}( [^\n]+)?)\n)*$")
 endforeach()

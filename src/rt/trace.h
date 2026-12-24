@@ -56,8 +56,12 @@ int64_t anti_rt_trace_module(const struct anti_raw_frame *frames, int64_t i);
 #define ANTI_RT_TRACE_FRAMES 64
 
 /* Write the frames of the count return addresses to standard error, at
-   most ANTI_RT_TRACE_FRAMES: one line per module, then one per frame. It
-   takes no memory of the heap and no lock of the runtime. */
+   most ANTI_RT_TRACE_FRAMES: one line per module, then one per frame. A
+   dev build puts the function of a frame after it, and its place as
+   `<file>:<line>` where the line table names one, and leaves out the
+   functions of the runtime that made the trap. On Windows, in a program
+   without its symbols and where the stack has little left it names none. It takes no memory of the
+   heap and no lock of the runtime. */
 void anti_rt_trace_write(const uint64_t *addresses, int64_t count);
 
 /* Fill out with the function of the frame from the symbol table. Its

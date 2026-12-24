@@ -531,7 +531,7 @@ With `half(3)` in the first test, the error reaches `fatal`. The run prints the 
 | End of a test | Standard error of a dev run | Later tests of the module |
 |---|---|---|
 | It returns | nothing | run |
-| A failed `assert` | `FAIL <module>.<test>`, then the trap and the raw frames | do not run |
+| A failed `assert` | `FAIL <module>.<test>`, then the trap and its frames with their functions | do not run |
 | A trap of a dev check | the same | do not run |
 | An error that reaches `fatal` | the text of the error, then the raw frames | do not run |
 
