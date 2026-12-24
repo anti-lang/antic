@@ -229,6 +229,22 @@ When it is empty v == 5 will be false. 6. yes
    with `new`, a virtual function or an exception needs that library, which antic
    does not link. Anti therefore links objects of C. The header stays one for both.
 
+## Answers of 2026-12-24, second set
+
+The first question was whether the package takes the dev objects of the standard
+library for all six systems. The second was whether Anti refuses a search pattern
+with `(*ANY)` or `(*ANYCRLF)`. The recommendation was yes for each. Eddie said:
+
+```text
+yes to both
+```
+
+1. The package holds the dev object of each module of the standard library for
+   all six targets. `antic --dev` then links a program that imports a module, and
+   a trap inside the library names its file and line.
+2. Anti refuses a pattern with the setting `(*ANY)` or `(*ANYCRLF)`, since PCRE2
+   then reads outside a text with bad UTF-8, T1601.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

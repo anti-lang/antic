@@ -98,7 +98,7 @@ not re-open a settled decision without asking Eddie.
   Mac, by answer 1 of "Answers of 2026-12-03" in `docs/v2-decisions.md`.
   Until then the limit was 9 minutes for each. Every
   time a step measured stands in `docs/notes/suite-times.md`. The last ones
-  are `host` 365 s, `asan` 915 s and `ubsan` 1098 s, of the third batch of
+  are `host` 431 s, `asan` about 900 s and `ubsan` 1195 s, of the fourth batch of
   2026-12-24. A suite past its limit gets faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
 - Every comment and every `.md` file follows the docs-style rules of
@@ -520,11 +520,13 @@ The work orders of v1 and what each session built stand in this section of
   `docs/reports/2026-12-24-v2-c-code.md` holds the C code of a project and the rest
   of those defects. `docs/reports/2026-12-24-v2-names-traces.md` holds the names of
   C, the check of owned values and the traces.
-- 7629 ctest tests pass on the development Mac, and two of them, the
+  `docs/reports/2026-12-24-v2-order-parts.md` holds the checks of the order of ends and
+  of stored parts, and the search in a bad text.
+- 7668 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
   `host=windows`, and the lines of T921, T1101, T1105 and T1601.
-  The ASan and the UBSan builds run 7627 each
+  The ASan and the UBSan builds run 7666 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which

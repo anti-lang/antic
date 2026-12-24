@@ -1540,3 +1540,9 @@ the commit e29f09983, each as one `ctest -j14`. `host` ran 7547 tests in 389 s,
 The third batch of 2026-12-24, with the names of C and the traces, ran the suites
 on the commit fc4913bd3 in the same way. `host` ran 7629 tests in 365 s, `asan`
 7627 in 915 s and `ubsan` 7627 in 1098 s.
+The fourth batch of 2026-12-24, with the order of ends and the stored parts, ran the
+suites on the commit 62ffb353c. `host` ran 7668 tests in 431 s. `asan` ran 7666, and
+all but one were done after about 900 s. `std_graphics_maximized` then stood still
+until it was stopped, and passed three times alone. `ubsan` ran 7666 in 1195 s
+beside builds of other work. `fuzz_smoke` reached its limit of 60 s for one compile
+there and passed alone in 29 s.
