@@ -261,6 +261,12 @@ static bool starts_with(const char *flag, const char *name,
 /* The include directories of the flags. Each name stands in the same flag as
    its directory or before it.
 
+   DESIGN: a name may itself be the value of an option before it, and so may
+   the word that hands the next flag on, as in `-I -Xlinker -Iinc`. anti keeps
+   no list of the options that take a value, so it reads every flag as a name
+   of its own and as the value of the one before it. A directory too many
+   compiles once too often at most.
+
    DESIGN: the list is that of clang 23, whose flags hold those of gcc for C.
    What stays unseen is `-F` and its forms for a framework, a directory that
    starts from a sysroot, `-ivfsoverlay`, the modules of `-fmodules`, a
@@ -307,7 +313,9 @@ static void flag_directories(struct ccode *c,
     size_t i;
     size_t j;
 
-    manifest_c_words(flags->flags, flags->flag_count, &words);
+    for (i = 0; i < flags->flag_count; i++) {
+        manifest_c_words(&flags->flags[i], &words);
+    }
     for (i = 0; i < words.count; i++) {
         const char *flag = text_cstr(&words.items[i]);
         const char *value;
@@ -321,7 +329,7 @@ static void flag_directories(struct ccode *c,
                 continue;
             }
             if (*value == '\0' && i + 1 < words.count) {
-                value = text_cstr(&words.items[++i]);
+                value = text_cstr(&words.items[i + 1]);
             }
             if (names[j].use == DIRECTORY) {
                 directory_of(c, value, strlen(value));

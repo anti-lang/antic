@@ -44,7 +44,9 @@
 #                         separate, iquote, isystem, idirafter, long,
 #                         after, prefix, long_prefix, sysroot, embed, or
 #                         one that hands a flag on: preprocessor, xclang,
-#                         xclang_joined and wp. The names from include to imacros_long are the
+#                         xclang_joined and wp, or one where `-I` takes the
+#                         word that hands a flag on: taken_linker,
+#                         taken_clang and taken_preprocessor. The names from include to imacros_long are the
 #                         flags of a file that the compiler reads first, and
 #                         it looks for that in its own directory. The rest is
 #                         quoted for the directory of the including file,
@@ -363,6 +365,10 @@ elseif(CASE MATCHES "^shadow_(.*)$")
         set(given "\"-Xclang\", \"-internal-isystem\", \"-Xclang\", \"inc1\", \"-idirafterinc2\"")
     elseif(how STREQUAL "xclang_joined")
         set(given "\"-Xclang=-c-isystem\", \"-Xclang=inc1\", \"-idirafterinc2\"")
+    elseif(how MATCHES "^taken_(.*)$")
+        # `-I` takes the word that hands the next one on, so that one is a
+        # flag of its own.
+        set(given "\"-I\", \"-X${CMAKE_MATCH_1}\", \"-Iinc1\", \"-Iinc2\"")
     elseif(how STREQUAL "wp")
         set(given "\"-Wp,-isystem,inc1,-DX,-isysteminc2\"")
     elseif(how MATCHES "^(include|imacros)(_long|_long_apart)?$")

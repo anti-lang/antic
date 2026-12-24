@@ -467,36 +467,27 @@ static void add_word(struct files_list *out, const char *bytes, size_t length)
     text_append_bytes(&out->items[out->count++], bytes, length);
 }
 
-void manifest_c_words(const struct text *flags, size_t count,
-                      struct files_list *out)
+void manifest_c_words(const struct text *flag, struct files_list *out)
 {
     static const char wp[] = "-Wp,";
     static const char xclang[] = "-Xclang=";
-    size_t i;
+    const char *word = text_cstr(flag);
 
-    for (i = 0; i < count; i++) {
-        const char *flag = text_cstr(&flags[i]);
-        if (strcmp(flag, "-Xclang") == 0 ||
-            strcmp(flag, "-Xpreprocessor") == 0 ||
-            strncmp(flag, "-Xarch_", 7) == 0) {
-            continue;
-        }
-        if (strcmp(flag, LINKER_WORD) == 0) {
-            i++;
-            continue;
-        }
-        if (strncmp(flag, xclang, sizeof xclang - 1) == 0) {
-            flag += sizeof xclang - 1;
-        } else if (strncmp(flag, wp, sizeof wp - 1) == 0) {
-            flag += sizeof wp - 1;
-            while (strchr(flag, ',') != NULL) {
-                size_t length = strcspn(flag, ",");
-                add_word(out, flag, length);
-                flag += length + 1;
-            }
-        }
-        add_word(out, flag, strlen(flag));
+    if (strcmp(word, "-Xclang") == 0 || strcmp(word, "-Xpreprocessor") == 0 ||
+        strcmp(word, LINKER_WORD) == 0 || strncmp(word, "-Xarch_", 7) == 0) {
+        return;
     }
+    if (strncmp(word, xclang, sizeof xclang - 1) == 0) {
+        word += sizeof xclang - 1;
+    } else if (strncmp(word, wp, sizeof wp - 1) == 0) {
+        word += sizeof wp - 1;
+        while (strchr(word, ',') != NULL) {
+            size_t length = strcspn(word, ",");
+            add_word(out, word, length);
+            word += length + 1;
+        }
+    }
+    add_word(out, word, strlen(word));
 }
 
 /* Whether word is one of the dep flags of clang whose name starts with
@@ -545,7 +536,7 @@ static bool asks_for_deps(const struct text *flag, bool linked)
     size_t i;
     size_t j;
 
-    manifest_c_words(flag, 1, &words);
+    manifest_c_words(flag, &words);
     for (i = 0; i < words.count; i++) {
         const char *word = text_cstr(&words.items[i]);
         asks = asks || (linked ? is_short_dep_flag(word)

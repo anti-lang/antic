@@ -98,11 +98,10 @@ struct manifest_c_keys {
     bool objects_given;
 };
 
-/* Append to out what a C compiler reads as flags in count flags: a flag that
-   another one hands on stands alone, and `-Wp,` gives one for each part. So
-   `-Xclang -MMD` gives `-MMD`. The word after `-Xlinker` is left out. */
-void manifest_c_words(const struct text *flags, size_t count,
-                      struct files_list *out);
+/* Append to out what a C compiler reads as flags in one flag. A word that
+   hands the next one on, such as `-Xclang` or `-Xlinker`, gives none, and
+   `-Wp,` gives one for each part. */
+void manifest_c_words(const struct text *flag, struct files_list *out);
 
 /* The table `[c]`, the C code of the project, by `TOOL-17` of
    docs/v2-spec.md. given says that the file has the table, in whatever
