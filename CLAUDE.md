@@ -151,9 +151,11 @@ The target stands under "Binary distribution" in `docs/decisions.md`.
   headers. mimalloc, the C allocator of every program of musl, stands beside the
   runtime of each Linux level. The sysroots of every target, the licence texts and the record of their upstream sources complete it. Nothing is downloaded at install time or later. One package builds for all
   six targets with no network. Apple's frameworks are the one thing a package lacks.
-- antic and anti use only what is in the package. The two exceptions are
-  `antic --linker platform` and `anti bind --clang`, which a user asks for by name
-  to work with the user's own C world. Building programs never needs either.
+- antic and anti use only what is in the package. The three
+  exceptions are `antic --linker platform`, `anti bind --clang` and the C compiler
+  that the table `[c]` of a project's `anti.toml` names. A user asks for each by
+  name to work with the user's own C world. A program without C sources never
+  needs any of them.
 - The installers download the package, `SHA256SUMS` and `SHA256SUMS.sig`, check
   the signature and the digest, unpack, run `antic --version` and `anti --version`
   of the package and put the two on the path. They run no CMake and lay out no
