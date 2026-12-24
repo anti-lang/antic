@@ -1,1 +1,1 @@
-modules_export_enum_function_named_as_a_renamed_value.anti:10:9: error: `Mode.register_` is `Mode_register_` in the C header, a name another item of the header has
+modules_export_enum_function_named_as_a_renamed_value.anti:10:9: error: `Mode.register_` is `Mode_register_` in C, the name of `Mode.register`

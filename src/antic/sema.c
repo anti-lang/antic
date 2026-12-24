@@ -1178,6 +1178,7 @@ static void check_boundary(struct checker *c)
             sema_check_extern_fn(c, module->items[i]);
         }
     }
+    sema_check_c_names(c);
     sema_check_frameworks(c, module->frameworks, module->framework_count);
 }
 

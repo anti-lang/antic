@@ -1,0 +1,22 @@
+//! The value `EXPORT_LIMIT` is `Mode_EXPORT_LIMIT_` in C, since a library that
+//! the module imports has a constant of that name, and a function has the name
+//! as well. [P-11]
+
+import anti.c;
+import com.example.exports;
+
+export enum Mode: u8
+{
+	EXPORT_LIMIT,
+	HIGH,
+}
+
+export fn Mode_EXPORT_LIMIT_() -> c.int
+{
+	return 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

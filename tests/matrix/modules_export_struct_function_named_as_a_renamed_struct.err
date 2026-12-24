@@ -1,1 +1,1 @@
-modules_export_struct_function_named_as_a_renamed_struct.anti:15:9: error: `thread.local_` is `thread_local_` in the C header, a name another item of the header has
+modules_export_struct_function_named_as_a_renamed_struct.anti:15:9: error: `thread.local_` is `thread_local_` in C, the name of export struct `thread_local`

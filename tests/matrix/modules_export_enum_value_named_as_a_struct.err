@@ -1,1 +1,1 @@
-modules_export_enum_value_named_as_a_struct.anti:8:2: error: `Mode.A` is `Mode_A` in the C header, a name another item of the header has
+modules_export_enum_value_named_as_a_struct.anti:8:2: error: `Mode.A` is `Mode_A` in C, the name of export struct `Mode_A`

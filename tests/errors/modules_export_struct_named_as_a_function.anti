@@ -1,0 +1,15 @@
+//! A module exports a struct under the name of a function that a library it
+//! imports exports, which C declares in one place with the type. [P-11]
+
+import anti.c;
+import com.example.exports;
+
+export struct export_dot
+{
+	a: c.int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

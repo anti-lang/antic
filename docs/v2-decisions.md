@@ -262,7 +262,7 @@ each, until Eddie reviews them.
   of its own as a struct does.
 - `[provisional]` `P-11`: a public function of an exported struct or enum whose C name
   `<Type>_<fn>` another C name of the program has is refused: "`V.sum` is `V_sum` in
-  the C header, a name another item of the header has". The other name is an export
+  C, the name of export fn `V_sum`". The other name is an export
   item, a value of an exported enum or a function of another exported body, of the
   module itself. An export item of the module whose name a function of an exported
   body of a library file has, and a function whose `<Type>_<fn>` a library file

@@ -1,0 +1,16 @@
+//! The value `LOW` is `Mode_LOW_` in C, since the header has a macro `LOW`, and
+//! a function has that name. [P-11]
+
+import anti.c;
+
+export const LOW: int = 4;
+
+export enum Mode: u8
+{
+	LOW,
+	HIGH,
+}
+
+export fn Mode_LOW_() -> c.int { return 1; }
+
+fn main() -> int { return 0; }

@@ -1145,7 +1145,8 @@ the three headers define is refused. A function in the body of a type and a
 value of an enum are `<Type>_<name>`. The two rules hold for that whole
 name, so the function `local` of a struct `thread` is refused, and the value
 `local` of an enum `thread` is `thread_local_`. Two items with one name in
-the header are refused.
+the header are refused, items of an imported library among them. The name of
+an enum is a tag of C, so a function of an imported library may share it.
 
 `P-12`. `link framework "Name";` at module level links a macOS program
 against that framework of Apple's SDK. A build for another target leaves

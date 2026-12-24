@@ -952,5 +952,6 @@ void sema_group_call(struct checker *c, struct expr *e,
 
 void sema_check_extern_fn(struct checker *c, struct item *it);
 void sema_check_export(struct checker *c, struct item *it);
+void sema_check_c_names(struct checker *c);
 
 #endif

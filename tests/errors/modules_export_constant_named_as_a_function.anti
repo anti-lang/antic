@@ -1,0 +1,11 @@
+//! A module exports a constant under the name of a function that a library it
+//! imports exports, whose macro would replace the name of the function. [P-11]
+
+import com.example.exports;
+
+export const export_dot: int = 3;
+
+fn main() -> int
+{
+	return 0;
+}

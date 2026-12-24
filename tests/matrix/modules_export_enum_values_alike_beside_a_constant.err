@@ -1,0 +1,1 @@
+modules_export_enum_values_alike_beside_a_constant.anti:9:2: error: `Mode.LOW_` is `Mode_LOW_` in C, the name of `Mode.LOW`

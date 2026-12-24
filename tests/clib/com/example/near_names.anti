@@ -1,0 +1,31 @@
+//! Names of the header that lie near each other and are not one name of C.
+
+import anti.c;
+import com.example.near_names_lib;
+
+export const LOW: int = 4;
+
+/// The values are `Mode_LOW_` and `Mode_HIGH_`, since the header has the macros
+/// `LOW` and `HIGH`.
+export enum Mode: u8
+{
+	LOW,
+	HIGH,
+}
+
+export fn Mode_LOW() -> c.int
+{
+	return 1;
+}
+
+export fn Mode_HIGH() -> c.int
+{
+	return 2;
+}
+
+/// The tag of an enum shares no name with the function of the library.
+export enum Thing: u8
+{
+	A,
+	B,
+}

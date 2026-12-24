@@ -1,0 +1,10 @@
+//! The library that com.example.near_names imports.
+
+import anti.c;
+
+export const HIGH: int = 9;
+
+export fn Thing() -> c.int
+{
+	return 1;
+}

@@ -1,0 +1,1 @@
+modules_export_constant_named_as_a_function.anti:6:14: error: export const `export_dot` has the C name of export fn `export_dot` in module `com.example.exports`

@@ -1,0 +1,12 @@
+//! The value `LOW` is `Mode_LOW_` in C, since the header has a macro `LOW`, and
+//! so is the value `LOW_`. [P-11]
+
+export const LOW: int = 4;
+
+export enum Mode: u8
+{
+	LOW,
+	LOW_,
+}
+
+fn main() -> int { return 0; }

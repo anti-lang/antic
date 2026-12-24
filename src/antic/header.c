@@ -121,10 +121,17 @@ static bool reserved(const struct name *name)
    name. The header write keeps the interfaces it writes here, so a name of
    a parameter, a field or a type that a macro has gets a trailing _, by
    T341 of docs/audit/tests-findings.md and item 7 of "Answers of
-   2026-11-19" in docs/decisions.md. The write is one call that ends before
-   another starts, and it sets both back to none at its end. */
+   2026-11-19" in docs/decisions.md. header_write and header_names_make set
+   them for one call each and set both back to none at its end. */
 static const struct interface *const *macro_ifaces;
 static size_t macro_iface_count;
+
+/* Whether the constant sym is a macro of the header. One of type `str` is
+   an array of C, and every other one a macro. */
+static bool is_macro(const struct symbol *sym)
+{
+    return sym->type != NULL && sym->type->kind != TYPE_STR;
+}
 
 /* Whether name is the macro of an export constant of the header. */
 static bool constant_macro(const struct name *name)
@@ -136,7 +143,7 @@ static bool constant_macro(const struct name *name)
         for (j = 0; j < macro_ifaces[i]->item_count; j++) {
             const struct symbol *sym = macro_ifaces[i]->items[j];
             if (sym->exported && sym->kind == SYMBOL_CONST &&
-                sym->value != NULL && sym->value->kind != CONST_TEXT &&
+                is_macro(sym) &&
                 sym->name.length == name->length &&
                 memcmp(sym->name.text, name->text, name->length) == 0) {
                 return true;
@@ -148,7 +155,7 @@ static bool constant_macro(const struct name *name)
 
 /* A constant of the header is no reason to rename the item, since the
    checker refuses two items of one C name. */
-void header_item_name(struct text *out, const struct name *name)
+static void item_name(struct text *out, const struct name *name)
 {
     text_appendf(out, "%.*s%s", (int)name->length, name->text,
                  reserved(name) ? "_" : "");
@@ -170,7 +177,7 @@ static void c_name(struct text *out, const struct name *name)
    `thread.local` does, and the whole then gets the trailing _ of `P-11`
    of docs/v2-spec.md. The checker refuses one that a header of C
    defines. */
-void header_value_name(struct text *out, const struct name *type,
+static void value_name(struct text *out, const struct name *type,
                        const struct name *value)
 {
     struct text whole = {0};
@@ -726,7 +733,7 @@ static void enum_view(struct text *out, const struct type *t,
     text_appendf(out, "enum %s {\n", text_cstr(&name));
     for (i = 0; i < t->field_count; i++) {
         struct text buffer = {0};
-        header_value_name(&buffer, &t->name, &t->fields[i].name);
+        value_name(&buffer, &t->name, &t->fields[i].name);
         doc_comment(out, &t->fields[i].doc, "    ");
         text_appendf(out, "    %s = ", text_cstr(&buffer));
         integer_literal(out, t->fields[i].number, is_signed);
@@ -884,7 +891,7 @@ static void constant(struct text *out, const struct symbol *sym)
     struct text macro = {0};
     size_t i;
 
-    header_item_name(&macro, &sym->name);
+    item_name(&macro, &sym->name);
     doc_comment(out, &sym->doc, "");
     switch (v->kind) {
     case CONST_BOOL:
@@ -1223,4 +1230,115 @@ void header_write(struct text *out, const char *name,
     free(done.items);
     macro_ifaces = NULL;
     macro_iface_count = 0;
+}
+
+/* Append an empty name to names. */
+static struct header_name *add_name(struct header_names *names)
+{
+    struct header_name *n;
+
+    names->items = alloc_grow(names->items, &names->capacity, names->count,
+                              sizeof *names->items);
+    n = &names->items[names->count++];
+    memset(n, 0, sizeof *n);
+    return n;
+}
+
+/* Append the names of the exported type of sym below its own: the values
+   of an enum and the public functions of the body. */
+static void add_body_names(struct header_names *names,
+                           const struct symbol *sym,
+                           const struct interface *home)
+{
+    const struct type *t = sym->type;
+    size_t i;
+
+    for (i = 0; t->kind == TYPE_ENUM && i < t->field_count; i++) {
+        struct header_name *n = add_name(names);
+        value_name(&n->c, &t->name, &t->fields[i].name);
+        n->form = HEADER_VALUE;
+        n->space = HEADER_ORDINARY;
+        n->sym = sym;
+        n->owner = &t->name;
+        n->name = &t->fields[i].name;
+        n->pos = t->fields[i].pos;
+        n->home = home;
+    }
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        struct header_name *n;
+        if (!exported_function(m)) {
+            continue;
+        }
+        n = add_name(names);
+        direct_name(&n->c, t, m);
+        n->form = HEADER_BODY_FN;
+        n->space = HEADER_ORDINARY;
+        n->sym = sym;
+        n->owner = &t->name;
+        n->name = &m->name;
+        n->pos = m->name_pos;
+        n->home = home;
+    }
+}
+
+/* DESIGN: the one list of the names of the file scope. The checker refuses
+   a name that stands in it twice, and the functions that make the names
+   here are those that write them, under the same interfaces. The checker
+   once worked out the names by itself, and it missed the `_` that a value
+   of an enum gets beside a constant of its name, T1432 of
+   docs/audit/tests-findings.md. */
+void header_names_make(struct header_names *out,
+                       const struct interface *const *ifaces, size_t count)
+{
+    size_t i;
+    size_t j;
+
+    memset(out, 0, sizeof *out);
+    macro_ifaces = ifaces;
+    macro_iface_count = count;
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < ifaces[i]->item_count; j++) {
+            const struct symbol *sym = ifaces[i]->items[j];
+            const struct type *t = sym->type;
+            bool type = sym->kind == SYMBOL_STRUCT && t != NULL &&
+                        (t->kind == TYPE_STRUCT || t->kind == TYPE_ENUM);
+            struct header_name *n;
+            if (!sym->exported || (!type && sym->kind != SYMBOL_FN &&
+                                   sym->kind != SYMBOL_CONST)) {
+                continue;
+            }
+            n = add_name(out);
+            if (sym->kind == SYMBOL_FN) {
+                text_append_bytes(&n->c, sym->name.text, sym->name.length);
+            } else {
+                item_name(&n->c, &sym->name);
+            }
+            n->form = HEADER_ITEM;
+            n->space = type ? (t->kind == TYPE_ENUM ? HEADER_TAG : HEADER_TYPE)
+                       : sym->kind == SYMBOL_CONST && is_macro(sym)
+                           ? HEADER_MACRO
+                           : HEADER_ORDINARY;
+            n->sym = sym;
+            n->name = &sym->name;
+            n->pos = sym->pos;
+            n->home = ifaces[i];
+            if (type) {
+                add_body_names(out, sym, ifaces[i]);
+            }
+        }
+    }
+    macro_ifaces = NULL;
+    macro_iface_count = 0;
+}
+
+void header_names_free(struct header_names *names)
+{
+    size_t i;
+
+    for (i = 0; i < names->count; i++) {
+        text_free(&names->items[i].c);
+    }
+    free(names->items);
+    memset(names, 0, sizeof *names);
 }

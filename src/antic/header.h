@@ -22,12 +22,47 @@ bool header_is_keyword(const struct name *name);
    <stddef.h>, such as ANTI_ALIGNAS. */
 bool header_is_macro(const struct name *name);
 
-/* Append the C name of an exported type or constant: the name, and a
-   trailing _ where C or C++ reserves it. */
-void header_item_name(struct text *out, const struct name *name);
+/* What writes a name into the file scope of the header. */
+enum header_form {
+    HEADER_ITEM,        /* an export function, constant or type */
+    HEADER_VALUE,       /* a value of an exported enum */
+    HEADER_BODY_FN      /* a public function of an exported struct or enum */
+};
 
-/* Append the C name of the value of an exported enum named type. */
-void header_value_name(struct text *out, const struct name *type,
-                       const struct name *value);
+/* What C takes the name for. The name of a struct or a union is a tag and,
+   through its typedef, an ordinary name as well. The name of an enum is a
+   tag alone. */
+enum header_space {
+    HEADER_ORDINARY,
+    HEADER_TYPE,
+    HEADER_TAG,
+    HEADER_MACRO
+};
+
+/* One name of the file scope of the header. */
+struct header_name {
+    struct text c;                  /* as the header writes it */
+    enum header_form form;
+    enum header_space space;
+    const struct symbol *sym;       /* the item, or the type of owner */
+    const struct name *owner;       /* the type of a value or a function */
+    const struct name *name;        /* the Anti name */
+    struct pos pos;                 /* nothing for a library file */
+    const struct interface *home;   /* the interface that exports it */
+};
+
+struct header_names {
+    struct header_name *items;
+    size_t count;
+    size_t capacity;
+};
+
+/* Every name that the header of the given interfaces writes in its file
+   scope, in their order. */
+void header_names_make(struct header_names *out,
+                       const struct interface *const *ifaces, size_t count);
+
+/* Release the names that header_names_make gave. */
+void header_names_free(struct header_names *names);
 
 #endif

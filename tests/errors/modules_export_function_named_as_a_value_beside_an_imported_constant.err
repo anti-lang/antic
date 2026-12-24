@@ -1,0 +1,1 @@
+modules_export_function_named_as_a_value_beside_an_imported_constant.anti:10:2: error: `Mode.EXPORT_LIMIT` is `Mode_EXPORT_LIMIT_` in C, the name of export fn `Mode_EXPORT_LIMIT_`

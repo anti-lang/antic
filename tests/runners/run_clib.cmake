@@ -15,7 +15,7 @@
 #             never, never_cpp, ctypes, ctypes_shared,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, keyword_names, joined_names,
-#             type_order, error_in_field, error_in_pointer,
+#             near_names, type_order, error_in_field, error_in_pointer,
 #             error_in_optional,
 #             levels, notice_static, options_static or
 #             memory_checks_static
@@ -369,7 +369,7 @@ elseif(CASE STREQUAL "callbacks")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
        CASE STREQUAL "keyword_names" OR CASE STREQUAL "type_order" OR
-       CASE STREQUAL "joined_names" OR CASE MATCHES "^error_in_")
+       CASE MATCHES "^(joined|near)_names$" OR CASE MATCHES "^error_in_")
     # The header of a library compiles as C11 and as C++17. doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
     # name a parameter and a field carry, and keyword_names export items named
@@ -378,8 +378,17 @@ elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
     # The C++ check reads a file of its own suffix, since clang deprecates
     # a `.c` file read as C++ and the warning is an error here.
     # The header of keyword_names writes each such name with a `_` after
-    # it. [P-11]
-    library(${CASE} static "${dir}")
+    # it. near_names imports a library, and its names are near each other and
+    # no two are one name of C. [P-11]
+    set(imports "")
+    if(CASE STREQUAL "near_names")
+        set(imports "${dir}/near_names_lib.antl")
+        file(MAKE_DIRECTORY "${dir}")
+        antic_build(-c --runtime "${RUNTIME}" -I "${SOURCES}"
+                    -o "${imports}"
+                    "${SOURCES}/com/example/near_names_lib.anti")
+    endif()
+    library(${CASE} static "${dir}" ${imports})
     set(include_text
         "#include \"${CASE}.h\"\n\nint main(void)\n{\n    return 0;\n}\n")
     file(WRITE "${dir}/${CASE}_include.c" "${include_text}")
