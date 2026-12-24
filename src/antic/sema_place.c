@@ -69,7 +69,10 @@ static void read_unlocked(struct use_walk *w, struct type *t,
         return;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-        for (i = 0; ptr_set_add(met, t) && i < t->field_count; i++) {
+        if (!ptr_set_add(met, t)) {
+            return;
+        }
+        for (i = 0; i < t->field_count; i++) {
             read_unlocked(w, t->fields[i].type, met);
         }
         return;

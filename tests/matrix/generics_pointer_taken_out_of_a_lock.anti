@@ -17,6 +17,12 @@ struct Named
 	n: int,
 }
 
+struct Numbered<T>
+{
+	n: int,
+	item: ?T,
+}
+
 fn pop<T>(q: *Locked<List<T>>) -> ?T
 {
 	let r: ?T = none;
@@ -34,6 +40,13 @@ fn both<T>(q: *Locked<List<T>>, keep out: *List<(T, int)>)
 	q.with(fn(v) {
 		for x in v.items() { out.push((x, 1)); }
 	});
+}
+
+fn numbered<T>(q: *Locked<List<T>>) -> Numbered<T>
+{
+	let r = Numbered<T> { n: 0, item: none };
+	q.with(fn(v) { r = Numbered<T> { n: 1, item: v.get(0) }; });
+	return r;
 }
 
 fn view<T>(q: *Locked<List<T>>) -> []T
@@ -80,6 +93,7 @@ fn main() -> int
 	pop(&jobs);
 	pop(&names);
 	hand(&named);
+	numbered(&names);
 	both(&names, alloc List<(str, int)> { });
 	let q = Queue<[]int> { };
 	return 0;

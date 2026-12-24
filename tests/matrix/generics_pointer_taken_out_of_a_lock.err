@@ -1,8 +1,9 @@
-generics_pointer_taken_out_of_a_lock.anti:42:23: error: `v.items(...)` may be a part of `v`, which `with` unlocks at line 42 [escaping-local]
-generics_pointer_taken_out_of_a_lock.anti:53:9: error: `r` may hold `&own`, which a call was given, and the local `own` ends at line 54 [escaping-local]
-generics_pointer_taken_out_of_a_lock.anti:72:12: error: `Queue<T>` hands a `T` out of `with` in `pop`, so `*Job`, which holds a pointer, is no type argument of it
-generics_pointer_taken_out_of_a_lock.anti:80:2: error: `pop<T>` hands a `T` out of `with`, so `*Job`, which holds a pointer, is no type argument of it
-generics_pointer_taken_out_of_a_lock.anti:81:2: error: `pop<T>` hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument of it
-generics_pointer_taken_out_of_a_lock.anti:82:2: error: `hand<T>` hands a `T` out of `with`, so `Named`, which holds a pointer, is no type argument of it
-generics_pointer_taken_out_of_a_lock.anti:83:2: error: `both<T>` hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument of it
-generics_pointer_taken_out_of_a_lock.anti:84:15: error: `Queue<T>` hands a `T` out of `with` in `pop`, so `[]int`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:55:23: error: `v.items(...)` may be a part of `v`, which `with` unlocks at line 55 [escaping-local]
+generics_pointer_taken_out_of_a_lock.anti:66:9: error: `r` may hold `&own`, which a call was given, and the local `own` ends at line 67 [escaping-local]
+generics_pointer_taken_out_of_a_lock.anti:85:12: error: `Queue<T>` hands a `T` out of `with` in `pop`, so `*Job`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:93:2: error: `pop<T>` hands a `T` out of `with`, so `*Job`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:94:2: error: `pop<T>` hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:95:2: error: `hand<T>` hands a `T` out of `with`, so `Named`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:96:2: error: `numbered<T>` hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:97:2: error: `both<T>` hands a `T` out of `with`, so `str`, which holds a pointer, is no type argument of it
+generics_pointer_taken_out_of_a_lock.anti:98:15: error: `Queue<T>` hands a `T` out of `with` in `pop`, so `[]int`, which holds a pointer, is no type argument of it
