@@ -142,6 +142,11 @@ void anti_rt_streams_binary(void);
    for itself, and the holds nest. */
 void anti_rt_stream_hold(FILE *f);
 
+/* Hold a stream as anti_rt_stream_hold does where no other thread holds it,
+   and give whether this one does. Windows waits, since its C library can not
+   ask. */
+bool anti_rt_stream_try(FILE *f);
+
 /* End one hold of the stream by this thread. */
 void anti_rt_stream_release(FILE *f);
 

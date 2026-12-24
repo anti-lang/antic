@@ -1117,6 +1117,13 @@ void anti_rt_stream_release(FILE *f)
    releases an `own` slice the same way, so the memory stays that of
    malloc and stands at 16. "What the rules run added" in
    docs/decisions.md holds the alignment above it that Windows lacks. */
+/* The C runtime of Windows has no call that tries the lock of a stream. */
+bool anti_rt_stream_try(FILE *f)
+{
+    _lock_file(f);
+    return true;
+}
+
 void *anti_rt_malloc_aligned(size_t size, size_t align)
 {
     /* The alignment is one Windows cannot give, see above. */

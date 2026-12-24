@@ -885,6 +885,11 @@ __attribute__((weak)) void anti_rt_memory_kept(const void *p)
 __attribute__((weak)) int anti_rt_leaks_found(void)
 {
     return 0;
+bool anti_rt_stream_try(FILE *f)
+{
+    return ftrylockfile(f) == 0;
+}
+
 }
 
 #if defined(ANTI_RT_X86_64)

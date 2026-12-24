@@ -2038,7 +2038,7 @@ endif()
 # damaged heap. Windows has no SIGWINCH.
 if(ANTIC_FAULTS AND NOT ANTIC_HOST_OS STREQUAL "windows")
     antic_dev_inputs(trap_signal_objects trap_signal_fixtures lang)
-    foreach(case trap exit damage names)
+    foreach(case trap exit damage names pipe)
         add_test(NAME check_trap_signal_${case}
             COMMAND "${CMAKE_COMMAND}"
                 "-DANTIC=$<TARGET_FILE:antic>"

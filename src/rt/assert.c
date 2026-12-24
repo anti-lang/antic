@@ -14,6 +14,44 @@
    parts. */
 #define LINE_ROOM 1024
 
+/* The tries of a lock that a failure takes. The first pause lasts
+   LOCK_PAUSE nanoseconds and each next one twice as long, up to
+   LOCK_PAUSE_MOST. All together last a second.
+
+   DESIGN: a lock of the runtime is free again after a few microseconds, and
+   the end of a program under load takes one for each handle. So the first
+   pauses are short, and the long ones wait for a thread that got no
+   processor. */
+enum { LOCK_TRIES = 109, LOCK_PAUSE = 20000, LOCK_PAUSE_MOST = 10000000 };
+
+/* Wait after the try i of a lock. */
+static void lock_pause(int i)
+{
+    int64_t pause = i < 9 ? (int64_t)LOCK_PAUSE << i : LOCK_PAUSE_MOST;
+
+    anti_rt_sleep(pause < LOCK_PAUSE_MOST ? pause : LOCK_PAUSE_MOST);
+}
+
+/* Hold stdout for the flush before a line of a failure.
+
+   DESIGN: a handler of a signal that came inside a call of stdout waits
+   without end for the lock of its own thread, and a thread that writes to a
+   full pipe keeps the lock as long as nobody reads. The line matters more
+   than the bytes that wait in stdout, so they stay there where the lock is
+   not free within a second. */
+static bool hold_stdout(void)
+{
+    int i;
+
+    for (i = 0; i < LOCK_TRIES; i++) {
+        if (anti_rt_stream_try(stdout)) {
+            return true;
+        }
+        lock_pause(i);
+    }
+    return false;
+}
+
 /* The one form of every line the runtime writes to standard error: head,
    the text that format gives and a newline.
 
@@ -32,7 +70,10 @@ ANTI_RT_PRINTF(2, 0) static void write_line(const char *head,
     size_t used = strlen(head);
     int n;
 
-    fflush(stdout);
+    if (hold_stdout()) {
+        fflush(stdout);
+        anti_rt_stream_release(stdout);
+    }
     va_copy(again, rest);
     memcpy(line, head, used);
     n = vsnprintf(line + used, sizeof line - used, format, rest);
@@ -151,9 +192,6 @@ int anti_rt_test_is_running(void)
     return running;
 }
 
-/* The tries of anti_rt_fail_lock and the nanoseconds between two. */
-enum { LOCK_TRIES = 100, LOCK_WAIT = 10000000 };
-
 bool anti_rt_fail_lock(enum anti_rt_lock which)
 {
     int i;
@@ -162,7 +200,7 @@ bool anti_rt_fail_lock(enum anti_rt_lock which)
         if (anti_rt_monitor_try(anti_rt_monitor_of(which))) {
             return true;
         }
-        anti_rt_sleep(LOCK_WAIT);
+        lock_pause(i);
     }
     return false;
 }

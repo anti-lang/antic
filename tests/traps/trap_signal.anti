@@ -10,6 +10,10 @@ extern fn signal(number: i32, handler: fn(i32)) -> ?*byte;
 extern fn malloc(size: u64) -> ?*byte;
 extern fn free(block: ?*byte);
 extern fn memset(block: ?*byte, value: i32, count: u64) -> ?*byte;
+extern fn puts(text: ?*byte) -> i32;
+extern fn usleep(microseconds: u32) -> i32;
+extern fn pthread_create(thread: ?*u64, options: ?*byte, start: fn(?*byte) -> ?*byte,
+	argument: ?*byte) -> i32;
 extern fn anti_rt_handle_open(keep kind: ?*byte, keep value: ?*byte,
 	close: fn(?*byte), keep report: ?*byte, report_length: int) -> lang.Handle;
 
@@ -32,6 +36,14 @@ fn exit_on(number: i32)
 {
 	let e = lang.Error(number as int, "a signal came");
 	e.fatal();
+}
+
+/// Write to the standard output until nobody reads it, and then for ever.
+fn fill(block: ?*byte) -> ?*byte
+{
+	while puts(block) >= 0 do {
+	}
+	return none;
 }
 
 fn close_nothing(value: ?*byte)
@@ -57,6 +69,15 @@ fn main(args: []str) -> int
 {
 	if args[1] == "names" {
 		signal(WINDOW_CHANGE, trap_on);
+		trap_on(WINDOW_CHANGE);
+	}
+	if args[1] == "pipe" {
+		let block = malloc(4096);
+		memset(block, 0, 4096);
+		memset(block, 0x41, 4095);
+		let thread: u64 = 0;
+		pthread_create(&thread, none, fill, block);
+		usleep(300_000);
 		trap_on(WINDOW_CHANGE);
 	}
 	if args[1] == "trap" {

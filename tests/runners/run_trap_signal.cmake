@@ -8,6 +8,8 @@
 #             exit    the handler ends the program while handles open
 #             names   the handler traps while a trap reads the files that
 #                     name its frames
+#             pipe    no signal: the program traps while a thread of it writes
+#                     to a full pipe and so keeps the lock of stdout
 #             damage  no signal: the program damages its heap and traps
 #   SOURCE    tests/traps/trap_signal.anti
 #   OBJECTS   the dev objects of the standard library, separated by commas
@@ -30,6 +32,25 @@ if(CASE STREQUAL "damage")
         program_expect(damage COMMAND "${WORK}/dev" damage ABORTS TIMEOUT 10
                        ERR_MATCH "^${trap}${frames}$")
     endforeach()
+    return()
+endif()
+
+if(CASE STREQUAL "pipe")
+    # The reader reads nothing. It ends with the program, or after 10 seconds,
+    # which ends a program that waits by the closed pipe.
+    file(WRITE "${WORK}/pipe.sh" "{ \"$1\" pipe 2> \"$2\"; echo $? > \"$3\"; } | {
+n=0; while [ ! -s \"$3\" ] && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done; }
+")
+    file(REMOVE "${WORK}/status")
+    execute_process(COMMAND sh "${WORK}/pipe.sh" "${WORK}/dev" "${WORK}/err"
+                            "${WORK}/status"
+                    ERROR_QUIET TIMEOUT 30)
+    file(READ "${WORK}/status" code)
+    file(READ "${WORK}/err" err)
+    # 134 is an abort, for the shell.
+    if(NOT code STREQUAL "134\n" OR NOT err MATCHES "^${trap}${frames}$")
+        message(FATAL_ERROR "a trap beside a full pipe gave `${code}`\n${err}")
+    endif()
     return()
 endif()
 
