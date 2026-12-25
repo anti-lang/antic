@@ -1551,3 +1551,6 @@ the commit eff09996f, with a limit of 600 s for each test. `host` ran 7716 tests
 611 s, `asan` 7714 in 1020 s and `ubsan` 7714 in 981 s. The limit stopped
 `package_pack` in `host` and `guide_examples` in the other two. Alone they passed
 in 315 s, 404 s and 449 s. A full run needs a limit of 2400 s.
+The batch of 2026-12-25, with the messages and the faults of PCRE2, ran the suites on
+the commit b62091ed7, with a limit of 2400 s for each test. `host` ran 7759 tests in
+389 s, `asan` 7757 in 1268 s and `ubsan` 7757 in 1305 s. All passed.
