@@ -67,14 +67,86 @@ static int32_t refused_newline(const pcre2_code *compiled,
                                         : ANTI_RT_REGEX_ANYCRLF;
 }
 
+/* Whether the pattern holds the text part. */
+static int holds(const unsigned char *bytes, int64_t length, const char *part)
+{
+    size_t n = strlen(part);
+    size_t i;
+
+    for (i = 0; i + n <= (size_t)length; i++) {
+        if (memcmp(bytes + i, part, n) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether a `?` or a `}` has a `+` behind it, which makes a repeat possessive.
+   Blanks, comments, `\Q` and `\E` may stand between the two. A comment or a
+   blank outside ASCII counts as a `+`. */
+static int repeats_possessively(const unsigned char *bytes, int64_t length)
+{
+    int64_t i;
+    int behind = 0;
+
+    for (i = 0; i < length; i++) {
+        unsigned char c = bytes[i];
+
+        if (behind && (c == '+' || c == '#' || c == 0xc2 || c == 0xe2 ||
+                       (c == '(' && i + 2 < length && bytes[i + 1] == '?' &&
+                        bytes[i + 2] == '#') ||
+                       (c == '\\' && i + 1 < length &&
+                        (bytes[i + 1] == 'Q' || bytes[i + 1] == 'E')))) {
+            return 1;
+        }
+        behind = c == '?' || c == '}' ||
+                 (behind && (c == ' ' || (c >= '\t' && c <= '\r')));
+    }
+    return 0;
+}
+
+/* DESIGN: PCRE2 makes a repeat possessive when it finds that what follows
+   cannot start with what the repeat gives back. It finds that wrongly in some
+   patterns and loses a match, T1703 of docs/audit/tests-findings.md. A pattern
+   with one of these therefore compiles without the speed-up:
+   - an atomic group, also the one PCRE2 writes for a group with `?+` or
+     `{n,m}+`. A repeat before it is compared with the group alone.
+   - a call of the whole pattern. A repeat at the end counts as the last item.
+   - a scan of a substring, whose groups a later `\2` compares.
+   - a script run, `(*sr:.a?)`, which may have to give back its last character.
+   - `\R` after `.`, `\h` or `\v` after `\S`, and two properties, which PCRE2
+     takes for sets without a common character.
+   PERF DECISION: not for every pattern. Without the speed-up a walk over a log
+   file took 1.0 to 3.4 times as long, `[^ ]+ \d+` 58 ms for 17 and `\w+\s*:` 36
+   ms for 17. The check looks for letters, so quoted text and an escaped `\`
+   may cost a pattern the speed-up. That changes no match. */
+static uint32_t possess_option(const unsigned char *bytes, int64_t length)
+{
+    static const char *const FORMS[] = {
+        "(?>", "(*a", "(*s", "(?R", "(?0", "\\g<0", "\\g'0", "\\R", "\\p",
+        "\\P",
+    };
+    int lost = repeats_possessively(bytes, length) ||
+               (holds(bytes, length, "\\S") && (holds(bytes, length, "\\h") ||
+                                                holds(bytes, length, "\\v")));
+    size_t i;
+
+    for (i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
+        lost = lost || holds(bytes, length, FORMS[i]);
+    }
+    return lost ? PCRE2_NO_AUTO_POSSESS : 0;
+}
+
 void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
                             int32_t *code, int64_t *offset)
 {
     int error = 0;
     int32_t refused;
     PCRE2_SIZE at = 0;
-    pcre2_code *compiled = pcre2_compile(bytes, (PCRE2_SIZE)length,
-                                         TEXT_OPTIONS, &error, &at, NULL);
+    pcre2_code *compiled =
+        pcre2_compile(bytes, (PCRE2_SIZE)length,
+                      TEXT_OPTIONS | possess_option(bytes, length), &error, &at,
+                      NULL);
 
     if (compiled == NULL) {
         compile_failed(error, length);
@@ -97,7 +169,8 @@ void *anti_rt_regex_compile_lenient(const unsigned char *bytes,
     int error = 0;
     PCRE2_SIZE at = 0;
     pcre2_code *compiled = pcre2_compile(
-        bytes, (PCRE2_SIZE)length, TEXT_OPTIONS | PCRE2_MATCH_INVALID_UTF,
+        bytes, (PCRE2_SIZE)length,
+        TEXT_OPTIONS | PCRE2_MATCH_INVALID_UTF | possess_option(bytes, length),
         &error, &at, NULL);
 
     if (compiled == NULL) {

@@ -1,0 +1,18 @@
+exit 0
+possessive group: 0 4
+possessive group with a dot: 0 3
+possessive count: 0 4
+blanks and comments: 0 4
+atomic group: 0 1
+atomic group by name: 0 1
+recursion: 0 4
+recursion by 0: 0 4
+recursion by g: 0 4
+scan: 0 5
+script run: 0 2
+script run by name: 0 2
+line end: 0 2
+blank: 0 3
+blank downwards: 0 3
+no property: 0 2
+property: 0 4

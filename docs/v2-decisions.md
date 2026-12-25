@@ -1551,6 +1551,12 @@ each, until Eddie reviews them.
   for two rare verbs, so most warnings are needless. In a random run 68% of the patterns
   with a `(*THEN)` and no call or lookaround got one, and 98% of those with a call. Fewer
   than 1 in 400 of these gave a wrong match on 25 short texts.
+- `[provisional]` `R-4`: a pattern compiles without the speed-up of PCRE2 that makes a
+  repeat possessive when it holds one of these: `(?>...)`, a `?+` or `{n,m}+`, a call of the
+  whole pattern, a scan of a substring, a script run, `\R`, `\p`, `\P`, or `\S` together with `\h` or `\v`.
+  Reason: the speed-up loses matches there, T1703, and PCRE2 is not patched. Without it a
+  walk over a log file takes 1.0 to 3.4 times as long, so every other pattern keeps it.
+  The runtime looks for the letters, so quoted text may cost a pattern the speed-up.
 - `[provisional]` `R-1`: a long literal gets no warning `pattern-verb`. Reason: antic
   finds the verbs in a second compile, whose callouts take the pattern past the size limit
   of PCRE2. A literal of 8,000 letters gets the warning, and one of 9,500 does not.

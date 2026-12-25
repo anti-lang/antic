@@ -1,0 +1,37 @@
+//! A repeat gives back what it took where the rest of the pattern needs it.
+//! PCRE2 takes that away from some patterns as a speed-up, and the runtime
+//! turns it off for each of them. perl gives the same matches [R-4].
+
+import anti.io;
+
+fn show(name: str, r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println(f"{name}: none");
+		return;
+	};
+	io.println(f"{name}: {m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show("possessive group", re"\w+(?:-x)?+\d", "ab12");
+	show("possessive group with a dot", re"\d+(?:\.\d+)?+0", "100");
+	show("possessive count", re"\w+(?:-x){0,2}+\d", "ab12");
+	show("blanks and comments", re"(?x)\w+(?:-x) ? # one
+		(?#two)\Q\E+ \d", "ab12");
+	show("atomic group", re"[ab]+(?>c*|d)(?<!a)", "ba");
+	show("atomic group by name", re"[ab]+(*atomic:c*|d)(?<!a)", "ba");
+	show("recursion", re"b(?R)a|a+", "baaa");
+	show("recursion by 0", re"b(?0)a|a+", "baaa");
+	show("recursion by g", re"b\g<0>a|a+", "baaa");
+	show("scan", re"(aa)(*scs:(1)(a+))b\2c", "aabac");
+	show("script run", re"(*sr:.a?)", "\u{663}a");
+	show("script run by name", re"(*script_run:.a?)", "\u{663}a");
+	show("line end", re".*\R", "a\rb");
+	show("blank", re"\S+\h", "a\u{a0}");
+	show("blank downwards", re"\S+\v", "a\u{85}");
+	show("no property", re"\P{L}+\P{N}", "--");
+	show("property", re"\p{scx:Latin}+\p{scx:Greek}", "\u{301}\u{301}");
+	return 0;
+}

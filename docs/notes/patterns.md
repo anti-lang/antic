@@ -66,6 +66,14 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   how they nest. A run of 5.7 million random patterns against a matcher written after the
   manual found no wrong match without the warning. A literal without the letters of a verb
   skips that compile, which takes two to three times as long as the first.
+- `possess_option` of `src/rt/regex.c` sets `PCRE2_NO_AUTO_POSSESS` for the patterns in
+  which PCRE2 loses a match, T1703. Both compiles of the runtime use it, and the check of a
+  literal calls the first. The second compile of `src/antic/pattern.c` searches nothing and
+  needs no option. The list of constructs comes from the source of PCRE2 that makes repeats
+  possessive, with its table of pairs. In a run of 60 million random patterns the compile
+  of the runtime and the option always set gave the same matches. Its texts must mix
+  scripts, since a script run loses its match in no other. A new release of PCRE2 needs
+  that run again.
 - `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
   walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit

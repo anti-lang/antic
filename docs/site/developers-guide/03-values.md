@@ -2046,6 +2046,7 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | `size_of(Match)`, `size_of(?Match)` | 80 and 88 bytes |
 | a literal at the start of the program | one compile by PCRE2 and three blocks of the heap, kept for the life of the program: the object, the record of the pattern with its text, and the code |
 | the first search of a text with bad UTF-8 | one more compile by PCRE2 and one block, kept with the pattern. A walk over such a text costs about what one over valid text does. For a pattern that starts with `.*` or `(?m)^`, or holds `\A`, `\G`, `\z`, `\Z` or a `(*`, each search checks the rest of the text, so a walk costs the square of its length |
+| a search with `(?>...)`, `?+`, `{n,m}+`, `(?R)`, `(*scs:...)`, `(*sr:...)`, `\R`, `\p` or `\P` in the pattern, or `\S` with `\h` or `\v` | up to about three times as long. antic turns off a speed-up of PCRE2 that would lose matches there |
 | a literal at a use | one load of its global |
 | a search, a step of `find_all` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
 | reading a group other than 0 | one more search, with the same two blocks |
