@@ -51,9 +51,9 @@
 #                           private function of the generic alone
 #   new_project_without_a_warning  the project that `anti new` writes
 #                           builds, runs and tests with no warning
-#   guide_program           the program that chapter 29 of the guide grows
-#                           builds from the files that the page shows, and
-#                           its tests and its run print what the page says
+#   guide_program           chapter 29 of the guide, followed from top to
+#                           bottom: each file, each change and each command
+#                           of the page, whose output is that of the page
 #   lock_path_moved         the lock file names the new path of a
 #                           dependency whose library holds the same
 #                           digest (T298)
@@ -697,65 +697,183 @@ if(CASE STREQUAL "new_project_without_a_warning")
 endif()
 
 if(CASE STREQUAL "guide_program")
-    # DESIGN: the page is the one copy of the program. It names a file in
-    # the words "This is `<path>`:" before the block that holds it, which
-    # its reader needs as well. The blocks of a file that is not finished
-    # stand after other words.
+    # DESIGN: the page is the one copy of the program. The case walks it from
+    # top to bottom and does what its reader does, so every stage builds on
+    # the one before. The line before a block says what the block is:
+    #   This is `<path>`:              the whole file
+    #   In `<path>`, `<name>` becomes: a function or a class of the file, with
+    #                                  the comment above it
+    #   In `<path>`, the imports become:
+    # A block that starts with `$ ` holds commands, each with its output.
+    # `...` there stands for any lines, and process ids, addresses and the
+    # numbers of frames may differ. Every other block of Anti is refused, so
+    # no code of the page escapes the case.
     set(name docs/site/developers-guide/29-a-whole-program.md)
     file(READ "${FIXTURES}/../${name}" page)
-    # Set <out> to the text of the block that follows the line that ends in
-    # <words>, which stand once in the page.
-    function(block_after words out)
-        string(FIND "${page}" "${words}\n\n```" at)
-        string(FIND "${page}" "${words}\n\n```" last REVERSE)
-        if(at EQUAL -1 OR NOT at EQUAL last)
-            message(FATAL_ERROR "${name} holds no block, or more than one, "
-                                "after the words `${words}`")
-        endif()
-        string(LENGTH "${words}\n\n" length)
-        math(EXPR at "${at} + ${length}")
-        string(SUBSTRING "${page}" ${at} -1 rest)
-        string(FIND "${rest}" "\n" line)
-        math(EXPR line "${line} + 1")
-        string(SUBSTRING "${rest}" ${line} -1 rest)
-        string(FIND "${rest}" "\n```" fence)
-        math(EXPR fence "${fence} + 1")
-        string(SUBSTRING "${rest}" 0 ${fence} text)
+    set(project "${WORK}/spend")
+    set(program "${project}/dist/${HOST}/dev/spend${exe}")
+    set(fresh FALSE)
+    set(commands 0)
+
+    # Set <out> to <text> without what differs from run to run.
+    function(steady text out)
+        string(REGEX REPLACE "0x[0-9a-f]+" "0x" text "${text}")
+        string(REGEX REPLACE "==[0-9]+==" "==" text "${text}")
+        string(REGEX REPLACE "    #[0-9]+ " "    # " text "${text}")
         set(${out} "${text}" PARENT_SCOPE)
     endfunction()
 
-    anti_passes("anti new" "${WORK}" new com.example.spend)
-    set(project "${WORK}/spend")
-    set(source src/com/example)
-    foreach(file november.txt rules.txt ${source}/spend.anti
-            ${source}/spend/lines.anti ${source}/spend/money.anti
-            ${source}/spend/report.anti ${source}/spend/rules.anti
-            ${source}/spend/statement.anti)
-        block_after("This is `${file}`:" text)
-        file(WRITE "${project}/${file}" "${text}")
-    endforeach()
+    # Put <text> in the place of the part of the file <path> that <pattern>
+    # finds, up to the first <end> after it.
+    function(replace_part path pattern end text)
+        file(READ "${project}/${path}" old)
+        if(NOT old MATCHES "${pattern}")
+            message(FATAL_ERROR "${name} changes a part of ${path} that the "
+                                "file does not have, before\n${text}")
+        endif()
+        set(found "${CMAKE_MATCH_0}")
+        string(FIND "${old}" "${found}" at)
+        string(SUBSTRING "${old}" 0 ${at} before)
+        string(SUBSTRING "${old}" ${at} -1 rest)
+        string(FIND "${rest}" "${end}" stop)
+        string(LENGTH "${end}" length)
+        math(EXPR stop "${stop} + ${length}")
+        string(SUBSTRING "${rest}" ${stop} -1 rest)
+        file(WRITE "${project}/${path}" "${before}\n${text}${rest}")
+    endfunction()
 
-    anti_passes("anti build" "${project}" build ${tools})
-    block_after("`anti run -- november.txt` should print in the end:" wanted)
-    string(HEX "${wanted}" wanted)
-    execute_process(COMMAND "${project}/dist/${HOST}/dev/spend${exe}"
-                            november.txt
-                    WORKING_DIRECTORY "${project}" RESULT_VARIABLE status
-                    OUTPUT_FILE "${WORK}/program.out"
-                    ERROR_FILE "${WORK}/program.err")
-    file(READ "${WORK}/program.out" got HEX)
-    expect_same_bytes("the output of the program" "${wanted}" "${got}")
-    file(READ "${WORK}/program.err" text)
-    if(NOT status STREQUAL "0")
-        message(FATAL_ERROR "the program ended with ${status}\n${text}")
-    endif()
+    # Run <line> of a block as the shell of the reader does, and compare
+    # what it prints with <wanted>.
+    function(run_line line wanted)
+        if(line MATCHES "^cd ")
+            return()
+        endif()
+        set(input "")
+        if(line MATCHES "^(.*) < (.*)$")
+            set(line "${CMAKE_MATCH_1}")
+            set(input INPUT_FILE "${project}/${CMAKE_MATCH_2}")
+        endif()
+        separate_arguments(words UNIX_COMMAND "${line}")
+        list(POP_FRONT words first)
+        set(directory "${project}")
+        if(first STREQUAL "anti")
+            list(POP_FRONT words verb)
+            if(verb STREQUAL "new")
+                set(directory "${WORK}")
+                set(command "${ANTI}" new ${words})
+            elseif(verb STREQUAL "run" AND fresh)
+                # Nothing changed since `anti run` built the program.
+                list(POP_FRONT words)
+                set(command "${program}" ${words})
+            else()
+                set(command "${ANTI}" ${verb} ${tools} ${words})
+            endif()
+            if(verb STREQUAL "run")
+                set(fresh TRUE PARENT_SCOPE)
+            endif()
+        else()
+            string(REPLACE "dist/macos-arm64/" "dist/${HOST}/" first
+                   "${first}")
+            set(command "${project}/${first}${exe}" ${words})
+        endif()
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E env
+                                "XDG_CACHE_HOME=${WORK}/cache"
+                                "LOCALAPPDATA=${WORK}/cache" ${command}
+                        ${input} WORKING_DIRECTORY "${directory}"
+                        RESULT_VARIABLE status
+                        OUTPUT_FILE "${WORK}/printed"
+                        ERROR_FILE "${WORK}/printed")
+        file(READ "${WORK}/printed" got)
+        set(fails FALSE)
+        if(wanted MATCHES "(^|\n)(spend|trap): |(^|\n)FAIL |(error|ERROR): ")
+            set(fails TRUE)
+        endif()
+        if((fails AND status STREQUAL "0") OR
+           (NOT fails AND NOT status STREQUAL "0"))
+            message(FATAL_ERROR "`${line}` ended with ${status}\n${got}")
+        endif()
+        if(NOT "\n${wanted}" MATCHES "\n\\.\\.\\.\n")
+            expect_same_text("the output of `${line}`" "${wanted}" "${got}")
+            return()
+        endif()
+        steady("${wanted}" wanted)
+        steady("${got}" rest)
+        while(NOT wanted STREQUAL "")
+            string(FIND "${wanted}" "\n" end)
+            string(SUBSTRING "${wanted}" 0 ${end} part)
+            math(EXPR end "${end} + 1")
+            string(SUBSTRING "${wanted}" ${end} -1 wanted)
+            if(part STREQUAL "...")
+                continue()
+            endif()
+            string(FIND "${rest}" "${part}" at)
+            if(at EQUAL -1)
+                message(FATAL_ERROR "`${line}` does not print, at its place, "
+                                    "the line\n${part}\nIt printed\n${got}")
+            endif()
+            string(LENGTH "${part}" length)
+            math(EXPR at "${at} + ${length}")
+            string(SUBSTRING "${rest}" ${at} -1 rest)
+        endwhile()
+    endfunction()
 
-    block_after("`anti test` runs the tests of all modules:" wanted)
-    anti_run(status got text "${project}" test ${tools})
-    if(NOT status STREQUAL "0")
-        message(FATAL_ERROR "anti test ended with ${status}\n${got}${text}")
+    while(TRUE)
+        string(FIND "${page}" "\n```" at)
+        if(at EQUAL -1)
+            break()
+        endif()
+        string(SUBSTRING "${page}" 0 ${at} before)
+        math(EXPR at "${at} + 1")
+        string(SUBSTRING "${page}" ${at} -1 page)
+        string(FIND "${page}" "\n" line)
+        string(SUBSTRING "${page}" 0 ${line} fence)
+        math(EXPR line "${line} + 1")
+        string(SUBSTRING "${page}" ${line} -1 page)
+        string(FIND "${page}" "\n```" end)
+        math(EXPR end "${end} + 1")
+        string(SUBSTRING "${page}" 0 ${end} text)
+        math(EXPR end "${end} + 3")
+        string(SUBSTRING "${page}" ${end} -1 page)
+
+        if(before MATCHES "This is `([^`]+)`:\n$")
+            file(WRITE "${project}/${CMAKE_MATCH_1}" "${text}")
+            set(fresh FALSE)
+        elseif(before MATCHES "In `([^`]+)`, `([A-Za-z_]+)` becomes:\n$")
+            replace_part("${CMAKE_MATCH_1}"
+                "\n(///[^\n]*\n)*(pub )?(fn|class|struct) ${CMAKE_MATCH_2}[^A-Za-z0-9_]"
+                "\n}\n" "${text}")
+            set(fresh FALSE)
+        elseif(before MATCHES "In `([^`]+)`, the imports become:\n$")
+            replace_part("${CMAKE_MATCH_1}" "\nimport [^\n]*\n" "\n\n"
+                         "${text}\n")
+            set(fresh FALSE)
+        elseif(text MATCHES "^\\$ ")
+            string(SUBSTRING "${text}" 2 -1 text)
+            while(NOT text STREQUAL "")
+                string(FIND "${text}" "\n" line)
+                string(SUBSTRING "${text}" 0 ${line} command)
+                math(EXPR line "${line} + 1")
+                string(SUBSTRING "${text}" ${line} -1 text)
+                string(FIND "\n${text}" "\n$ " next)
+                if(next EQUAL -1)
+                    set(wanted "${text}")
+                    set(text "")
+                else()
+                    string(SUBSTRING "${text}" 0 ${next} wanted)
+                    math(EXPR next "${next} + 2")
+                    string(SUBSTRING "${text}" ${next} -1 text)
+                endif()
+                run_line("${command}" "${wanted}")
+                math(EXPR commands "${commands} + 1")
+            endwhile()
+        elseif(fence MATCHES "^```anti")
+            message(FATAL_ERROR "${name} does not say in which file this "
+                                "block stands:\n${text}")
+        endif()
+    endwhile()
+    if(commands LESS 20)
+        message(FATAL_ERROR "${name} holds ${commands} commands")
     endif()
-    expect_same_text("the output of anti test" "${wanted}" "${got}")
     return()
 endif()
 
