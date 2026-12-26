@@ -84,13 +84,14 @@ not re-open a settled decision without asking Eddie.
   sits. A push made only of such commits needs no suite.
 - A commit that changes anything else runs the tests of the code it
   changes, by the answer of 2026-12-22 in `docs/v2-decisions.md`: the tests
-  it adds or changes and the tests that `./c test changed` selects. The full
-  host suite, in its three parts, and both sanitizer suites run once for a
-  batch of merged steps, before a push. `cmake --preset asan` and `cmake
-  --preset ubsan`, each with the full suite. Build and test the asan tree
-  with `cmake --build --preset asan` and `ctest --preset asan`, whose presets
-  set `ASAN_OPTIONS=detect_leaks=1`. The presets of `ubsan` set the same and
-  compile with `-g`, by Q8 of "Answers of 2026-10-24".
+  it adds or changes and the tests that `./c test changed` selects. Before a
+  push, by "Answers of 2026-12-26, second set", the full `host` suite runs once
+  for a batch of merged steps, where code changed. The `ubsan` suite runs the
+  areas that changed, `ctest --preset ubsan -L '^(<area>|...)$' -LE '^modes$'`.
+  Its preset compiles with `address,undefined`, so no `asan` suite runs beside
+  it. A run that passed is not repeated on the same code. The presets of `asan`
+  and `ubsan` set `ASAN_OPTIONS=detect_leaks=1` and compile with `-g`, by Q8 of
+  "Answers of 2026-10-24".
   UndefinedBehaviorSanitizer found a real defect on its first run here, a
   `bool` field read as 64 that the ordinary build passed over.
 - The `host` suite finishes in under 20 minutes and each sanitizer suite in
@@ -174,8 +175,8 @@ The target stands under "Binary distribution" in `docs/decisions.md`.
   task, no lists of what you read. Say what changed and what failed, in one line
   each, and only when a step completes.
 - Run `./c test changed` once per commit that needs it, not per edit. While working on
-  one test, run that test alone. The full host suite and the sanitizer suites run once
-  for a batch of steps, before a push.
+  one test, run that test alone. The suites run once for a batch of
+  steps, before a push, as "Rules" says.
 - Do not print test output into the context. Redirect it to a file and grep for
   failures. Show me at most the failing lines.
 - Do not show file contents you did not change. When you edit, show the diff, not

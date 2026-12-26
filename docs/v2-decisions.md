@@ -273,6 +273,38 @@ yes let's do the keep check and also update the documentation and make examples 
 1. antic refuses such a call: "`p` is not marked `keep`, so `store` cannot store it".
    Anti gets no reference counter.
 
+## Answers of 2026-12-26, second set
+
+Eddie asked whether three test suites are needed before a push, and said:
+
+```text
+Well we should do smart testing and not waste time on running tests that have already
+run on the same codebase.
+```
+
+He then said "test suites that already passed can be skipped if the code is not changed
+in the meantime".
+
+1. The separate `asan` suite no longer runs. The preset `ubsan` compiles with
+   `address,undefined`, so it holds the same checks.
+2. Before a push the `host` suite runs once in full where the compiler, the runtime, the
+   library or the tests changed. The `ubsan` suite runs the areas that changed.
+3. A run that passed is not repeated on the same code. A push of text alone needs no
+   suite.
+
+The next questions had a recommendation each. Eddie said:
+
+```text
+yes to all, keep the version at 0.2.0
+```
+
+4. The facts of `M-14` ignore a write to a field that can hold no pointer, as
+   `room.count += 1;`. Such a write takes no store of a pointer back.
+5. The specification states what a thread sees of the writes of another.
+6. A list of enum values prints the name of each, as `f"{e}"` does.
+7. The release is a preview first. Its version is 0.2.0, and `v2` becomes `main` at the
+   release.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
