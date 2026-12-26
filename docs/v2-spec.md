@@ -1716,7 +1716,8 @@ stack trace reads. `anti build --release` writes `<program>-symbols.zip`
 beside it, which adds the files and the lines.
 
 `B-7`. The memory checks find a use after free, a double free and an access
-outside a heap block. They find a free of memory that `alloc` did not give,
+outside a heap block, also where a call or a `return` copies a whole value.
+They find a free of memory that `alloc` did not give,
 and every leak at exit with the place its block was made. `anti run` and `anti test`
 build with them on, and `--no-memory-checks` turns them off. `anti build`
 and `antic` add them with `--memory-checks`. `anti build --release

@@ -601,7 +601,7 @@ struct ir_module {
     struct ir_interface_table *interface_tables;
     size_t interface_table_count;
     /* --memory-checks: memcheck_function puts a check before every load,
-       store and call of `free`, a call of one of these three functions.
+       store, copy and call of `free`, a call of one of these three functions.
        memcheck_declare of src/antic/memcheck.c sets all four. */
     bool memory_checks;
     uint32_t memcheck_load;

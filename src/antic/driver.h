@@ -76,7 +76,7 @@ struct options {
        a debugger finds the object. */
     const char *debug_map_root;
     /* DESIGN: --memory-checks puts a check of AddressSanitizer before
-       every load and store and links its runtime from the runtime
+       every load, store and copy and links its runtime from the runtime
        archive. It is off by default in every mode, and windows-arm64,
        which has no such runtime, refuses it. It turns -g on, so a report
        names the function and the line of each frame. */

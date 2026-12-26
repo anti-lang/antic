@@ -1279,7 +1279,7 @@ read 9, local 3
 
 ### How antic builds it
 
-The back end puts a call before every load and every store of the program: `__asan_loadN(address, bytes)` or `__asan_storeN(address, bytes)`. The call is a function of the AddressSanitizer runtime. It looks the address up in its map of the heap and reports when the bytes are not allocated.
+The back end puts a call before every load and every store of the program: `__asan_loadN(address, bytes)` or `__asan_storeN(address, bytes)`. A copy of a whole value takes one call with all its bytes for each side. That holds for an argument and a result as well, such as a `str` or a struct that a call copies out of an object. The call is a function of the AddressSanitizer runtime. It looks the address up in its map of the heap and reports when the bytes are not allocated.
 
 ```llvm excerpt=checked target=linux-x86_64 mode=release option=memory-checks
 define dso_local noundef i64 @read(
@@ -1357,6 +1357,7 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 | Cost | Without the option | With `--memory-checks` |
 |---|---|---|
 | A load or a store through a pointer | one instruction | one call of `__asan_loadN` or `__asan_storeN` before it |
+| A `str`, a slice, a struct or another aggregate as an argument or a result | a copy | one call of `__asan_loadN` for the whole value before it |
 | A load or a store of a local or a global | one instruction | the same |
 | `alloc` and `delete` | the C library | those of the AddressSanitizer runtime, and one call of `anti_rt_check_free` per `delete` |
 | The link of a release build | full LTO of the program and the runtime | no LTO, unless `--lto` asks for it. A macOS target refuses `--lto` with the option |

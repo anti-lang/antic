@@ -125,7 +125,7 @@ and the pass over the whole program.
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
 | `src/antic/lower_place.c` | Places and addresses, the type an access reads memory as, constant data and `here`. |
 | `src/antic/lower_stmt.c` | Statements, loops, `switch`, the exit actions of a block and the slots of a function. |
-| `src/antic/memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before every load and store, their declarations and their insertion. |
+| `src/antic/memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before every load, store and copy, their declarations and their insertion. |
 | `src/antic/memcheck.h` | The interface of `memcheck.c`. |
 | `src/antic/optimize.c` | The passes over one function, and the removal of what the entry cannot reach. |
 | `src/antic/optimize.h` | The optimizer of the IR over a program, a module or one function, and the drop of the failure arms. |
@@ -540,7 +540,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_lock.c` | A program that runs the record of the lock orders of a dev build, one case per run, for `run_rt_lock.cmake`. |
 | `tests/unit/test_lower.c` | The IR that lowering writes for a source, and the table of the runtime functions against the prototypes of `src/rt/`. |
 | `tests/unit/test_main.c` | The table of the entry functions of the unit tests by file, and the `main` that runs the files one argument names. |
-| `tests/unit/test_memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before a load and a store, and the declarations they need. |
+| `tests/unit/test_memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before a load, a store and the copy of an aggregate, and the declarations they need. |
 | `tests/unit/test_modules.c` | The library file written, read back and damaged, the imports across modules and the module paths. |
 | `tests/unit/test_nullable.c` | The rules of nullable pointers in the checker. |
 | `tests/unit/test_object.c` | The walks of `src/rt/object.c` over records that antic does not write. |
@@ -733,6 +733,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_may_fail_only.cmake` | Refuses a function written by hand with an error result. |
 | `tests/runners/run_memory_checks.cmake` | Checks what `--memory-checks` adds and reports per target. |
 | `tests/runners/run_memory_checks_bitfield.cmake` | Checks that `--memory-checks` finds a read of a bitfield after free. |
+| `tests/runners/run_memory_checks_copies.cmake` | Checks that `--memory-checks` finds a copy of a whole value out of freed memory, into it or past a block, in each form of a copy. |
 | `tests/runners/run_memory_checks_links.cmake` | Links a program of the memory checks with JSON and without it, for each target that has them. |
 | `tests/runners/run_memory_checks_list.cmake` | Checks the report of a pointer kept across a push. |
 | `tests/runners/run_memory_checks_own_text.cmake` | Checks that `--memory-checks` finds the delete of a text that is no heap text under an `own` place. |

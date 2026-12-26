@@ -670,7 +670,7 @@ A report names the function and the line of the `alloc`. Read it from the top, a
 
 Leave the checks on. Turn them off with `--no-memory-checks` to see whether a slow test is slow because of them.
 
-Cost: a call before every load and store through a pointer, and the allocator of AddressSanitizer behind `alloc` and `delete`, in the test build alone. [Chapter 12]({{% relref "12-memory#--memory-checks" %}}) has the counts. The program that you deliver has none of it.
+Cost: a call before every load, store and copy through a pointer, and the allocator of AddressSanitizer behind `alloc` and `delete`, in the test build alone. [Chapter 12]({{% relref "12-memory#--memory-checks" %}}) has the counts. The program that you deliver has none of it.
 
 ### A lost block
 

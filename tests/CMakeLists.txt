@@ -2335,6 +2335,74 @@ foreach(row "second_delete anti_rt_delete 0"
     set_tests_properties(memory_checks_${case} PROPERTIES TIMEOUT 120
         SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()
+# [B-7]: --memory-checks finds a copy of a whole value out of freed memory or
+# into it, and one past the end of a block, in every form of a copy: finding
+# T1720. A case names the access and its size. The case of the build comes
+# first, and `clean` makes every copy of live memory without a report.
+if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
+    foreach(row "build none 0 none"
+        "clean none 0 none"
+        "argument_str READ 16 heap-use-after-free"
+        "argument_small READ 8 heap-use-after-free"
+        "argument_three READ 24 heap-use-after-free"
+        "argument_five READ 40 heap-use-after-free"
+        "argument_point READ 16 heap-use-after-free"
+        "argument_slice READ 16 heap-use-after-free"
+        "argument_optional READ 16 heap-use-after-free"
+        "argument_tuple READ 16 heap-use-after-free"
+        "argument_interface READ 16 heap-use-after-free"
+        "argument_function READ 8 heap-use-after-free"
+        "argument_array READ 48 heap-use-after-free"
+        "argument_element READ 16 heap-use-after-free"
+        "argument_second READ 40 heap-use-after-free"
+        "argument_library READ 16 heap-use-after-free"
+        "argument_format READ 16 heap-use-after-free"
+        "argument_through_a_table READ 16 heap-use-after-free"
+        "argument_through_a_pointer READ 40 heap-use-after-free"
+        "result_str READ 16 heap-use-after-free"
+        "result_five READ 40 heap-use-after-free"
+        "result_optional READ 16 heap-use-after-free"
+        "receiver READ 8 heap-use-after-free"
+        "receiver_text READ 8 heap-use-after-free"
+        "receiver_function READ 8 heap-use-after-free"
+        "call_interface READ 8 heap-use-after-free"
+        "assign_read READ 40 heap-use-after-free"
+        "assign_write WRITE 40 heap-use-after-free"
+        "assign_write_str WRITE 16 heap-use-after-free"
+        "assign_write_literal WRITE 40 heap-use-after-free"
+        "assign_write_call WRITE 40 heap-use-after-free"
+        "let_five READ 40 heap-use-after-free"
+        "element READ 16 heap-use-after-free"
+        "literal READ 40 heap-use-after-free"
+        "capture READ 16 heap-use-after-free"
+        "past_read READ 40 heap-buffer-overflow"
+        "past_result READ 40 heap-buffer-overflow"
+        "past_write WRITE 40 heap-buffer-overflow")
+        separate_arguments(row)
+        list(GET row 0 case)
+        list(GET row 1 access)
+        list(GET row 2 size)
+        list(GET row 3 error)
+        add_test(NAME check_copy_${case}
+            COMMAND "${CMAKE_COMMAND}"
+                ${ANTIC_AND_RUNTIME}
+                "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_copies.anti"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps/copies"
+                "-DCASE=${case}"
+                "-DACCESS=${access}"
+                "-DSIZE=${size}"
+                "-DERROR=${error}"
+                "-DOBJECT=${anti_object}"
+                -P "${ANTIC_RUNNERS}/run_memory_checks_copies.cmake")
+        if(case STREQUAL "build")
+            set_tests_properties(check_copy_build PROPERTIES TIMEOUT 120
+                FIXTURES_SETUP checked_copies)
+        else()
+            set_tests_properties(check_copy_${case} PROPERTIES TIMEOUT 60
+                FIXTURES_REQUIRED checked_copies)
+        endif()
+    endforeach()
+endif()
 # text.Builder appends in place while its room holds the bytes and the NUL.
 # Under --memory-checks a fresh block holds no zeros, so a missing NUL or a
 # write past the room fails here where a plain run passes by chance.

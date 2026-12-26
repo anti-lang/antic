@@ -1,0 +1,262 @@
+//! Each case reads or writes a whole value of freed memory, or one past the end
+//! of a block, in one form of a copy: an argument, a result, an assignment, an
+//! element, a receiver, a literal and a capture. `--memory-checks` finds each.
+//! [B-7] The argument names the case, and `clean` makes every copy of live
+//! memory.
+
+import anti.io;
+import anti.text;
+
+extern fn malloc(n: u64) -> ?*Block;
+
+struct Small { a: int, }
+
+struct Three { a: int, b: int, c: int, }
+
+struct Five { a: int, b: int, c: int, d: int, e: int, }
+
+/// Two floats, which a call hands over in registers of their own.
+struct Point { x: f64, y: f64, }
+
+interface Counted { fn count(self) -> int; fn read(self, s: str) -> int; }
+
+class Part implements Counted
+{
+	n: int = 5,
+
+	pub fn count(self) -> int { return self.n; }
+
+	pub fn read(self, s: str) -> int { return self.n + s.len; }
+}
+
+/// A value of every kind that a copy moves whole.
+struct Block
+{
+	first: int,
+	name: str,
+	small: Small,
+	three: Three,
+	five: Five,
+	point: Point,
+	list: []int,
+	maybe: ?int,
+	pair: (int, int),
+	counted: *Counted,
+	give: fn(int) -> int,
+	names: [3]str,
+
+	fn total(self) -> int { return self.first; }
+}
+
+struct Holder { name: str, five: Five, }
+
+fn same(n: int) -> int { return n; }
+
+let numbers: [2]int = [1, 2];
+
+fn new_block(part: *Part) -> *Block
+{
+	return alloc Block {
+		first: 1,
+		name: "abc",
+		small: Small { a: 1 },
+		three: Three { a: 1, b: 2, c: 3 },
+		five: Five { a: 1, b: 2, c: 3, d: 4, e: 5 },
+		point: Point { x: 1.0, y: 2.0 },
+		list: numbers[0..2],
+		maybe: 4,
+		pair: (1, 2),
+		counted: part,
+		give: same,
+		names: ["a", "b", "c"],
+	};
+}
+
+fn take_str(s: str) -> int { return s.len; }
+
+fn take_small(s: Small) -> int { return s.a; }
+
+fn take_three(s: Three) -> int { return s.c; }
+
+fn take_five(s: Five) -> int { return s.e; }
+
+fn take_point(s: Point) -> int { return s.y as int; }
+
+fn take_slice(s: []int) -> int { return s.len; }
+
+fn take_optional(s: ?int) -> int { return s ?? 0; }
+
+fn take_tuple(s: (int, int)) -> int { return s.1; }
+
+fn take_interface(s: *Counted) -> int { return s.count(); }
+
+fn take_function(f: fn(int) -> int) -> int { return f(3); }
+
+fn take_array(s: [3]str) -> int { return s[2].len; }
+
+fn give_str(p: *Block) -> str { return p.name; }
+
+fn give_five(p: *Block) -> Five { return p.five; }
+
+fn give_optional(p: *Block) -> ?int { return p.maybe; }
+
+fn run(f: fn() -> int) -> int { return f(); }
+
+fn make_five() -> Five { return Five { a: 5, b: 4, c: 3, d: 2, e: 1 }; }
+
+fn copy(name: str, p: *Block, q: *Block, i: int) -> int
+{
+	switch name {
+		"argument_str" => return take_str(p.name),
+		"argument_small" => return take_small(p.small),
+		"argument_three" => return take_three(p.three),
+		"argument_five" => return take_five(p.five),
+		"argument_point" => return take_point(p.point),
+		"argument_slice" => return take_slice(p.list),
+		"argument_optional" => return take_optional(p.maybe),
+		"argument_tuple" => return take_tuple(p.pair),
+		"argument_interface" => return take_interface(p.counted),
+		"argument_function" => return take_function(p.give),
+		"argument_array" => return take_array(p.names),
+		"argument_element" => return take_str(p.names[i]),
+		"argument_second" => return take_str(p.name) + take_five(q.five),
+		"argument_library" => {
+			let made = text.copy(p.name);
+			let n = made.len;
+			delete(made);
+			return n;
+		},
+		"argument_format" => {
+			io.println(f"{p.name}");
+			return 0;
+		},
+		"argument_through_a_table" => return q.counted.read(p.name),
+		"argument_through_a_pointer" => {
+			let take = [take_five, take_five][i & 1];
+			return take(p.five);
+		},
+		"result_str" => return give_str(p).len,
+		"result_five" => return give_five(p).e,
+		"result_optional" => return give_optional(p) ?? 0,
+		"receiver" => return p.total(),
+		"receiver_text" => return p.name.len,
+		"receiver_function" => return p.give(3),
+		"call_interface" => return p.counted.count(),
+		"assign_read" => {
+			q.five = p.five;
+			return q.five.a;
+		},
+		"assign_write" => {
+			p.five = q.five;
+			return q.five.a;
+		},
+		"assign_write_str" => {
+			p.name = q.name;
+			return q.name.len;
+		},
+		"assign_write_literal" => {
+			p.five = Five { a: 1, b: 2, c: 3, d: 4, e: 5 };
+			return 0;
+		},
+		"assign_write_call" => {
+			p.five = make_five();
+			return 0;
+		},
+		"let_five" => {
+			let five = p.five;
+			return five.a + five.e;
+		},
+		"element" => {
+			let names: [2]str = [p.name, "x"];
+			return names[i & 1].len;
+		},
+		"literal" => {
+			let holder = Holder { name: "x", five: p.five };
+			return holder.five.e;
+		},
+		"capture" => return run(fn() -> int { return take_str(p.name); }),
+		"past_read" => {
+			let short = malloc(16) else { return 1; };
+			let n = take_five(short.five);
+			delete(short);
+			return n;
+		},
+		"past_result" => {
+			let short = malloc(16) else { return 1; };
+			let n = give_five(short).e;
+			delete(short);
+			return n;
+		},
+		"past_write" => {
+			let short = malloc(16) else { return 1; };
+			short.five = q.five;
+			delete(short);
+			return 0;
+		},
+		else => return -1,
+	}
+}
+
+let every: [33]str = [
+	"argument_str",
+	"argument_small",
+	"argument_three",
+	"argument_five",
+	"argument_point",
+	"argument_slice",
+	"argument_optional",
+	"argument_tuple",
+	"argument_interface",
+	"argument_function",
+	"argument_array",
+	"argument_element",
+	"argument_second",
+	"argument_library",
+	"argument_format",
+	"argument_through_a_table",
+	"argument_through_a_pointer",
+	"result_str",
+	"result_five",
+	"result_optional",
+	"receiver",
+	"receiver_text",
+	"receiver_function",
+	"call_interface",
+	"assign_read",
+	"assign_write",
+	"assign_write_str",
+	"assign_write_literal",
+	"assign_write_call",
+	"let_five",
+	"element",
+	"literal",
+	"capture",
+];
+
+fn main(args: []str, env: []str) -> int
+{
+	let part = Part { };
+	let p = new_block(&part);
+	let q = new_block(&part);
+	let status = 0;
+	if args[1] == "clean" {
+		for name in every {
+			if copy(name, p, q, 1) < 0 {
+				status = 1;
+			}
+		}
+		delete(p);
+		delete(q);
+		return status;
+	}
+	if args[1] == "argument_second" {
+		delete(q);
+		copy(args[1], p, q, 1);
+		delete(p);
+		return 0;
+	}
+	delete(p);
+	copy(args[1], p, q, 1);
+	delete(q);
+	return 0;
+}

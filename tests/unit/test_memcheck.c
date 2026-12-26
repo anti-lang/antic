@@ -82,6 +82,33 @@ static void atomics(void)
     text_free(&out);
 }
 
+/* A call and a `return` copy an aggregate from its address, so each takes a
+   check of all its bytes, and one of a value in the frame takes none. T1720
+   of docs/audit/tests-findings.md. [B-7] */
+static void aggregates(void)
+{
+    static const char source[] =
+        "struct Three { a: int, b: int, c: int, }\n"
+        "extern fn take(n: int, t: Three, u: Three);\n"
+        "fn f(p: *Three, q: *Three) { take(1, *p, *q); }\n"
+        "fn g(p: *Three) -> Three { return *p; }\n"
+        "fn h() -> Three {\n"
+        "    let t = Three { a: 1, b: 2, c: 3 };\n"
+        "    take(1, t, t);\n"
+        "    return t;\n"
+        "}\n";
+    struct text out = {0};
+
+    checked_ir(source, TARGET_MACOS_ARM64, false, &out);
+    holds(&out, "    call void @__asan_loadN(%0, 24)\n"
+                "    call void @__asan_loadN(%1, 24)\n"
+                "    call void @take(1, %0, %1)\n");
+    holds(&out, "    call void @__asan_loadN(%0, 24)\n"
+                "    ret");
+    lacks(&out, "@__asan_loadN(%2, 24)");
+    text_free(&out);
+}
+
 void test_memcheck(void)
 {
     static const char source[] = "fn f(p: *int) -> int {\n"
@@ -140,4 +167,5 @@ void test_memcheck(void)
     lacks(&out, MEMCHECK_FOUND);
     text_free(&out);
     atomics();
+    aggregates();
 }

@@ -2,7 +2,7 @@
 #define ANTIC_MEMCHECK_H
 
 /* The interface of memcheck.c: the checks of AddressSanitizer that
-   --memory-checks puts before every load, store and `free`. */
+   --memory-checks puts before every load, store, copy and `free`. */
 
 #include <stdbool.h>
 
@@ -80,8 +80,9 @@ bool memcheck_leaks(enum target t);
 void memcheck_declare(struct ir_module *m, const char *module, bool links,
                       enum target t);
 
-/* Put a check before every load, store and call of `free` of f. l holds the layouts of
-   the target, which give each access its size. */
+/* Put a check before every load, store, copy and call of `free` of f. The copy
+   of an aggregate that a call or a `ret` makes counts as one. l holds the
+   layouts of the target, which give each access its size. */
 void memcheck_function(const struct ir_module *m, struct ir_function *f,
                        struct layouts *l);
 

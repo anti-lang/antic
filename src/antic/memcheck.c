@@ -1,5 +1,5 @@
 /* The checks of AddressSanitizer that --memory-checks puts before every
-   load and store, their declarations and their insertion. */
+   load, store and copy, their declarations and their insertion. */
 
 #include "memcheck.h"
 
@@ -255,9 +255,48 @@ static uint64_t bit_unit_end(struct checker *c, const struct ir_inst *inst)
            layout_size(c->layouts, ir_scalar(where->unit_type));
 }
 
+/* The function that names the parameters and the result of the call inst: the
+   callee, or the signature of a call through a pointer. */
+static const struct ir_function *signature_of(const struct ir_module *m,
+                                              const struct ir_inst *inst)
+{
+    const struct ir_operand *named =
+        inst->b.kind == IR_FUNC ? &inst->b : &inst->a;
+
+    return named->kind == IR_FUNC ? m->functions[named->as.index] : NULL;
+}
+
+/* DESIGN: a call and a `ret` name an aggregate by its address, and
+   llvm_emit_call.c copies it from there into registers or into memory of the
+   call. The IR holds no load of that copy, so its check stands before the
+   call or the `ret`. T1720 of docs/audit/tests-findings.md. */
+static void check_aggregate(struct checker *c, struct ir_operand address,
+                            uint32_t agg, uint32_t line)
+{
+    struct ir_vtype type = {0};
+
+    type.type = IR_AGG;
+    type.agg = agg;
+    check(c, false, address, layout_size(c->layouts, type), line);
+}
+
+static void check_arguments(struct checker *c, const struct ir_inst *inst)
+{
+    const struct ir_function *f = signature_of(c->m, inst);
+    size_t i;
+
+    for (i = 0; f != NULL && i < f->param_count && i < inst->arg_count; i++) {
+        if (f->params[i].type == IR_AGG) {
+            check_aggregate(c, inst->args[i], f->params[i].agg, inst->line);
+        }
+    }
+}
+
 /* The checks of inst, a load or a store, of a bitfield as well, a copy, an
-   atomic operation or a call of `free`. */
-static void check_inst(struct checker *c, const struct ir_inst *inst)
+   atomic operation, a call of `free` or an aggregate that a call or a `ret`
+   of f copies. */
+static void check_inst(struct checker *c, const struct ir_function *f,
+                       const struct ir_inst *inst)
 {
     uint32_t line = inst->line;
 
@@ -288,6 +327,12 @@ static void check_inst(struct checker *c, const struct ir_inst *inst)
             asks->args[0] = inst->args[0];
         }
         check_atomic(c, inst);
+        check_arguments(c, inst);
+        break;
+    case IR_RET:
+        if (f->result == IR_AGG) {
+            check_aggregate(c, inst->a, f->result_agg, line);
+        }
         break;
     default:
         break;
@@ -307,12 +352,16 @@ void memcheck_function(const struct ir_module *m, struct ir_function *f,
     c.frame = frame;
     for (b = 0; b < f->block_count; b++) {
         struct ir_block *block = f->blocks[b];
-        /* An instruction takes two checks at most, a memcopy. */
+        /* An instruction takes two checks at most, a memcopy, and a call one
+           more for each argument. */
         size_t capacity = alloc_sum(alloc_product(block->count, 3), 1);
+        for (i = 0; i < block->count; i++) {
+            capacity = alloc_sum(capacity, block->insts[i].arg_count);
+        }
         c.out = alloc_zeroed(capacity, sizeof *c.out);
         c.count = 0;
         for (i = 0; i < block->count; i++) {
-            check_inst(&c, &block->insts[i]);
+            check_inst(&c, f, &block->insts[i]);
             c.out[c.count++] = block->insts[i];
         }
         free(block->insts);

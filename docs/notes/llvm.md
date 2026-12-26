@@ -19,8 +19,10 @@ design the back end was built from.
   `memcheck_declare`. `llvm_back_end` then folds every symbolic size with
   `layout_init`, `layout_data` and `layout_resolve`, and runs the optimizer
   again on each function that had a symbolic value. It puts the checks in
-  with `memcheck_function` and translates the module. The translation never sees a
-  symbolic size.
+  with `memcheck_function` and translates the module. A call and a `ret` copy an
+  aggregate from its address during the translation, with no load in the IR, so
+  `memcheck_function` puts a check of the whole value before the call and the
+  `ret`. The translation never sees a symbolic size.
 - Release mode translates the whole program into one text, and dev mode one
   module. `--dump-llvm` prints the text
   and stops. Otherwise `driver_compile_llvm` writes the text to
