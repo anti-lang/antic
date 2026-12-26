@@ -16,7 +16,7 @@ One rule covers most programs. **Take the first form that works, from the top of
 
 ## Start with these questions
 
-Ask them in this order, and stop at the first yes.
+One question comes before the others. **Do two threads use the thing?** Then take a `Locked`, an `Atomic` or a `Channel` from `alloc`, as [Things that threads share](#things-that-threads-share) shows. Most things belong to one thread. For those, ask in this order, and stop at the first yes.
 
 | Ask about the thing | Take | Section |
 |---|---|---|
@@ -109,7 +109,7 @@ day 4 with 17 degrees
 `warmest` takes a slice, so it works for a row of any length and copies no element.
 
 - **Cost.** None beyond its bytes.
-- **Not when** it is large. All frames of a thread share a few megabytes, and a worker has less. Hold an array in the frame below some hundred kilobytes.
+- **Not when** it is large. All frames of a thread share a few megabytes, and a worker has less. Hold an array in a frame of `main` below some hundred kilobytes. In a worker, stay below some ten.
 - **When you outgrow it.** For a length known at run time take [`alloc [n]T`](#a-row-of-a-computed-length). For a row that grows take a [`List`](#a-collection). The functions that take a slice need no change.
 
 An array beside a count is also a small list with a fixed limit, `room: [8]Item` and `used: int`. It allocates nothing, and you decide what happens when it is full.
@@ -247,6 +247,63 @@ The camera stores the address of the player, and says so with `keep`. A `let pla
 
 The state of a whole program often has this form: one object of a class `Game` or `App`, made with `alloc` in `main` with one `defer`. Everything else hangs below it.
 
+### Things that threads share
+
+Two threads must not write to the same plain value. Use an `Atomic` for a number, a `Locked` for anything larger, and a `Channel` for values that move from one thread to another. Take each from `alloc`. A worker keeps its address, and a local could end first.
+
+Here two jobs take numbers from one list until it is empty, and add to one sum.
+
+```anti
+//! name: shared
+import anti.collection.{List};
+import anti.io;
+import anti.thread;
+
+worker fn work(shared: (*thread.Locked<List<int>>, *thread.Atomic<int>)) -> int
+{
+	let (todo, sum) = shared;
+	let done = 0;
+	while true do {
+		let next: ?int = none;
+		todo.with(fn(list) { next = list.pop(); });
+		let n = next else { break; };
+		sum.add(n * n);
+		done += 1;
+	}
+	return done;
+}
+
+fn main() -> int
+{
+	let todo = alloc thread.Locked<List<int>> { };
+	defer delete(todo);
+	let sum = alloc thread.Atomic<int> { };
+	defer delete(sum);
+	todo.with(fn(list) {
+		for n in 1..101 {
+			list.push(n);
+		}
+	});
+	let one = thread.start(work, (todo, sum));
+	let two = thread.start(work, (todo, sum));
+	let done = one.join() + two.join();
+	io.println(f"{done} done, sum {sum.load()}");
+	return 0;
+}
+```
+
+```text output
+100 done, sum 338350
+```
+
+`main` owns both things, and the workers borrow them. So `main` waits with `join` for every job before its block ends and the `defer` lines run. A `return` between `start` and `join` would delete what a job still uses. With `let sum = thread.Atomic<int> { };` and `&sum`, the compiler refuses the `start`.
+
+- **Cost.** One allocation for a `Locked` or an `Atomic`, four for a `Channel`, and none in their use in a release build.
+- **Not when** the threads can work apart. `thread.parallel` gives each worker its own part of a slice and collects the results, and nothing is shared.
+- **When you outgrow it.** Jobs that wait for one lock most of the time gain little. Let each collect its own result, and put the results together after `join`.
+
+[Chapter 13]({{% relref "13-threads" %}}) shows all three.
+
 ### An own field
 
 Use `own` before a pointer field when the object decides about the thing behind it, and an inline field will not do. The part may be absent, it may be replaced, or its class may differ from object to object.
@@ -276,6 +333,9 @@ class Worker
 
 	pub fn take(self, keep tool: *Tool)
 	{
+		if self.tool == tool {
+			return;
+		}
 		delete(self.tool);
 		self.tool = tool;
 	}
@@ -305,7 +365,7 @@ bang
 zzz
 ```
 
-`take` deletes the old tool before it stores the new one. `=` into an `own` field deletes nothing by itself. `delete` of `none` does nothing, so the first `take` needs no test.
+`take` deletes the old tool before it stores the new one. `=` into an `own` field deletes nothing by itself. `delete` of `none` does nothing, so the first `take` works too. The test at the top is for a worker that gets the tool it holds already. Without it, `take` would delete the tool and then keep its address.
 
 - **Cost.** One allocation per part, and 8 bytes in the object.
 - **Not when** another object owns the thing already. Two owners delete it twice.
@@ -495,8 +555,9 @@ class Person
 
 	pub fn rename(self, name: str)
 	{
+		let fresh = text.copy(name);
 		delete(self.name);
-		self.name = text.copy(name);
+		self.name = fresh;
 	}
 }
 
@@ -522,7 +583,7 @@ fn main() -> int
 ada0 ada1 ada2 from 12 letters
 ```
 
-`whole` and the part before the space are views, and they cost nothing. The person keeps the name for longer than `main` knows, so `rename` copies it. It deletes the old name first, and a fresh `""` may be deleted too.
+`whole` and the part before the space are views, and they cost nothing. The person keeps the name for longer than `main` knows, so `rename` copies it. It copies first and deletes the old name after that, because `name` may be a part of the old name, as in `ada.rename(ada.name[0..2])`. The `""` of a new person may be deleted too.
 
 A field for a text has two honest forms. `own name: str` with a copy works for every text, and costs one block. `keep name: str` in a plain field costs nothing, and asks the caller for a text that lives long enough. Take the first unless you know that the texts are literals.
 
@@ -581,7 +642,7 @@ Here `calloc` and `free` of the C library stand for the two functions of a libra
 
 ## Six problems, counted
 
-A choice is easier to judge with numbers. Each problem below is solved in two or three ways, and the tables count the requests for memory. The counts are of release builds on macos-arm64, without the few blocks that the runtime takes before `main`. The bytes are what the program asked for in all requests together.
+A choice is easier to judge with numbers. Each problem below is solved in two or three ways, and the tables count the requests for memory. The counts are of release builds on macos-arm64, without the blocks that the runtime and the system take before `main`. There is one for each variable of the environment among them. The one block of the first print is left out too. The bytes are what the program asked for in all requests together.
 
 ### Many small records
 
@@ -750,7 +811,58 @@ class Twigs
 
 Take the pointers first. They are easy to read, and a branch can be cut off and deleted. Take the indexes for a tree of very many nodes that is built once and ends as a whole.
 
-`own` pointers have one limit. The end of a leaf calls the end of the leaf below it, and each call has a frame. A tree in balance is a few dozen deep. A chain of `own next` pointers is as deep as it is long. One of a million nodes overflowed the stack at its end, in a release build on a Mac. One of 100,000 did so under `anti run`. End such a chain in a loop, or use a `List`.
+`own` pointers have one limit. The end of a leaf calls the end of the leaf below it, and each call has a frame. `walk` calls itself in the same way. The tree above does not balance itself. Words in random order give a depth of a few dozen. Words that arrive sorted give a chain, with every leaf on the right of the one before.
+
+A chain is as deep as it is long. One of a million nodes overflowed the stack at its end, in a release build on a Mac. One of 100,000 did so under `anti run`. So use a `List` for a long row. Or end the chain in a loop, in the `destruct` of the object that holds it:
+
+```anti
+//! name: long_chain
+import anti.io;
+
+class Node
+{
+	pub n: int,
+	pub own next: ?*Node = none,
+}
+
+class Chain
+{
+	own first: ?*Node = none,
+
+	pub fn add(self, n: int)
+	{
+		let made = alloc Node { n: n };
+		made.next = self.first;
+		self.first = made;
+	}
+
+	fn destruct(self)
+	{
+		while true do {
+			let node = self.first else { break; };
+			self.first = node.next;
+			node.next = none;
+			delete(node);
+		}
+	}
+}
+
+fn main() -> int
+{
+	let chain = Chain { };
+	for n in 0..1000000 {
+		chain.add(n);
+	}
+	io.println("a million nodes");
+	return 0;
+}
+```
+
+```text output
+a million nodes
+```
+
+The line `node.next = none;` is the one that matters. It takes the rest of the chain out of the node, so `delete(node)` ends one node and no more.
 
 ### A buffer that is used again
 
@@ -856,7 +968,10 @@ sum 213200, computed 50 times
 
 A cache needs a limit from the start. The one above throws everything away when it is full, which is crude and works. The array of slots allocates nothing. Each question has one slot, and a new answer replaces the old one there. `whole_run` in [chapter 25]({{% relref "25-memory-model#memory-of-the-whole-run" %}}) is such a cache.
 
-When the answers are objects or texts, the cache owns them. Hold the map in an `own` field, and empty it with `collection.delete_all(&self.known)`. `clear()` would lose them.
+When the answers are objects or texts, the cache owns them. Hold the map in an `own` field, and empty it with `collection.delete_all(&self.known)`. `clear()` would lose them. Two things follow.
+
+- An answer that you handed out ends when the cache is emptied. The caller uses it at once, or copies it.
+- An `own` map deletes its keys too. So make a key of type `str` with `text.copy`.
 
 ### Texts read from a file
 
@@ -909,7 +1024,7 @@ The program removes the file at once, since the object holds its bytes. The byte
 | each line copied into a `mem.Arena`, and a list | 11 | the file may go |
 | each line copied with `text.copy`, in an `own` list | 1,009 | the file may go, and each line may go alone |
 
-Take the views when you need most of the file. Take the `Arena` when you keep a little of a large file, such as one name per line. Take the copies when lines come and go one by one.
+The lines had six or seven letters. Each row counts the one request of `text.split`. Take the views when you need most of the file. Take the `Arena` when you keep a little of a large file, such as one name per line. Take the copies when lines come and go one by one.
 
 ### Things that come and go
 
@@ -1317,9 +1432,11 @@ These compile. The memory checks find them in a run that reaches them.
 | Mistake | The report starts with | The mend |
 |---|---|---|
 | no `delete` for an `alloc` | `LeakSanitizer: detected memory leaks` | `defer delete(p);` below the `alloc`, or an `own` field |
-| `self.tool = new;` over an old tool in an `own` field | `LeakSanitizer: detected memory leaks` | `delete(self.tool);` before the `=` |
+| `self.tool = new;` over an old tool in an `own` field | `LeakSanitizer: detected memory leaks` | `delete(self.tool);` before the `=`, after a test that the new one is another |
+| a `try` that fails between `alloc` and `return p` | `LeakSanitizer: detected memory leaks` | `check(n) catch e { delete(p); fail e; };` in place of the `try` |
 | `clear()`, `remove` or `set` on an `own` list, which drops the pointer | `LeakSanitizer: detected memory leaks` | `collection.delete_all(&l)`, or `delete` what `remove` gives |
 | one object in two `own` fields | `heap-use-after-free` in `anti_rt_delete` | one `own`, and a plain pointer in the other |
+| the old text deleted before the new one is copied from it | `heap-use-after-free` in a function of yours | `text.copy` first, `delete` after |
 | `items()`, `refs()` or `text()` used after the next change | `heap-use-after-free` in a function of yours | take the view after the change |
 | `delete` of a part, `delete(row[1..3])` | `attempting free on address which was not malloc()-ed` | `delete(row)`, the slice that `alloc` gave |
 
@@ -1329,7 +1446,7 @@ A leak report names the line of the `alloc`, not the line where the `delete` is 
 
 - **An `Arena` or a list that only grows.** Every block has an owner, so no report comes. Watch the memory of a program that runs for long, and give each growing thing a limit.
 - **A block that a module variable holds at the end.** The checks count it as in use.
-- **A frame that is too large in a run you did not try.** Move large arrays to the heap before that happens.
+- **A frame that is too large in a run you did not try.** A worker has the least room. Move large arrays to the heap before that happens.
 - **A dangling address on a path that no test takes.** Write the test.
 
 ## The short version
@@ -1340,6 +1457,7 @@ A leak report names the line of the `alloc`, not the line where the `delete` is 
 4. `alloc` when a thing outlives its function or others store its address, with `defer delete` on the next line.
 5. An `own` field when one object decides about a thing. One owner, and every other user borrows.
 6. One `Arena` for many copies with one end.
-7. Buffers above the loop, and `clear()` inside it.
-8. A pool for things that come and go.
-9. `anti run` and `anti test` on everything, before you ship.
+7. A `Locked`, an `Atomic` or a `Channel` from `alloc` for what threads share, deleted after the last `join`.
+8. Buffers above the loop, and `clear()` inside it.
+9. A pool for things that come and go.
+10. `anti run` and `anti test` on everything, before you ship.

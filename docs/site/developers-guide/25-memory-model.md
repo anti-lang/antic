@@ -185,7 +185,7 @@ Each call of `deep` holds 800 bytes of `room` until the call below it returns. `
     #3 0x0001020309c8 in com.example.depth.deep com/example/depth.anti:7
 ```
 
-The same line again and again is the sign of a call without an end. A release build has no such report. The system ends the program with a signal, and your shell writes `Segmentation fault`. Anti cannot catch it, and no `catch` sees it.
+The same line again and again is the sign of a call without an end. A release build has no such report. The system ends the program with a signal, and your shell writes `Segmentation fault`, or `Bus error` when it was a worker. Anti cannot catch it, and no `catch` sees it.
 
 Keep locals small, then: up to a few kilobytes without a thought, and up to some hundred in a function that calls little. Larger things belong on the heap.
 
@@ -284,6 +284,8 @@ points [ table | block | len | room | .. ] ----> [ x y ][ x y ][ x y ][     ]
 ```
 
 Put the thing itself inside when it is always there. Put a pointer inside when the thing may be absent, or is shared, or is of the same type as its owner. A `Node` cannot hold a `Node`, but it holds a `?*Node`.
+
+A long chain of `own` pointers ends by one call inside the other. A million of them overflow the stack. [A tree]({{% relref "26-choosing-memory#a-tree" %}}) in chapter 26 shows the way out.
 
 ### The frames of another thread
 
@@ -472,7 +474,7 @@ The table explains three things that surprise at first.
 "To allocate" means to take a block from the heap. It is the one cost of memory that you want to see in the source, so Anti shows it. In the language itself only three things allocate.
 
 1. **`alloc`**, one block each time: `alloc T { }`, `alloc T(args)` and `alloc [n]T`.
-2. **`fail "text"` and `fail f"..."`**, two blocks: the error, and its copy of the message. With stack traces on, as in every dev build, the list of frames takes two more or a few. A call that does not fail allocates nothing.
+2. **`fail "text"` and `fail f"..."`**, two blocks: the error, and its copy of the message. With stack traces on, as in every dev build, each error takes two more, and the first one a few beside them. A call that does not fail allocates nothing.
 3. **A pattern literal** `re"..."`, three blocks before `main` starts. They stay for the whole run.
 
 Everything else on this list never allocates by itself.
@@ -499,12 +501,12 @@ The library allocates where its work needs memory. This table holds all of it bu
 | `io.read_line`, `io.read_all`, `fs.read_file` | the result, yours to delete, and a few that end with the call |
 | `fs.list` | the slice and one per name, all yours to delete, and a few that end with the call |
 | `fs.open`, `fs.write_file` and the other functions of `anti.fs` | a few, which the call, the `close` or the end of the program ends |
-| `os.env`, and the directories of `anti.os` | one. A directory is yours to delete |
+| `os.env`, and the directories of `anti.os` | one, and for the directories of the user a few that end with the call. A directory is yours to delete |
 | `regex.compile` | four. A search takes two more and gives them back |
-| `json.read` | one per object, text and slice |
+| `json.read` | one per object, text and slice, and a few that end with the call. The block of a text or a slice without `own` ends with the call too, since the `Arena` takes a copy |
 | `json.write` | none, beyond the growth of what it writes into |
 | `args.Parser` | two, which double when they are full |
-| `thread.start` | two per job, until `join`. The first use of the pool takes a few more for its threads |
+| `thread.start` | two per job, until `join`. The first use of the pool takes one per thread, and one for the table of the handles |
 | `thread.parallel` | the results, yours to delete, and the same few at the first use |
 | `thread.Channel` | three, when it is made |
 | `f"{list}"` of a `List`, a `Map` or a `Set` | one per element, key and value for its text, given back at once |
@@ -514,11 +516,11 @@ These never allocate:
 - `io.print` and `io.println` of numbers and texts
 - `text.trim`, `find`, `equal`, `starts_with`, `ends_with`, `chars`, `from_c`, `from_bytes`, `to_bytes`, `parse_int` and `parse_float`, when they do not fail
 - reading a collection, walking it, `pop`, `remove`, `clear`, `sort` and `sort_by`
-- `File.read` and `File.write` of an open file
-- `thread.Atomic`, `thread.Locked`, `send` and `recv`
+- `File.read` and `File.write` of an open file, after the first one, for which the C library takes a buffer
+- `thread.Atomic`, `send` and `recv`, and in a release build `thread.Locked`. A dev build takes one block for its record of the locks
 - `anti.math`, `anti.random` and `anti.time`
 
-Two blocks stand outside your code. The runtime keeps the arguments and the environment of the program in blocks of its own from the start. The C library takes one block at the first text you print.
+Two things take blocks outside your code. The runtime keeps the arguments and the environment of the program in blocks of its own from the start. The C library takes one block at the first text you print.
 
 [A loop that allocates nothing]({{% relref "26-choosing-memory#a-loop-that-allocates-nothing" %}}) shows how to count the blocks of a program of your own.
 
@@ -577,19 +579,19 @@ street off
 
 The order is what makes it safe to use an earlier thing from a later one. `house` could hold the address of `street`, because `street` ends after it.
 
-The same happens on every way out of a block: a `return` in the middle, a `break`, a `try` that forwards an error. The one exception is a program that stops at once, through `io.exit`, a failed check or a crash. Nothing is torn down then, and the system takes all memory back.
+The same happens on every way out of a block: a `return` in the middle, a `break`, a `try` that forwards an error. The one exception is a program that stops at once, through `io.exit`, a `catch fatal` that catches an error, a failed check or a crash. Nothing is torn down then, and the system takes all memory back.
 
 [Teardown]({{% relref "11-ownership#teardown" %}}), [own]({{% relref "11-ownership#own" %}}) and [defer]({{% relref "04-flow#defer" %}}) hold the rules in full.
 
 ### Four ways an address goes wrong
 
-An address is a number. It does not know whether the thing it leads to is still there. Four mistakes come from that, and only these four.
+An address is a number. It does not know whether the thing it leads to is still there. Four mistakes come from that most often.
 
 **A leak.** Nobody deletes a block. The program works, and its memory grows. A leak in code that runs once does little harm. One in a loop ends the program some day.
 
 **A dangling address.** The thing has ended, and the address is still in use. For a local that is a pointer that outlived its block. For the heap it is a pointer that was used after the `delete`.
 
-**A double delete.** Two places believe that they own one block, and both delete it. That damages the notes of the allocator, and the program stops somewhere else, later.
+**A double delete.** Two places believe that they own one block, and both delete it. That damages the notes of the allocator, and the program may stop there, or somewhere else, later.
 
 **A view into something that moved.** This one is a dangling address in disguise. No `delete` stands in the source.
 
@@ -696,6 +698,7 @@ main                                  worker
 | a number, a `bool`, a `char`, an enum | a `str`, a slice, a pointer to anything else |
 | a struct, a tuple, an array and a `?T` of such parts | an object of a class |
 | `*thread.Atomic<T>`, `*thread.Locked<T>` and `*thread.Channel<T>` of such a `T` | a file, a window, a job |
+| a `*thread.Locked` of a `List`, a `Map` or a `Set` of such elements | the `List`, `Map` or `Set` itself |
 
 One slice may cross: the chunk that `thread.parallel` hands to its worker. No two chunks overlap, and `parallel` waits for all of them. So a worker may write into its chunk, and the caller finds the result afterwards.
 
@@ -705,9 +708,11 @@ The three shared types each make one promise about writes.
 - **`Locked<T>`**: one thread at a time is inside `with`. It finds the value as the thread before it left it, all fields together.
 - **`Channel<T>`**: each value sent is a copy, and one receiver gets it, the oldest first.
 
-`join` belongs to the same list. It waits for the job, and then gives its result as a copy.
+`join` belongs to the same list. It waits for the job, and then gives its result as a copy. The other direction holds as well. A worker finds what stood in memory before the `thread.start` or `thread.parallel` that began it.
 
-The promise ends here. The compiler checks what you hand to a worker, what you send, and what the worker names itself. It does not follow the functions that the worker calls. A function that changes a module variable may be called from two workers, and nothing refuses that. In one run of such a program 200,000 calls counted 136,194. So keep module variables out of the functions that workers use, or make them read-only after the start.
+Each promise is about one value: the one that is locked, sent or returned. It says nothing about other memory that a thread wrote around the same time.
+
+The promise ends here. The compiler checks what you hand to a worker, what you send, and what the worker names itself. It does not follow the functions that the worker calls. A function that changes a module variable may be called from two workers, and nothing refuses that. In one run of such a program 200,000 calls counted 136,194. So keep module variables out of the functions that workers use, or set them before the first `thread.start` or `parallel` and only read them after that.
 
 The heap itself is safe. Two threads may `alloc` and `delete` at the same time.
 
@@ -728,7 +733,7 @@ The heap itself is safe. Two threads may `alloc` and `delete` at the same time.
 
 **For a reader from C.** Frames, heap and addresses are what you know. Three things are new. An object ends by itself, an `own` field frees its block, and the compiler refuses a pointer to a local that escapes.
 
-**For a reader from C++.** No copy constructor and no move exists. A class stays where it was made. An `own` field is what `unique_ptr` is, and there is no `shared_ptr`.
+**For a reader from C++.** No copy constructor and no move exists. A class stays where it was made. An `own` field is close to `unique_ptr`, with one difference. `=` into it does not delete the old object, so you write the `delete` yourself. There is no `shared_ptr`.
 
 **For a reader from Rust.** A program has one owner per object, as you are used to. But a borrow is checked inside one function and through signatures with `keep`, without lifetimes. So the compiler misses mistakes that Rust refuses, and `anti run` is there to find them.
 
