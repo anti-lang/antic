@@ -85,6 +85,8 @@ What is written differently:
 - `anti run` and `anti test` look for memory errors and leaks. A report ends
   the program with status 1, and the program runs slower.
   `--no-memory-checks` turns them off.
+- A `List`, a `Map` or a `Set` of an enum prints the names of the values. It
+  printed the numbers.
 - `anti symbols` takes the directory of the project in place of `--conf`.
 - The JSON of an object names its class under `$type`, which was `type`.
 

@@ -99,8 +99,8 @@ not re-open a settled decision without asking Eddie.
   Mac, by answer 1 of "Answers of 2026-12-03" in `docs/v2-decisions.md`.
   Until then the limit was 9 minutes for each. Every
   time a step measured stands in `docs/notes/suite-times.md`. The last ones
-  are `host` 389 s, `asan` 1268 s and `ubsan` 1305 s, of the batch of
-  2026-12-25. A suite past its limit gets faster tests, never fewer: see
+  are `host` 388 s and `ubsan` 351 s for 2010 tests, of the batch of
+  2026-12-26. A suite past its limit gets faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
 - Every comment and every `.md` file follows the docs-style rules of
   `tools/docs-style/rules.md`. The checker reads `.md` files alone. Run `python3 tools/docs-style/check_docs.py <files>`
@@ -529,12 +529,14 @@ The work orders of v1 and what each session built stand in this section of
   refused settings of a pattern and the limits of generics and memory.
   `docs/reports/2026-12-25-v2-messages-patterns.md` holds the mended messages, the
   warning `pattern-verb` and the matches that PCRE2 lost.
-- 7759 ctest tests pass on the development Mac, and two of them, the
+  `docs/reports/2026-12-26-v2-keep-memory-coding.md` holds the check of `keep`, the
+  memory checks, the names of enums in lists and the chapters on programming.
+- 7831 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
-  `host=windows`, and the lines of T921, T1101, T1105, T1671,
+  `host=windows`, and the lines of T921, T1105, T1671,
   T1672, T1700, T1701 and T1702.
-  The ASan and the UBSan builds run 7757 each
+  The ASan and the UBSan builds hold 7829 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which

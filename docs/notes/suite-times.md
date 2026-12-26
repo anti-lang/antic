@@ -1554,3 +1554,6 @@ in 315 s, 404 s and 449 s. A full run needs a limit of 2400 s.
 The batch of 2026-12-25, with the messages and the faults of PCRE2, ran the suites on
 the commit b62091ed7, with a limit of 2400 s for each test. `host` ran 7759 tests in
 389 s, `asan` 7757 in 1268 s and `ubsan` 7757 in 1305 s. All passed.
+The batch of 2026-12-26, with the check of `keep` and the memory checks, ran the suites
+on the commit bd8414a68. `host` ran 7831 tests in 388 s. `ubsan` ran the changed areas
+alone, 2010 tests in 351 s, and no `asan` suite ran.
