@@ -1,0 +1,149 @@
+//! What a thread sees of the writes of another, many times over. Each count is
+//! of the values that a thread found as the rule says. [K-4] [K-5] [K-7] [K-8]
+import anti.io;
+import anti.thread;
+
+const ROUNDS: int = 2000;
+
+let before: [8]int = [0; 8];
+let after: [8]int = [0; 8];
+
+/// Read `before`, and write each number plus 1 into `after`.
+fn carry() -> int
+{
+	let good = 0;
+	for i in 0..8 {
+		if before[i] == before[0] { good += 1; }
+		after[i] = before[i] + 1;
+	}
+	return good;
+}
+
+fn first() -> int
+{
+	return before[0];
+}
+
+worker fn carry_once(round: int) -> int
+{
+	if carry() == 8 && first() == round { return 1; }
+	return 0;
+}
+
+fn through_a_job()
+{
+	let seen = 0;
+	let found = 0;
+	for round in 0..ROUNDS {
+		for i in 0..8 { before[i] = round; }
+		seen += thread.start(carry_once, round).join();
+		let good = 0;
+		for i in 0..8 {
+			if after[i] == round + 1 { good += 1; }
+		}
+		if good == 8 { found += 1; }
+	}
+	io.println(f"start {seen}, join {found}");
+}
+
+worker fn double(chunk: []int) -> int
+{
+	let base = first();
+	for i in 0..chunk.len { chunk[i] = chunk[i] * 2 + base; }
+	return base;
+}
+
+fn through_chunks()
+{
+	let seen = 0;
+	let found = 0;
+	let numbers = [0; 64];
+	for round in 0..ROUNDS {
+		before[0] = round;
+		for i in 0..64 { numbers[i] = i; }
+		let bases = thread.parallel(numbers[0..64], 4, double);
+		defer delete(bases);
+		let good = 0;
+		for b in bases {
+			if b == round { good += 1; }
+		}
+		if good == 16 { seen += 1; }
+		good = 0;
+		for i in 0..64 {
+			if numbers[i] == i * 2 + round { good += 1; }
+		}
+		if good == 64 { found += 1; }
+	}
+	io.println(f"parallel {seen}, return {found}");
+}
+
+struct Row
+{
+	cells: [16]int = [0; 16],
+	broken: int = 0,
+}
+
+/// Add 1 to every cell under the lock, and count the holders that found cells
+/// that differ.
+worker fn raise(row: *thread.Locked<Row>) -> int
+{
+	for i in 0..ROUNDS {
+		row.with(fn(r) {
+			let first = r.cells[0];
+			let same = true;
+			for k in 0..16 {
+				if r.cells[k] != first { same = false; }
+				r.cells[k] += 1;
+			}
+			if !same { r.broken += 1; }
+		});
+	}
+	return ROUNDS;
+}
+
+fn through_a_lock()
+{
+	let row = alloc thread.Locked<Row> { };
+	defer delete(row);
+	let other = thread.start(raise, row);
+	raise(row);
+	other.join();
+	row.with(fn(r) {
+		io.println(f"lock {r.cells[0]} {r.cells[15]}, broken {r.broken}");
+	});
+}
+
+worker fn send_rows(to: *thread.Channel<[256]int>) -> int
+{
+	for i in 0..ROUNDS { to.send([i; 256]); }
+	to.close();
+	return ROUNDS;
+}
+
+fn through_a_channel()
+{
+	let rows = alloc thread.Channel<[256]int>(4);
+	defer delete(rows);
+	let job = thread.start(send_rows, rows);
+	let whole = 0;
+	let next = 0;
+	while true do {
+		let row = rows.recv() else { break; };
+		let good = 0;
+		for cell in row {
+			if cell == next { good += 1; }
+		}
+		if good == 256 { whole += 1; }
+		next += 1;
+	}
+	io.println(f"channel {whole} of {job.join()}");
+}
+
+fn main() -> int
+{
+	through_a_job();
+	through_chunks();
+	through_a_lock();
+	through_a_channel();
+	return 0;
+}

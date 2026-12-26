@@ -1309,12 +1309,16 @@ chunks of `size` elements, the last one shorter. A `size` below 1 traps in
 dev mode, and a constant one is refused. The pool runs `work` on each
 chunk. Once every chunk is done `parallel` returns a heap `[]R` of the
 results in the order of the chunks. `items` is lent. The chunks follow the
-caller alone, so the result is the same on every machine, by `B-9`.
+caller alone, so the result is the same on every machine, by `B-9`. `work`
+sees what stood in memory before the call, and the caller sees what `work`
+wrote once `parallel` returns.
 
 `K-5`. `thread.start(work, arg)` takes a worker of one parameter, keeps
 `arg` and gives a `thread.Job<R>`, a handle. One
 parameter, since no overloading gives `start` a second form. `job.join()` waits and gives
-the result. A second `join` is a stale handle by `LIB-2`.
+the result. A second `join` is a stale handle by `LIB-2`. The job sees what
+stood in memory before `start`, and after `join` the caller sees what the job
+wrote.
 
 `K-6`. `thread.Atomic<T>` takes an integer type and starts at 0. It has
 `load()`, `store(v)`, `add(v)` and `sub(v)`, which give the old value,
@@ -1322,20 +1326,24 @@ the result. A second `join` is a stale handle by `LIB-2`.
 consistent.
 
 `K-7`. `thread.Locked<T>` holds a `T` in place behind a lock.
-`with(f: fn(*T))` holds the lock for the call. `with` on a lock its thread
+`with(f: fn(*T))` holds the lock for the call. `f` sees the value as the
+holder before it left it. `with` on a lock its thread
 holds traps in dev mode: "the lock is held by this thread".
 The trap names the deadlock where it starts.
 
 `K-8`. `thread.Channel<T>(capacity)` takes a sendable `T`. `send(v)` waits
 while the channel is full. `recv()` waits while it is empty, and gives
-`none` once it is closed and empty. `close()` closes it. `send` on a closed
+`none` once it is closed and empty. The receiver sees the value whole, as it
+was sent. Where the value holds a pointer to an `Atomic`, a `Locked` or a
+`Channel`, it sees that object as it stood at the `send`, or later. `close()` closes it. `send` on a closed
 channel traps in dev mode and ends the program in release: "`send` on a
 closed channel". A send that nobody can receive must not
 pass in silence.
 
 `K-9`. The compiler checks each argument handed to a worker and each value
 sent on a channel. It makes no claim beyond that: a function a worker calls
-may touch a module variable.
+may touch a module variable. For memory that no sentence of `K-4` to `K-8`
+names, nothing is promised about when a thread sees the write of another.
 
 `K-10`. Workers run on a pool of `--anti.threads` threads, by default the
 number of cores. `catch fatal` in a worker ends the whole program.

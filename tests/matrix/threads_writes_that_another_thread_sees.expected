@@ -1,0 +1,5 @@
+exit 0
+start 2000, join 2000
+parallel 2000, return 2000
+lock 4000 4000, broken 0
+channel 2000 of 2000

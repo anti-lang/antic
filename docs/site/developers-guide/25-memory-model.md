@@ -667,11 +667,11 @@ The three shared types each make one promise about writes.
 
 - **`Atomic<T>`**: every operation happens as a whole. All threads see all operations on all atomics in one order.
 - **`Locked<T>`**: one thread at a time is inside `with`. It finds the value as the thread before it left it, all fields together.
-- **`Channel<T>`**: each value sent is a copy, and one receiver gets it, the oldest first.
+- **`Channel<T>`**: each value sent is a copy, and one receiver gets it, the oldest first. A pointer in it leads to an object that is ready to use.
 
-`join` belongs to the same list. It waits for the job, and then gives its result as a copy. The other direction holds as well. A worker finds what stood in memory before the `thread.start` or `thread.parallel` that began it.
+`thread.start` and `thread.parallel` promise more. A worker finds everything that stood in memory before the call that began it. After `join`, or once `parallel` returns, the caller finds everything that the worker wrote.
 
-Apart from that, each promise is about one value: the one that is locked, sent or returned. So send or lock the data itself. Do not write to other memory and use an `Atomic` to say that it is ready.
+Those are all the promises. For any other memory, nothing says when one thread sees what another wrote. So send or lock the data itself. Do not write to other memory and use an `Atomic` to say that it is ready.
 
 The compiler checks what you hand to a worker, what you send, and what the worker names itself. It does not follow the functions that the worker calls. A function that changes a module variable may be called from two workers, and nothing refuses that. In one run of such a program 200,000 calls counted 136,194. So keep module variables out of the functions that workers use, or set them before the first `thread.start` or `parallel` and only read them after that.
 

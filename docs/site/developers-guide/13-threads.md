@@ -162,6 +162,8 @@ A worker may print. A text of up to 256 bytes goes out whole, its newline includ
 
 `thread.parallel(items, size, work)` cuts a slice into chunks of `size` elements and runs the worker over each. It returns when every chunk is done, with the results in the order of the chunks. `thread.start(work, arg)` runs a worker of one parameter as a job and gives a `Job<R>`, whose `join()` waits and gives the result. The job keeps `arg`, so `start(work, &x)` for a local `x` is refused, by [chapter 11]({{% relref "11-ownership" %}}). A worker that needs two values or more takes a tuple or a struct.
 
+A worker sees what stood in memory before the `start` or `parallel` that began it. After `join`, or once `parallel` returns, the caller sees what the worker wrote. While both run, they share data only through an `Atomic`, a `Locked` or a `Channel`. For any other memory, nothing says when one thread sees what another wrote. [Chapter 25]({{% relref "25-memory-model#memory-and-threads" %}}) has the whole list.
+
 ```anti
 //! name: workers
 import anti.io;
