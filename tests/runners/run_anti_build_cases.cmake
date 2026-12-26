@@ -51,6 +51,9 @@
 #                           private function of the generic alone
 #   new_project_without_a_warning  the project that `anti new` writes
 #                           builds, runs and tests with no warning
+#   guide_program           the program that chapter 29 of the guide grows
+#                           builds from the files that the page shows, and
+#                           its tests and its run print what the page says
 #   lock_path_moved         the lock file names the new path of a
 #                           dependency whose library holds the same
 #                           digest (T298)
@@ -690,6 +693,69 @@ if(CASE STREQUAL "new_project_without_a_warning")
                                 "printed\n${anti_text}")
         endif()
     endforeach()
+    return()
+endif()
+
+if(CASE STREQUAL "guide_program")
+    # DESIGN: the page is the one copy of the program. It names a file in
+    # the words "This is `<path>`:" before the block that holds it, which
+    # its reader needs as well. The blocks of a file that is not finished
+    # stand after other words.
+    set(name docs/site/developers-guide/29-a-whole-program.md)
+    file(READ "${FIXTURES}/../${name}" page)
+    # Set <out> to the text of the block that follows the line that ends in
+    # <words>, which stand once in the page.
+    function(block_after words out)
+        string(FIND "${page}" "${words}\n\n```" at)
+        string(FIND "${page}" "${words}\n\n```" last REVERSE)
+        if(at EQUAL -1 OR NOT at EQUAL last)
+            message(FATAL_ERROR "${name} holds no block, or more than one, "
+                                "after the words `${words}`")
+        endif()
+        string(LENGTH "${words}\n\n" length)
+        math(EXPR at "${at} + ${length}")
+        string(SUBSTRING "${page}" ${at} -1 rest)
+        string(FIND "${rest}" "\n" line)
+        math(EXPR line "${line} + 1")
+        string(SUBSTRING "${rest}" ${line} -1 rest)
+        string(FIND "${rest}" "\n```" fence)
+        math(EXPR fence "${fence} + 1")
+        string(SUBSTRING "${rest}" 0 ${fence} text)
+        set(${out} "${text}" PARENT_SCOPE)
+    endfunction()
+
+    anti_passes("anti new" "${WORK}" new com.example.spend)
+    set(project "${WORK}/spend")
+    set(source src/com/example)
+    foreach(file november.txt rules.txt ${source}/spend.anti
+            ${source}/spend/lines.anti ${source}/spend/money.anti
+            ${source}/spend/report.anti ${source}/spend/rules.anti
+            ${source}/spend/statement.anti)
+        block_after("This is `${file}`:" text)
+        file(WRITE "${project}/${file}" "${text}")
+    endforeach()
+
+    anti_passes("anti build" "${project}" build ${tools})
+    block_after("`anti run -- november.txt` should print in the end:" wanted)
+    string(HEX "${wanted}" wanted)
+    execute_process(COMMAND "${project}/dist/${HOST}/dev/spend${exe}"
+                            november.txt
+                    WORKING_DIRECTORY "${project}" RESULT_VARIABLE status
+                    OUTPUT_FILE "${WORK}/program.out"
+                    ERROR_FILE "${WORK}/program.err")
+    file(READ "${WORK}/program.out" got HEX)
+    expect_same_bytes("the output of the program" "${wanted}" "${got}")
+    file(READ "${WORK}/program.err" text)
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "the program ended with ${status}\n${text}")
+    endif()
+
+    block_after("`anti test` runs the tests of all modules:" wanted)
+    anti_run(status got text "${project}" test ${tools})
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "anti test ended with ${status}\n${got}${text}")
+    endif()
+    expect_same_text("the output of anti test" "${wanted}" "${got}")
     return()
 endif()
 
