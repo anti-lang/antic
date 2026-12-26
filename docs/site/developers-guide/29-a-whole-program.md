@@ -32,7 +32,7 @@ Read it at a computer, and type along. Every message below comes from a real run
 
 A bank lets you download a statement, a list of everything that went in and out of an account. The question it does not answer is: where does the money go? The program is called `spend`. It answers that per month and per category.
 
-Before any code, write down what goes in and what should come out. This is the statement, `november.txt`. Each line has a date, the other party (the payee) and an amount.
+Before any code, write down what goes in and what should come out. Each line of the statement has a date, the other party (the payee) and an amount. This is `november.txt`:
 
 ```text
 # Account 1234
@@ -46,7 +46,7 @@ Before any code, write down what goes in and what should come out. This is the s
 2026-12-02;Green Grocer;-12.25
 ```
 
-The bank does not know that a grocer is food. So the user writes a second file, `rules.txt`, with a part of a name on the left and a category on the right:
+The bank does not know that a grocer is food. So the user writes a second file, with a part of a name on the left and a category on the right. This is `rules.txt`:
 
 ```text
 # part of the name = category
@@ -56,7 +56,7 @@ Power = home
 salary = income
 ```
 
-And this is what the program should print:
+And this is what `anti run -- november.txt` should print in the end:
 
 ```text
 2026-11
@@ -210,7 +210,7 @@ trap: assertion failed: coins == -50 at com/example/spend/money.anti:76:10
 
 This is the bug that a test is for. In `-0.50` the whole is `-0`, and that is 0, which is not below 0. The program would have counted 50 cents spent as 50 cents earned. In a list of hundreds of lines nobody would have seen it. The sign has to come from the text and not from the number.
 
-This is the module that passes. The output below comes from the module on its own, so the names of its tests are shorter than in the project.
+The third attempt passes. The output after it comes from the module on its own, so the names of its tests are shorter than in the project. This is `src/com/example/spend/money.anti`:
 
 ```anti tested
 //! name: money
@@ -226,7 +226,7 @@ pub struct Money implements lang.Text
 	/// The amount that `typed` spells, such as `-42.50`, which may fail.
 	pub fn parse(typed: str) -> Money may fail
 	{
-		if re"^-?\d{1,12}\.\d\d$".find(typed) == none {
+		if re"^-?\d{1,12}\.\d\d\z".find(typed) == none {
 			fail f"`{typed}` is no amount, write it with two decimals, as in 12.50";
 		}
 		let point = typed.len - 3;
@@ -293,7 +293,7 @@ tests
 
 	fn refuses_other_texts()
 	{
-		for typed in ["", "12", "12.5", "x.50", "1.x0", ".50", "1.500"] {
+		for typed in ["", "12", "12.5", "x.50", "1.x0", ".50", "1.500", "12.50\n"] {
 			let cents = cents_of(typed);
 			assert(cents == 999);
 		}
@@ -319,7 +319,7 @@ anti test: 4 tests in 1 modules, 0 modules failed
 
 Two decisions in it are worth a word:
 
-- The pattern `re"^-?\d{1,12}\.\d\d$"` describes a whole amount: an optional minus, 1 to 12 digits, a point and 2 digits. One check at the start refuses everything else with one message. The lines after it can then rely on the form.
+- The pattern `re"^-?\d{1,12}\.\d\d\z"` describes a whole amount: an optional minus, 1 to 12 digits, a point and 2 digits. `^` stands for the start of the text and `\z` for its end. One check at the start refuses everything else with one message. The lines after it can then rely on the form.
 - `Money` implements `lang.Text`, so `f"{amount}"` prints it with two decimals wherever it stands. `operator fn add` gives it a `+`.
 
 ## Entries, and a memory mistake
@@ -489,7 +489,7 @@ fn first_match(rules: []Rule, payee: str) -> ?str
 
 The class `Rules` around it reads its file in the same way as `Statement`. It was made with copy and paste, which will matter later.
 
-The report adds up per month and category. A map with a pair as its key does the adding. The writing is the pattern [Sort and group]({{% relref "28-patterns#sort-and-group" %}}) of chapter 28. This is `src/com/example/spend/report.anti`:
+The report adds up per month and category. A map does the adding, and its key is a struct of the two. The writing is the pattern [Sort and group]({{% relref "28-patterns#sort-and-group" %}}) of chapter 28. This is `src/com/example/spend/report.anti`:
 
 ```anti not-built
 //! The totals per month and category.
@@ -512,16 +512,30 @@ fn put(out: *lang.Sink, words: lang.Format)
 	words.write(out);
 }
 
+/// The month and the category that one sum belongs to.
+struct Group
+{
+	month: str,
+	category: str,
+}
+
 /// Sums per month and category. It borrows every text it is given.
 pub class Report
 {
-	sums: Map<(str, str), Money>,
+	sums: Map<Group, Money>,
 
 	/// Add `amount` to the sum of `category` in `month`.
 	pub fn add(self, keep month: str, keep category: str, amount: Money)
 	{
-		let so_far = self.sums.get((month, category)) ?? Money { };
-		self.sums.set((month, category), so_far + amount);
+		let group = Group { month: month, category: category };
+		let so_far = self.sums.get(group) ?? Money { };
+		self.sums.set(group, so_far + amount);
+	}
+
+	/// The number of sums.
+	pub fn len(self) -> int
+	{
+		return self.sums.len();
 	}
 
 	/// Write the sums, by month and then by category, with a total per month.
@@ -529,8 +543,7 @@ pub class Report
 	{
 		let rows = List<Row> { };
 		for (group, amount) in self.sums {
-			let (month, category) = group;
-			rows.push(Row { month: month, category: category, amount: amount });
+			rows.push(Row { month: group.month, category: group.category, amount: amount });
 		}
 		collection.sort_by(rows.items(), fn(a, b) {
 			if a.month != b.month {
@@ -638,7 +651,7 @@ fn run(argv: []str) may fail
 		fail "expected the file of a statement, see `spend --help`";
 	};
 	let month = options.text_of("month") ?? "";
-	if month.len != 0 && re"^\d{4}-\d\d$".find(month) == none {
+	if month.len != 0 && re"^\d{4}-(0[1-9]|1[0-2])\z".find(month) == none {
 		fail f"`--month` takes a year and a month, as in 2026-11, found `{month}`";
 	}
 
@@ -647,6 +660,9 @@ fn run(argv: []str) may fail
 	let report = Report { };
 	let unknown = Set<str> { };
 	add_all(&report, &statement, &rules, month, &unknown);
+	if report.len() == 0 {
+		fail f"`{path}` has no entry to report";
+	}
 	report.write(io.out());
 	for payee in unknown {
 		io.println(f"no rule for `{payee}`");
@@ -663,10 +679,10 @@ fn main(args: []str) -> int
 }
 ```
 
-It looks right, and the compiler refuses it:
+It looks right, and the compiler refuses it. This is the second of two messages, and the first says the same for `Rules`:
 
 ```text
-./src/com/example/spend.anti:53:32: error: `path` may hold `&options`, which a call was given, and the local `options` ends at line 61, `text.copy` gives a text of its own [escaping-local]
+./src/com/example/spend.anti:53:32: error: `path` may hold `&options`, which a call was given, and the local `options` ends at line 64, `text.copy` gives a text of its own [escaping-local]
 ```
 
 The message says that `path` may point into `options`, and that `Statement(path)` could keep it for longer than `options` lives. Why would a statement keep its path? Look at its class again. It has a field `path: str`, and its `construct` says `keep path`. The field was meant for messages. But every message is made inside `construct`, where the parameter is at hand. Nothing ever read the field.
@@ -691,7 +707,17 @@ spend: rules.txt, line 2: expected `date;payee;amount`, found `Grocer = food`
 
 Each message says what was found or what to do, and each run ends with the status 1. The last one is the user who gives the wrong file. It names the line, which is enough to see the mistake.
 
-One mistake got past the first version of `run`. With `--month november` it printed nothing at all and ended with the status 0. No entry has the month `november`, so the report was empty, and that looks as if no money was spent. The check of the month in `run` came in after this. An empty answer to a question that makes no sense is a wrong answer.
+One mistake got past the first version of `run`. With `--month november` it printed nothing at all and ended with the status 0. No entry has the month `november`, so the report was empty, and that looks as if no money was spent. The check of the month and the check of an empty report came in after this:
+
+```text
+$ anti run -- --month november november.txt
+spend: `--month` takes a year and a month, as in 2026-11, found `november`
+
+$ anti run -- --month 2026-10 november.txt
+spend: `november.txt` has no entry to report
+```
+
+The second is needed beside the first. October is a good month, and the file holds nothing for it. When there is nothing to print, say so.
 
 A bad line in the statement ends the program, although it could be skipped. This is a decision. A report about money that leaves something out is worse than no report. For another program the other choice may be right.
 
@@ -706,7 +732,7 @@ skip the empty ones and those with a #, count the lines
 
 A dozen lines, twice. The two copies are also the reason that the field `path` had to be deleted in two places. The third file format would bring a third copy.
 
-What do they have in common? A text file, whose useful lines have a number. That is a thing, so it becomes a type, in `src/com/example/spend/lines.anti`:
+What do they have in common? A text file, whose useful lines have a number. That is a thing, so it becomes a type. This is `src/com/example/spend/lines.anti`:
 
 ```anti
 //! name: lines
@@ -761,7 +787,7 @@ self.file = try lines.TextFile(path);
 ./src/com/example/spend/statement.anti:48:19: error: a class value is made in a `let`, a field, an element or by `alloc`
 ```
 
-An object whose `construct` needs arguments cannot be made in a field of another object. The field holds a pointer instead, and owns what it points to:
+A class object is never assigned with `=`, so a `construct` cannot put one into a field of its own object. The field holds a pointer instead, and owns what it points to:
 
 ```anti not-built
 /// A statement and the file it came from, which holds its texts.
@@ -836,17 +862,17 @@ fn lap(what: str, start: int) -> int
 }
 ```
 
-Build with `--release`, because a dev build spends its time on checks. These are the shares of three runs on the computer of the author. Yours will differ somewhat:
+Build with `--release`, because a dev build spends its time on checks. These are the shares of a few runs on one computer. Yours will differ:
 
 | Part | Share of the time |
 |---|---:|
-| read both files | three quarters |
-| find the categories and add up | one quarter |
+| read both files | two thirds to three quarters |
+| find the categories and add up | a quarter to a third |
 | write the report | too little to measure |
 
-The suspect was the wrong one. With a cache in place, that quarter shrank to less than half, and the whole program became about a seventh faster. The reading takes three times as long as the search, and nobody had looked at it.
+The suspect was the wrong one. With a cache in place, the time for the categories shrank to less than half, and the whole program became about a seventh faster. The reading takes two to three times as long as the search, and nobody had looked at it.
 
-What does reading do for each line? It looks for the date with a pattern, it checks the amount with a pattern, and `text.split` cuts the line. The patterns look expensive. Trying each change alone showed something else. Without the pattern for the date, the reading took about a fifth less. Without `split`, it took half the time.
+What does reading do for each line? It looks for the date with a pattern, it checks the amount with a pattern, and `text.split` cuts the line. The patterns look expensive. Trying each change alone showed something else. Without the pattern for the date, the reading took about a fifth less. Without `split`, it took about half the time.
 
 `split` returns a slice from the heap. So each line cost one allocation and one `delete`, 500,000 of each, for three parts that are gone again a moment later. `text.find` allocates nothing:
 
@@ -932,7 +958,7 @@ A release build has no checks of dev mode: no `assert`, no test of an index and 
 
 ## The whole program
 
-The program has 465 lines in six files, and about 90 of them are tests.
+The program has 481 lines in six files, and about 90 of them are tests.
 
 ```text
 spend.anti              the command line, and the loop that joins the parts
@@ -947,7 +973,7 @@ spend.anti              the command line, and the loop that joins the parts
 
 The imports go downward only. `money.anti` and `lines.anti` know nothing about banks, and another program could take them as they are. You have seen those two and `report.anti` in full. These are the other three as they are at the end.
 
-`src/com/example/spend.anti`:
+This is `src/com/example/spend.anti`:
 
 ```anti not-built
 //! Adds up a bank statement per month and category.
@@ -997,7 +1023,7 @@ fn run(argv: []str) may fail
 		fail "expected the file of a statement, see `spend --help`";
 	};
 	let month = options.text_of("month") ?? "";
-	if month.len != 0 && re"^\d{4}-\d\d$".find(month) == none {
+	if month.len != 0 && re"^\d{4}-(0[1-9]|1[0-2])\z".find(month) == none {
 		fail f"`--month` takes a year and a month, as in 2026-11, found `{month}`";
 	}
 
@@ -1006,6 +1032,9 @@ fn run(argv: []str) may fail
 	let report = Report { };
 	let unknown = Set<str> { };
 	add_all(&report, &statement, &rules, month, &unknown);
+	if report.len() == 0 {
+		fail f"`{path}` has no entry to report";
+	}
 	report.write(io.out());
 	for payee in unknown {
 		io.println(f"no rule for `{payee}`");
@@ -1022,7 +1051,7 @@ fn main(args: []str) -> int
 }
 ```
 
-`src/com/example/spend/statement.anti`:
+This is `src/com/example/spend/statement.anti`:
 
 ```anti not-built
 //! The statement of a bank account.
@@ -1044,7 +1073,7 @@ pub struct Entry
 /// Whether `date` has the form `2026-11-02`.
 fn is_date(date: str) -> bool
 {
-	return re"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$".find(date) != none;
+	return re"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\z".find(date) != none;
 }
 
 /// The three parts of `line` between its `;`, or `none` when it has fewer.
@@ -1117,7 +1146,7 @@ tests
 }
 ```
 
-`src/com/example/spend/rules.anti`:
+This is `src/com/example/spend/rules.anti`:
 
 ```anti not-built
 //! The rules that give a payee its category.

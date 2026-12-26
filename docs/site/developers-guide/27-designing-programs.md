@@ -324,7 +324,7 @@ fn cents_for(tariff: Tariff, hours: int) -> int
 
 A tuple is a struct without names. Its parts are `.0` and `.1`. It suits a function that gives back two values, which the caller takes apart at once: `let (low, high) = range(prices);`.
 
-The names are what you lose. In `trip.1 - trip.0` nobody sees what is subtracted from what. As soon as a tuple is stored, is passed on, or has two parts that a reader could swap, write a struct. It costs four lines and no memory.
+The names are what you lose. In `trip.1 - trip.0` nobody sees what is subtracted from what. As soon as a tuple is stored or passed on, write a struct. It costs four lines and no memory.
 
 ### Generic or interface
 
@@ -650,6 +650,7 @@ import anti.io;
 import anti.text;
 
 const CENTS_PER_HOUR: int = 400;
+const MOST_HOURS: int = 1000;
 
 /// The price of `hours`, which the caller has checked.
 fn cents_for(hours: int) -> int
@@ -664,7 +665,7 @@ fn parse_hours(typed: str) -> int may fail
 	let hours = text.parse_int(typed) catch e {
 		fail f"`{typed}` is not a number of hours, type a number such as 3";
 	};
-	if hours < 0 {
+	if hours < 0 || hours > MOST_HOURS {
 		fail f"a hire cannot take {hours} hours";
 	}
 	return hours;
@@ -678,7 +679,7 @@ fn quote(typed: str) may fail
 
 fn main() -> int
 {
-	for typed in ["3", "three", "-2"] {
+	for typed in ["3", "three", "-2", "9223372036854775807"] {
 		quote(typed) catch e { io.println(e.message); };
 	}
 	return 0;
@@ -689,9 +690,12 @@ fn main() -> int
 3 hours cost 1200 cents
 `three` is not a number of hours, type a number such as 3
 a hire cannot take -2 hours
+a hire cannot take 9223372036854775807 hours
 ```
 
 The user's text is checked once, at the edge, by `parse_hours`. Behind that edge a negative number would be a bug, and `cents_for` asserts it.
+
+The check has an upper end as well. Without `MOST_HOURS`, the last number would overflow in `cents_for`: the product does not fit into an `int`. A dev build stops there, and a release build goes on with a wrong price. So give each number that comes from outside a lowest and a highest value.
 
 ### Where to handle and where to pass on
 
@@ -1310,7 +1314,7 @@ ok fines_tested.bad_lines_are_refused
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-Writing them raises a question that the first program never asked: what about `ann;book;-3`? `parse_loan` takes it, and the fine becomes -60 cents. Decide what the library wants, write the test for it, watch it fail, and then add the check.
+Writing them raises a question that the first program never asked: what about `ann;book;-3`? `parse_loan` takes it, and the fine becomes -60 cents. A huge number of days is no better, because the product with 50 no longer fits into an `int`. One check of both ends answers the two. Decide what the library wants, write the test for it, watch it fail, and then add the check.
 
 ### Step 5: files
 

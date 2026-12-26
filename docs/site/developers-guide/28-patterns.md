@@ -67,19 +67,25 @@ class Heading implements Block
 	}
 }
 
+struct Line
+{
+	what: str,
+	cents: int,
+}
+
 class Bill implements Block
 {
-	own lines: List<(str, int)>,
+	lines: List<Line>,
 
 	pub fn add(self, keep what: str, cents: int)
 	{
-		self.lines.push((what, cents));
+		self.lines.push(Line { what: what, cents: cents });
 	}
 
 	pub fn write(self, out: *text.Builder)
 	{
-		for (what, cents) in self.lines {
-			out.add(f"{what:<8}{cents:>6}\n");
+		for line in self.lines {
+			out.add(f"{line.what:<8}{line.cents:>6}\n");
 		}
 	}
 }
@@ -233,7 +239,7 @@ import anti.io;
 class Station
 {
 	pub name: str,
-	own next: List<int>,
+	next: List<int>,
 }
 
 class Network
@@ -330,7 +336,7 @@ import anti.text;
 
 class Member
 {
-	pub own name: str,
+	own name: str,
 	pub visits: int = 0,
 }
 
@@ -385,7 +391,7 @@ bob removed: true, ann came 3 times
 
 A map does not copy its keys. So the name needs an owner, and that is the member itself. It makes its copy once, and the map uses that same text as its key. When a member goes, first its entry leaves the map and then the member is deleted, name and all.
 
-The map is a plain field here, and `destruct` deletes the members. An `own` map would delete its keys as well, and then each name would be deleted twice.
+The name is private, because a change of it would leave the map with a wrong key. The map is a plain field here, and `destruct` deletes the members. An `own` map would delete its keys as well, and then each name would be deleted twice.
 
 - Take it when objects are looked up by a text and also removed.
 - Cost: one block for the member and one for its name. A lookup takes the same time in a small and in a large club.
@@ -934,7 +940,7 @@ redo  5 7 0
 Each change is written down with the value before and the value after. `undo` moves the last change from one list to the other, and `redo` moves it back. A new change empties the second list, since what was undone no longer follows from what is there.
 
 - Take it when every change passes through one function. That is worth arranging even before you need undo.
-- Cost: 24 bytes per change, and nothing for the cells that did not change.
+- Cost: 24 bytes per change, and nothing for the cells that did not change. The list grows with every change, so drop the oldest ones past a limit.
 - Avoid a copy of the whole document per step, unless the document is small. And write `before` down before you change the cell, or it holds the new value.
 
 For a change that is more than a value, such as "delete three pages", let each kind of change be a class. An interface with `undo` and `redo` stands in place of the struct.
@@ -1047,7 +1053,8 @@ fn calculate(line: str) -> int may fail
 {
 	let parser = Parser { line: line };
 	let value = try parser.sum();
-	if parser.peek() != 0 {
+	parser.peek();
+	if parser.at != line.len {
 		fail f"expected the end at position {parser.at + 1}";
 	}
 	return value;
@@ -1080,7 +1087,7 @@ The order of the operators comes out by itself. `sum` calls `product`, so the `*
 
 - Take it for formulas, filters, and small files with a structure of their own. For a line such as `name = value`, `text.find` and `text.split` are enough.
 - Cost: nothing from the heap when the text is right. Each open bracket takes three calls deep, so an input of a million brackets would use up the stack. Count the depth and fail when strangers write the input.
-- Avoid skipping the check for the end. Without it, `7 seven` gives 7.
+- Avoid skipping the check for the end. Without it, `7 seven` gives 7. A result past the range of `int` stops a dev build and is a wrong number in a release build. Check the size of the numbers when strangers write the input.
 
 ### A table of commands
 
@@ -1090,6 +1097,9 @@ The user types a word, and the program runs the function that belongs to it.
 //! name: commands
 import anti.io;
 import anti.text;
+
+/// The most cents that one command moves.
+const MOST_CENTS: int = 100_000_000;
 
 struct Account
 {
@@ -1103,15 +1113,25 @@ struct Command
 	run: fn(*Account, str) may fail,
 }
 
+/// The cents that a user typed, which may fail.
+fn parse_cents(typed: str) -> int may fail
+{
+	let cents = try text.parse_int(typed);
+	if cents < 1 || cents > MOST_CENTS {
+		fail f"type a number from 1 to {MOST_CENTS}";
+	}
+	return cents;
+}
+
 fn put_in(account: *Account, rest: str) may fail
 {
-	let cents = try text.parse_int(rest);
+	let cents = try parse_cents(rest);
 	account.cents += cents;
 }
 
 fn take_out(account: *Account, rest: str) may fail
 {
-	let cents = try text.parse_int(rest);
+	let cents = try parse_cents(rest);
 	if cents > account.cents {
 		fail f"there are only {account.cents} cents";
 	}
@@ -1152,7 +1172,7 @@ fn main() -> int
 		io.println(command.help);
 	}
 	let account = Account { cents: 0 };
-	for line in ["in 500", "out 120", "show", "out 900", "in lots", "dance"] {
+	for line in ["in 500", "out 120", "show", "out 900", "in lots", "in -900", "dance"] {
 		run_line(commands, &account, line) catch e { io.println(f"{line}: {e.message}"); };
 	}
 	return 0;
@@ -1166,10 +1186,13 @@ show          tell what is there
 380 cents
 out 900: there are only 380 cents
 in lots: the text is not an integer
+in -900: type a number from 1 to 100000000
 dance: `dance` is no command
 ```
 
 The table holds the name, the help text and the function of each command, side by side. A new command is one line, and it shows up in the help by itself. Every function in the table has the same type: `fn(*Account, str) may fail`.
+
+`parse_cents` stands between the user and the account. Without its limits, `in -900` would take money out, and a huge number would overflow the sum.
 
 The table is a local of `main`, because a constant cannot hold a function. `run_line` takes it as a parameter.
 
@@ -1365,14 +1388,20 @@ fn is_prime(n: int) -> bool
 	return true;
 }
 
+/// The numbers from `first` up to `end`.
+struct Range
+{
+	first: int,
+	end: int,
+}
+
 /// Count the primes of each range that comes, until the queue is closed.
-worker fn count(ranges: *thread.Channel<(int, int)>) -> int
+worker fn count(ranges: *thread.Channel<Range>) -> int
 {
 	let found = 0;
 	while true do {
 		let range = ranges.recv() else { break; };
-		let (first, end) = range;
-		for n in first..end {
+		for n in range.first..range.end {
 			if is_prime(n) {
 				found += 1;
 			}
@@ -1383,14 +1412,14 @@ worker fn count(ranges: *thread.Channel<(int, int)>) -> int
 
 fn main() -> int
 {
-	let ranges = alloc thread.Channel<(int, int)>(8);
+	let ranges = alloc thread.Channel<Range>(8);
 	defer delete(ranges);
 	let jobs = List<thread.Job<int>> { };
 	for i in 0..WORKERS {
 		jobs.push(thread.start(count, ranges));
 	}
 	for first in 0..10000 by 500 {
-		ranges.send((first, first + 500));
+		ranges.send(Range { first: first, end: first + 500 });
 	}
 	ranges.close();
 	let found = 0;
@@ -1444,7 +1473,7 @@ class Log
 		self.lines += 1;
 	}
 
-	/// Close the file now and report what went wrong with it.
+	/// Hand everything to the system, and report the first write that failed.
 	pub fn finish(self) may fail
 	{
 		try self.file.flush();
@@ -1609,7 +1638,7 @@ The first habit costs the most. In Java each object lies on the heap, and the co
 | a `dict` as a record, `bike["hire"]` | A struct. The compiler finds a wrong name, and a field costs no lookup. |
 | a function that gives back a number or `None` or a text | One type, `?int`, or `may fail`. |
 | `a + b` for texts | `text.format` or a `Builder`. |
-| `except: pass` | `catch e { }` with a decision in it. A failing call without one does not compile. |
+| `except: pass` | `catch e { }` with a decision in it. A failing call that nobody handles does not compile. |
 | changing a list while walking it | Collect what has to change, and change it after the walk. |
 
 The third and the fourth are refused by the compiler:
