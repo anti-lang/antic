@@ -53,11 +53,11 @@ Now give each line a word. The word picks the type of the field:
 
 | Word | Meaning | Type of the field |
 |---|---|---|
-| owns | when the shop is gone, so are its bikes | `own List<*Bike>` |
-| has, or has none | a bike has a hire, or it is free | `?Hire` |
-| knows | it points to a thing that somebody else owns | `*Member`, or a number that names the member |
+| owns | when the shop is gone, so are its bikes | `own bikes: List<*Bike>` |
+| has, or has none | a bike has a hire, or it is free | `hire: ?Hire` (a struct), `own hire: ?*Hire` (a class) |
+| knows | somebody else owns the thing | `member: *Member`, or `member: int` for its number |
 
-The shop needs the first two. The third comes as soon as the shop has members: a hire then knows its member, and the shop owns both. Nobody deletes through "knows". The owner must live longer than whoever knows the thing. Where that is hard to promise, store the number, as in [A number in place of a pointer]({{% relref "28-patterns#a-number-in-place-of-a-pointer" %}}).
+The shop needs the first two. The third comes as soon as the shop has members: a hire then knows its member. The shop owns its members as it owns its bikes. Nobody deletes through "knows". The owner must live longer than whoever knows the thing. Where that is hard to promise, store the number, as in [A number in place of a pointer]({{% relref "28-patterns#a-number-in-place-of-a-pointer" %}}).
 
 ### The same in types
 
@@ -148,8 +148,7 @@ ann has bike 2
 - `own bikes: List<*Bike>` says "holds, and ends them". At the end of `main` the shop deletes each bike, and no line of the program does so by hand. [Chapter 11]({{% relref "11-ownership#own" %}}) has the rules of `own`.
 - `hire: ?Hire` says "has a hire or has none". There is no way to read the customer of a free bike by accident.
 - `find` gives a pointer to a bike and not a copy. A hire written into a copy would leave the shop as it was.
-
-- `customer: str` is a view of a text that lives elsewhere, and `keep` says that the shop stores it. Here the text is a literal, which is always there. A name that a user typed ends with the memory it was read into. Then something must own a copy, and a struct owns nothing. Make the hire a class with `own customer: str`, and fill it with `text.copy`, as the member in [An index by name]({{% relref "28-patterns#an-index-by-name" %}}) does.
+- `customer: str` is a view of a text that lives elsewhere, and `keep` says that the shop stores it. Here the text is a literal, which is always there. A name that a user typed ends with the memory it was read into. Then something must own a copy, and a struct owns nothing. Then make the hire a class with `own customer: str`, and fill it with `text.copy`, as the member in [An index by name]({{% relref "28-patterns#an-index-by-name" %}}) does. A `?T` holds no object of a class, so the field of the bike becomes `own hire: ?*Hire`, and `rent` makes the hire with `alloc`. The bike comes back with `delete(bike.hire); bike.hire = none;`.
 
 The functions came last, and each is short. That is the reward of starting from the data. When a function gets long and awkward, look at the types first. The cause is often a line that is missing from the drawing, or one too many.
 
@@ -163,9 +162,9 @@ Six forms can hold or describe data. Read the table from the top and take the fi
 |---|---|---|
 | is one of a few names, known now | [`enum`]({{% relref "08-structs-enums#enums" %}}) | the size of a bike |
 | is two or three values for a moment, between two functions | [tuple]({{% relref "03-values#tuples" %}}) | the lowest and the highest price |
+| owns something, or must be checked when it is made | [`class`]({{% relref "09-classes" %}}) | an open file, a list |
 | is a value: only its content counts, and nobody points to it | `struct` | a date, a sum of money, the record that ann has it since 9 |
-| has an identity: it changes, and others point to it | [`class`]({{% relref "09-classes" %}}) | a bike, the shop |
-| owns something, or must be checked when it is made | `class` | an open file, a list |
+| has an identity: it changes, and others point to it | `class` | a bike, the shop |
 | is "anything that can do this" | [`interface`]({{% relref "09-classes#interfaces-and-dispatch" %}}) | anything with a price |
 | is the same code for every type | [generic]({{% relref "10-generics" %}}) | a list of anything |
 

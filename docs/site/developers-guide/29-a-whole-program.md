@@ -16,6 +16,7 @@ Read it at a computer, and type along. The page shows every line of the program,
 
 - "This is `file`:" stands before a whole file. Make the file, or replace all of it.
 - "In `file`, `name` becomes:" stands before a new text for one function or class. Replace the old one, with its comment.
+- "In `file`, the imports become:" stands before the new imports. Replace all the old ones.
 - A block with `$` shows a command and what it prints. `...` stands for lines that are left out.
 
 | Stage | What it shows |
@@ -135,7 +136,7 @@ A short line is an error that a user can cause, and it deserves a better message
 
 Amounts get a module of their own with two functions: `parse_cents` reads an amount and `write_cents` writes one. The module needs nothing else of the program, so it is the first thing that can be tested.
 
-Reading `-42.50` has many ways to go wrong. So write the tests before the function, while you only know what you expect. They stand in the block at the end. This is `src/com/example/spend/money.anti`:
+Reading `-42.50` has many ways to go wrong. So write the tests before the function, while you only know what you expect. They stand in the block at the end. Make the directory `src/com/example/spend` first. This is `src/com/example/spend/money.anti`:
 
 ```anti not-built
 //! Amounts of money in whole cents.
@@ -206,7 +207,7 @@ tests
 }
 ```
 
-- The text after `re` is a pattern: an optional minus, 1 to 12 digits, a point and 2 digits, from the start of the text to its end. [Chapter 3]({{% relref "03-values#pattern-literals" %}}) explains patterns. The check refuses everything else with one message, so the lines after it can rely on the form.
+- The text after `re` is a pattern: an optional minus, 1 to 12 digits, a point and 2 digits, from the start of the text to its end. [Chapter 3]({{% relref "03-values#pattern-literals" %}}) explains patterns. The check refuses everything else with one message, so the lines after it can rely on the form. Twelve digits are more than any account holds, and a hundred times such a number still fits into an `int`.
 - A test must not fail with an error, so a failing call in it takes `catch fatal`. An error then ends the run of the tests and prints its text.
 - Each result goes into a `let` before the `assert`. A release build drops an `assert` with all that stands in it. The compiler therefore warns about a call inside one.
 - `refuses` turns "it failed" into a `bool` that a test can check. It is a function beside the tests, because the block holds tests alone.
@@ -384,6 +385,7 @@ ok com.example.spend.statement.reads_an_entry
 ok com.example.spend.statement.refuses_bad_lines
 anti test: 2 tests in 1 modules, 0 modules failed
 $ anti run
+...
 ==25823==ERROR: AddressSanitizer: heap-use-after-free on address 0x62100000010f
 ...
     #6 0x000102cecb74 in com.example.spend.main com/example/spend.anti:12
@@ -970,7 +972,7 @@ pub class Rules
 }
 ```
 
-A refactoring changes the shape and not the behaviour, so nothing new should happen now. Without tests this step takes courage. With them it takes one command:
+A refactoring changes the shape and not the behaviour. One thing is new here, and on purpose: `trim` takes away the spaces around a line, and the `\r` that files from Windows have at its end. The old program refused such a statement. Everything else should stay as it was. Without tests this step takes courage. With them it takes one command:
 
 ```text
 $ anti test
@@ -1061,6 +1063,8 @@ time dist/macos-arm64/release/spend --rules many.txt big.txt
 time dist/macos-arm64/release/spend --rules many.txt --month 2025-01 big.txt
 ```
 
+The second run ends with the message that the file has no entry to report, which is right here.
+
 The directory after `dist/` is the name of your system. `time` is a command of the shell that prints how long another command took. The table compares the runs on one computer. The first run counts as 100, and less is faster:
 
 | Run | Time |
@@ -1076,7 +1080,8 @@ I built the last three to try one change at a time. The suspect was the wrong on
 `split` returns a slice from the heap. So each line costs one allocation and one `delete`, 500,000 of each, for three parts that are gone again a moment later. `text.find` allocates nothing. In `src/com/example/spend/statement.anti`, `parse_entry` becomes:
 
 ```anti not-built
-/// The three parts of `line` between its `;`, or `none` when it has fewer.
+/// The three parts of `line` between its `;`, or `none` when it has fewer. A
+/// further `;` stays in the third part, where the amount refuses it.
 fn three_parts(line: str) -> ?(str, str, str)
 {
 	let first = text.find(line, ";") else { return none; };

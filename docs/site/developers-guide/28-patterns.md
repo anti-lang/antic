@@ -320,7 +320,7 @@ Airport: 2 stops
 Old Town: no way
 ```
 
-The network owns all stations, in one list. A station names its neighbours by their index in that list and not by a pointer. So a ring is no problem, and at the end each station is deleted once. `stops` walks outward from the start, one ring of neighbours after the other. This walk is called a breadth-first search.
+Because a station holds numbers and no pointers, a ring is no problem, and at the end each station is deleted once. `stops` walks outward from the start, one ring of neighbours after the other. This walk is called a breadth-first search.
 
 - Take it when things refer to each other and nobody can say who owns whom.
 - Cost: 8 bytes per direction of a connection, and a step through the list for each hop.
@@ -481,7 +481,7 @@ the target is gone, look for another
 The tower holds a number, the id. To use it, it asks the world, and the answer may be `none`. So the question "is it still there?" cannot be forgotten. The world hands out each number once. An old number therefore never names a new enemy.
 
 - Take it when an object can go away while others still refer to it: enemies, open documents, sessions of users.
-- Cost: one block per enemy, and a lookup in the map for each use. When many come and go and nobody refers to them by number, a pool of [chapter 26]({{% relref "26-choosing-memory" %}}) is faster and allocates nothing.
+- Cost: one block per enemy, and a lookup in the map for each use. When many come and go and nobody refers to them by number, a pool of [chapter 26]({{% relref "26-choosing-memory#things-that-come-and-go" %}}) is faster and allocates nothing.
 - Avoid storing the pointer that `find` gave. It is good until the next change of the world. Keep the number and ask again.
 
 ## Behaviour
@@ -608,7 +608,7 @@ row 2, seat 3 is free
 
 `for seat in &self.seats` gives the address of each seat, because of the `&`. So a change through `seat` changes the hall and not a copy.
 
-The function in the braces is written on the spot, and it uses `wanted` of `main` directly. Such a function is called a closure. It reads and changes the variables around it, and it does not copy them. That is safe because of one rule: a closure stands as an argument alone. It cannot be stored or returned, so it never outlives those variables.
+The function in the braces is written on the spot, and it uses `wanted` of `main` directly. Such a function is called a closure. It reads and changes the variables around it, and it does not copy them. That is safe because of one rule: a closure may stand only as an argument of a call. It cannot be stored or returned, so it never outlives those variables.
 
 ```anti refused
 //! error: a function literal stands as an argument
@@ -836,7 +836,7 @@ The oven must live longer than its alarms, because each alarm calls it at the en
 
 ### A cache
 
-Some answers take long to get, and the same question comes again. Keep the answers. The simple case, with numbers, is in [chapter 26]({{% relref "26-choosing-memory" %}}). Here the answers are texts, so somebody has to own them. A program reads small files again and again:
+Some answers take long to get, and the same question comes again. Keep the answers. The simple case, with numbers, is in [chapter 26]({{% relref "26-choosing-memory#a-cache" %}}). Here the answers are texts, so somebody has to own them. A program reads small files again and again:
 
 ```anti
 //! name: cache
@@ -1210,7 +1210,7 @@ The order of the operators comes out by itself. `sum` calls `product`, so the `*
 The position in each error counts from 1, as a person does.
 
 - Take it for formulas, filters, and small files with a structure of their own. For a line such as `name = value`, `text.find` and `text.split` are enough.
-- Cost: nothing from the heap when the text is right. Each open bracket takes three calls deep, so an input of a million brackets would use up the stack. Count the depth and fail when strangers write the input.
+- Cost: nothing from the heap when the text is right. Each open bracket adds three calls to the stack, so an input of a million brackets would use up the stack. Count the depth and fail when strangers write the input.
 - Avoid skipping the check for the end. Without it, `7 seven` gives 7. A result past the range of `int` stops a dev build and is a wrong number in a release build. Check the size of the numbers when strangers write the input.
 
 ### A table of commands
