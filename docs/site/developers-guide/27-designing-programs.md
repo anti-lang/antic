@@ -547,7 +547,7 @@ Three or more parameters of the same type are a trap. In `move(4, 7, 2)` nothing
 
 A pointer or a text that a function takes is lent. The function uses it during the call, and afterwards it belongs to the caller as before. Most parameters are like that, and need no mark.
 
-Some functions put the pointer away for later, such as `PriceList.add` above. The object must then outlive the call, and the caller has to know. The word `keep` tells it. You do not have to remember to write it, because the compiler asks:
+Some functions put the pointer away for later, such as `PriceList.add` above. The object must then outlive the call, and the caller has to know. The word `keep` tells it. When a function stores its parameter and says nothing, the compiler asks for the word:
 
 ```anti refused
 //! error: `tariff` is not marked `keep`, so `push` cannot store it
