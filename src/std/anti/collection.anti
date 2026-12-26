@@ -894,7 +894,9 @@ pub class Map<K: eq + hash, V> inherits Collection implements json.Custom
 		return self.find(k) >= 0;
 	}
 
-	/// Remove the entry of `k` and give its value, or `none`.
+	/// Remove the entry of `k` and give its value, or `none`. Nothing deletes
+	/// the key, so a key made with `text.copy` is lost unless something else
+	/// holds it.
 	pub fn remove(self, k: K, keep at: lang.SourceLocation = here) -> ?V
 	{
 		let found = self.find(k);

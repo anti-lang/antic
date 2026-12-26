@@ -378,6 +378,64 @@ fn drop_all(l: *List<*Key>)
 
 `clear()`, `remove` and a value that `set` replaces delete nothing. On an `own` list `clear()` therefore loses the objects, and `delete_all` empties it.
 
+`remove` of a map gives the value back and never the key. The keys of an `own` map come from `text.copy`, so the copy of the removed key is lost: nothing points to it, and nobody can delete it. For a map whose entries are removed, let the object behind the value hold its own name, and take that name as the key. The map is then a plain field, and the class deletes the values.
+
+```anti
+//! name: guests
+import anti.collection.{Map};
+import anti.io;
+import anti.text;
+
+class Guest
+{
+	own name: str,
+}
+
+class Hotel
+{
+	guests: Map<str, *Guest>,
+
+	pub fn arrive(self, name: str)
+	{
+		if self.guests.has(name) {
+			return;
+		}
+		let guest = alloc Guest { name: text.copy(name) };
+		self.guests.set(guest.name, guest);
+	}
+
+	pub fn leave(self, name: str)
+	{
+		if let guest = self.guests.remove(name) {
+			delete(guest);
+		}
+	}
+
+	fn destruct(self)
+	{
+		for guest in self.guests.values() {
+			delete(guest);
+		}
+	}
+}
+
+fn main() -> int
+{
+	let hotel = Hotel { };
+	hotel.arrive("ann");
+	hotel.arrive("bob");
+	hotel.leave("ann");
+	io.println(f"{hotel.guests.len()} guest");
+	return 0;
+}
+```
+
+```text output
+1 guest
+```
+
+`delete(guest)` ends the name with the guest, after the entry has left the map.
+
 Both ways free each `str` as well, the keys of a map among them. Such a collection holds heap text alone, made with `text.copy` for a literal. A program that frees the text of a literal stops or crashes. A map with literals as keys needs no copy when a loop deletes the values alone.
 
 ```anti
