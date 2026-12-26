@@ -1046,9 +1046,13 @@ each, until Eddie reviews them.
   method called through a pointer, and a function that calls itself. Then a neighbour,
   `last = a.next;`, and a value behind more than four reads.
 - `[provisional]` `M-14`: a parameter without `keep` in a part of an argument is refused
-  by the same facts, T1101. So the forms above are open for it as well. Three more are
-  open: a part that a later `=` puts into the holder, as `h.at = p;`, a holder of
-  `alloc` that the function deletes, and a store that a later statement may take back.
+  by the same facts, T1101. So the forms above are open for it as well. More are open.
+  First a part that a later `=` puts into the holder, as `h.at = p;`, and a holder of
+  `alloc` that the function deletes. Then a store with another statement before or after
+  it that may change an object, in either function. Then a copy of the whole holder,
+  `s.h = *h;`, and a struct inside it that the callee hands on, `store(s, &o.h)`. Then
+  an object that the holder itself leads to, `h.s.at = h.at;`, an address inside the
+  parameter, `&p.q`, and a parameter stored in its own object.
   Reason: a correct program that is refused is worse than an open form that stands here.
 - `[provisional]` `M-16`: the facts are the one part of the interface that depends on a
   body. `anti build` compiles an importer again where a body changes at all, by 15 of

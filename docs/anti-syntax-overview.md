@@ -1086,7 +1086,7 @@ fn count(all: *List<*int>)
 }
 ```
 
-A parameter without `keep` stays lent inside a struct. A call that hands the struct to a function that stores the field is refused. A function that only reads the field takes it.
+A parameter without `keep` stays lent inside a struct. A call that hands the struct to a function that surely stores the field is refused. A function that only reads the field takes it.
 
 ```anti refused
 //! error: `p` is not marked `keep`, so `store` cannot store it [escaping-local]

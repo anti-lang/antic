@@ -1483,7 +1483,7 @@ With `let book = alloc Book { title: "Emma" };`, `defer delete(book);` and `shel
 
 A pointer that a function of a local object gives you is refused as well. Take a local `library` and `let ann = library.join("ann");`. The compiler assumes that `ann` may lead into `library`, so no `keep` parameter takes it. Make `library` with `alloc` too. So objects that share others all come from `alloc`, and so does the object that makes them.
 
-Putting a pointer inside a struct does not change who may store it. The compiler looks at what the called function does with the struct, and refuses the call when that function stores the pointer. The last part of the feature below shows it, with the ways out.
+Putting a pointer inside a struct does not change who may store it. The compiler looks at what the called function does with the struct. It refuses the call when it is sure that the function stores the pointer. It is not always sure, and the last part of the feature below lists the cases. That part also shows the ways out.
 
 A message that a parameter "is not marked `keep`" has two answers. Mark it, when the caller's thing lives on. For a text, store `text.copy(name)` in an `own` field.
 
@@ -1863,8 +1863,10 @@ fn rename(shop: *Shop, name: str)
 }
 ```
 
-**What the compiler does not see.** It refuses only what is wrong in every run, so that no correct program is refused. These forms compile, and you have to watch them yourself:
+**What the compiler does not see.** It refuses a call only when it is sure that the pointer is stored and stays there. These forms compile, among others, and you have to watch them yourself:
 
+- Another statement stands before or after the store and may change an object, as `room.count += 1;`. This holds in the called function and after the call in yours. The statement might take the store back, so the compiler stays silent.
+- The called function copies the whole struct, as in `room.order = *o;`.
 - The called function stores the pointer under an `if`, in a loop, or in a `List`.
 - The pointer goes into the struct after it was made, as in `o.lamp = lamp;`.
 - The call goes through an interface, a function value, or a public method that a class in another module may replace.
@@ -1873,7 +1875,7 @@ Write `keep` in those cases too. The compiler then checks every caller.
 
 ### How antic builds it
 
-The kind of a parameter shows in the signature of the function. `keep` is a fact of the checker and of the library file, and leaves nothing in the code. The library file also says which part of a parameter each function stores. So the check of a pointer inside a struct holds across modules, and it reads no source of the library.
+The kind of a parameter shows in the signature of the function. `keep` is a fact of the checker and of the library file, and leaves nothing in the code. The library file also says which part of a parameter each function surely stores. So the check of a pointer inside a struct holds across modules, and it reads no source of the library.
 
 ```llvm excerpt=calls target=linux-x86_64 mode=dev
 define hidden noundef i64 @calls.shifted(ptr byval([24 x i8]) align 8 %p0) #0 {
@@ -1912,7 +1914,7 @@ For a C programmer:
 For a Rust programmer:
 
 - A struct that holds a pointer has no lifetime in its type. `keep` is a yes or a no on a parameter, so Anti checks less than Rust does. `struct Holder<'a>` has no counterpart.
-- There is no `Rc` and no `Arc`. One place deletes an object, and `own` names it.
+- There is no `Rc` and no `Arc`. One place deletes an object: the `own` field that holds it, or a `delete` that you write.
 
 For a C++ programmer:
 

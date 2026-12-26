@@ -561,8 +561,9 @@ local reference inside an argument.
 A parameter without `keep` may stand in a part of an argument, as in `let h =
 Holder { at: p }; store(&h);`. The call is refused where every run of the body of
 `store` stores that part: "`p` is not marked `keep`, so `store` cannot store it".
-Where `store` only reads the part, or stores another one, the call passes. So does
-a store into a local of the function that makes the call.
+What takes a store back, by the next paragraph, opens the call as well. Where
+`store` only reads the part, or stores another one, the call passes. So does a
+store into a local of the function that makes the call.
 
 The value of a call may stand as an argument though it holds a local
 reference. It is refused where every run of both bodies stores the reference
