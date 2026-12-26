@@ -1,0 +1,1 @@
+modules_lent_pointer_stored_by_a_library.anti:11:15: error: `p` is not marked `keep`, so `stash` cannot store it [escaping-local]

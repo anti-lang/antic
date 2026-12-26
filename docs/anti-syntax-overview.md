@@ -1086,6 +1086,32 @@ fn count(all: *List<*int>)
 }
 ```
 
+A parameter without `keep` stays lent inside a struct. A call that hands the struct to a function that stores the field is refused. A function that only reads the field takes it.
+
+```anti refused
+//! error: `p` is not marked `keep`, so `store` cannot store it [escaping-local]
+struct Holder
+{
+	at: *int,
+}
+
+class Shelf
+{
+	pub at: ?*int = none,
+}
+
+fn store(s: *Shelf, h: *Holder)
+{
+	s.at = h.at;
+}
+
+fn lend(s: *Shelf, p: *int)
+{
+	let h = Holder { at: p };
+	store(s, &h);
+}
+```
+
 A local reference is passed alone. A struct that holds one, or a pointer to such a struct, goes to no function, and no function of it is called: "`h` holds the local reference `&c`, and `close` could keep it, make `c` with `alloc` and `defer delete(c)` before `h`, and store `c`".
 
 A struct literal, a struct that a call gives and each part of one have an address until the end of the statement: `mk(x).v.size()`, `[a, b][i].hash()`. A pointer into one stays inside the statement, the block of a `for` or an `if let` included. `let p = mk(x).me();` is refused: "`mk(...)` ends with this statement, bind it with `let` first".

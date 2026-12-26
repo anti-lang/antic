@@ -4152,6 +4152,7 @@ foreach(case
         "modules_generic_view_of_a_class|items"
         "modules_generic_without_its_two_arguments|items"
         "modules_keep_of_a_library|items"
+        "modules_lent_pointer_stored_by_a_library|stores"
         "modules_member_private_concrete_function|levels"
         "modules_member_private_field|levels"
         "modules_member_private_field_from_a_class_below|levels"

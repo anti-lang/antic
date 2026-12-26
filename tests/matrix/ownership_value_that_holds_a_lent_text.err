@@ -1,0 +1,1 @@
+ownership_value_that_holds_a_lent_text.anti:21:9: error: `name` is not marked `keep`, so `take` cannot store it [escaping-local]

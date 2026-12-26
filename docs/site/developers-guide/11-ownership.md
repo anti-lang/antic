@@ -1483,6 +1483,8 @@ With `let book = alloc Book { title: "Emma" };`, `defer delete(book);` and `shel
 
 A pointer that a function of a local object gives you is refused as well. Take a local `library` and `let ann = library.join("ann");`. The compiler assumes that `ann` may lead into `library`, so no `keep` parameter takes it. Make `library` with `alloc` too. So objects that share others all come from `alloc`, and so does the object that makes them.
 
+Putting a pointer inside a struct does not change who may store it. The compiler looks at what the called function does with the struct, and refuses the call when that function stores the pointer. The last part of the feature below shows it, with the ways out.
+
 A message that a parameter "is not marked `keep`" has two answers. Mark it, when the caller's thing lives on. For a text, store `text.copy(name)` in an `own` field.
 
 So a signature tells the caller what to look after. After a call without `keep` the caller may end the thing at once. After a call with `keep` it must live for as long as the function's object uses it. When the function puts it into an `own` field, that object ends it, and the documentation of the function says so.
@@ -1730,9 +1732,148 @@ fn main() -> int
 }
 ```
 
+**A pointer inside a struct stays lent.** A function may put a parameter into a struct and pass the struct on. The parameter is still lent. Here `file_order` borrows a lamp, and the order it makes holds the address. `file` stores that address in the room. The room may outlive the lamp, and nothing in the signature of `file_order` says so. The call is refused.
+
+```anti refused
+//! error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
+class Lamp
+{
+	pub level: int = 0,
+}
+
+struct Order
+{
+	lamp: *Lamp,
+	level: int,
+}
+
+class Room
+{
+	pub lamp: ?*Lamp = none,
+}
+
+fn file(room: *Room, o: *Order)
+{
+	room.lamp = o.lamp;
+}
+
+fn file_order(room: *Room, lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 3 };
+	file(room, &o);
+}
+```
+
+There are two ways out. Which one fits depends on what the function is for.
+
+- The room must remember the lamp. Then `file_order` says so with `keep`, and its caller passes a lamp that lives long enough.
+- The room needs the lamp only during the call. Then the function that gets the order reads it and stores nothing.
+
+This program does both. `hang` stores the lamp and has the mark. `dim` changes the lamp through an order and stores nothing, so it needs no mark and also takes a local lamp.
+
+```anti
+//! name: orders
+import anti.io;
+
+class Lamp
+{
+	pub level: int = 0,
+}
+
+struct Order
+{
+	lamp: *Lamp,
+	level: int,
+}
+
+class Room
+{
+	pub lamp: ?*Lamp = none,
+}
+
+fn file(room: *Room, o: *Order)
+{
+	room.lamp = o.lamp;
+}
+
+fn apply(o: *Order)
+{
+	o.lamp.level = o.level;
+}
+
+fn hang(room: *Room, keep lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 0 };
+	file(room, &o);
+}
+
+fn dim(lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 1 };
+	apply(&o);
+}
+
+fn main() -> int
+{
+	let desk = Lamp { level: 5 };
+	dim(&desk);
+	let ceiling = alloc Lamp { level: 9 };
+	defer delete(ceiling);
+	let room = Room { };
+	hang(&room, ceiling);
+	dim(ceiling);
+	if let lamp = room.lamp {
+		io.println(f"desk {desk.level}, ceiling {lamp.level}");
+	}
+	return 0;
+}
+```
+
+```text output
+desk 1, ceiling 1
+```
+
+`hang(&room, &desk)` is refused, as for every `keep` parameter: `desk` is a local. That is what the mark is for. The refusal moves to the caller, who knows how long the lamp lives.
+
+A text in a struct follows the same rule, since a `str` is a pointer to bytes. When the function only wants the letters, it stores a copy and needs no mark:
+
+```anti
+import anti.text;
+
+struct Label
+{
+	text: str,
+}
+
+class Shop
+{
+	pub own name: str = "",
+
+	pub fn take(self, l: *Label)
+	{
+		delete(self.name);
+		self.name = text.copy(l.text);
+	}
+}
+
+fn rename(shop: *Shop, name: str)
+{
+	let l = Label { text: name };
+	shop.take(&l);
+}
+```
+
+**What the compiler does not see.** It refuses only what is wrong in every run, so that no correct program is refused. These forms compile, and you have to watch them yourself:
+
+- The called function stores the pointer under an `if`, in a loop, or in a `List`.
+- The pointer goes into the struct after it was made, as in `o.lamp = lamp;`.
+- The call goes through an interface, a function value, or a public method that a class in another module may replace.
+
+Write `keep` in those cases too. The compiler then checks every caller.
+
 ### How antic builds it
 
-The kind of a parameter shows in the signature of the function. `keep` is a fact of the checker and of the library file, and leaves nothing in the code.
+The kind of a parameter shows in the signature of the function. `keep` is a fact of the checker and of the library file, and leaves nothing in the code. The library file also says which part of a parameter each function stores. So the check of a pointer inside a struct holds across modules, and it reads no source of the library.
 
 ```llvm excerpt=calls target=linux-x86_64 mode=dev
 define hidden noundef i64 @calls.shifted(ptr byval([24 x i8]) align 8 %p0) #0 {
@@ -1767,6 +1908,11 @@ For a Java or a Python programmer:
 For a C programmer:
 
 - `b: *Box` says that the function does not store the pointer. It does not say whether the function deletes the object.
+
+For a Rust programmer:
+
+- A struct that holds a pointer has no lifetime in its type. `keep` is a yes or a no on a parameter, so Anti checks less than Rust does. `struct Holder<'a>` has no counterpart.
+- There is no `Rc` and no `Arc`. One place deletes an object, and `own` names it.
 
 For a C++ programmer:
 

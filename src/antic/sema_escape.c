@@ -974,8 +974,9 @@ static struct origin held_in(const struct escape_local *r, struct origin o)
    way out. `M-11` refuses an argument that holds a reference to a local of
    the caller, and lets pass one that holds a lent parameter of it. So
    `fn f(p: *int) { g(Pair { a: p, b: p }); }`, where g stores its `p.a`,
-   lets `f(&x)` leak. The line under `M-14` in docs/v2-decisions.md says
-   so. */
+   would let `f(&x)` leak. The facts of sema_facts.c refuse that call where
+   every run of g stores the part, and the lines on `M-14` in
+   docs/v2-decisions.md name the forms that stay open. */
 static struct origin part_of_whole(const struct escape_walk *w,
                                    const struct escape_local *r)
 {
@@ -6811,10 +6812,11 @@ static void write_leak_advice(struct text *out, const struct escape_walk *w,
 static void report_leaks(const struct escape_walk *w, const struct sema_leak *l,
                          size_t first)
 {
+    static const struct fact_path no_steps;
     struct checker *c = w->c;
 
     for (; l != NULL; l = l->next) {
-        const struct name *local = &l->local->name;
+        const struct name *local = l->local != NULL ? &l->local->name : NULL;
         const struct symbol *by = l->by;
         struct text made = {0};
         struct text part = {0};
@@ -6824,14 +6826,24 @@ static void report_leaks(const struct escape_walk *w, const struct sema_leak *l,
         /* One mistake gets one message, at the reference or where it goes. */
         for (i = first; i < c->diags->count &&
                         c->diags->items[i].line != l->at->pos.line &&
-                        c->diags->items[i].line != l->made->pos.line;) {
+                        (l->made == NULL ||
+                         c->diags->items[i].line != l->made->pos.line);) {
             i++;
         }
         if (i < c->diags->count) {
             continue;
         }
-        write_expr(&made, l->made);
-        if (by == NULL) {
+        if (l->made != NULL) {
+            write_expr(&made, l->made);
+        }
+        if (local == NULL) {
+            const struct name *n =
+                by->item != NULL ? &by->item->name : &by->name;
+            write_part(&part, w->top->symbol, l->lent, &no_steps);
+            sema_check_at(c, NAME_ESCAPING_LOCAL, l->at->pos,
+                          "`%s` is not marked `keep`, so `%.*s` cannot store "
+                          "it", text_cstr(&part), (int)n->length, n->text);
+        } else if (by == NULL) {
             write_value(&part, l->at);
             sema_check_at(c, NAME_ESCAPING_LOCAL, l->at->pos,
                           "`%s` may hold `&%s`, which a call was given, and "

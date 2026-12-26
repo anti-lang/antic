@@ -259,6 +259,20 @@ Yes, let's issue a warning so the programmer can test it
    the verb. A release build refuses the warning, as it does each, and
    `allow(pattern-verb, "reason")` silences it once the programmer has tested the pattern.
 
+## Answers of 2026-12-26
+
+The question was whether Anti refuses a call that stores a borrowed parameter through
+an object, unless that parameter is marked `keep`, T1101. Eddie asked how Rust and other
+languages handle it, and whether a reference counter could serve. The recommendation was
+the check without a counter. A counter keeps no local alive. Eddie said:
+
+```text
+yes let's do the keep check and also update the documentation and make examples for this.
+```
+
+1. antic refuses such a call: "`p` is not marked `keep`, so `store` cannot store it".
+   Anti gets no reference counter.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
@@ -1030,8 +1044,12 @@ each, until Eddie reviews them.
   antic does not know as harmless. Then a store under a condition, a value of a handler
   or of `as?`, a call through an interface or a function value, an `extern fn`, a public
   method called through a pointer, and a function that calls itself. Then a neighbour,
-  `last = a.next;`, a value behind more than four reads, and an argument that the program
-  wrote around a lent parameter, T1101.
+  `last = a.next;`, and a value behind more than four reads.
+- `[provisional]` `M-14`: a parameter without `keep` in a part of an argument is refused
+  by the same facts, T1101. So the forms above are open for it as well. Three more are
+  open: a part that a later `=` puts into the holder, as `h.at = p;`, a holder of
+  `alloc` that the function deletes, and a store that a later statement may take back.
+  Reason: a correct program that is refused is worse than an open form that stands here.
 - `[provisional]` `M-16`: the facts are the one part of the interface that depends on a
   body. `anti build` compiles an importer again where a body changes at all, by 15 of
   "Decisions of 2026-10-11", so a body that starts to store reaches each importer.

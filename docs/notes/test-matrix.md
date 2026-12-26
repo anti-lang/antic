@@ -978,6 +978,12 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `matrix/ownership_parameter_that_holds_a_local` hold the way out that the refusal of
   a holder names, T1580. `matrix/ownership_objects_of_alloc_behind_a_holder`
   takes that way [M-11] [M-12].
+- `matrix/ownership_field_that_holds_a_lent_pointer` and
+  `matrix/ownership_value_that_holds_a_lent_text` refuse a parameter without
+  `keep` in a part of an argument that the function called stores.
+  `errors/modules_lent_pointer_stored_by_a_library` refuses it across a library
+  file. `matrix/ownership_pointer_inside_an_argument` holds the forms that pass
+  [M-13] [M-14] [M-16].
 - `matrix/ownership_own_deletes_its_elements` holds `own` on a `str`, a slice,
   a `List`, a `Map` and a `Set`, with each kind of element and in a generic
   class. `matrix/ownership_own_in_the_base_of_a_library_file` holds it across a

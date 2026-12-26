@@ -781,6 +781,16 @@ static void store(struct facts_walk *w, struct value objects, struct value v,
                 c.fact.param = a->param;
                 c.fact.to = o->param;
                 c.fact.from = a->from;
+            } else if (a->param != FACT_OUTSIDE && a->from.count == 0 &&
+                       !a->inside && leak->by != NULL &&
+                       (o->param == FACT_OUTSIDE || o->param < FACT_PARAMS) &&
+                       o->param != a->param &&
+                       !sema_keeps(w->node->it->symbol, a->param)) {
+                /* What the function called stores is a parameter that this one
+                   may not store, by `M-14`, T1101. */
+                c.leaks = true;
+                c.leak = *leak;
+                c.leak.lent = a->param;
             } else {
                 continue;
             }

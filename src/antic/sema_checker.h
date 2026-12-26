@@ -914,6 +914,8 @@ struct sema_leak {
     const struct symbol *by;        /* the function that stores it, or NULL */
     uint8_t param;                  /* the parameter of by, and the part of it */
     struct fact_path from;
+    size_t lent;                    /* where local is NULL, the parameter of the
+                                       caller without `keep` that by stores */
     struct sema_leak *next;
 };
 

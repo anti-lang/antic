@@ -1,0 +1,29 @@
+//! [M-14] A text without `keep` in a struct that is itself the argument reaches
+//! no method that stores the field.
+
+struct Label
+{
+	text: str,
+}
+
+class Shop
+{
+	pub name: str = "",
+
+	pub fn take(self, l: Label)
+	{
+		self.name = l.text;
+	}
+}
+
+fn rename(s: *Shop, name: str)
+{
+	s.take(Label { text: name });
+}
+
+fn main() -> int
+{
+	let s = Shop { };
+	rename(&s, "Emma");
+	return 0;
+}

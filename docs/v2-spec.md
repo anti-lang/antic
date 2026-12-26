@@ -558,6 +558,12 @@ marked `keep`, so `add` cannot store it". A pointer read from a field
 through it is not derived from it, which `M-11` keeps sound by refusing a
 local reference inside an argument.
 
+A parameter without `keep` may stand in a part of an argument, as in `let h =
+Holder { at: p }; store(&h);`. The call is refused where every run of the body of
+`store` stores that part: "`p` is not marked `keep`, so `store` cannot store it".
+Where `store` only reads the part, or stores another one, the call passes. So does
+a store into a local of the function that makes the call.
+
 The value of a call may stand as an argument though it holds a local
 reference. It is refused where every run of both bodies stores the reference
 past the local. The message is "`stash` stores `h.p`, which is `&x`, and `x`

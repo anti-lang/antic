@@ -1,0 +1,23 @@
+//! The library file says that `stash` stores the pointer in its argument. So a
+//! parameter without `keep` in that argument is refused, and one with it
+//! passes. [M-14] [M-16]
+
+import com.example.holder.{Holder, Place};
+import com.example.keeper;
+
+fn lend(p: *int)
+{
+	let h = Holder { at: Place { p: p } };
+	keeper.stash(&h);
+}
+
+fn give(keep p: *int)
+{
+	let h = Holder { at: Place { p: p } };
+	keeper.stash(&h);
+}
+
+fn main() -> int
+{
+	return 0;
+}
