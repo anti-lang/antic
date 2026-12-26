@@ -1019,7 +1019,7 @@ An `enum` of C is an `int` with names, and any integer converts to it without a 
 - `as` converts an enum to a number and an integer to an enum. A float and a value of another enum are refused, and the program converts them through an integer, `x as int as Mode`. A dev build tests a conversion to an enum against the declared values. Any other number ends the program with `value not declared by Mode`. A release build does not test.
 - `switch` takes an enum. Its arms name the values with their type, and a `switch` without `else` covers every value.
 - `k.hash()` hashes the value as its integer.
-- `f"{k}"` writes the name of the value, `Circle`. Of two values that share a number it writes the first name, and it writes the number for a value that no name stands for. The text of a `List`, a `Map` or a `Set` of an enum does the same: `[Circle, Square]`.
+- `f"{k}"` writes the name of the value, `Circle`. Of two values that share a number it writes the first name, and it writes the number for a value that no name stands for. The text of a `List`, a `Map` or a `Set` of an enum does the same: `[Circle, Square]`. In a release build this holds for a number between the smallest and the largest declared one. For any other number the text is not defined.
 - An enum without values compiles and has the size of `c.int`.
 - Two values may share a number, `Ok = 0, Success = 0`. They are then equal, and a `switch` refuses two arms that name them both.
 - The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
