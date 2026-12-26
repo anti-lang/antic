@@ -1301,7 +1301,7 @@ b0:
 - The call passes that address and 8, the bytes of an `int`. It returns when the 8 bytes are valid and reports otherwise.
 - The load or the store follows the call.
 
-An access whose address is a slot of the frame or a global gets no call.
+An access whose address is a slot of the frame or a global gets no call. The same holds for a struct or another aggregate that the function got as a parameter or as the result of a call. Each is a copy of the function's own, which no `delete` frees.
 
 ```llvm excerpt=checked target=linux-x86_64 mode=release option=memory-checks
 define dso_local noundef i64 @local(
@@ -1357,7 +1357,8 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 | Cost | Without the option | With `--memory-checks` |
 |---|---|---|
 | A load or a store through a pointer | one instruction | one call of `__asan_loadN` or `__asan_storeN` before it |
-| A `str`, a slice, a struct or another aggregate as an argument or a result | a copy | one call of `__asan_loadN` for the whole value before it |
+| A `str`, a slice, a struct or another aggregate behind a pointer, as an argument or a result | a copy | one call of `__asan_loadN` for the whole value before it |
+| The same from a local, a parameter or the result of a call | a copy | none |
 | A load or a store of a local or a global | one instruction | the same |
 | `alloc` and `delete` | the C library | those of the AddressSanitizer runtime, and one call of `anti_rt_check_free` per `delete` |
 | The link of a release build | full LTO of the program and the runtime | no LTO, unless `--lto` asks for it. A macOS target refuses `--lto` with the option |

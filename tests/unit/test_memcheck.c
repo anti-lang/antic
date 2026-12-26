@@ -109,6 +109,80 @@ static void aggregates(void)
     text_free(&out);
 }
 
+/* The address of an aggregate parameter and of an aggregate result of a call
+   is one of the frame, so a read there takes no check, and neither does a
+   second copy of the value. [B-7] */
+static void own_copies(enum target t)
+{
+    static const char parameter[] =
+        "struct Three { a: int, b: int, c: int, }\n"
+        "extern fn take(t: Three);\n"
+        "fn f(t: Three) -> int { take(t); return t.b; }\n";
+    static const char result[] =
+        "struct Three { a: int, b: int, c: int, }\n"
+        "extern fn give() -> Three;\n"
+        "extern fn take(t: Three);\n"
+        "fn f() -> int { take(give()); return give().b; }\n"
+        "fn g(make: fn() -> Three) -> Three { return make(); }\n";
+    struct text out = {0};
+
+    checked_ir(parameter, t, false, &out);
+    holds(&out, "call void @take(");
+    lacks(&out, "call void @" MEMCHECK_LOAD);
+    text_free(&out);
+    checked_ir(result, t, false, &out);
+    holds(&out, "call void @take(");
+    lacks(&out, "call void @" MEMCHECK_LOAD "(%0, 24)");
+    lacks(&out, ", 24)\n");
+    text_free(&out);
+}
+
+/* The addresses of f(t: Three, p: ptr), made by hand: a load through t and
+   one through p, then a copy of p into t where agg is set and one of a slot
+   into p otherwise. A temporary with an address from outside the frame on one
+   path keeps its check. [B-7] */
+static void other_address(bool agg, const char *check)
+{
+    static const struct ir_field fields[] = {
+        {"a", {IR_I64, IR_NO_AGG}, 0, IR_EXT_NONE}};
+    struct arena arena = {0};
+    struct ir_module m;
+    struct layouts layouts;
+    char error[160] = "";
+    struct ir_function *f;
+    struct ir_block *b;
+    struct ir_operand t;
+    struct ir_operand p;
+    struct ir_operand slot;
+    struct ir_operand none = {IR_NONE, IR_VOID, {0}};
+    struct text out = {0};
+    uint32_t three;
+
+    ir_module_init(&m, &arena, "main");
+    three = ir_struct_add(&m, IR_AGG_STRUCT, "Three", fields, 1, false, 0);
+    memcheck_declare(&m, "main", false, TARGET_MACOS_ARM64);
+    f = ir_function_add(&m, "main", "f", IR_VOID, IR_NO_AGG);
+    t = ir_temp_op(f, ir_param_add(f, IR_AGG, three));
+    p = ir_temp_op(f, ir_param_add(f, IR_PTR, IR_NO_AGG));
+    b = ir_block_add(f);
+    slot = ir_temp_op(f, ir_slot(f, b, ir_scalar(IR_I64)));
+    ir_load(f, b, IR_I64, agg ? t : p);
+    if (agg) {
+        ir_assign(f, b, t.as.temp, p);
+    } else {
+        ir_assign(f, b, p.as.temp, slot);
+    }
+    ir_ret(f, b, IR_VOID, none);
+    CHECK(layout_init(&layouts, TARGET_MACOS_ARM64, &m, error, sizeof error));
+    memcheck_function(&m, f, &layouts);
+    ir_print_own(&out, &m);
+    holds(&out, check);
+    text_free(&out);
+    layout_free(&layouts);
+    ir_module_free(&m);
+    arena_free(&arena);
+}
+
 void test_memcheck(void)
 {
     static const char source[] = "fn f(p: *int) -> int {\n"
@@ -168,4 +242,10 @@ void test_memcheck(void)
     text_free(&out);
     atomics();
     aggregates();
+    own_copies(TARGET_MACOS_ARM64);
+    own_copies(TARGET_LINUX_X86_64);
+    own_copies(TARGET_LINUX_ARM64);
+    own_copies(TARGET_WINDOWS_X86_64);
+    other_address(true, "call void @" MEMCHECK_LOAD "(%0, 8)\n");
+    other_address(false, "call void @" MEMCHECK_LOAD "(%1, 8)\n");
 }

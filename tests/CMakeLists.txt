@@ -2375,6 +2375,8 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         "element READ 16 heap-use-after-free"
         "literal READ 40 heap-use-after-free"
         "capture READ 16 heap-use-after-free"
+        "pointer_parameter READ 8 heap-use-after-free"
+        "own_copy_first READ 40 heap-use-after-free"
         "past_read READ 40 heap-buffer-overflow"
         "past_result READ 40 heap-buffer-overflow"
         "past_write WRITE 40 heap-buffer-overflow")

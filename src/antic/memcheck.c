@@ -99,12 +99,37 @@ void memcheck_declare(struct ir_module *m, const char *module, bool links,
     }
 }
 
+/* The function that names the parameters and the result of the call inst: the
+   callee, or the signature of a call through a pointer. */
+static const struct ir_function *signature_of(const struct ir_module *m,
+                                              const struct ir_inst *inst)
+{
+    const struct ir_operand *named =
+        inst->b.kind == IR_FUNC ? &inst->b : &inst->a;
+
+    return named->kind == IR_FUNC ? m->functions[named->as.index] : NULL;
+}
+
 /* Whether each temporary of f holds an address in its frame or in a
    global. Each write of such a temporary is a slot, the address of a
-   global, a copy of such an address or an offset from one.
+   global, an aggregate that a call gives, a copy of such an address or an
+   offset from one.
    An access there needs no check. Neither the frame of a function nor a
-   global carries poisoned bytes. */
-static bool *frame_addresses(const struct ir_function *f)
+   global carries poisoned bytes.
+
+   DESIGN: an aggregate parameter and the aggregate result of a call count as
+   the frame, since llvm_emit_call.c gives each an address that no `free`
+   reaches while f runs. A result lies in a slot of the caller on every
+   target, whether it comes in registers or through the hidden pointer, which
+   is then the address of that slot. A parameter in registers is rebuilt in a
+   slot of f. One in memory, ABI_BYVAL or ABI_INDIRECT, is a copy that the
+   caller makes for the call: argument() makes it in a slot, and the three
+   conventions ask it of a caller in C as well. The hidden pointer of f itself
+   is no temporary of the IR. A pointer parameter holds an address of the
+   caller, also where f gives it one of its own frame later. T1721 of
+   docs/audit/tests-findings.md. */
+static bool *frame_addresses(const struct ir_module *m,
+                             const struct ir_function *f)
 {
     bool *frame = alloc_zeroed(f->temp_count + 1, sizeof *frame);
     bool changed = true;
@@ -119,13 +144,19 @@ static bool *frame_addresses(const struct ir_function *f)
             }
         }
     }
+    for (i = 0; i < f->param_count; i++) {
+        frame[f->params[i].temp] = f->params[i].type == IR_AGG;
+    }
     while (changed) {
         changed = false;
         for (b = 0; b < f->block_count; b++) {
             for (i = 0; i < f->blocks[b]->count; i++) {
                 const struct ir_inst *inst = &f->blocks[b]->insts[i];
+                const struct ir_function *called =
+                    inst->op == IR_CALL ? signature_of(m, inst) : NULL;
                 bool from_frame =
                     inst->op == IR_SLOT ||
+                    (called != NULL && called->result == IR_AGG) ||
                     (inst->op == IR_ADDR && inst->a.kind == IR_GLOBAL) ||
                     ((inst->op == IR_COPY || inst->op == IR_PTRADD) &&
                      inst->a.kind == IR_TEMP && frame[inst->a.as.temp]);
@@ -255,17 +286,6 @@ static uint64_t bit_unit_end(struct checker *c, const struct ir_inst *inst)
            layout_size(c->layouts, ir_scalar(where->unit_type));
 }
 
-/* The function that names the parameters and the result of the call inst: the
-   callee, or the signature of a call through a pointer. */
-static const struct ir_function *signature_of(const struct ir_module *m,
-                                              const struct ir_inst *inst)
-{
-    const struct ir_operand *named =
-        inst->b.kind == IR_FUNC ? &inst->b : &inst->a;
-
-    return named->kind == IR_FUNC ? m->functions[named->as.index] : NULL;
-}
-
 /* DESIGN: a call and a `ret` name an aggregate by its address, and
    llvm_emit_call.c copies it from there into registers or into memory of the
    call. The IR holds no load of that copy, so its check stands before the
@@ -342,7 +362,7 @@ static void check_inst(struct checker *c, const struct ir_function *f,
 void memcheck_function(const struct ir_module *m, struct ir_function *f,
                        struct layouts *l)
 {
-    bool *frame = frame_addresses(f);
+    bool *frame = frame_addresses(m, f);
     struct checker c;
     size_t b;
     size_t i;

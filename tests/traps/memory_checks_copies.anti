@@ -94,6 +94,24 @@ fn take_function(f: fn(int) -> int) -> int { return f(3); }
 
 fn take_array(s: [3]str) -> int { return s[2].len; }
 
+/// A pointer parameter that may get an address of the frame.
+fn take_pointer(p: *Block, other: *Block) -> int
+{
+	let local = *other;
+	if other.first == 0 {
+		p = &local;
+	}
+	return p.first;
+}
+
+/// A parameter and a result of its own copy, and freed memory after them.
+fn take_twice(s: Five, p: *Block) -> int
+{
+	let n = take_five(s) + make_five().e + take_five(make_five());
+	s = p.five;
+	return n + take_five(s);
+}
+
 fn give_str(p: *Block) -> str { return p.name; }
 
 fn give_five(p: *Block) -> Five { return p.five; }
@@ -175,6 +193,8 @@ fn copy(name: str, p: *Block, q: *Block, i: int) -> int
 			return holder.five.e;
 		},
 		"capture" => return run(fn() -> int { return take_str(p.name); }),
+		"pointer_parameter" => return take_pointer(p, q),
+		"own_copy_first" => return take_twice(q.five, p),
 		"past_read" => {
 			let short = malloc(16) else { return 1; };
 			let n = take_five(short.five);
@@ -197,7 +217,7 @@ fn copy(name: str, p: *Block, q: *Block, i: int) -> int
 	}
 }
 
-let every: [33]str = [
+let every: [35]str = [
 	"argument_str",
 	"argument_small",
 	"argument_three",
@@ -231,6 +251,8 @@ let every: [33]str = [
 	"element",
 	"literal",
 	"capture",
+	"pointer_parameter",
+	"own_copy_first",
 ];
 
 fn main(args: []str, env: []str) -> int
