@@ -669,12 +669,14 @@ static void records_type_ids(void)
          "(none)"},
         {ANTI_TYPE_STRUCT, "Size.descriptor"},
         {ANTI_TYPE_UNION, "(none)"},
-        {ANTI_TYPE_ENUM | ANTI_TYPE_U8 << 8, "(none)"},
+        /* An enum carries the names of its values, and so does a slice of
+           one. */
+        {ANTI_TYPE_ENUM | ANTI_TYPE_U8 << 8, "enum.main.Mode.descriptor"},
         {ANTI_TYPE_PTR | ANTI_TYPE_CLASS << 8, "Inner.descriptor:written"},
         {ANTI_TYPE_PTR | ANTI_TYPE_STRUCT << 8, "Size.descriptor"},
         {ANTI_TYPE_SLICE | ANTI_TYPE_STRUCT << 8, "Size.descriptor"},
         {ANTI_TYPE_PTR | ANTI_TYPE_CLASS << 8, "Inner.descriptor:written"},
-        {ANTI_TYPE_SLICE | ANTI_TYPE_U8 << 8, "(none)"},
+        {ANTI_TYPE_SLICE | ANTI_TYPE_U8 << 8, "enum.main.Mode.descriptor"},
         /* An array holds its element through every level and their
            count. An array of arrays carries a descriptor of its levels,
            and one of a struct reaches the descriptor of the struct. */
