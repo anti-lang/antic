@@ -426,9 +426,9 @@ The driver knows every module of an executable or a shared library at link time.
 A release build of the program `com.example.hello` 2.0.0 for macos-arm64, which names `license = "MIT"` and one attribution line and depends on the path of `com.example.geo` 0.1.0 with its licence file, writes this `NOTICE.txt` beside the program. The bytes between the markers of the program are the same, after the `build` line.
 
 ```text
-package anti.rt 0.2.0 0BSD
+package anti.rt 0.3.0 0BSD
 package com.example.geo 0.1.0 MIT
-package anti 0.2.0 0BSD
+package anti 0.3.0 0BSD
 package com.example.hello 2.0.0 MIT
 attribution Copyright 2026 Example
 text for anti.rt anti

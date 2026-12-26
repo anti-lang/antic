@@ -2,10 +2,10 @@
 
 One entry per released version, the newest first. The release script reads
 the entry of `tools/version` and refuses a release without one. The body of
-the entry becomes the text of the GitHub release. The entry under "Next
-version" is a draft and has no number yet.
+the entry becomes the text of the GitHub release. An entry marked
+"unreleased" is a draft, and takes its date before the release.
 
-## Next version
+## 0.3.0 - unreleased
 
 A smaller language. Most programs written for 0.2.0 need changes before
 they compile, and the compiler names the place of nearly every one.

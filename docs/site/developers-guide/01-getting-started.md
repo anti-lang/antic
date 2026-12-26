@@ -422,14 +422,14 @@ An option follows `bash -s --`, as in `curl -fsSL https://anti-lang.com/install.
 
 ### Install by hand
 
-The same steps as commands, for version 0.2.0 on macos-arm64. The two `openssl` lines are the signature check of the installer.
+The same steps as commands, for version 0.3.0 on macos-arm64. The two `openssl` lines are the signature check of the installer.
 
 ```sh
-package=anti-0.2.0-macos-arm64.tar.xz
-release=https://github.com/anti-lang/antic/releases/download/v0.2.0
+package=anti-0.3.0-macos-arm64.tar.xz
+release=https://github.com/anti-lang/antic/releases/download/v0.3.0
 curl -fsSLO $release/$package
 curl -fsSLO $release/SHA256SUMS
-curl -fsSLO https://anti-lang.com/downloads/anti/0.2.0/SHA256SUMS.sig
+curl -fsSLO https://anti-lang.com/downloads/anti/0.3.0/SHA256SUMS.sig
 curl -fsSLO https://anti-lang.com/keys/release.pem
 openssl dgst -sha256 -binary -out SHA256SUMS.sha256 SHA256SUMS
 openssl pkeyutl -verify -pubin -inkey release.pem -in SHA256SUMS.sha256 -sigfile SHA256SUMS.sig
@@ -441,7 +441,7 @@ antic --version
 anti --version
 ```
 
-Linux spells the digest check `sha256sum --ignore-missing -c SHA256SUMS`. The last two commands print `antic 0.2.0` and `anti 0.2.0`. They find the programs when `~/.local/bin` is on your `PATH`.
+Linux spells the digest check `sha256sum --ignore-missing -c SHA256SUMS`. The last two commands print `antic 0.3.0` and `anti 0.3.0`. They find the programs when `~/.local/bin` is on your `PATH`.
 
 The packages and `SHA256SUMS` stand on GitHub, and the signature and the key on anti-lang.com. A forged release therefore needs both hosts.
 

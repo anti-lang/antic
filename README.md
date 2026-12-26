@@ -76,7 +76,7 @@ run alone with `-P`, take the same `-DANTI_DEPS_DIR`.
 
 ## Installing
 
-Anti 0.2.0 installs with one command on every host. anti-lang.com serves the
+Anti 0.3.0 installs with one command on every host. anti-lang.com serves the
 installers and the signature of the release, and the GitHub release of the tag serves the
 packages. `docs/distribution.md` describes the package of each host and the checks it
 passes.

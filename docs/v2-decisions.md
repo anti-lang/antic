@@ -305,6 +305,14 @@ yes to all, keep the version at 0.2.0
 7. The release is a preview first. Its version is 0.2.0, and `v2` becomes `main` at the
    release.
 
+Version 0.2.0 is the release of v1 of 2026-10-11, so the question came back. Eddie said:
+
+```text
+Yes 0.3.0 is fine. When we are really done with v2 we will call it v2.0.0
+```
+
+8. The preview is 0.3.0, in place of the number in 7. The finished v2 is 2.0.0.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

@@ -693,7 +693,7 @@ pub fn metres(feet: f64) -> f64
 
 | Manifest | Message |
 |---|---|
-| `antic = "9.0"` | `anti: ./anti.toml asks for antic 9.0 and this one is 0.2.0` |
+| `antic = "9.0"` | `anti: ./anti.toml asks for antic 9.0 and this one is 0.3.0` |
 | `default = ["amiga-68k"]` | `anti: anti.toml: [targets] names amiga-68k, which is no target of Anti` |
 | `src = "source"`, with no such directory | `anti: ./source holds no .anti file, so this project has no module` |
 | `"com.example.Units" = { path = "../units" }` | `anti: ./anti.toml: the dependency com.example.Units is no package name` |
@@ -955,13 +955,13 @@ Both kinds of dev build copy their program to the same path, `dist/macos-arm64/d
 Every cached output has a key file beside it. Its first line names the input and the flags.
 
 ```text
-64480d0fc1ee628f08e84917bb75af58bdb9863446e96e420d37d801707e04fe 0.2.0 macos-arm64 armv8.5 g
+64480d0fc1ee628f08e84917bb75af58bdb9863446e96e420d37d801707e04fe 0.3.0 macos-arm64 armv8.5 g
 ```
 
 | Part | Contents |
 |---|---|
 | The digest | the SHA-256 of the input: the source for a library file, the library file for an object |
-| `0.2.0` | the version of antic |
+| `0.3.0` | the version of antic |
 | `macos-arm64`, `armv8.5` | the target and the processor level |
 | `g` or `no-g` | whether the output carries the lines of `-g`. A dev object does, a library file does not |
 | `strict`, `memory-checks` | present when warnings are errors, and when the object carries the memory checks |
@@ -1331,9 +1331,9 @@ Cost: the bytes of the texts in the program, 788 for a small program on macOS. A
 The first lines of the plain form:
 
 ```text
-package antic 0.2.0 MIT
-package anti 0.2.0 MIT
-package anti.rt 0.2.0 0BSD
+package antic 0.3.0 MIT
+package anti 0.3.0 MIT
+package anti.rt 0.3.0 0BSD
 package apsl - APSL-2.0
 package compiler-rt - Apache-2.0 WITH LLVM-exception
 package glibc 2.35-0ubuntu3 LGPL-2.1-or-later
@@ -1342,9 +1342,9 @@ package glibc 2.35-0ubuntu3 LGPL-2.1-or-later
 `anti license --project` in `com.example.hello` prints these lines first.
 
 ```text
-package anti.rt 0.2.0 0BSD
+package anti.rt 0.3.0 0BSD
 package com.example.units 1.2.0 MIT
-package anti 0.2.0 0BSD
+package anti 0.3.0 0BSD
 package com.example.hello 0.1.0 
 text for anti.rt anti
 ```
