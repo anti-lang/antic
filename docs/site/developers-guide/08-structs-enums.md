@@ -1284,7 +1284,7 @@ b0:
 - `deref(size_of i32)` is the size of `c.int`, the underlying type of `Speed`. The load carries the range of the two values.
 - `s.rank()` is a direct call with `&s`, which `opt` may inline, and the constant `LIMIT` is a number in place.
 
-The names of the values are no part of the type. An `f"{k}"` carries them as one constant text, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches the text for the number and writes the name after it. The text of a collection finds the names in a descriptor of the enum, with a record of 48 bytes per name. `anti.json` has the names as well. A release build of a program that needs none of the three holds no names.
+The names of the values are no part of the type. An `f"{k}"` carries them as one constant text, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches the text for the number and writes the name after it. An enum over an unsigned type goes to `Format.natural_name`, which takes a `u64`. The text of a collection finds the names in a descriptor of the enum, with a record of 48 bytes per name. `anti.json` has the names as well. A release build of a program that needs none of the three holds no names.
 
 Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
 

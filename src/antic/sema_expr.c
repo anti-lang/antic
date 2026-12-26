@@ -1321,9 +1321,9 @@ static struct expr *format_side(struct checker *c, struct pos pos, char align,
 }
 
 /* The names of the enum t as one text, `<value>=<name>;` for each, which
-   `Format.name` reads. */
+   `Format.name` and `Format.natural_name` read. */
 static struct expr *enum_names(struct checker *c, struct pos pos,
-                               const struct type *t)
+                               const struct type *t, bool is_signed)
 {
     struct expr *e = sema_new_node(c, EXPR_STRING, pos);
     struct text names = {0};
@@ -1331,7 +1331,10 @@ static struct expr *enum_names(struct checker *c, struct pos pos,
     size_t i;
 
     for (i = 0; i < t->field_count; i++) {
-        text_appendf(&names, "%" PRId64 "=%.*s;", (int64_t)t->fields[i].number,
+        uint64_t number = t->fields[i].number;
+        text_appendf(&names, "%s%" PRIu64 "=%.*s;",
+                     is_signed && (int64_t)number < 0 ? "-" : "",
+                     is_signed && (int64_t)number < 0 ? 0 - number : number,
                      (int)t->fields[i].name.length, t->fields[i].name.text);
     }
     kept = arena_alloc(c->arena, names.length + 1);
@@ -1439,9 +1442,15 @@ static struct expr *format_value_call(struct checker *c,
                           args, 1);
     }
     if (t->kind == TYPE_ENUM) {
-        args[0] = format_cast(c, value, TYPE_NAME_INT);
-        args[1] = enum_names(c, pos, t);
-        return format_put(c, pos, names->out, FORMAT_NAME, args, 2);
+        /* An enum over an unsigned integer goes out as a `u64`, as that
+           integer does, since a value may lie above the largest `int`, by
+           T1750 of docs/audit/tests-findings.md. */
+        bool is_signed = types_is_signed(t->base) || t->base->kind == TYPE_CWCHAR;
+        args[0] = format_cast(c, value,
+                              is_signed ? TYPE_NAME_INT : TYPE_NAME_U64);
+        args[1] = enum_names(c, pos, t, is_signed);
+        return format_put(c, pos, names->out,
+                          is_signed ? FORMAT_NAME : FORMAT_NATURAL_NAME, args, 2);
     }
     if (t->kind == TYPE_PARAM && sema_meets_text(c, t)) {
         return format_local(c, pos, names->out);

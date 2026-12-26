@@ -637,33 +637,56 @@ pub struct Format
 	/// none. `names` holds `<value>=<name>;` for each name of an enum.
 	fn name(out: *Sink, value: int, names: str)
 	{
-		/* DESIGN: antic writes the names of the enum as one text per use, so
-		   an enum that no literal writes costs nothing. The first of two
-		   names with one value stands for it. */
 		let digits: [20]byte = [0; 20];
 		let count = put_int(digits[0..20], 0, value);
-		let at = 0;
-		while at < names.len do {
-			let same = 0;
-			while same < count && names[at + same] == digits[same] do {
-				same += 1;
-			}
-			let found = same == count && names[at + same] == 0x3D;
-			while names[at] != 0x3D do {
-				at += 1;
-			}
-			let first = at + 1;
-			while names[at] != 0x3B do {
-				at += 1;
-			}
-			if found {
-				put(out, names[first..at]);
-				return;
-			}
+		put_name(out, digits[0..count], names);
+	}
+
+	/// The same for an enum over an unsigned integer, whose values may pass the
+	/// range of `int`.
+	fn natural_name(out: *Sink, value: u64, names: str)
+	{
+		let digits: [20]byte = [0; 20];
+		let at = 20;
+		let rest = value;
+		while true do {
+			at -= 1;
+			digits[at] = 0x30 + (rest % 10) as byte;
+			rest = rest / 10;
+			if rest == 0 { break; }
+		}
+		put_name(out, digits[at..20], names);
+	}
+}
+
+/// Write the name that `names` gives the number `digits`, or `digits` when it
+/// gives none.
+fn put_name(out: *Sink, digits: []byte, names: str)
+{
+	/* DESIGN: antic writes the names of the enum as one text per use, so
+	   an enum that no literal writes costs nothing. The first of two
+	   names with one value stands for it. */
+	let at = 0;
+	while at < names.len do {
+		let same = 0;
+		while same < digits.len && names[at + same] == digits[same] do {
+			same += 1;
+		}
+		let found = same == digits.len && names[at + same] == 0x3D;
+		while names[at] != 0x3D do {
 			at += 1;
 		}
-		out.write(digits[0..count]);
+		let first = at + 1;
+		while names[at] != 0x3B do {
+			at += 1;
+		}
+		if found {
+			put(out, names[first..at]);
+			return;
+		}
+		at += 1;
 	}
+	out.write(digits);
 }
 
 /// Write the bytes of `s` into `out`.

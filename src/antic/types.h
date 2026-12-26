@@ -394,6 +394,7 @@ struct type *types_object(struct types *types);
 #define FORMAT_TRUTH "truth"
 #define FORMAT_LETTER "letter"
 #define FORMAT_NAME "name"
+#define FORMAT_NATURAL_NAME "natural_name"
 #define LANG_ERROR "Error"
 #define LANG_SOURCE_LOCATION "SourceLocation"
 #define LANG_STACK_TRACE "StackTrace"

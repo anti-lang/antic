@@ -1,0 +1,49 @@
+//! An enum over `u64` whose values pass the range of `int`: its text, `==`,
+//! `switch`, `hash`, JSON and the conversions. [W-5] [LIB-14]
+import anti.collection.{List, Map};
+import anti.io;
+import anti.json;
+
+enum Far: u64
+{
+	Most = 18446744073709551615,
+	One = 1,
+	Half = 9223372036854775808,
+}
+
+/// A value that no name stands for.
+fn unnamed() -> Far
+{
+	let raw: u64 = 9223372036854775809;
+	return *(&raw as *Far);
+}
+
+fn which(f: Far) -> str
+{
+	switch f {
+		Far.Most => { return "most"; },
+		Far.One => { return "one"; },
+		Far.Half => { return "half"; },
+	}
+}
+
+fn main() -> int
+{
+	let most = Far.Most;
+	io.println(f"{most} {Far.One} {Far.Half} {unnamed()}");
+	let l = List<Far> { };
+	l.push(most);
+	l.push(unnamed());
+	io.println(f"{l}");
+	io.println(f"{most == Far.Most} {most == Far.Half} {unnamed() == unnamed()}");
+	io.println(f"{which(most)} {which(Far.Half)}");
+	let m = Map<Far, int> { };
+	m.set(Far.Most, 1);
+	m.set(Far.Half, 2);
+	io.println(f"{m.get(most) ?? 0} {m.get(Far.Half) ?? 0} {most.hash() == Far.Most.hash()}");
+	let top: u64 = 18446744073709551615;
+	io.println(f"{most as u64} {top as Far}");
+	json.write(io.out(), &l);
+	io.println("");
+	return 0;
+}
