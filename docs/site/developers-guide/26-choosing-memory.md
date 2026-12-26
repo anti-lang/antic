@@ -22,11 +22,12 @@ Go down the table and stop at the first line that fits.
 
 | What you have | The shape | Section |
 |---|---|---|
-| a text, or parts of a text such as its lines | a `str`, a `[]str` or a `text.Builder` | [Texts](#texts) |
 | things that appear and end many times a second | a pool: a row made up front, and a count | [Things that come and go](#things-that-come-and-go) |
 | things that lead to each other: a tree, a family | one object for each, with pointers between them | [A tree](#a-tree) |
 | values that you find by a key | a `Map`, or a `Set` for keys alone | [A collection](#a-collection) |
+| only the last hundred of a row that goes on | a ring: a row of fixed length and a count | [The last ones of a row](#the-last-ones-of-a-row) |
 | a row that grows | a `List` | [A collection](#a-collection) |
+| one text, or the parts of one text that you already have | a `str`, a `[]str` or a `text.Builder` | [Texts](#texts) |
 | a row whose length you learn once, while the program runs | `alloc [n]T` | [A row of a computed length](#a-row-of-a-computed-length) |
 | a short row whose length you know while you write | an array `[N]T` | [An array in the frame](#an-array-in-the-frame) |
 | one thing | its own type, `T` | |
@@ -37,9 +38,9 @@ Go down this table in the same way.
 
 | Who uses it | Where it goes | Section |
 |---|---|---|
-| two threads or more | in an `Atomic`, a `Locked` or a `Channel` from `alloc` | [Things that threads share](#things-that-threads-share) |
+| two threads or more | an `Atomic` for one number, a `Locked` for data that all of them change, a `Channel` for jobs handed from one to another. Each comes from `alloc` | [Things that threads share](#things-that-threads-share) |
 | two objects or more, which store its address | with one owner. The others hold a plain pointer | [One object, several users](#one-object-several-users) |
-| functions all over the program | in an object that `main` makes and passes on. One number or flag may be a module variable | [Something the whole program uses](#something-the-whole-program-uses) |
+| functions all over the program | in an object that `main` makes and passes on. One number, one flag or a small struct of numbers may be a module variable | [Something the whole program uses](#something-the-whole-program-uses) |
 | one object, as long as that object lives | in a field. An `own` field when it may be absent or replaced | [An inline field](#an-inline-field), [An own field](#an-own-field) |
 | the caller of the function that makes it | in the `return`: a number, a struct, a new text, or the pointer of an `alloc` | [Texts](#texts), [An object from alloc](#an-object-from-alloc) |
 | one function, and those it calls | in a `let` | [A local](#a-local) |
@@ -53,7 +54,7 @@ The second line needs a choice of yours. **Ask who decides that the thing is gon
 | lines of a file, sorted and printed | parts of a text | one function | the bytes and `text.split` in two `let`, each with `defer delete` |
 | enemies that appear and die 50 times a second | many that come and go | one object, the game | a field with a pool |
 | settings read from a file | one thing | the whole program | `let settings = Settings(path) catch fatal;` in `main`, then `&settings` to each function |
-| an image that three windows show | one thing | three objects | `own image: *Image` in the program object, `?*Image` in each window |
+| an image that three windows show | one thing | three objects | `own image: *Image` in the program object, which comes from `alloc`, and `?*Image` in each window |
 | a family tree, also with two parents | things that lead to each other | several objects | `own all: List<*Person>` in one object, and plain pointers between the persons |
 | a counter of eight threads | one thing | threads | `alloc thread.Atomic<int> { }` |
 | a text that a function returns | a text | the caller | `return text.format(f"...");`, and the caller deletes it |
@@ -181,9 +182,9 @@ fn main() -> int
 
 ### Something the whole program uses
 
-One number or one flag, such as `verbose` or a count of calls, may be a module variable: `pub let verbose: bool = false;` outside every function. It allocates nothing and is there for the whole run.
+One number, one flag or a small struct of numbers may be a module variable: `pub let verbose: bool = false;` outside every function. It allocates nothing and is there for the whole run.
 
-Everything larger goes into an object that `main` makes. Settings from a file are the usual example. They hold texts and are read once, and many functions use them.
+Everything larger, and everything with a text from outside, goes into an object that `main` makes. Settings from a file are the usual example. They hold texts and are read once, and many functions use them.
 
 ```anti
 //! name: settings
@@ -328,7 +329,7 @@ fn main() -> int
 
 `main` owns the count, and the workers use it without owning it. So `main` waits with `join` for every job before its block ends and the `defer` runs. A `return` between `start` and `join` would delete what a job still uses. With `let sum = thread.Atomic<int> { };` and `&sum`, the compiler refuses the `start`.
 
-- **Cost.** One allocation for a `Locked` or an `Atomic`, four for a `Channel`, and none for a `with`, a `send` or a `recv` in a release build. A `List` inside a `Locked` still takes its own blocks as it grows.
+- **Cost.** One allocation for a `Locked` or an `Atomic`, four for a `Channel` (the object and its three blocks), and none for a `with`, a `send` or a `recv` in a release build. A `List` inside a `Locked` still takes its own blocks as it grows.
 - **Not when** the threads can work apart. `thread.parallel` gives each worker its own part of a slice and collects the results, and nothing is shared.
 
 [Chapter 13]({{% relref "13-threads" %}}) shows a `Locked` and a `Channel` at work.
@@ -390,11 +391,12 @@ work with a saw
 
 - **Cost.** One allocation per part, and 8 bytes in the object.
 - **Not when** another object owns the thing already. Two owners delete it twice.
+- **Not on a fixed array.** `own lines: [100]str` is refused. Write `own lines: []str` and fill it with `alloc [100]str`.
 - **When you outgrow it.** For many parts take an `own` list of pointers. For parts that never differ in class take a list of structs.
 
 ### A row of a computed length
 
-Use `alloc [n]T` when you learn the length once and it never changes: the pixels of a picture, the cells of a board.
+Use `alloc [n]T` when you learn the length once and it never changes. Examples are the pixels of a picture and the cells of a board whose size the user picks.
 
 ```anti
 //! name: board
@@ -457,6 +459,58 @@ The choice that matters is what the elements are.
 
 `own` stands on a field of a class alone. A list in a `let` that holds the only pointers to its objects needs `collection.delete_all(&all);` in a `defer`.
 
+A word count needs no copies while the text is there. The keys are views into it:
+
+```anti
+//! name: words
+import anti.collection.{Map};
+import anti.io;
+import anti.text;
+
+fn main() -> int
+{
+	let words = text.split("a rose is a rose", " ");
+	defer delete(words);
+	let counts = Map<str, int> { };
+	for word in words {
+		counts.set(word, (counts.get(word) ?? 0) + 1);
+	}
+	for (word, n) in counts {
+		io.println(f"{word} {n}");
+	}
+	return 0;
+}
+```
+
+```text output
+a 2
+rose 2
+is 1
+```
+
+When the counts must outlive the text, the map owns copies of its keys. Mind one trap. `set` on a key that is there already keeps the old key, so the new copy stays yours to delete.
+
+```anti
+import anti.collection.{Map};
+import anti.text;
+
+class Words
+{
+	own counts: Map<str, int>,
+
+	pub fn add(self, word: str)
+	{
+		let key = text.copy(word);
+		if let n = self.counts.get(key) {
+			self.counts.set(key, n + 1);
+			delete(key);
+			return;
+		}
+		self.counts.set(key, 1);
+	}
+}
+```
+
 `own all: List<*Ship>` stands in the fleet of [One object, several users](#one-object-several-users), with a function that adds one and a function that ends one.
 
 Enemies that come and go many times a second belong in a [pool](#things-that-come-and-go).
@@ -464,6 +518,65 @@ Enemies that come and go many times a second belong in a [pool](#things-that-com
 - **Cost.** An empty collection allocates nothing. A list takes a new block each time it is full, twice as large as the last. A thousand `push` take 8 blocks in turn.
 - **Not when** the number is fixed. An array or one `alloc [n]T` is smaller and has no growth.
 - **When you outgrow it.** When finding an element in a list takes the time, add a `Map` beside it. When the growth itself is in the way, make a [pool](#things-that-come-and-go).
+
+### The last ones of a row
+
+A chat window shows the last lines alone. `remove(0)` on a `List` gives such a row, and moves every other element one place down each time. For a dozen lines that does no harm. For many, take a **ring**: a row of fixed length, where the newest element takes the place of the oldest.
+
+```anti
+//! name: ring
+import anti.io;
+import anti.text;
+
+class Chat
+{
+	own lines: []str,
+	count: int = 0,
+
+	fn construct(self, most: int) { self.lines = alloc [most]str; }
+
+	pub fn say(self, line: str)
+	{
+		let slot = &self.lines[self.count % self.lines.len];
+		let fresh = text.copy(line);
+		delete(*slot);
+		*slot = fresh;
+		self.count += 1;
+	}
+
+	pub fn print(self)
+	{
+		let first = 0;
+		if self.count > self.lines.len {
+			first = self.count - self.lines.len;
+		}
+		for i in first..self.count {
+			io.println(self.lines[i % self.lines.len]);
+		}
+	}
+}
+
+fn main() -> int
+{
+	let chat = Chat(3);
+	for line in ["hi", "hello", "tea?", "yes", "bye"] {
+		chat.say(line);
+	}
+	chat.print();
+	return 0;
+}
+```
+
+```text output
+tea?
+yes
+bye
+```
+
+`count % len` is the next place, and it starts again at 0 after the last one. The ring copies each line and deletes the one that it replaces. The places start as `""`, which may be deleted too.
+
+- **Cost.** One allocation for the row, and one per text. A ring of numbers or structs allocates nothing after its start.
+- **Not when** you need all elements. A ring forgets.
 
 ### `mem.Arena`
 
@@ -798,7 +911,7 @@ cas has mother ann with 1 child
   ann ends
 ```
 
-No person owns another, so the order in which they end does no harm. A person who leaves the family early is the case of [One object, several users](#one-object-several-users).
+No person owns another, so the order in which they end does no harm, as long as no `destruct` follows a link. The person behind it may be gone already. Names read from a file need a copy: `own name: str` in `Person`, and `name: text.copy(name)` in `add`. A person who leaves the family early is the case of [One object, several users](#one-object-several-users).
 
 **A deep tree** has one limit. The end of a leaf calls the end of the leaf below it, and each call has a frame. `walk` calls itself in the same way. Words in random order give a depth of a few dozen. Words that arrive sorted give a chain, where each leaf is one level deeper than the last. A chain of a million nodes overflowed the stack at its end, in a release build on a Mac. One of 100,000 did so under `anti run`.
 
@@ -940,7 +1053,7 @@ A cache needs a limit from the start. The one above throws everything away when 
 When the answers are objects or texts, the cache owns them. Hold the map in an `own` field, and empty it with `collection.delete_all(&self.known)`. `clear()` would lose them. Two things follow.
 
 - An answer that you handed out ends when the cache is emptied. The caller uses it at once, or copies it.
-- An `own` map deletes its keys too. So make a key of type `str` with `text.copy`.
+- An `own` map deletes its keys too. So make a key of type `str` with `text.copy`, and only for a key that is not there yet. [A collection](#a-collection) shows how.
 
 ### Texts read from a file
 
@@ -987,7 +1100,7 @@ fn main() -> int
 4 plum
 ```
 
-`sort_by` moves the views and copies no letter. The bytes and the views stand in one object, so they end together. When one function does all the work, two locals with `defer delete` do the same without a class. `all` has no `own`. An `own []str` would delete each text, and these are parts of `bytes`. So `destruct` deletes the slice alone.
+`sort_by` moves the views and copies no letter. The bytes and the views stand in one object, so they end together. When one function does all the work, two locals with `defer delete` do the same without a class. `all` has no `own`. An `own []str` would delete each text, and these are parts of `bytes`. So `destruct` deletes the slice alone. A file that ends with a newline gives one empty text at the end.
 
 | Form, for 1000 lines after the file is read | Requests | What it needs |
 |---|---:|---|

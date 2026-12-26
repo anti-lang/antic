@@ -232,7 +232,7 @@ fn main() -> int
 sum 77, computed 2 times
 ```
 
-`slots` keeps its four prices between the calls, which a local of `price` could not do. `price` returns the address of nothing. It hands out a number, and a copy of a number needs no owner.
+`slots` keeps its four prices between the calls, which a local of `price` could not do. `price` returns no address. It returns a number, and a copy of a number needs no owner.
 
 Nobody ends a module variable, and it allocates nothing. Its value is a constant expression, so it cannot start with the result of a call. Three limits follow.
 
@@ -467,7 +467,7 @@ The table explains three things that surprise at first.
 
 **A part of a text is free.** `name[0..3]` makes a new address and a new length. It copies no letter. That is also why the part ends when the text ends.
 
-**A function literal sees the variables themselves.** It holds the address of the frame, so it reads and writes the caller's variables. For the same reason it may stand as an argument alone, and never in a field.
+**A function literal sees the variables themselves.** It holds the address of the frame, so it reads and writes the caller's variables. For the same reason it may stand only as an argument of a call, and never in a field.
 
 ## The lines that allocate
 
@@ -729,7 +729,7 @@ This is a list to look things up in. It holds the whole library but graphics and
 | `args.Parser` | two, which double when they are full |
 | `thread.start` | two per job, until `join`. The first use of the pool takes one per thread, and one for the table of the handles |
 | `thread.parallel` | the results, yours to delete, and the same few at the first use |
-| `thread.Channel` | three, when it is made |
+| `thread.Channel` | three when it is made, beside the one of its `alloc` |
 | `f"{list}"` of a `List`, a `Map` or a `Set` | one per element, key and value for its text, given back at once |
 
 These never allocate:
