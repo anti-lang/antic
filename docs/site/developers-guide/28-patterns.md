@@ -39,6 +39,8 @@ Every pattern has the same parts: the problem, the program, how it works, and th
 
 Two words come back often. An object **owns** another when it deletes it at its own end. It **borrows** another when it only points to it, and somebody else deletes it. [Chapter 25]({{% relref "25-memory-model" %}}) explains both from the start.
 
+If you come from Java or Python, read [Habits from other languages](#habits-from-other-languages) first. Those tables are short, and they save the most time.
+
 ## Structures of objects
 
 ### A list of several kinds
@@ -229,7 +231,7 @@ fn main() -> int
 
 ### A graph by index
 
-Stations of a metro are joined in any direction, in rings too. No station is inside another, so there is no natural owner among them.
+Stations of a metro are joined in any direction, in rings too. No station is inside another, so there is no natural owner among them. The network owns them all, and a station names its neighbours by their index in that list. A station holds a `List`, so it is a class, and the network holds it by pointer.
 
 ```anti
 //! name: metro
@@ -389,9 +391,16 @@ fn main() -> int
 bob removed: true, ann came 3 times
 ```
 
-A map does not copy its keys. So the name needs an owner, and that is the member itself. It makes its copy once, and the map uses that same text as its key. When a member goes, first its entry leaves the map and then the member is deleted, name and all.
+```text
+by_name:   key ---------+
+           value --+    |
+                   v    v
+             Member    name: "ann"     the member owns this text
+```
 
-The name is private, because a change of it would leave the map with a wrong key. The map is a plain field here, and `destruct` deletes the members. An `own` map would delete its keys as well, and then each name would be deleted twice.
+A map does not copy its keys. So the name needs an owner, and that is the member. The key is a view of the name in the member. When a member goes, first its entry leaves the map and then the member is deleted, name and all.
+
+The map is a plain field, and `destruct` deletes the members. An `own` map would delete its keys as well, and then each name would be deleted twice. The name is private, because a change of it would leave the map with a wrong key.
 
 - Take it when objects are looked up by a text and also removed.
 - Cost: one block for the member and one for its name. A lookup takes the same time in a small and in a large club.
@@ -472,7 +481,7 @@ the target is gone, look for another
 The tower holds a number, the id. To use it, it asks the world, and the answer may be `none`. So the question "is it still there?" cannot be forgotten. The world hands out each number once. An old number therefore never names a new enemy.
 
 - Take it when an object can go away while others still refer to it: enemies, open documents, sessions of users.
-- Cost: a lookup in the map for each use, which hashes one number.
+- Cost: one block per enemy, and a lookup in the map for each use. When many come and go and nobody refers to them by number, a pool of [chapter 26]({{% relref "26-choosing-memory" %}}) is faster and allocates nothing.
 - Avoid storing the pointer that `find` gave. It is good until the next change of the world. Keep the number and ask again.
 
 ## Behaviour
@@ -597,6 +606,8 @@ row 2, seat 2 is free
 row 2, seat 3 is free
 ```
 
+`for seat in &self.seats` gives the address of each seat, because of the `&`. So a change through `seat` changes the hall and not a copy.
+
 The function in the braces is written on the spot, and it uses `wanted` of `main` directly. Such a function is called a closure. It reads and changes the variables around it, and it does not copy them. That is safe because of one rule: a closure stands as an argument alone. It cannot be stored or returned, so it never outlives those variables.
 
 ```anti refused
@@ -622,7 +633,7 @@ For code that is kept for later there are two forms. A field of a function type 
 
 ### Events as values
 
-A game changes its state, and the sound and the screen must react. The game should not know about either.
+A game changes its state, and three parts must hear of it: the sound, the screen and the log. The game should not know about any of them.
 
 ```anti
 //! name: events
@@ -661,32 +672,60 @@ class Match
 	}
 }
 
+fn sound(event: Event)
+{
+	if event.what == What.Scored {
+		io.println("sound: beep");
+	}
+}
+
+fn screen(event: Event)
+{
+	switch event.what {
+		What.Scored => io.println(f"screen: a point for player {event.player}"),
+		What.Won => io.println(f"screen: player {event.player} wins"),
+	}
+}
+
+fn log(event: Event)
+{
+	io.println(f"log: {event.what as int} {event.player}");
+}
+
 fn main() -> int
 {
 	let game = Match { };
 	for player in [0, 1, 0, 0] {
 		game.score(player);
-		while true do {
-			let event = game.next_event() else { break; };
-			switch event.what {
-				What.Scored => io.println(f"beep for player {event.player}"),
-				What.Won => io.println(f"player {event.player} wins"),
-			}
-		}
+	}
+	while true do {
+		let event = game.next_event() else { break; };
+		sound(event);
+		screen(event);
+		log(event);
 	}
 	return 0;
 }
 ```
 
 ```text output
-beep for player 0
-beep for player 1
-beep for player 0
-beep for player 0
-player 0 wins
+sound: beep
+screen: a point for player 0
+log: 0 0
+sound: beep
+screen: a point for player 1
+log: 0 1
+sound: beep
+screen: a point for player 0
+log: 0 0
+sound: beep
+screen: a point for player 0
+log: 0 0
+screen: player 0 wins
+log: 1 0
 ```
 
-The match writes down what happened, as small values in a list. The loop around it takes them out and reacts. Nobody holds a pointer to anybody, so nothing can be left pointing at an object that is gone. A test reads the events and needs neither sound nor screen.
+The match writes down what happened, as small values in a list. The loop takes each one out and hands it to every part. A fourth part is one more line there. Nobody holds a pointer to anybody, so nothing can be left pointing at an object that is gone. A test reads the events and needs neither sound nor screen.
 
 - Take this first, before listeners. Any program with a main loop can use it.
 - Cost: 16 bytes per event, in a list that keeps its room. `remove(0)` moves the events behind it, which is nothing for a handful. For thousands per turn, walk the list and `clear()` it.
@@ -778,6 +817,8 @@ alarm: 200 is over 180
 alarm: 230 is over 220
 ```
 
+`keep self` in the `construct` says that somebody stores the address of the new alarm: the oven does. So an alarm must stay at one address, and it comes from `alloc`. The `listen` stands last, when the fields have their values.
+
 The danger is a listener that ends while the oven still points to it. If nobody told the oven, the next `set` calls a function of a deleted object. Neither the compiler nor the oven can see that. A run with the memory checks does, and this is the start of its report for a program without `unlisten`:
 
 ```text
@@ -795,72 +836,64 @@ The oven must live longer than its alarms, because each alarm calls it at the en
 
 ### A cache
 
-Some answers take long to compute, and the same question comes again. Keep the answers.
+Some answers take long to get, and the same question comes again. Keep the answers. The simple case, with numbers, is in [chapter 26]({{% relref "26-choosing-memory" %}}). Here the answers are texts, so somebody has to own them. A program reads small files again and again:
 
 ```anti
 //! name: cache
 import anti.collection.{Map};
+import anti.fs;
 import anti.io;
+import anti.text;
 
-const MOST_ENTRIES: int = 1000;
+const MOST_FILES: int = 100;
 
-/// The number of steps from `n` to 1 when an even number is halved and an odd
-/// one is tripled and gets 1.
-fn count_steps(n: int) -> int
+/// The bytes of files that were read before.
+class Files
 {
-	let steps = 0;
-	while n != 1 do {
-		if n % 2 == 0 {
-			n = n / 2;
-		} else {
-			n = 3 * n + 1;
-		}
-		steps += 1;
-	}
-	return steps;
-}
+	own known: Map<str, []byte>,
+	pub reads: int = 0,
 
-class Steps
-{
-	known: Map<int, int>,
-	pub computed: int = 0,
-
-	pub fn of(self, n: int) -> int
+	/// The bytes of the file `path`, which may fail. They stay the cache's. Use
+	/// them before the next call, which may empty the cache.
+	pub fn bytes_of(self, path: str) -> []byte may fail
 	{
-		if let steps = self.known.get(n) {
-			return steps;
+		if let found = self.known.get(path) {
+			return found;
 		}
-		let steps = count_steps(n);
-		self.computed += 1;
-		if self.known.len() == MOST_ENTRIES {
-			self.known.clear();
+		let data = try fs.read_file(path);
+		self.reads += 1;
+		if self.known.len() == MOST_FILES {
+			collection.delete_all(&self.known);
 		}
-		self.known.set(n, steps);
-		return steps;
+		self.known.set(text.copy(path), data);
+		return data;
 	}
 }
 
 fn main() -> int
 {
-	let steps = Steps { };
+	fs.write_file("page.txt", b"welcome") catch fatal;
+	let files = Files { };
 	let sum = 0;
-	for n in [27, 97, 27, 27, 97] {
-		sum += steps.of(n);
+	for i in 0..5 {
+		let data = files.bytes_of("page.txt") catch fatal;
+		sum += data.len;
 	}
-	io.println(f"{sum} steps, {steps.computed} of 5 computed");
+	io.println(f"{sum} bytes given, {files.reads} file read");
+	fs.remove("page.txt") catch fatal;
 	return 0;
 }
 ```
 
 ```text output
-569 steps, 2 of 5 computed
+35 bytes given, 1 file read
 ```
 
-`of` looks in the map first and computes only when it finds nothing. The caller does not see the difference. The limit belongs to the pattern. A map without one grows as long as the program runs. Here a full cache starts again from empty, which is the shortest rule that works.
+`bytes_of` looks in the map first and reads only when it finds nothing. The `own` map deletes its keys and its values, so the key is a copy that the map may delete. The limit belongs to the pattern, since a map without one grows as long as the program runs. A full cache is emptied with `delete_all`, which frees what it holds. `clear()` would lose it.
 
-- Take it after you have measured that the computing is what takes the time. [Chapter 21]({{% relref "21-performance#finding-what-is-slow" %}}) shows how.
-- Cost: 144 bytes for the map and three blocks that grow with its entries.
-- Avoid caching an answer that depends on more than the question. If the answer also depends on a file or on the time, the cache keeps giving the old one.
+- Take it after you have measured that getting the answer is what takes the time. [Chapter 21]({{% relref "21-performance#finding-what-is-slow" %}}) shows how.
+- Cost: a block for each key and each answer, and three blocks for the map.
+- Avoid caching an answer that depends on more than the question. When `page.txt` changes, this cache keeps giving the old text.
 
 ### Undo and redo
 
@@ -943,7 +976,98 @@ Each change is written down with the value before and the value after. `undo` mo
 - Cost: 24 bytes per change, and nothing for the cells that did not change. The list grows with every change, so drop the oldest ones past a limit.
 - Avoid a copy of the whole document per step, unless the document is small. And write `before` down before you change the cell, or it holds the new value.
 
-For a change that is more than a value, such as "delete three pages", let each kind of change be a class. An interface with `undo` and `redo` stands in place of the struct.
+A drawing has changes of several kinds: a shape is added, or one is moved. Then each kind is a class behind an interface, and it holds what it needs to go both ways:
+
+```anti
+//! name: drawing
+import anti.collection.{List};
+import anti.io;
+
+struct Shape
+{
+	x: int,
+	y: int,
+}
+
+interface Step
+{
+	fn redo(self, shapes: *List<Shape>);
+	fn undo(self, shapes: *List<Shape>);
+}
+
+class Added implements Step
+{
+	shape: Shape,
+
+	pub fn redo(self, shapes: *List<Shape>) { shapes.push(self.shape); }
+
+	pub fn undo(self, shapes: *List<Shape>) { shapes.pop(); }
+}
+
+class Moved implements Step
+{
+	index: int,
+	right: int,
+
+	pub fn redo(self, shapes: *List<Shape>) { shapes.items()[self.index].x += self.right; }
+
+	pub fn undo(self, shapes: *List<Shape>) { shapes.items()[self.index].x -= self.right; }
+}
+
+class Drawing
+{
+	pub shapes: List<Shape>,
+	own done: List<*Step>,
+	own undone: List<*Step>,
+
+	/// Do `step` and keep it. The drawing deletes it.
+	pub fn run(self, keep step: *Step)
+	{
+		step.redo(&self.shapes);
+		self.done.push(step);
+		collection.delete_all(&self.undone);
+	}
+
+	pub fn undo(self)
+	{
+		let step = self.done.pop() else { return; };
+		step.undo(&self.shapes);
+		self.undone.push(step);
+	}
+
+	pub fn redo(self)
+	{
+		let step = self.undone.pop() else { return; };
+		step.redo(&self.shapes);
+		self.done.push(step);
+	}
+}
+
+fn main() -> int
+{
+	let drawing = Drawing { };
+	drawing.run(alloc Added { shape: Shape { x: 1, y: 1 } });
+	drawing.run(alloc Moved { index: 0, right: 5 });
+	io.println(f"moved to {drawing.shapes[0].x}");
+	drawing.undo();
+	io.println(f"back at {drawing.shapes[0].x}");
+	drawing.undo();
+	io.println(f"{drawing.shapes.len()} shapes");
+	drawing.redo();
+	drawing.redo();
+	io.println(f"again at {drawing.shapes[0].x}");
+	return 0;
+}
+```
+
+```text output
+moved to 6
+back at 1
+0 shapes
+again at 6
+```
+
+`run` does a new step and keeps it, and the two lists own their steps. A step that was undone and can no longer be redone is deleted by `delete_all`. For "delete a shape", write a third class that keeps the shape and its place. Nothing else changes.
 
 ## Text and commands
 
@@ -959,7 +1083,7 @@ product = atom { "*" atom }
 atom    = number | "(" sum ")"
 ```
 
-`{ }` means "any number of times" and `|` means "or". Then each rule becomes one function, which reads its part and steps over it:
+`{ }` means "any number of times" and `|` means "or". Then each rule becomes one function, which reads its part and steps over it. `b"+"` is the text `+` as bytes, so `b"+"[0]` is the one byte of it:
 
 ```anti
 //! name: calculator
@@ -1083,7 +1207,7 @@ fn main() -> int
 
 The order of the operators comes out by itself. `sum` calls `product`, so the `*` is done before the `+` sees the result. An atom in brackets calls `sum` again, and that is how brackets work to any depth.
 
-`b"+"[0]` is the byte of the letter `+`. The position in each error counts from 1, as a person does.
+The position in each error counts from 1, as a person does.
 
 - Take it for formulas, filters, and small files with a structure of their own. For a line such as `name = value`, `text.find` and `text.split` are enough.
 - Cost: nothing from the heap when the text is right. Each open bracket takes three calls deep, so an input of a million brackets would use up the stack. Count the depth and fail when strangers write the input.
@@ -1194,7 +1318,7 @@ The table holds the name, the help text and the function of each command, side b
 
 `parse_cents` stands between the user and the account. Without its limits, `in -900` would take money out, and a huge number would overflow the sum.
 
-The table is a local of `main`, because a constant cannot hold a function. `run_line` takes it as a parameter.
+The table is a local of `main`. A `const` holds numbers, texts and structs or arrays of them, and never a function. So `run_line` takes the table as a parameter.
 
 - Take it from the fourth command on. For three, an `if` for each is shorter.
 - Cost: 40 bytes per command, and a comparison of the name with each entry.
@@ -1516,9 +1640,11 @@ name 2 is empty
 8 bytes in the file
 ```
 
+`self.file = try fs.open(...)` works because an `fs.File` is a struct, a small handle, so `=` copies it. An object of a class could not be put into the field like that.
+
 `write_all` never mentions closing. A class object ends when its block ends, whichever way that happens, and its `destruct` closes the file. Even the `fail` in the middle of the loop goes through it.
 
-One thing cannot be left to `destruct`. Writing to a file may fail late, for example when the disk is full, and a `destruct` cannot fail. So `finish` reports that, and `write_all` calls it as its last step.
+A call may stand alone on its line when its function is not marked `may fail`. `write` of a file is such a function, although a disk can be full. The file remembers the first write that went wrong, and `flush` fails with it. A `destruct` cannot fail, so it cannot report that. So `finish` does, and `write_all` calls it as its last step.
 
 For a resource that you use in one function only, write no class. Put a `defer` on the line after the opening:
 
@@ -1532,6 +1658,8 @@ defer file.close();
 - Avoid `defer` far from the opening. Between the two lines, a `try` would leave the resource open.
 
 ### A handle of C
+
+Skip this pattern unless you call C. It builds on [chapter 17]({{% relref "17-c-interop" %}}).
 
 A C library gives a pointer from an `open` function and wants it back in a `close` function. C programmers have to remember both. Wrap the pair in a class once.
 

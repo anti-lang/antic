@@ -436,7 +436,7 @@ fn main() -> int
 
 `delete(guest)` ends the name with the guest, after the entry has left the map.
 
-Both ways free each `str` as well, the keys of a map among them. Such a collection holds heap text alone, made with `text.copy` for a literal. A program that frees the text of a literal stops or crashes. A map with literals as keys needs no copy when a loop deletes the values alone.
+The teardown of an `own` field and `delete_all` free each `str` as well, the keys of a map among them. Such a collection holds heap text alone, made with `text.copy` for a literal. A program that frees the text of a literal stops or crashes. A map with literals as keys needs no copy when a loop deletes the values alone.
 
 ```anti
 import anti.collection.{Map, delete_all};

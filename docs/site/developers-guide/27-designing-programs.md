@@ -49,11 +49,19 @@ Shop
 
 The lines of the drawing are the answer to the third question. A bike has no line to the shop, because no question so far needs one. "Which bikes are free?" goes from the shop to its bikes. "Who has bike 2?" goes from a bike to its hire. Draw a line only when a question walks along it. Each line is something the program has to keep right later.
 
-Now give each line a word. The shop owns its bikes: when the shop is gone, so are they. A bike has a hire or has none.
+Now give each line a word. The word picks the type of the field:
+
+| Word | Meaning | Type of the field |
+|---|---|---|
+| owns | when the shop is gone, so are its bikes | `own List<*Bike>` |
+| has, or has none | a bike has a hire, or it is free | `?Hire` |
+| knows | it points to a thing that somebody else owns | `*Member`, or a number that names the member |
+
+The shop needs the first two. The third comes as soon as the shop has members: a hire then knows its member, and the shop owns both. Nobody deletes through "knows". The owner must live longer than whoever knows the thing. Where that is hard to promise, store the number, as in [A number in place of a pointer]({{% relref "28-patterns#a-number-in-place-of-a-pointer" %}}).
 
 ### The same in types
 
-Each thing becomes a type, each line becomes a field, and the word on the line picks the type of the field.
+Each thing becomes a type, and each line becomes a field.
 
 ```anti
 //! name: shop
@@ -70,8 +78,8 @@ struct Hire
 /// One bike of the shop, free when it has no hire.
 class Bike
 {
-	pub number: int,
-	pub hire: ?Hire = none,
+	number: int,
+	hire: ?Hire = none,
 }
 
 /// The shop, which owns its bikes.
@@ -96,6 +104,16 @@ class Shop
 		return none;
 	}
 
+	/// Hire the bike `number` out to `customer`, which may fail.
+	pub fn rent(self, number: int, keep customer: str, hour: int) may fail
+	{
+		let bike = self.find(number) else { fail f"there is no bike {number}"; };
+		if let hire = bike.hire {
+			fail f"{hire.customer} has bike {number}";
+		}
+		bike.hire = Hire { customer: customer, from_hour: hour };
+	}
+
 	/// The number of bikes that nobody has.
 	pub fn free_count(self) -> int
 	{
@@ -115,15 +133,15 @@ fn main() -> int
 	shop.add(1);
 	shop.add(2);
 	shop.add(3);
-	if let bike = shop.find(2) {
-		bike.hire = Hire { customer: "ann", from_hour: 9 };
-	}
+	shop.rent(2, "ann", 9) catch e { io.println(e.message); };
+	shop.rent(2, "bob", 10) catch e { io.println(e.message); };
 	io.println(f"{shop.free_count()} bikes are free");
 	return 0;
 }
 ```
 
 ```text output
+ann has bike 2
 2 bikes are free
 ```
 
@@ -131,7 +149,9 @@ fn main() -> int
 - `hire: ?Hire` says "has a hire or has none". There is no way to read the customer of a free bike by accident.
 - `find` gives a pointer to a bike and not a copy. A hire written into a copy would leave the shop as it was.
 
-The three functions came last, and each is short. That is the reward of starting from the data. When a function gets long and awkward, look at the types first. The cause is often a line that is missing from the drawing, or one too many.
+- `customer: str` is a view of a text that lives elsewhere, and `keep` says that the shop stores it. Here the text is a literal, which is always there. A name that a user typed ends with the memory it was read into. Then something must own a copy, and a struct owns nothing. Make the hire a class with `own customer: str`, and fill it with `text.copy`, as the member in [An index by name]({{% relref "28-patterns#an-index-by-name" %}}) does.
+
+The functions came last, and each is short. That is the reward of starting from the data. When a function gets long and awkward, look at the types first. The cause is often a line that is missing from the drawing, or one too many.
 
 Where each of these objects lives in memory is a question of its own. [Chapter 25]({{% relref "25-memory-model" %}}) explains it, and [chapter 26]({{% relref "26-choosing-memory" %}}) helps you choose.
 
@@ -143,7 +163,7 @@ Six forms can hold or describe data. Read the table from the top and take the fi
 |---|---|---|
 | is one of a few names, known now | [`enum`]({{% relref "08-structs-enums#enums" %}}) | the size of a bike |
 | is two or three values for a moment, between two functions | [tuple]({{% relref "03-values#tuples" %}}) | the lowest and the highest price |
-| is a value: two with the same content are the same | `struct` | a hire, a date, a sum of money |
+| is a value: only its content counts, and nobody points to it | `struct` | a date, a sum of money, the record that ann has it since 9 |
 | has an identity: it changes, and others point to it | [`class`]({{% relref "09-classes" %}}) | a bike, the shop |
 | owns something, or must be checked when it is made | `class` | an open file, a list |
 | is "anything that can do this" | [`interface`]({{% relref "09-classes#interfaces-and-dispatch" %}}) | anything with a price |
@@ -294,6 +314,8 @@ fn main() -> int
 5 hours: 1500
 ```
 
+Right of the `||` in `lowest`, the compiler knows that `best` is not `none`. So `cents < best` compares two numbers.
+
 Compare what each form makes short work of:
 
 | Change | With the enum | With the interface |
@@ -381,7 +403,7 @@ fn main() -> int
 
 `if let`, `let ... else` and `??` are the ways to look. [Chapter 7]({{% relref "07-optionals" %}}) has them all.
 
-The other direction matters as much. A field that is always there is not an optional. If a `Bike` has a number from its first moment, write `number: int` without a default. Then a literal that leaves it out is refused, and no reader wonders what a bike without a number is.
+Do not make a field optional when it is always there. If a `Bike` has a number from its first moment, write `number: int` without a default. Then a literal that leaves it out is refused, and no reader wonders what a bike without a number is.
 
 ### Fields that depend on the kind
 
@@ -449,13 +471,15 @@ fn main() -> int
 1000 with voucher GIFT-7
 ```
 
+A function without `self` belongs to the type and not to one value, so it is called with the name of the type: `Payment.cash(500)`.
+
 The makers make the wrong payment unlikely and not impossible. A struct has no private fields, so somebody can still write a cash payment with a code. When that matters, or when the kinds hold more than a field or two, use an interface with a class per kind.
 
 ### A class that checks its own values
 
 Some rules concern two fields together. A period of hire must not end before it starts. If every function that takes a period has to check that, one will forget.
 
-Put the check at the only door. A class with `construct` has no other way to be made, and its private fields have no other way to change.
+Put the check at the only door. `construct` runs when an object is made, so `Period(9, 12)` calls it with 9 and 12. A class that has one can be made in no other way, and its private fields have no other way to change.
 
 ```anti
 //! name: period
@@ -762,15 +786,12 @@ anti: the imports form a cycle: com.example.rental.hires -> com.example.rental.s
 
 This is less of a limit than it seems, because it forces an order that helps. Put the modules in layers, and let each import only the layers below it:
 
-```text
-rental.anti         main: the arguments, the printing, the exit status
-   |       \
-   |      hires.anti      reads and writes the file of hires
-   |       /
-shop.anti           Shop and Bike: who has what
-   |
-prices.anti         the tariffs, only numbers in and numbers out
-```
+| Layer | Module | Holds |
+|---|---|---|
+| top | `rental.anti` | `main`: the arguments, the printing, the exit status |
+| | `hires.anti` | reads and writes the file of hires |
+| | `shop.anti` | `Shop` and `Bike`: who has what |
+| bottom | `prices.anti` | the tariffs, only numbers in and numbers out |
 
 The bottom layer knows nothing of the program around it. It is the part that changes least, and the part that another program can use.
 
@@ -885,26 +906,20 @@ The caller reads the clock and prints: `let late = hours_late(from, time.wall())
 ### The same for the other three
 
 - Input: let the logic take a `str` or a slice, and let `main` read the file. A test then writes its input as a literal. Chapter 29 does so.
-- Output: give back a value, as above. For a long text, take a place to write to, `out: *lang.Sink`. The program passes `io.out()`, and a test passes a `text.Builder` and compares its text.
+- Output: give back a value, as above. For a long text, take a `*text.Builder`, a text that grows. The program prints it at the end, and a test compares it. To write to the screen or to a file piece by piece, take a `*lang.Sink`, as [chapter 14]({{% relref "14-files-time-system" %}}) does.
 - Random numbers: take a `*random.Random`. The caller chooses the seed, the number that the row of random numbers grows from. The same seed gives the same row, so a test can count on it.
 
 ```anti
-//! name: sink_and_seed
+//! name: text_and_seed
 import anti.io;
-import anti.lang;
 import anti.random;
 import anti.text;
 
-fn put(out: *lang.Sink, words: lang.Format)
-{
-	words.write(out);
-}
-
 /// Write the numbers of `count` bikes to check today, from 1 to `bikes`.
-fn pick(out: *lang.Sink, dice: *random.Random, bikes: int, count: int)
+fn pick(out: *text.Builder, dice: *random.Random, bikes: int, count: int)
 {
 	for i in 0..count {
-		put(out, f"bike {dice.between(1, bikes)}\n");
+		out.add(f"bike {dice.between(1, bikes)}\n");
 	}
 }
 
@@ -925,7 +940,7 @@ fn main() -> int
 the same bikes: true
 ```
 
-`pick` does not know whether it writes to the screen, to a file or into memory. An `f"..."` can only stand as an argument, so the small `put` takes it and writes it.
+`pick` touches neither the screen nor the clock. All it does stands in `first`, where a test can compare it with the text it expects.
 
 ## Style
 
@@ -957,6 +972,17 @@ Write a doc comment, `///`, on what others use: what it gives, when it fails, wh
 This section takes a program that works, more or less, and improves it. Its shape is common in a program that started as ten lines. A library charges for books and films that come back late. Each line of the input holds a member, what they borrowed and the number of days it is late.
 
 ### The first shape
+
+The input is this text. In the program it stands as one literal, with `\n` for the end of each line:
+
+```text
+ann;book;12
+bob;film;3
+ann;film;20
+cas;film;11
+dan;flim;4
+eve;book;x
+```
 
 ```anti
 //! name: fines_first
@@ -1106,7 +1132,7 @@ The old program answered `x` with 0, because 0 was at hand. The new function doe
 
 Two lists that belong together, `names` and `sums`, can get out of step. Looking a name up walks over all of them. Both are the work of a `Map` from a member to a sum.
 
-The loop then splits in two. `add_up` collects, and `main` prints. This is the whole program after the step:
+The loop then splits in two. `add_up` collects, the sums in the map and the complaints about bad lines in a text. `main` prints both. This is the whole program after the step:
 
 ```anti
 //! name: fines_last
@@ -1171,8 +1197,9 @@ fn parse_loan(line: str) -> Loan may fail
 }
 
 /// Add the fine of each line of `data` to `sums`, and give the number of lines
-/// that were skipped. The keys of `sums` are views of `data`.
-fn add_up(keep data: str, sums: *Map<str, int>) -> int
+/// that were skipped. Each of those gets a line in `complaints`. The keys of
+/// `sums` are views of `data`.
+fn add_up(keep data: str, sums: *Map<str, int>, complaints: *text.Builder) -> int
 {
 	let skipped = 0;
 	let lines = text.split(data, "\n");
@@ -1182,7 +1209,7 @@ fn add_up(keep data: str, sums: *Map<str, int>) -> int
 			continue;
 		}
 		let loan = parse_loan(line) catch e {
-			io.println(f"line {i + 1}: {e.message}");
+			complaints.add(f"line {i + 1}: {e.message}\n");
 			skipped += 1;
 			continue;
 		};
@@ -1196,7 +1223,9 @@ fn main() -> int
 {
 	let data = "ann;book;12\nbob;film;3\nann;film;20\ncas;film;11\ndan;flim;4\neve;book;x\n";
 	let sums = Map<str, int> { };
-	let skipped = add_up(data, &sums);
+	let complaints = text.Builder { };
+	let skipped = add_up(data, &sums, &complaints);
+	io.print(complaints.text());
 	for (member, cents) in sums {
 		io.println(f"{member} {cents / 100}.{cents % 100:02}");
 	}
@@ -1214,7 +1243,7 @@ cas 5.00
 2 lines skipped
 ```
 
-The example prints everything to the standard output, so you can see it here. A real tool sends the two complaints to the standard error with `io.eprintln`, and gives 1 as its status when `skipped` is not 0.
+The example prints everything to the standard output, so you can see it here. A real tool sends the complaints to the standard error with `io.eprint`, and gives 1 as its status when `skipped` is not 0.
 
 `data` is marked `keep`, because the keys of the map are pieces of it. So the caller knows that `data` must stay as long as `sums`.
 
@@ -1313,6 +1342,8 @@ ok fines_tested.a_fine_stops_at_the_most
 ok fines_tested.bad_lines_are_refused
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
+
+`refuses` stands beside the tests, since the block holds tests alone. It turns "it failed" into a `bool` that an `assert` can check. The call itself goes before the `assert`, because a release build drops an `assert` with all that stands in it. A call in a test that should not fail takes `catch fatal`: `let loan = parse_loan("ann;book;4") catch fatal;`.
 
 Writing them raises a question that the first program never asked: what about `ann;book;-3`? `parse_loan` takes it, and the fine becomes -60 cents. A huge number of days is no better, because the product with 50 no longer fits into an `int`. One check of both ends answers the two. Decide what the library wants, write the test for it, watch it fail, and then add the check.
 
