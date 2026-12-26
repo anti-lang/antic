@@ -544,5 +544,6 @@ For the rest of the language read the chapters in this order. Take the part "In 
 1. [Getting started]({{% relref "01-getting-started" %}}), for what you have not seen yet of building and running.
 2. Chapters [3]({{% relref "03-values" %}}) to [9]({{% relref "09-classes" %}}), from values to classes.
 3. [Ownership]({{% relref "11-ownership" %}}), before you write objects that point at each other. Then [Generics]({{% relref "10-generics" %}}) and [Memory]({{% relref "12-memory" %}}).
-4. What your program needs, such as files, threads, C or graphics. [Performance]({{% relref "21-performance" %}}) helps when a program is slow.
-5. [How antic works]({{% relref "02-how-antic-works" %}}), when you want to know what the compiler makes of your code.
+4. [The memory model]({{% relref "25-memory-model" %}}) to [A program from start to end]({{% relref "29-a-whole-program" %}}), chapters 25 to 29. They explain how to write programs with what you know by now.
+5. What your program needs, such as files, threads, C or graphics. [Performance]({{% relref "21-performance" %}}) helps when a program is slow.
+6. [How antic works]({{% relref "02-how-antic-works" %}}), when you want to know what the compiler makes of your code.

@@ -24,7 +24,7 @@ Each section opens with "In short": what the feature is for, a small program and
 
 The short form of pointers, arrays and slices stands in [chapter 3]({{% relref "03-values#pointers-arrays-and-slices-in-short" %}}). This chapter goes further.
 
-Memory comes in three kinds. A variable of a function lives in the **frame** of that function and ends with its block. What `alloc` makes lives on the **heap** until a `delete`. A literal such as `"ann"` and a variable of a module stand outside both and stay for the whole run. [Chapter 11]({{% relref "11-ownership" %}}) says who ends each thing, and this chapter says how you reach it.
+Memory comes in three kinds. A variable of a function lives in the **frame** of that function and ends with its block. What `alloc` makes lives on the **heap** until a `delete`. A literal such as `"ann"` and a variable of a module stand outside both and stay for the whole run. [Chapter 11]({{% relref "11-ownership" %}}) says who ends each thing, and this chapter says how you reach it. [Chapter 25]({{% relref "25-memory-model" %}}) draws the whole picture, and [chapter 26]({{% relref "26-choosing-memory" %}}) helps you choose a form.
 
 Four rules hold in the whole chapter. `alloc` is a call of `malloc` and `delete` a call of `free`. A pointer or a slice never ends what it leads to. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array.
 

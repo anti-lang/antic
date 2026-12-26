@@ -517,7 +517,7 @@ These never allocate:
 - `text.trim`, `find`, `equal`, `starts_with`, `ends_with`, `chars`, `from_c`, `from_bytes`, `to_bytes`, `parse_int` and `parse_float`, when they do not fail
 - reading a collection, walking it, `pop`, `remove`, `clear`, `sort` and `sort_by`
 - `File.read` and `File.write` of an open file, after the first one, for which the C library takes a buffer
-- `thread.Atomic`, `send` and `recv`, and in a release build `thread.Locked`. A dev build takes one block for its record of the locks
+- `thread.Atomic`, `send` and `recv`, and in a release build `thread.Locked`. A dev build takes one block for its record of the locks when a thread first holds two at once
 - `anti.math`, `anti.random` and `anti.time`
 
 Two things take blocks outside your code. The runtime keeps the arguments and the environment of the program in blocks of its own from the start. The C library takes one block at the first text you print.
@@ -710,7 +710,7 @@ The three shared types each make one promise about writes.
 
 `join` belongs to the same list. It waits for the job, and then gives its result as a copy. The other direction holds as well. A worker finds what stood in memory before the `thread.start` or `thread.parallel` that began it.
 
-Each promise is about one value: the one that is locked, sent or returned. It says nothing about other memory that a thread wrote around the same time.
+Apart from what stood before the start, each promise is about one value: the one that is locked, sent or returned. It says nothing about other memory that a thread wrote around the same time.
 
 The promise ends here. The compiler checks what you hand to a worker, what you send, and what the worker names itself. It does not follow the functions that the worker calls. A function that changes a module variable may be called from two workers, and nothing refuses that. In one run of such a program 200,000 calls counted 136,194. So keep module variables out of the functions that workers use, or set them before the first `thread.start` or `parallel` and only read them after that.
 

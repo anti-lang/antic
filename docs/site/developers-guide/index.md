@@ -559,6 +559,7 @@ Read the chapters in this order the first time, and of each section the part "In
 | Chapters [3]({{% relref "03-values" %}}) to [9]({{% relref "09-classes" %}}) | values, flow, functions, errors, optional values, structs and classes |
 | Chapter [11]({{% relref "11-ownership" %}}), then [10]({{% relref "10-generics" %}}) and [12]({{% relref "12-memory" %}}) | who ends each object, then generics and memory |
 | What your program needs of [13]({{% relref "13-threads" %}}) to [24]({{% relref "24-json" %}}) | threads, files, collections, C, tests, graphics, sound and JSON |
+| Chapters [25]({{% relref "25-memory-model" %}}) to [29]({{% relref "29-a-whole-program" %}}) | how to write programs: where things live in memory, which form to take, how to design a program, and patterns |
 | Chapter [2]({{% relref "02-how-antic-works" %}}) | how the compiler works, when you want to know it |
 
 How fast you go depends on what you know.
@@ -605,6 +606,11 @@ Three habits help from the first day.
 22. [Graphics]({{% relref "22-graphics" %}}): `anti.graphics`. A window, the unit square, shapes and colours. Input and a game loop of fixed steps. A canvas that is moved, turned and scaled, images and fonts. Tests of a drawing without a window, and a complete game.
 23. [Audio]({{% relref "23-audio" %}}): `anti.audio`. Tones, sounds from files, volume, pitch and pan, music, tests of what a program plays, and a complete game with sound.
 24. [JSON]({{% relref "24-json" %}}): `anti.json`. Saving a value with all it owns and loading it back. What each kind of field becomes, texts of an older version, and a form of your own.
+25. [The memory model]({{% relref "25-memory-model" %}}): The places where a thing can lie, and what a copy copies. A program followed line by line, with drawings of its memory. Which lines allocate, when each thing ends, and what threads may share.
+26. [Choosing memory]({{% relref "26-choosing-memory" %}}): Every form of memory with when to take it, when not, and its cost. Common problems with their allocations counted, one object with several users, and a loop that allocates nothing.
+27. [Designing a program]({{% relref "27-designing-programs" %}}): From a problem to types, functions, errors and modules. Wrong states that cannot be written, logic that can be tested, and a bad program improved step by step.
+28. [Patterns]({{% relref "28-patterns" %}}): Answers to problems that return, such as a tree, a state machine, events, undo, a parser and a queue of work. Habits of other languages that do not fit.
+29. [A program from start to end]({{% relref "29-a-whole-program" %}}): A command line program of several modules, with its tests and its mistakes. It goes from the idea to the release build.
 
 ## How a chapter is built
 

@@ -298,7 +298,7 @@ fn main() -> int
 
 `main` owns both things, and the workers borrow them. So `main` waits with `join` for every job before its block ends and the `defer` lines run. A `return` between `start` and `join` would delete what a job still uses. With `let sum = thread.Atomic<int> { };` and `&sum`, the compiler refuses the `start`.
 
-- **Cost.** One allocation for a `Locked` or an `Atomic`, four for a `Channel`, and none in their use in a release build.
+- **Cost.** One allocation for a `Locked` or an `Atomic`, four for a `Channel`, and none for a `with`, a `send` or a `recv` in a release build. A `List` inside a `Locked` still takes its own blocks as it grows.
 - **Not when** the threads can work apart. `thread.parallel` gives each worker its own part of a slice and collects the results, and nothing is shared.
 - **When you outgrow it.** Jobs that wait for one lock most of the time gain little. Let each collect its own result, and put the results together after `join`.
 

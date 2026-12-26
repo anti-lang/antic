@@ -63,7 +63,7 @@ Each section opens with "In short": what the feature is for, a small program and
 
 Three rules hold in the whole chapter. A copy of a pointer is a second name of one thing and never a second thing. An object of a class is never copied. What `alloc` gives is ended once, by one `delete` or by one `own` field.
 
-Take the first line of this list that fits the thing you make.
+Take the first line of this list that fits the thing you make. [Chapter 26]({{% relref "26-choosing-memory" %}}) treats the choice at length.
 
 1. It is needed in one block, and no other object stores its address. Put it in a `let`, and write nothing for its end.
 2. It is a part of one object. Put it in a field of that object, and it ends with the object.

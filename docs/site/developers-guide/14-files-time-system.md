@@ -491,7 +491,7 @@ Where it lives: `src/std/anti/fs.anti`, `src/rt/fs.c`, `src/rt/handle.c` and `sr
 
 | Operation | Heap | Calls of the system |
 |---|---|---|
-| `open` with `close` | two blocks: the state of the file and a copy of its path for messages. The C library takes a buffer of its own | two |
+| `open` with `close` | three blocks: the state of the file, a copy of its path for messages, and one that ends with the call. The first `open` of a program adds the table of the handles. The C library takes a buffer of its own | two |
 | `read`, `write` | none | one per buffer that fills or empties |
 | `flush` | none | one when bytes wait |
 | `size` | none | a look at the kind of the file, and a move to its end and back |
