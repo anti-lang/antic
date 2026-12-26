@@ -413,7 +413,8 @@ static uint64_t type_id_of(const struct type *t)
    width, so the record is the same on every target. A pointer, a slice,
    an array and an enum add the id of the type they are built on in the
    byte above their own. An enum there is written as its integer, so a
-   walk knows the size of every element. An array adds two more. The id
+   walk knows the size of every element. The record then carries the
+   descriptor of the enum, by which a walk writes the name. An array adds two more. The id
    of its element through every level of it stands in the third byte. The
    count of those elements stands from the fourth byte up, and is 0 where
    a length is symbolic. The text of an element walks the
@@ -452,13 +453,15 @@ static const struct ir_global *tuple_descriptor(struct lowerer *l,
                                                 const struct type *t);
 static const struct ir_global *array_descriptor(struct lowerer *l,
                                                 const struct type *t);
+static const struct ir_global *enum_descriptor(struct lowerer *l,
+                                               const struct type *t);
 static struct ir_const *field_record(struct lowerer *l, const struct name *name,
                                      uint32_t agg, uint32_t index,
                                      uint64_t type, uint64_t word,
                                      const struct type *reach);
 
-/* The descriptor a field of type t carries. It is the one of its class
-   or struct, or of the one that a pointer or a slice reaches.
+/* The descriptor a field of type t carries. It is the one of its class,
+   struct or enum, or of the one that a pointer or a slice reaches.
    Every other type gives NULL, as a union does. */
 static const struct ir_global *field_descriptor(struct lowerer *l,
                                                 const struct type *t)
@@ -490,6 +493,9 @@ static const struct ir_global *field_descriptor(struct lowerer *l,
     }
     if (t->kind == TYPE_TUPLE) {
         return tuple_descriptor(l, t);
+    }
+    if (t->kind == TYPE_ENUM) {
+        return enum_descriptor(l, t);
     }
     return t->kind == TYPE_STRUCT ? lower_struct_descriptor(l, t) : NULL;
 }
@@ -693,6 +699,50 @@ static const struct ir_global *tuple_descriptor(struct lowerer *l,
         text_appendf(&fields, "tuple.%s.fields", text_cstr(&shown));
         give_fields(l, g, l->module_name, text_cstr(&fields), list,
                     t->field_count);
+    }
+    text_free(&shown);
+    text_free(&name);
+    text_free(&fields);
+    return g;
+}
+
+/* DESIGN: an enum has a descriptor of its own, with one record per name
+   whose offset holds the value. The text of an element writes the name by
+   it. The type id of an enum behind a pointer, a slice or an array is that of
+   its integer, so an integer that carries a descriptor is an enum. Each module
+   that needs the descriptor writes one of its own, named after its type, as
+   for a tuple, and an enum that no record names costs nothing. */
+static const struct ir_global *enum_descriptor(struct lowerer *l,
+                                               const struct type *t)
+{
+    struct text shown = {0};
+    struct text name = {0};
+    struct text fields = {0};
+    struct token_text text;
+    struct ir_global *g;
+    struct ir_const *list;
+    size_t i;
+
+    types_name_qualified(&shown, t);
+    text_appendf(&name, "enum.%s.descriptor", text_cstr(&shown));
+    g = lower_find_global(l->m, l->module_name, text_cstr(&name));
+    if (g == NULL) {
+        text.bytes = text_cstr(&shown);
+        text.length = shown.length;
+        g = value_descriptor(l, t, l->module_name, text_cstr(&name), &text);
+        if (t->field_count > 0) {
+            list = ir_const_agg(l->m, ir_aggregate(lower_fields_agg(l, t->field_count)),
+                                t->field_count);
+            for (i = 0; i < t->field_count; i++) {
+                struct ir_const *item = field_record(
+                    l, &t->fields[i].name, IR_NO_AGG, 0, TYPE_ID_NONE, 0, NULL);
+                item->items[RT_FIELD_OFFSET].integer = (uint64_t)t->fields[i].number;
+                list->items[i] = *item;
+            }
+            text_appendf(&fields, "enum.%s.fields", text_cstr(&shown));
+            give_fields(l, g, l->module_name, text_cstr(&fields), list,
+                        t->field_count);
+        }
     }
     text_free(&shown);
     text_free(&name);

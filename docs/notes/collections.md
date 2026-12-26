@@ -27,6 +27,10 @@ collections".
 - `src/rt/object.c` finds the record with `anti_rt_type_arg`. `show_value`
   collects the text of one element for `to_text`, which `anti_rt_element_text`
   hands to the sink. A class goes through the `to_text` entry of its own table.
+- An enum has a descriptor of its own, which `enum_descriptor` of `lower_desc.c`
+  writes in each module that needs it. It holds one record per name, whose offset
+  is the value. An integer with a descriptor is an enum, and `show_value` then
+  writes the name, or the number of a value without one.
 
 ## The module `anti.collection`
 

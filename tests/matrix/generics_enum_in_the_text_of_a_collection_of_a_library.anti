@@ -1,0 +1,18 @@
+//! An enum of a library file prints its name in the text of a collection that
+//! the library made and of one that the program makes. [LIB-14] [G-10]
+import anti.collection.{List};
+import anti.io;
+import matrix.generics_enum_in_the_text_of_a_collection_of_a_library_lib as paint;
+
+fn main() -> int
+{
+	let made = paint.colors();
+	io.println(f"library {made}");
+	delete(made);
+	let own_list = List<paint.Color> { };
+	own_list.push(paint.Color.Red);
+	io.println(f"program {own_list}");
+	paint.write_secrets(io.out());
+	io.println(f"");
+	return 0;
+}

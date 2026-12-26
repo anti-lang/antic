@@ -108,7 +108,7 @@ A collection is a class value. It lives in a `let` or a field of a class and sta
 | `l.items()` | the elements in place, a `[]T` that is valid until the next change |
 | `l.refs()` | an iterator of the addresses of the elements |
 | `l.clear()` | removes every element and keeps the room |
-| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its number, an object as its own `to_text` and a pointer to an interface as `?`. The text below the table names the others |
+| `f"{l}"`, `l.to_text(out)` | the elements as text, `[1, 2, 3]`. A `str` and a `char` stand in quotes, an enum as its name, an object as its own `to_text` and a pointer to an interface as `?`. The text below the table names the others |
 | `json.write(out, &l)` | the elements as a JSON array into a sink, by [chapter 24]({{% relref "24-json" %}}) |
 | `for x in l` | a walk of the elements |
 

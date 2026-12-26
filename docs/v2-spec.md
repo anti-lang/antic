@@ -1886,6 +1886,8 @@ block.
   bool`, `has(v)`, `remove(v) -> bool`, `len()`, `clear()` and `iter`.
 - Each counts its changes. A loop over it that sees the count change traps
   in dev mode, naming the collection and the line of the change.
+- The text of a collection writes an enum in an element, a key or a value as
+  `f"{e}"` does, by `W-5`: `[Left, Right]`.
 - Hashing mixes in the seed of the runtime, which `lang.hash_seed()` gives
   and `--anti.hash_seed` fixes. No walk depends on it.
 - `sort(xs: []T)` with `T: lt` and `sort_by(xs, less: fn(T, T) -> bool)`

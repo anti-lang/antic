@@ -434,6 +434,25 @@ static void show_level(struct anti_builder *b, char *bytes,
     put(b, "]");
 }
 
+/* The name that the descriptor d of an enum gives value, the first of two
+   with one value, or its number. sign says whether the integer of the enum is
+   signed. */
+static void show_enum(struct anti_builder *b, int64_t value, bool sign,
+                      const struct anti_descriptor *d)
+{
+    int64_t i;
+
+    for (i = 0; i < d->field_count; i++) {
+        if (d->fields[i].offset == value) {
+            anti_rt_builder_append(b, d->fields[i].name,
+                                   d->fields[i].name_length);
+            return;
+        }
+    }
+    sign = sign && value < 0;
+    put_integer(b, sign ? 0 - (uint64_t)value : (uint64_t)value, sign);
+}
+
 /* DESIGN: the text of an element, as `to_text` of a collection writes
    it. A number, a bool and `none` stand as they are, and a str and a
    char as a quoted JSON string. A class writes its own `to_text`, in
@@ -443,7 +462,7 @@ static void show_level(struct anti_builder *b, char *bytes,
    of an array element, which its type id does not give, or 0. A field
    passes 0, and its type id and descriptor give the lengths of its
    levels. A tuple is a row of its parts, and a `?T` its value or
-   `none`. */
+   `none`. An integer with a descriptor is an enum, which is its name. */
 static void show_value(struct anti_builder *b, void *bytes, int64_t type,
                        const struct anti_descriptor *d, int64_t size)
 {
@@ -580,7 +599,10 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
         }
         return;
     default:
-        if (anti_rt_type_signed(t)) {
+        if (d != NULL) {
+            show_enum(b, (int64_t)load_integer(bytes, t),
+                      anti_rt_type_signed(t), d);
+        } else if (anti_rt_type_signed(t)) {
             put_signed(b, (int64_t)load_integer(bytes, t));
         } else {
             put_integer(b, load_integer(bytes, t), false);

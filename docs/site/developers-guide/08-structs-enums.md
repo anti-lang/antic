@@ -1019,7 +1019,7 @@ An `enum` of C is an `int` with names, and any integer converts to it without a 
 - `as` converts an enum to a number and an integer to an enum. A float and a value of another enum are refused, and the program converts them through an integer, `x as int as Mode`. A dev build tests a conversion to an enum against the declared values. Any other number ends the program with `value not declared by Mode`. A release build does not test.
 - `switch` takes an enum. Its arms name the values with their type, and a `switch` without `else` covers every value.
 - `k.hash()` hashes the value as its integer.
-- `f"{k}"` writes the name of the value, `Circle`. Of two values that share a number it writes the first name, and it writes the number for a value that no name stands for.
+- `f"{k}"` writes the name of the value, `Circle`. Of two values that share a number it writes the first name, and it writes the number for a value that no name stands for. The text of a `List`, a `Map` or a `Set` of an enum does the same: `[Circle, Square]`.
 - An enum without values compiles and has the size of `c.int`.
 - Two values may share a number, `Ok = 0, Success = 0`. They are then equal, and a `switch` refuses two arms that name them both.
 - The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
@@ -1284,7 +1284,7 @@ b0:
 - `deref(size_of i32)` is the size of `c.int`, the underlying type of `Speed`. The load carries the range of the two values.
 - `s.rank()` is a direct call with `&s`, which `opt` may inline, and the constant `LIMIT` is a number in place.
 
-The names of the values are no part of the type. An `f"{k}"` carries them as one constant text, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches the text for the number and writes the name after it. An enum that no text writes leaves no names in the program.
+The names of the values are no part of the type. An `f"{k}"` carries them as one constant text, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches the text for the number and writes the name after it. The text of a collection finds the names in a descriptor of the enum, with a record of 48 bytes per name. `anti.json` has the names as well. A release build of a program that needs none of the three holds no names.
 
 Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
 
@@ -1299,6 +1299,7 @@ Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each va
 | Number to enum with `as` | one compare per declared value and a branch | nothing |
 | A `switch` over an enum | one compare per arm, in the order written | a table or a compare tree, as `opt` chooses |
 | `f"{k}"` | one direct call that searches the names in order, and one constant text of `<number>=<name>;` per value | the same |
+| An enum in the text of a collection | a descriptor of 80 bytes, and 48 bytes and the name per value | the same |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 on the passing path | 0 |
 | Checks inserted | the test of `as` to an enum | none |

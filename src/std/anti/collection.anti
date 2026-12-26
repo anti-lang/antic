@@ -281,8 +281,8 @@ pub class List<T> inherits Collection implements json.Custom
 
 	/// The elements as text, `[1, 2, 3]`.
 	///
-	/// A number stands as it is, a `str` and a `char` as a quoted string, and a
-	/// class as its own `to_text`.
+	/// A number stands as it is, an enum as its name, a `str` and a `char` as a
+	/// quoted string, and a class as its own `to_text`.
 	concrete fn to_text(self, out: *lang.Sink)
 	{
 		let arg = anti_rt_type_arg(self, TYPE_DEPTH, 0);

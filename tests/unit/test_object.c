@@ -132,6 +132,10 @@ static void values(struct anti_builder *b)
     static struct anti_descriptor optional;
     static struct anti_field levels[ANTI_ARRAY_LEVELS + 1];
     static struct anti_descriptor deep;
+    static const unsigned char low[] = "Low";
+    static const unsigned char under[] = "Under";
+    static struct anti_field names[2];
+    static struct anti_descriptor level;
     int64_t row = type_id(ANTI_TYPE_ARRAY, ANTI_TYPE_ARRAY, ANTI_TYPE_I64, 2);
     int64_t i;
 
@@ -160,6 +164,27 @@ static void values(struct anti_builder *b)
     deep.fields = levels;
     CHECK_STR(shown(bytes, row, &deep, b), "?");
     CHECK_STR(shown(bytes, ANTI_TYPE_FN, NULL, b), "none");
+    /* An integer with a descriptor is an enum: the first of two names of one
+       value, a value without a name and an enum without names. */
+    names[0].name = low;
+    names[0].name_length = 3;
+    names[0].offset = -1;
+    names[1].name = under;
+    names[1].name_length = 5;
+    names[1].offset = -1;
+    level.field_count = 2;
+    level.fields = names;
+    bytes[0] = -1;
+    CHECK_STR(shown(bytes, ANTI_TYPE_I8, &level, b), "Low");
+    CHECK_STR(shown(bytes, ANTI_TYPE_U64, &level, b), "Low");
+    CHECK_STR(shown(bytes, ANTI_TYPE_I8, NULL, b), "-1");
+    bytes[0] = 7;
+    CHECK_STR(shown(bytes, ANTI_TYPE_I8, &level, b), "7");
+    level.field_count = 0;
+    CHECK_STR(shown(bytes, ANTI_TYPE_I8, &level, b), "7");
+    bytes[0] = INT64_MIN + 1;
+    CHECK_STR(shown(bytes, ANTI_TYPE_U64, &level, b), "9223372036854775809");
+    CHECK_STR(shown(bytes, ANTI_TYPE_I64, &level, b), "-9223372036854775807");
     /* A slice of structs without the descriptor of its element, and a
        function. */
     {

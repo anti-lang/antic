@@ -120,9 +120,10 @@ size_t anti_rt_pointee_size(int64_t type, const struct anti_descriptor *d);
 struct anti_descriptor;
 struct anti_object;
 
-/* One field a class or a struct declares. A field of class or struct
-   type carries the descriptor of that type, and so does a pointer or a
-   slice of one. A walk then reaches the whole object. */
+/* One field a class or a struct declares, or one name of an enum, whose
+   offset holds its value. A field of class, struct or enum type carries the
+   descriptor of that type, and so does a pointer or a slice of one. A walk
+   then reaches the whole object. */
 struct anti_field {
     const unsigned char *name;
     int64_t name_length;

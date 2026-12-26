@@ -1,0 +1,19 @@
+exit 0
+generic Right
+generic Low
+list [Right, Left]
+i8 [Low, High]
+u64 [One, Most]
+map {Left: Mid, Right: High}
+set [Right]
+no values [4]
+undeclared u64 [9223372036854775809]
+undeclared [-7]
+optional [Right, none]
+tuple [[Left, 2]]
+struct [{"side": Right, "steps": 3}]
+array [[Left, Right]]
+levels [[[Right], [Left]]]
+slice [[Left, Right]]
+pointer [Right]
+list of lists [[Left]]

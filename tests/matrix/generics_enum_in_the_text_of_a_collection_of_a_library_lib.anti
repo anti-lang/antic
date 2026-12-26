@@ -1,0 +1,24 @@
+//! An enum of another module, a collection of it and a private enum in one.
+import anti.collection.{List};
+import anti.lang;
+
+pub enum Color { Red, Green }
+
+enum Secret { Hidden, Shown }
+
+/// The colors, Green first.
+pub fn colors() -> *List<Color>
+{
+	let l = alloc List<Color> { };
+	l.push(Color.Green);
+	l.push(Color.Red);
+	return l;
+}
+
+/// Write a list of an enum that the importer cannot name into `out`.
+pub fn write_secrets(out: *lang.Sink)
+{
+	let l = List<Secret> { };
+	l.push(Secret.Shown);
+	l.to_text(out);
+}
