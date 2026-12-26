@@ -1,7 +1,7 @@
 ---
 title: "Choosing memory"
 description: "Which form of memory to take for which problem: locals, fields, alloc, own, lists, an `Arena` and pools, with counted examples."
-summary: "A short list of questions that leads to a form, one section per form with its cost and its limits, six problems solved in two or three ways with counted allocations, one owner for a thing with several users, loops that allocate nothing, and the common mistakes."
+summary: "Two questions that lead to a form, tried on eight cases, one section per form with its cost and its limits, six problems solved in two or three ways with counted allocations, one owner for a thing with several users, loops that allocate nothing, and the common mistakes."
 date: 2026-12-26T09:00:00+01:00
 lastmod: 2026-12-26T09:00:00+01:00
 draft: true
@@ -12,36 +12,62 @@ keywords: [memory, alloc, own, List, Arena, pool, allocation]
 
 You are about to write a `let`, an `alloc` or a `List`, and you wonder which. This chapter answers that. [Chapter 25]({{% relref "25-memory-model" %}}) explains how memory works: the frame, the heap, the memory of the whole run, and when each thing ends. Here you choose.
 
-One rule covers most programs. **Take the first form that works, from the top of the list.** The forms near the top end by themselves. The first four allocate nothing. Each step down gives you more freedom, and asks you to look after something.
+## Two questions
 
-## Start with these questions
+Ask two things about what you want to store. **What shape is it?** The answer is a type. **Who holds it, and for how long?** The answer is a place. The two go together freely. A `List<str>` may stand in a `let`, in a field or behind an `alloc`.
 
-One question comes before the others. **Do two threads use the thing?** Then take a `Locked`, an `Atomic` or a `Channel` from `alloc`, as [Things that threads share](#things-that-threads-share) shows. Most things belong to one thread. For those, ask in this order, and stop at the first yes.
+### The shape
 
-| Ask about the thing | Take | Section |
+Go down the table and stop at the first line that fits.
+
+| What you have | The shape | Section |
 |---|---|---|
-| Is it used in one block alone? | a `let` | [A local](#a-local) |
-| Is it a few values of a number you know now? | an array `[N]T` in a `let` | [An array in the frame](#an-array-in-the-frame) |
-| Is it a part that its object always has? | a field that holds it | [An inline field](#an-inline-field) |
-| Is it one value for the whole program, such as a count? | a module variable | [A module variable](#a-module-variable) |
-| Is it a row that grows, or do you search by a name? | `List`, `Map` or `Set` | [A collection](#a-collection) |
-| Is it a row whose length you learn once, while the program runs? | `alloc [n]T` | [A row of a computed length](#a-row-of-a-computed-length) |
-| Is it a part that may be absent, or that you replace? | `alloc` and an `own` field | [An own field](#an-own-field) |
-| Do other objects store its address? | `alloc` and `defer delete` | [An object from alloc](#an-object-from-alloc) |
-| Is it one of many copies that all end together? | a `mem.Arena` | [`mem.Arena`](#memarena) |
+| a text, or parts of a text such as its lines | a `str`, a `[]str` or a `text.Builder` | [Texts](#texts) |
+| things that appear and end many times a second | a pool: a row made up front, and a count | [Things that come and go](#things-that-come-and-go) |
+| things that lead to each other: a tree, a family | one object for each, with pointers between them | [A tree](#a-tree) |
+| values that you find by a key | a `Map`, or a `Set` for keys alone | [A collection](#a-collection) |
+| a row that grows | a `List` | [A collection](#a-collection) |
+| a row whose length you learn once, while the program runs | `alloc [n]T` | [A row of a computed length](#a-row-of-a-computed-length) |
+| a short row whose length you know while you write | an array `[N]T` | [An array in the frame](#an-array-in-the-frame) |
+| one thing | its own type, `T` | |
 
-A text has questions of its own, in [Texts](#texts). Memory from a C library has them too, in [Memory that C gave](#memory-that-c-gave).
+### The holder
 
-Two more questions help when you hesitate.
+Go down this table in the same way.
 
-- **Does somebody store its address?** Then it must lie still and live long enough. That rules out a local, and an element of a `List` that grows.
-- **How many will there be?** One allocation is nothing to think about. One per element of a million is.
+| Who uses it | Where it goes | Section |
+|---|---|---|
+| two threads or more | in an `Atomic`, a `Locked` or a `Channel` from `alloc` | [Things that threads share](#things-that-threads-share) |
+| two objects or more, which store its address | with one owner. The others hold a plain pointer | [One object, several users](#one-object-several-users) |
+| functions all over the program | in an object that `main` makes and passes on. One number or flag may be a module variable | [Something the whole program uses](#something-the-whole-program-uses) |
+| one object, as long as that object lives | in a field. An `own` field when it may be absent or replaced | [An inline field](#an-inline-field), [An own field](#an-own-field) |
+| the caller of the function that makes it | in the `return`: a number, a struct, a new text, or the pointer of an `alloc` | [Texts](#texts), [An object from alloc](#an-object-from-alloc) |
+| one function, and those it calls | in a `let` | [A local](#a-local) |
+
+The second line needs a choice of yours. **Ask who decides that the thing is gone.** That one is the owner.
+
+### Eight cases
+
+| The case | Its shape | Who holds it | What you write |
+|---|---|---|---|
+| lines of a file, sorted and printed | parts of a text | one function | the bytes and `text.split` in two `let`, each with `defer delete` |
+| enemies that appear and die 50 times a second | many that come and go | one object, the game | a field with a pool |
+| settings read from a file | one thing | the whole program | `let settings = Settings(path) catch fatal;` in `main`, then `&settings` to each function |
+| an image that three windows show | one thing | three objects | `own image: *Image` in the program object, `?*Image` in each window |
+| a family tree, also with two parents | things that lead to each other | several objects | `own all: List<*Person>` in one object, and plain pointers between the persons |
+| a counter of eight threads | one thing | threads | `alloc thread.Atomic<int> { }` |
+| a text that a function returns | a text | the caller | `return text.format(f"...");`, and the caller deletes it |
+| a buffer used in each turn of a loop | a text | one function | a `text.Builder` in a `let` above the loop, `clear()` in each turn |
+
+Two forms stand outside the tables. A [`mem.Arena`](#memarena) holds many small copies that all end together. [Memory that C gave](#memory-that-c-gave) goes back to C.
+
+How many there will be matters too. One allocation is nothing to think about. One per element of a million is.
 
 ## The forms
 
 ### A local
 
-Use a `let` for everything that one block needs: a number, a struct, a list you fill and read, an object with a `destruct`. This is the normal case, also for objects of a class. A reader from Java looks for `new` here and needs none.
+Use a `let` for everything that one block needs: a number, a struct, a list you fill and read, an object with a `destruct`. This is the normal case, also for objects of a class.
 
 ```anti
 //! name: ticket
@@ -76,7 +102,7 @@ fn main() -> int
 
 ### An array in the frame
 
-Use `[N]T` for a few values whose number you know while you write. Examples are the days of a week, the corners of a box and a buffer for reading a file in parts.
+Use `[N]T` for a few values whose number you know while you write, such as the days of a week.
 
 ```anti
 //! name: week
@@ -109,10 +135,8 @@ day 4 with 17 degrees
 `warmest` takes a slice, so it works for a row of any length and copies no element.
 
 - **Cost.** None beyond its bytes.
-- **Not when** it is large. All frames of a thread share a few megabytes, and a worker has less. Hold an array in a frame of `main` below some hundred kilobytes. In a worker, stay below some ten.
-- **When you outgrow it.** For a length known at run time take [`alloc [n]T`](#a-row-of-a-computed-length). For a row that grows take a [`List`](#a-collection). The functions that take a slice need no change.
-
-An array beside a count is also a small list with a fixed limit, `room: [8]Item` and `used: int`. It allocates nothing, and you decide what happens when it is full.
+- **Not when** it is large. All frames of a thread share a few megabytes, and a worker has less. In `main`, stay below 100 kilobytes, which is about 12,000 `int`. In a worker, stay below 10 kilobytes.
+- **When you outgrow it.** Take `alloc [n]T` or a `List`. The functions that take a slice need no change.
 
 ### An inline field
 
@@ -151,49 +175,71 @@ fn main() -> int
 100 and ["ann", "bob"], 128 bytes
 ```
 
-Neither `engine` nor `seats` needs a line to make it or to end it.
-
 - **Cost.** No allocation, and no address to follow. The object is as large as its parts together.
 - **Not when** the part may be absent, is of the same type as the object, or is shared with others. A struct holds no object of a class, so its holder has to be a class.
 - **When you outgrow it.** Change the field to `own engine: *Engine` or `own engine: ?*Engine`. `car.engine.power` reads the same for a `*Engine`.
 
-### A module variable
+### Something the whole program uses
 
-Use a `let` outside every function for a value that belongs to the whole program: a count of calls, a setting, a small table of results.
+One number or one flag, such as `verbose` or a count of calls, may be a module variable: `pub let verbose: bool = false;` outside every function. It allocates nothing and is there for the whole run.
+
+Everything larger goes into an object that `main` makes. Settings from a file are the usual example. They hold texts and are read once, and many functions use them.
 
 ```anti
-//! name: verbose
+//! name: settings
+import anti.fs;
 import anti.io;
+import anti.text;
 
-pub let verbose: bool = false;
-pub let notes: int = 0;
-
-fn note(what: str)
+class Settings
 {
-	notes += 1;
-	if verbose {
-		io.println(what);
+	pub port: int = 80,
+	pub own title: str = "",
+
+	fn construct(self, path: str) may fail
+	{
+		let bytes = try fs.read_file(path);
+		defer delete(bytes);
+		let whole = try text.from_bytes(bytes);
+		let lines = text.split(whole, "\n");
+		defer delete(lines);
+		for line in lines {
+			let at = text.find(line, "=") else { continue; };
+			let value = line[at + 1..line.len];
+			if line[0..at] == "port" {
+				self.port = try text.parse_int(value);
+			} else if line[0..at] == "title" {
+				delete(self.title);
+				self.title = text.copy(value);
+			}
+		}
 	}
+}
+
+fn greet(settings: *Settings)
+{
+	io.println(f"{settings.title} on port {settings.port}");
 }
 
 fn main() -> int
 {
-	note("start");
-	verbose = true;
-	note("work");
-	io.println(f"{notes} notes");
+	fs.write_file("shop.conf", b"title=Tea shop\nport=8080") catch fatal;
+	let settings = Settings("shop.conf") catch fatal;
+	fs.remove("shop.conf") catch fatal;
+	greet(&settings);
 	return 0;
 }
 ```
 
 ```text output
-work
-2 notes
+Tea shop on port 8080
 ```
 
-- **Cost.** No allocation. The bytes are there for the whole run.
-- **Not when** a worker thread changes it, since nothing guards it. And not for the state of the program, because a function that reads it does not say so in its signature. A test cannot hand it another one either.
-- **When you outgrow it.** Collect the variables in a class, make one object in `main`, and pass its address. An object of a class cannot stand in a module variable anyway.
+`construct` runs when you write `Settings("shop.conf")`, and here it may fail. It copies the title, because the bytes of the file end with the `construct`. `settings` ends with `main`, and its title with it.
+
+- **Cost.** No allocation for the object, and one for the title.
+- **Not a module variable**, because an object of a class cannot stand in one, and so no `List` and no `Map` either. A function that takes `*Settings` also says in its signature what it reads, and a test can hand it other settings.
+- **When you outgrow it.** When other objects store the address, make the settings with `alloc`, as the next section does.
 
 ### An object from alloc
 
@@ -241,68 +287,51 @@ ann with 30 gold
 
 The camera stores the address of the player, and says so with `keep`. A `let player = Player { ... };` is refused at that call. The compiler cannot know how long the camera keeps the address.
 
+An object that a function makes for its caller has the same form. The function ends with `return alloc Player { ... };`, and the caller writes the `defer delete`.
+
 - **Cost.** One call of the allocator to make it and one to end it.
 - **Not when** one block uses the thing and nobody stores its address. Then a `let` does the same with less.
 - **When you outgrow it.** When a second `delete` seems to be needed somewhere, the thing wants an owner. Put it in an [`own` field](#an-own-field) of the object that decides about it.
-
-The state of a whole program often has this form: one object of a class `Game` or `App`, made with `alloc` in `main` with one `defer`. Everything else hangs below it.
 
 ### Things that threads share
 
 Two threads must not write to the same plain value. Use an `Atomic` for a number, a `Locked` for anything larger, and a `Channel` for values that move from one thread to another. Take each from `alloc`. A worker keeps its address, and a local could end first.
 
-Here two jobs take numbers from one list until it is empty, and add to one sum.
+Eight jobs here add to one count.
 
 ```anti
-//! name: shared
-import anti.collection.{List};
+//! name: counter
 import anti.io;
 import anti.thread;
 
-worker fn work(shared: (*thread.Locked<List<int>>, *thread.Atomic<int>)) -> int
+worker fn count(sum: *thread.Atomic<int>) -> int
 {
-	let (todo, sum) = shared;
-	let done = 0;
-	while true do {
-		let next: ?int = none;
-		todo.with(fn(list) { next = list.pop(); });
-		let n = next else { break; };
-		sum.add(n * n);
-		done += 1;
-	}
-	return done;
+	for i in 0..1000 { sum.add(1); }
+	return 0;
 }
 
 fn main() -> int
 {
-	let todo = alloc thread.Locked<List<int>> { };
-	defer delete(todo);
 	let sum = alloc thread.Atomic<int> { };
 	defer delete(sum);
-	todo.with(fn(list) {
-		for n in 1..101 {
-			list.push(n);
-		}
-	});
-	let one = thread.start(work, (todo, sum));
-	let two = thread.start(work, (todo, sum));
-	let done = one.join() + two.join();
-	io.println(f"{done} done, sum {sum.load()}");
+	let jobs = [thread.start(count, sum), thread.start(count, sum), thread.start(count, sum), thread.start(count, sum),
+		thread.start(count, sum), thread.start(count, sum), thread.start(count, sum), thread.start(count, sum)];
+	for job in jobs { job.join(); }
+	io.println(f"{sum.load()}");
 	return 0;
 }
 ```
 
 ```text output
-100 done, sum 338350
+8000
 ```
 
-`main` owns both things, and the workers borrow them. So `main` waits with `join` for every job before its block ends and the `defer` lines run. A `return` between `start` and `join` would delete what a job still uses. With `let sum = thread.Atomic<int> { };` and `&sum`, the compiler refuses the `start`.
+`main` owns the count, and the workers use it without owning it. So `main` waits with `join` for every job before its block ends and the `defer` runs. A `return` between `start` and `join` would delete what a job still uses. With `let sum = thread.Atomic<int> { };` and `&sum`, the compiler refuses the `start`.
 
 - **Cost.** One allocation for a `Locked` or an `Atomic`, four for a `Channel`, and none for a `with`, a `send` or a `recv` in a release build. A `List` inside a `Locked` still takes its own blocks as it grows.
 - **Not when** the threads can work apart. `thread.parallel` gives each worker its own part of a slice and collects the results, and nothing is shared.
-- **When you outgrow it.** Jobs that wait for one lock most of the time gain little. Let each collect its own result, and put the results together after `join`.
 
-[Chapter 13]({{% relref "13-threads" %}}) shows all three.
+[Chapter 13]({{% relref "13-threads" %}}) shows a `Locked` and a `Channel` at work.
 
 ### An own field
 
@@ -312,19 +341,9 @@ Use `own` before a pointer field when the object decides about the thing behind 
 //! name: hands
 import anti.io;
 
-abstract class Tool
+class Tool
 {
-	pub abstract fn use_once(self) -> str;
-}
-
-class Hammer inherits Tool
-{
-	concrete fn use_once(self) -> str { return "bang"; }
-}
-
-class Saw inherits Tool
-{
-	concrete fn use_once(self) -> str { return "zzz"; }
+	pub name: str,
 }
 
 class Worker
@@ -333,6 +352,7 @@ class Worker
 
 	pub fn take(self, keep tool: *Tool)
 	{
+		// The same tool again: `delete` would end the one we keep.
 		if self.tool == tool {
 			return;
 		}
@@ -340,32 +360,33 @@ class Worker
 		self.tool = tool;
 	}
 
-	pub fn work(self) -> str
+	pub fn work(self)
 	{
-		let tool = self.tool else { return "nothing to do"; };
-		return tool.use_once();
+		let tool = self.tool else {
+			io.println("nothing to do");
+			return;
+		};
+		io.println(f"work with a {tool.name}");
 	}
 }
 
 fn main() -> int
 {
 	let bob = Worker { };
-	io.println(bob.work());
-	bob.take(alloc Hammer { });
-	io.println(bob.work());
-	bob.take(alloc Saw { });
-	io.println(bob.work());
+	bob.work();
+	bob.take(alloc Tool { name: "hammer" });
+	bob.take(alloc Tool { name: "saw" });
+	bob.work();
 	return 0;
 }
 ```
 
 ```text output
 nothing to do
-bang
-zzz
+work with a saw
 ```
 
-`take` deletes the old tool before it stores the new one. `=` into an `own` field deletes nothing by itself. `delete` of `none` does nothing, so the first `take` works too. The test at the top is for a worker that gets the tool it holds already. Without it, `take` would delete the tool and then keep its address.
+`take` deletes the old tool before it stores the new one. `=` into an `own` field deletes nothing by itself. `delete` of `none` does nothing, so the first `take` works too.
 
 - **Cost.** One allocation per part, and 8 bytes in the object.
 - **Not when** another object owns the thing already. Two owners delete it twice.
@@ -411,13 +432,15 @@ fn main() -> int
 6 in a board of 1200
 ```
 
-One block holds all 1200 cells, row after row. A list of 30 rows, each a list of its own, takes 30 objects and many more blocks. It gives nothing for them when every row has the same length.
+`at` gives the address of one cell, and the star in `*b.at(39, 29) = 5` writes to the cell behind it.
+
+One block holds all 1200 cells, row after row. A list of 30 rows, each a list of its own, takes 30 objects and many more blocks.
 
 - **Cost.** One allocation, whatever `n` is. Every element starts with its default.
 - **Not when** the row grows. A slice has no `push`.
 - **When you outgrow it.** Take a `List<T>`. Code that reads the slice reads `items()` of the list in the same way.
 
-It works for objects of a class too. `alloc [100]Enemy` is one block with a hundred enemies, and one `delete` ends them all. A `List<Enemy>` does not exist, since a list copies its elements.
+It works for objects of a class too. `alloc [100]Enemy` is one block with a hundred enemies, and one `delete` ends them all. A `List<Enemy>` does not exist, since a list copies its elements. The compiler says to write `List<*Enemy>`.
 
 ### A collection
 
@@ -434,53 +457,9 @@ The choice that matters is what the elements are.
 
 `own` stands on a field of a class alone. A list in a `let` that holds the only pointers to its objects needs `collection.delete_all(&all);` in a `defer`.
 
-```anti
-//! name: wave
-import anti.collection.{List};
-import anti.io;
+`own all: List<*Ship>` stands in the fleet of [One object, several users](#one-object-several-users), with a function that adds one and a function that ends one.
 
-class Enemy
-{
-	pub hp: int,
-
-	fn destruct(self) { io.println(f"  enemy of {self.hp} ends"); }
-}
-
-class Wave
-{
-	own all: List<*Enemy>,
-
-	pub fn add(self, hp: int) { self.all.push(alloc Enemy { hp: hp }); }
-
-	pub fn strongest(self) -> ?*Enemy
-	{
-		let best = self.all.get(0) else { return none; };
-		for e in self.all {
-			if e.hp > best.hp {
-				best = e;
-			}
-		}
-		return best;
-	}
-}
-
-fn main() -> int
-{
-	let wave = Wave { };
-	wave.add(3);
-	wave.add(8);
-	if let e = wave.strongest() {
-		io.println(f"strongest {e.hp}");
-	}
-	return 0;
-}
-```
-
-```text output
-strongest 8
-  enemy of 8 ends
-  enemy of 3 ends
-```
+Enemies that come and go many times a second belong in a [pool](#things-that-come-and-go).
 
 - **Cost.** An empty collection allocates nothing. A list takes a new block each time it is full, twice as large as the last. A thousand `push` take 8 blocks in turn.
 - **Not when** the number is fixed. An array or one `alloc [n]T` is smaller and has no growth.
@@ -493,9 +472,7 @@ Use a `mem.Arena` for many small texts or rows that all end at one moment, such 
 An `Arena` often stands in the object that uses its copies, so both end together.
 
 ```anti
-//! name: names
 import anti.collection.{List};
-import anti.io;
 import anti.mem;
 
 class Names
@@ -505,21 +482,6 @@ class Names
 
 	pub fn add(self, name: str) { self.all.push(self.texts.copy(name)); }
 }
-
-fn main() -> int
-{
-	let names = Names { };
-	let line = "ann;bob;cleo";
-	names.add(line[0..3]);
-	names.add(line[4..7]);
-	names.add(line[8..12]);
-	io.println(f"{names.all}");
-	return 0;
-}
-```
-
-```text output
-["ann", "bob", "cleo"]
 ```
 
 `all` has no `own`, because the `Arena` ends the texts. With `own` both would free them. The class is needed for another reason too. With the `Arena` and the list as two locals of `main`, the compiler refuses the `push`, since the text could outlive its `Arena`.
@@ -544,6 +506,8 @@ A `str` is an address and a length, so ask where its letters lie.
 
 Many programs need none of the copies. To print or to write a text into a file, hand the `f"..."` over as it is. It allocates nothing.
 
+A function may return a view of a text that it got, or a new text. The two look alike in the signature, so say in a comment which one it is.
+
 ```anti
 //! name: greeting
 import anti.io;
@@ -555,46 +519,51 @@ class Person
 
 	pub fn rename(self, name: str)
 	{
+		// Copy first: `name` may be a part of the old name.
 		let fresh = text.copy(name);
 		delete(self.name);
 		self.name = fresh;
 	}
 }
 
+// A view into `line`. Nobody deletes it.
+fn first_word(line: str) -> str
+{
+	let end = text.find(line, " ") ?? line.len;
+	return line[0..end];
+}
+
+// A new text, which the caller deletes.
+fn badge(name: str, number: int) -> str
+{
+	return text.format(f"{name} no. {number}");
+}
+
 fn main() -> int
 {
-	let input = "  ada lovelace ";
-	let whole = text.trim(input);
-	let space = text.find(whole, " ") ?? whole.len;
-
 	let ada = Person { };
-	ada.rename(whole[0..space]);
-
-	let out = text.Builder { };
-	for i in 0..3 {
-		out.add(f"{ada.name}{i} ");
-	}
-	io.println(f"{out.text()}from {whole.len} letters");
+	ada.rename(first_word("ada lovelace"));
+	let label = badge(ada.name, 7);
+	defer delete(label);
+	io.println(label);
 	return 0;
 }
 ```
 
 ```text output
-ada0 ada1 ada2 from 12 letters
+ada no. 7
 ```
 
-`whole` and the part before the space are views, and they cost nothing. The person keeps the name for longer than `main` knows, so `rename` copies it. It copies first and deletes the old name after that, because `name` may be a part of the old name, as in `ada.rename(ada.name[0..2])`. The `""` of a new person may be deleted too.
+The person keeps the name for longer than `main` knows, so `rename` copies it. The `""` of a new person may be deleted too.
 
 A field for a text has two honest forms. `own name: str` with a copy works for every text, and costs one block. `keep name: str` in a plain field costs nothing, and asks the caller for a text that lives long enough. Take the first unless you know that the texts are literals.
 
 ### Memory that C gave
 
-A C library that gives you memory also has a function that takes it back. Call that function, and never `delete`. Put the pointer in a class of your own, and its `destruct` makes the call for you.
+A C library that gives you memory also has a function that takes it back. Call that function, and never `delete`. Put the pointer in a class of your own, and its `destruct` makes the call for you. `let p = Pixels(4) catch fatal;` runs the `construct`, which may fail here.
 
 ```anti
-//! name: pixels
 import anti.c;
-import anti.io;
 
 extern fn calloc(count: c.size_t, size: c.size_t) -> ?*byte;
 extern fn free(p: ?*byte);
@@ -617,32 +586,17 @@ class Pixels
 
 	fn destruct(self) { free(self.room); }
 }
-
-fn main() -> int
-{
-	let p = Pixels(4) catch fatal;
-	for at in &p.all() {
-		*at = 7;
-	}
-	io.println(f"{p.all()[3]} in the last of {p.all().len} pixels");
-	return 0;
-}
-```
-
-```text output
-7 in the last of 4 pixels
 ```
 
 Here `calloc` and `free` of the C library stand for the two functions of a library. The field has no `own`, since `own` would call `delete`. The slice of `all` gives the memory a length, so a dev build checks each index.
 
-- **Cost.** What the C library takes. The class adds nothing.
 - **Not when** the memory belongs to C and C ends it, such as a text that a C function lends. Read it, or copy it with `text.copy(text.from_c(p))`.
 
 [Chapter 17]({{% relref "17-c-interop" %}}) shows how to call C.
 
 ## Six problems, counted
 
-A choice is easier to judge with numbers. Each problem below is solved in two or three ways, and the tables count the requests for memory. The counts are of release builds on macos-arm64, without the blocks that the runtime and the system take before `main`. There is one for each variable of the environment among them. The one block of the first print is left out too. The bytes are what the program asked for in all requests together.
+A choice is easier to judge with numbers. Each problem below is solved in two or three ways, and the tables count the requests for memory. The counts are of release builds on macos-arm64, and hold what the code of the example asks for. What the system asks for before `main` and at the first print is left out. The bytes are the sum of all requests.
 
 ### Many small records
 
@@ -687,6 +641,8 @@ fn main() -> int
 | `List<Reading>` of structs | 8 | 48,960 |
 | `own` `List<*Reading>`, with `alloc` per record | 1,008 | 40,320 |
 | one `alloc [1000]Reading` | 1 | 24,000 |
+
+The list asks for more bytes in all, because each of its 8 blocks counts. At the end it holds the last one alone, 24,576 bytes.
 
 Take the list of structs. The records lie side by side, and nothing needs an end. `refs()` gives the address of each record for a change in place. Take one `alloc [n]` when you know the number before you start.
 
@@ -766,59 +722,89 @@ words: apple fig kiwi pear plum
 
 One `Tree` ends, and every leaf below it ends too. No line says how.
 
-The second form keeps all nodes in one list and names them by their index. A node is then a struct, `left` and `right` are an `int`, and -1 means that there is none.
+The tree makes one request for each leaf. A thousand leaves of 40 bytes took 1,000 requests and 40,000 bytes.
+
+**A link back to the parent** is a plain pointer, without `own`. The parent owns the child, and the child uses the parent.
 
 ```anti
 import anti.collection.{List};
 
-struct Twig { word: str, left: int = -1, right: int = -1 }
-
-class Twigs
+class Folder
 {
-	pub all: List<Twig>,
+	pub name: str,
+	pub parent: ?*Folder = none,
+	own inside: List<*Folder>,
 
-	pub fn add(self, keep word: str)
+	pub fn add(keep self, keep name: str) -> *Folder
 	{
-		let made = self.all.len();
-		self.all.push(Twig { word: word });
-		if made == 0 {
-			return;
-		}
-		let twigs = self.all.items();
-		let at = 0;
-		while true do {
-			let twig = &twigs[at];
-			let side = &twig.right;
-			if word < twig.word {
-				side = &twig.left;
-			}
-			if *side < 0 {
-				*side = made;
-				return;
-			}
-			at = *side;
-		}
+		let made = alloc Folder { name: name, parent: self };
+		self.inside.push(made);
+		return made;
 	}
 }
 ```
 
-`items()` stands after the `push`, because the `push` may move all twigs.
+`made` stores the address of the folder it stands in, so `add` says `keep self`. For the same reason the top folder comes from `alloc`. The parent is there as long as the child, since the end of the parent ends the child.
 
-| Form, for 1000 nodes | Requests | Bytes |
-|---|---:|---:|
-| `own` pointers, 40 bytes per leaf | 1,000 | 40,000 |
-| indexes into a `List`, 32 bytes per twig | 8 | 65,440 |
-
-Take the pointers first. They are easy to read, and a branch can be cut off and deleted. Take the indexes for a tree of very many nodes that is built once and ends as a whole.
-
-`own` pointers have one limit. The end of a leaf calls the end of the leaf below it, and each call has a frame. `walk` calls itself in the same way. The tree above does not balance itself. Words in random order give a depth of a few dozen. Words that arrive sorted give a chain, with every leaf on the right of the one before.
-
-A chain is as deep as it is long. One of a million nodes overflowed the stack at its end, in a release build on a Mac. One of 100,000 did so under `anti run`. So use a `List` for a long row. Or end the chain in a loop, in the `destruct` of the object that holds it:
+**A node with two parents** cannot be owned by either, because both would delete it. Then one list owns all nodes, and every link is a plain pointer.
 
 ```anti
-//! name: long_chain
+//! name: family
+import anti.collection.{List};
 import anti.io;
 
+class Person
+{
+	pub name: str,
+	pub mother: ?*Person = none,
+	pub father: ?*Person = none,
+	pub children: List<*Person>,
+
+	fn destruct(self) { io.println(f"  {self.name} ends"); }
+}
+
+class Family
+{
+	own all: List<*Person>,
+
+	pub fn add(self, keep name: str, keep mother: ?*Person, keep father: ?*Person) -> *Person
+	{
+		let made = alloc Person { name: name, mother: mother, father: father };
+		self.all.push(made);
+		if let m = mother { m.children.push(made); }
+		if let f = father { f.children.push(made); }
+		return made;
+	}
+}
+
+fn main() -> int
+{
+	let family = alloc Family { };
+	defer delete(family);
+	let ann = family.add("ann", none, none);
+	let bob = family.add("bob", none, none);
+	let cas = family.add("cas", ann, bob);
+	if let m = cas.mother {
+		io.println(f"{cas.name} has mother {m.name} with {m.children.len()} child");
+	}
+	return 0;
+}
+```
+
+```text output
+cas has mother ann with 1 child
+  cas ends
+  bob ends
+  ann ends
+```
+
+No person owns another, so the order in which they end does no harm. A person who leaves the family early is the case of [One object, several users](#one-object-several-users).
+
+**A deep tree** has one limit. The end of a leaf calls the end of the leaf below it, and each call has a frame. `walk` calls itself in the same way. Words in random order give a depth of a few dozen. Words that arrive sorted give a chain, where each leaf is one level deeper than the last. A chain of a million nodes overflowed the stack at its end, in a release build on a Mac. One of 100,000 did so under `anti run`.
+
+So use a `List` for a long row. Or end the chain in a loop, in the `destruct` of the object that holds it:
+
+```anti
 class Node
 {
 	pub n: int,
@@ -827,14 +813,7 @@ class Node
 
 class Chain
 {
-	own first: ?*Node = none,
-
-	pub fn add(self, n: int)
-	{
-		let made = alloc Node { n: n };
-		made.next = self.first;
-		self.first = made;
-	}
+	pub own first: ?*Node = none,
 
 	fn destruct(self)
 	{
@@ -846,52 +825,47 @@ class Chain
 		}
 	}
 }
-
-fn main() -> int
-{
-	let chain = Chain { };
-	for n in 0..1000000 {
-		chain.add(n);
-	}
-	io.println("a million nodes");
-	return 0;
-}
 ```
 
-```text output
-a million nodes
-```
-
-The line `node.next = none;` is the one that matters. It takes the rest of the chain out of the node, so `delete(node)` ends one node and no more.
+`node.next = none;` takes the rest of the chain out of the node, so `delete(node)` ends one node and no more.
 
 ### A buffer that is used again
 
 A loop makes a line of text on every turn, writes it somewhere and needs it no more.
 
 ```anti
-//! name: lines
+//! name: frames
 import anti.io;
 import anti.text;
 
-fn main() -> int
+fn frame(line: *text.Builder, n: int) -> int
 {
-	let letters = 0;
-	let line = text.Builder { };
-	for i in 0..1000 {
-		line.clear();
-		line.add(f"line {i}");
-		letters += line.len();
+	line.clear();
+	line.add(f"frame {n}");
+	return line.len();
+}
+
+fn main(args: []str) -> int
+{
+	let frames = 100;
+	if args.len > 1 {
+		frames = text.parse_int(args[1]) catch fatal;
 	}
-	io.println(f"{letters} letters");
+	let line = text.Builder { };
+	let letters = 0;
+	for n in 0..frames {
+		letters += frame(&line, n);
+	}
+	io.println(f"{frames} frames, {letters} letters");
 	return 0;
 }
 ```
 
 ```text output
-7890 letters
+100 frames, 790 letters
 ```
 
-| Form | Requests |
+| Form, for 1000 turns | Requests |
 |---|---:|
 | `text.format` and `delete` on every turn | 1,000 |
 | a `text.Builder` made inside the loop | 1,000 |
@@ -912,16 +886,11 @@ const MOST: int = 64;
 
 fn slow(n: int) -> int
 {
-	let steps = 0;
-	while n != 1 do {
-		if n % 2 == 0 {
-			n /= 2;
-		} else {
-			n = 3 * n + 1;
-		}
-		steps += 1;
+	let sum = 0;
+	for i in 0..n {
+		sum += i * i;
 	}
-	return steps;
+	return sum;
 }
 
 class Cache
@@ -929,7 +898,7 @@ class Cache
 	known: Map<int, int>,
 	pub misses: int = 0,
 
-	pub fn steps(self, n: int) -> int
+	pub fn answer(self, n: int) -> int
 	{
 		if let found = self.known.get(n) {
 			return found;
@@ -949,7 +918,7 @@ fn main() -> int
 	let cache = Cache { };
 	let sum = 0;
 	for i in 0..10000 {
-		sum += cache.steps(1 + i % 50);
+		sum += cache.answer(1 + i % 50);
 	}
 	io.println(f"sum {sum}, computed {cache.misses} times");
 	return 0;
@@ -957,7 +926,7 @@ fn main() -> int
 ```
 
 ```text output
-sum 213200, computed 50 times
+sum 104125000, computed 50 times
 ```
 
 | Form, for 1000 different questions | Requests | Bytes |
@@ -966,7 +935,7 @@ sum 213200, computed 50 times
 | a `Map` that is cleared at 64 entries | 12 | 6,768 |
 | an array of 64 slots, `slots[n % 64]` | 0 | 0 |
 
-A cache needs a limit from the start. The one above throws everything away when it is full, which is crude and works. The array of slots allocates nothing. Each question has one slot, and a new answer replaces the old one there. `whole_run` in [chapter 25]({{% relref "25-memory-model#memory-of-the-whole-run" %}}) is such a cache.
+A cache needs a limit from the start. The one above throws everything away when it is full, which is crude and works. The array of slots allocates nothing. Each question has one slot, and a new answer replaces the old one there. [Chapter 25]({{% relref "25-memory-model#memory-of-the-whole-run" %}}) has such a cache.
 
 When the answers are objects or texts, the cache owns them. Hold the map in an `own` field, and empty it with `collection.delete_all(&self.known)`. `clear()` would lose them. Two things follow.
 
@@ -979,6 +948,7 @@ A program reads a file of a thousand lines and keeps the lines. The whole file i
 
 ```anti
 //! name: lines_of_file
+import anti.collection;
 import anti.fs;
 import anti.io;
 import anti.text;
@@ -1000,9 +970,10 @@ class Lines
 
 fn main() -> int
 {
-	fs.write_file("fruit.txt", b"apple\nfig\nplum") catch fatal;
+	fs.write_file("fruit.txt", b"plum\napple\nfig") catch fatal;
 	let lines = Lines("fruit.txt") catch fatal;
 	fs.remove("fruit.txt") catch fatal;
+	collection.sort_by(lines.all, fn(a, b) { return a < b; });
 	for line in lines.all {
 		io.println(f"{line.len} {line}");
 	}
@@ -1016,7 +987,7 @@ fn main() -> int
 4 plum
 ```
 
-The program removes the file at once, since the object holds its bytes. The bytes and the views stand in one object, so they end together. `all` has no `own`. An `own []str` would delete each text, and these are parts of `bytes`. So `destruct` deletes the slice alone.
+`sort_by` moves the views and copies no letter. The bytes and the views stand in one object, so they end together. When one function does all the work, two locals with `defer delete` do the same without a class. `all` has no `own`. An `own []str` would delete each text, and these are parts of `bytes`. So `destruct` deletes the slice alone.
 
 | Form, for 1000 lines after the file is read | Requests | What it needs |
 |---|---:|---|
@@ -1028,7 +999,7 @@ The lines had six or seven letters. Each row counts the one request of `text.spl
 
 ### Things that come and go
 
-Shots, sparks, connections: things appear and end all the time, and never more than some number at once. The usual form in Java is an object per thing. The better one is a **pool**, an array made up front with a count of the things alive.
+Shots, sparks, enemies: things appear and end all the time, and never more than some number at once. Take a **pool**, an array made up front with a count of the things alive.
 
 ```anti
 //! name: shots
@@ -1102,7 +1073,7 @@ live 5     [ a ][ b ][ c ][ d ][ e ][   ][   ]
 b ends     [ a ][ e ][ c ][ d ][   ][   ][   ]     live 4
 ```
 
-The loop does not step `i` after a swap, since the shot that moved in has not had its turn. It never asks whether a place is empty, because the count answers that.
+The loop does not step `i` after a swap, since the shot that moved in has not had its turn.
 
 | Form, for 1000 shots | Requests |
 |---|---:|
@@ -1111,11 +1082,50 @@ The loop does not step `i` after a swap, since the shot that moved in has not ha
 
 The swap changes the order. Where the order matters, move the later things down by one place. A pool of large things, or of thousands, belongs in one block of `alloc [n]T` in place of the frame. And a shot has no lasting address, so nobody may store one.
 
+**The swap copies an element, so it is for structs.** With a class the compiler says "a class value cannot be copied, pass `&x`". For a class, make all objects first and swap their pointers.
+
+```anti
+import anti.collection.{List};
+
+class Enemy { pub hp: int = 0, }
+
+class Wave
+{
+	own all: List<*Enemy>,
+	pub live: int = 0,
+
+	fn construct(self, most: int)
+	{
+		for i in 0..most {
+			self.all.push(alloc Enemy { });
+		}
+	}
+
+	pub fn appear(self, hp: int)
+	{
+		if self.live < self.all.len() {
+			self.all[self.live].hp = hp;
+			self.live += 1;
+		}
+	}
+
+	pub fn end(self, i: int)
+	{
+		self.live -= 1;
+		let dead = self.all[i];
+		self.all[i] = self.all[self.live];
+		self.all[self.live] = dead;
+	}
+}
+```
+
+The dead enemy moves behind the live ones and waits there. No `destruct` runs at its death, so `appear` has to set every field again. The addresses last, but one may lead to an enemy that has begun a new life.
+
 ## One object, several users
 
 A ship stands in the list of the fleet, on the radar and in the hands of its captain. In Python all three hold it, and it goes when the last one lets go. Rust and C++ can count the users, with `Rc` and `shared_ptr`. Anti has no such count.
 
-So choose one owner. Ask who decides that the ship is gone. The radar does not, and the captain does not. The fleet does. The fleet owns the ship, and the others **borrow** it: they hold a plain pointer, and never delete.
+So choose one owner. Ask who decides that the ship is gone. The radar does not, and the captain does not. The fleet does. The fleet owns the ship, and the others **borrow** it: they hold a plain pointer, and never delete. An image that three windows show is the same case. The program object owns the image, and each window borrows it.
 
 One rule keeps the borrowers right. **The owner tells them before it deletes.**
 
@@ -1187,9 +1197,9 @@ radar empty: true
   Argo is gone
 ```
 
-`own` stands once, on the list of the fleet. Every way to end a ship goes through `sink`, which tells the radar, takes the ship off the list and deletes it. The local `beagle` holds an old address after that call, and `main` leaves it alone.
+Every way to end a ship goes through `sink`, which tells the radar, takes the ship off the list and deletes it. The local `beagle` holds an old address after that call, and `main` leaves it alone.
 
-The fleet itself comes from `alloc`. The compiler takes the pointer that `launch` gives for one that may lead into the fleet. With a `let` for the fleet it would refuse to store that pointer in the radar and then call `sink`.
+The fleet itself comes from `alloc`. `launch` returns a pointer, and the compiler does not know whether it leads to a ship on the heap or into the fleet. If the fleet is a local, it assumes the worse case. [A pointer from a method of a local](#refused-by-the-compiler) shows the message.
 
 This works while the borrowers are few and the owner knows them. With many borrowers, hold a number in place of a pointer.
 
@@ -1246,18 +1256,13 @@ fn main() -> int
 
 A place in the list is a number that anybody may store. It stays right when the list grows and moves. A user asks the harbor each time and gets a `?Ship`, so the compiler makes it handle a ship that is gone.
 
-Two things belong to this form. A place is never removed, only marked, because `remove` would shift the places behind it. And a place that you use again needs a second number, a count of its uses, that the user stores beside the place. Otherwise an old number finds the new ship. The files, sounds and jobs of the library work in that way.
+A place is never removed, only marked, because `remove` would shift the places behind it. A place that you use again needs a second number, a count of its uses, that the user stores beside the place. Otherwise an old number finds the new ship. The files, sounds and jobs of the library work in that way.
 
-| | Owner and pointers | Places in a list |
-|---|---|---|
-| Reading | direct, `ship.name` | through the owner |
-| A user of something gone | reads freed memory, and `anti run` reports it | gets `none` |
-| The owner must | tell each borrower | mark the place |
-| Good for | a few users with a clear end | many users, or saving to a file |
+Take pointers for a few users with a clear end. Take places for many users, or for things that you save to a file.
 
 ## A loop that allocates nothing
 
-A game computes a picture sixty times a second. An allocation in that loop takes a time that nobody can promise, and memory that runs out there ends the game in the middle. The same holds for a program that answers requests all day, or fills a buffer with sound.
+A game computes a picture sixty times a second. An allocation in that loop takes a time that nobody can promise, and memory that runs out there ends the game in the middle.
 
 So split the program in two. Before the loop, make everything. In the loop, use what is there.
 
@@ -1272,45 +1277,13 @@ So split the program in two. Before the loop, make everything. In the loop, use 
 
 A `List` has no function that reserves places in advance. Two ways replace it. Take `alloc [n]T` and a count, as the pool does. Or `push` the most elements there can be before the loop and call `clear()`, which keeps the room.
 
-A program that cannot get its memory then says so at the start, and never later. [A frame]({{% relref "22-graphics#a-frame" %}}) of chapter 22 does this for a game with a window.
+[A frame]({{% relref "22-graphics#a-frame" %}}) of chapter 22 does this for a game with a window.
 
 ### See that it is true
 
-Do not trust your eyes for this. Count. The memory checks can print how often a program asked for memory. So run the loop for a hundred turns and for a hundred thousand, and compare.
+Skip this part until you have such a loop. The memory checks can print how often a program asked for memory. So run the loop for a hundred turns and for a hundred thousand, and compare.
 
-```anti
-//! name: frames
-import anti.io;
-import anti.text;
-
-fn frame(line: *text.Builder, n: int) -> int
-{
-	line.clear();
-	line.add(f"frame {n}");
-	return line.len();
-}
-
-fn main(args: []str) -> int
-{
-	let frames = 100;
-	if args.len > 1 {
-		frames = text.parse_int(args[1]) catch fatal;
-	}
-	let line = text.Builder { };
-	let letters = 0;
-	for n in 0..frames {
-		letters += frame(&line, n);
-	}
-	io.println(f"{frames} frames, {letters} letters");
-	return 0;
-}
-```
-
-```text output
-100 frames, 790 letters
-```
-
-Set two options of the checks for one run, here in a shell of macOS:
+The program of [A buffer that is used again](#a-buffer-that-is-used-again) takes the number of turns as an argument. Set two options of the checks for one run, here in a shell of macOS:
 
 ```sh
 ASAN_OPTIONS=print_stats=1:atexit=1 anti run -- 100
@@ -1327,38 +1300,15 @@ Stats: 0M malloced (0M for red zones) by 260 calls
 Stats: 0M malloced (0M for red zones) by 260 calls
 ```
 
-Both runs asked 260 times. Those are the runtime, the checks themselves and the builder. The other 99,900 turns added none, so the loop allocates nothing. With `text.format` in `frame` the loop asks once per turn, and the second run shows it:
+Both runs asked 260 times. The other 99,900 turns added none, so the loop allocates nothing. With `text.format` in `frame` the second run made 100,259 calls, one more for each turn.
 
-```text
-100000 frames, 1088890 letters
-Stats: 3M malloced (1M for red zones) by 100259 calls
-```
-
-Give the loop of your own program such an argument, and you can ask at any time. The number 260 is of one machine. The difference between two runs is what counts.
+The difference between two runs is what counts.
 
 ## Common mistakes
 
 Each of these has a message or a report. Read it for the first line that names a file of yours.
 
 ### Refused by the compiler
-
-**Handing out the address of a local.** The local ends with the function.
-
-```anti refused
-//! error: `&best` refers to the local `best`, which ends at line
-struct Score { points: int }
-
-fn best_of(a: int, b: int) -> *Score
-{
-	let best = Score { points: a };
-	if b > a {
-		best.points = b;
-	}
-	return &best;
-}
-```
-
-Return the struct itself, `-> Score` and `return best;`. It is 8 bytes.
 
 **Putting a local into something that keeps it.** Every `push` keeps.
 
@@ -1379,19 +1329,36 @@ fn main() -> int
 
 Write `let ann = alloc Player { name: "ann" };` with `defer delete(ann);`, and push `ann`.
 
-**Storing a parameter in silence.** The signature has to say it.
+**A pointer from a method of a local, stored again.** `add` returns a person of the heap. It was given the address of `family`, so for the compiler the pointer may lead into `family`.
 
 ```anti refused
-//! error: `name` is not marked `keep` and cannot be stored [escaping-local]
-class Label
-{
-	text: str = "",
+//! error: `ann` may hold `&family`, which a call was given, and the local `family` ends at line
+import anti.collection.{List};
 
-	pub fn set(self, name: str) { self.text = name; }
+class Person { pub mother: ?*Person = none, }
+
+class Family
+{
+	own all: List<*Person>,
+
+	pub fn add(self, keep mother: ?*Person) -> *Person
+	{
+		let made = alloc Person { mother: mother };
+		self.all.push(made);
+		return made;
+	}
+}
+
+fn main() -> int
+{
+	let family = Family { };
+	let ann = family.add(none);
+	family.add(ann);
+	return 0;
 }
 ```
 
-Store `text.copy(name)` in an `own` field. Or write `keep name: str`, when every caller has a text that lives on.
+Make the owner with `let family = alloc Family { };` and `defer delete(family);`. Nothing else changes.
 
 **A literal in an `own` field.** The object would free memory of the program itself.
 
@@ -1409,22 +1376,6 @@ fn main() -> int
 }
 ```
 
-**A list of objects.** A list copies its elements, and an object is never copied.
-
-```anti refused
-//! error: `List<T>` copies `T` in `push`, so `Enemy` is no type argument of it, write `List<*Enemy>`
-import anti.collection.{List};
-
-class Enemy { pub hp: int = 10, }
-
-class Wave
-{
-	pub all: List<Enemy>,
-}
-```
-
-Make `Enemy` a struct when it owns nothing. Otherwise write `own all: List<*Enemy>`.
-
 ### Found by anti run
 
 These compile. The memory checks find them in a run that reaches them.
@@ -1440,24 +1391,9 @@ These compile. The memory checks find them in a run that reaches them.
 | `items()`, `refs()` or `text()` used after the next change | `heap-use-after-free` in a function of yours | take the view after the change |
 | `delete` of a part, `delete(row[1..3])` | `attempting free on address which was not malloc()-ed` | `delete(row)`, the slice that `alloc` gave |
 
-A leak report names the line of the `alloc`, not the line where the `delete` is missing. From there ask who should have ended the thing.
+A leak report names the line of the `alloc`, not the line where the `delete` is missing.
 
 ### Found by nobody
 
 - **An `Arena` or a list that only grows.** Every block has an owner, so no report comes. Watch the memory of a program that runs for long, and give each growing thing a limit.
-- **A block that a module variable holds at the end.** The checks count it as in use.
-- **A frame that is too large in a run you did not try.** A worker has the least room. Move large arrays to the heap before that happens.
-- **A dangling address on a path that no test takes.** Write the test.
-
-## The short version
-
-1. A `let` first, also for objects. It ends by itself.
-2. Parts inline, in the object that always has them.
-3. Structs in a `List`. Pointers when addresses are stored.
-4. `alloc` when a thing outlives its function or others store its address, with `defer delete` on the next line.
-5. An `own` field when one object decides about a thing. One owner, and every other user borrows.
-6. One `Arena` for many copies with one end.
-7. A `Locked`, an `Atomic` or a `Channel` from `alloc` for what threads share, deleted after the last `join`.
-8. Buffers above the loop, and `clear()` inside it.
-9. A pool for things that come and go.
-10. `anti run` and `anti test` on everything, before you ship.
+- **Any mistake on a path that no test takes.** Write the test.
