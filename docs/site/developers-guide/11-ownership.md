@@ -1299,7 +1299,7 @@ fn main() -> int
 popped 3, 2 left, its next none: true
 ```
 
-`pop_front` takes the first node out of `head`. It moves the second from the first node's `next` into `head` and writes `none` into that `next`. The node it returns owns nothing more, and `main` deletes it. The two nodes left go with `c` at the end of `main`.
+`pop_front` takes the first node out of `head`. It moves the second from the first node's `next` into `head` and writes `none` into that `next`. The node it returns owns nothing more, and `main` deletes it. The two nodes left go with `c` at the end of `main`. A long `own` chain ends by one call inside the other and can overflow the stack, and [chapter 26]({{% relref "26-choosing-memory#a-tree" %}}) shows how to end it in a loop.
 
 **An `own` field takes memory of the heap.** The block of a local ends it, and the teardown would delete it once more. So the address of a local is refused, even where the object ends in the same block.
 
@@ -1660,11 +1660,14 @@ class Player
 
 	pub fn set(self, n: str)
 	{
+		let fresh = text.copy(n);
 		delete(self.name);
-		self.name = text.copy(n);
+		self.name = fresh;
 	}
 }
 ```
+
+The copy comes first and the `delete` after it. `n` may be a part of the old name, as in `p.set(p.name[0..3])`, and must still be there when the copy is made.
 
 An `own` field takes a value as a `keep` parameter does, by `=` and in a literal.
 
@@ -1851,8 +1854,9 @@ class Shop
 
 	pub fn take(self, l: *Label)
 	{
+		let fresh = text.copy(l.text);
 		delete(self.name);
-		self.name = text.copy(l.text);
+		self.name = fresh;
 	}
 }
 
