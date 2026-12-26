@@ -1,0 +1,6 @@
+ownership_number_written_by_the_caller.anti:34:13: error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
+ownership_number_written_by_the_caller.anti:42:13: error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
+ownership_number_written_by_the_caller.anti:49:13: error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
+ownership_number_written_by_the_caller.anti:57:13: error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
+ownership_number_written_by_the_caller.anti:65:13: error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
+ownership_number_written_by_the_caller.anti:77:13: error: `file` stores `o.lamp`, which is `&lamp`, and `lamp` ends at line 79, make `lamp` with `alloc` [escaping-local]

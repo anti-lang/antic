@@ -1,0 +1,84 @@
+//! [M-14] [M-16] Correct programs where a library hands out the way to a stored
+//! pointer: a byte view in a struct and the address of a part of a union, as a
+//! result and through a parameter. The number written through it takes the part
+//! back. No call here may be refused.
+
+import anti.io;
+import matrix.ownership_view_given_by_a_library_lib as spots;
+
+fn held(p: *int) -> spots.Holder
+{
+	return spots.Holder { p: p };
+}
+
+fn stash(s: *spots.Spot, h: spots.Holder)
+{
+	s.cell.p = h.p;
+}
+
+fn by_bytes(s: *spots.Spot)
+{
+	let x = 1;
+	let view = spots.bytes_of(s);
+	stash(s, held(&x));
+	*view.at = [0; 8];
+}
+
+let raw: [8]byte = [0; 8];
+
+fn by_named_bytes()
+{
+	let x = 1;
+	let s = spots.spot_of(&raw);
+	stash(s, held(&x));
+	raw = [0; 8];
+	io.println(f"named {s.cell.p == none}");
+}
+
+fn by_a_number(s: *spots.Spot)
+{
+	let x = 1;
+	let n = spots.number_of(s);
+	stash(s, held(&x));
+	*n = 0;
+}
+
+fn by_a_part(s: *spots.Spot)
+{
+	let x = 1;
+	let part = spots.part_of(s);
+	stash(s, held(&x));
+	part.count = 0;
+}
+
+fn by_a_function_value(s: *spots.Spot)
+{
+	let x = 1;
+	let get = spots.getter();
+	let n = get(s);
+	stash(s, held(&x));
+	*n = 0;
+}
+
+fn in_the_library(s: *spots.Spot)
+{
+	let x = 1;
+	spots.file(s, held(&x), &s.cell.part);
+}
+
+fn main() -> int
+{
+	let s = spots.Spot { cell: spots.Cell { n: 0 } };
+	by_bytes(&s);
+	io.println(f"bytes {s.cell.p == none}");
+	by_named_bytes();
+	by_a_number(&s);
+	io.println(f"number {s.cell.p == none}");
+	by_a_part(&s);
+	io.println(f"part {s.cell.p == none}");
+	by_a_function_value(&s);
+	io.println(f"value {s.cell.p == none}");
+	in_the_library(&s);
+	io.println(f"library {s.cell.p == none}");
+	return 0;
+}

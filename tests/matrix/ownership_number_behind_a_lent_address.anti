@@ -1,0 +1,72 @@
+//! [M-14] [M-16] Correct programs that write a number through a pointer or a
+//! slice. The number is part of a union, and the function that writes it shows
+//! no union. The number takes the stored part back. No call here may be
+//! refused.
+
+import anti.io;
+import matrix.ownership_number_behind_a_lent_address_lib as cells;
+
+struct Holder
+{
+	p: ?*int,
+}
+
+fn held(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+fn stash(c: *cells.Cell, h: Holder)
+{
+	c.p = h.p;
+}
+
+fn by_a_variable(c: *cells.Cell)
+{
+	let x = 1;
+	let n = cells.seen else { return; };
+	stash(c, held(&x));
+	*n = 0;
+}
+
+fn by_a_parameter(c: *cells.Cell, n: *int)
+{
+	let x = 1;
+	stash(c, held(&x));
+	*n = 0;
+}
+
+fn clear(n: *int)
+{
+	*n = 0;
+}
+
+fn by_a_function(c: *cells.Cell, n: *int)
+{
+	let x = 1;
+	stash(c, held(&x));
+	clear(n);
+}
+
+fn by_an_element(c: *cells.Cell, numbers: []int)
+{
+	let x = 1;
+	stash(c, held(&x));
+	numbers[0] = 0;
+}
+
+fn main() -> int
+{
+	let c = alloc cells.Cell { n: 1 };
+	defer delete(c);
+	cells.look(c);
+	by_a_variable(c);
+	io.println(f"variable {c.p == none}");
+	cells.with(c, by_a_parameter);
+	io.println(f"parameter {c.p == none}");
+	cells.with(c, by_a_function);
+	io.println(f"function {c.p == none}");
+	cells.with_slice(c, by_an_element);
+	io.println(f"element {c.p == none}");
+	return 0;
+}

@@ -565,16 +565,23 @@ What takes a store back, by the next paragraph, opens the call as well. Where
 `store` only reads the part, or stores another one, the call passes. So does a
 store into a local of the function that makes the call.
 
-The value of a call may stand as an argument though it holds a local
-reference. It is refused where every run of both bodies stores the reference
-past the local. The message is "`stash` stores `h.p`, which is `&x`, and `x`
-ends at line 12, make `x` with `alloc`", or "put `x` in an object of `alloc`" for a
-local that is no class, struct or array. A body that antic does not see, and a
-store under a condition or in a loop, refuse nothing. After a store, and after a
-value is made, everything takes it back but a statement that surely changes no
-object. That is a read, a new object, an `=` to a name whose type has no pointer,
-and a call of a function of the module that holds no other statement. So is a text
-that `anti.io` writes.
+The value of a call may stand as an argument though it holds a local reference. It is
+refused where every run of both bodies stores the reference past the local. The
+message is "`stash` stores `h.p`, which is `&x`, and `x` ends at line 12, make `x`
+with `alloc`", or "put `x` in an object of `alloc`" for a local that is no class,
+struct or array. A body that antic does not see, and a store under a condition or in a
+loop, refuse nothing. After a store, and after a value is made, everything takes it
+back but a statement that surely changes no pointer in an object. That is a read, a
+new object, an `=` or a compound `=` to a place whose type can hold no pointer, and a
+call of a function of the module that holds no other statement. So is a text that
+`anti.io` writes. The place is a name, a field or an element, and behind a pointer or
+a slice it is a field of a struct or a class. So `*p = 0;` and `xs[i] = 0;` of a slice
+take the store back, as the number may be a part of a union. Four more writes do. One
+goes to a part of a union with a pointer, and one to an object that the module views
+as another type with `p as *U`. One goes to plain data that a function of another
+module or a function value gives a pointer to. The last writes a `u8`, an `i8`, a
+`bool` or an enum of one of them, as those meet any memory. A field of a class of such
+a type is no part of it, since no view shows a class.
 
 The parameter of a function literal that `with` of a `thread.Locked` runs is
 held to more. Every value with a pointer that is read out of it is a part of

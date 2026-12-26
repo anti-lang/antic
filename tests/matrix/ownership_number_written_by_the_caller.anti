@@ -1,0 +1,92 @@
+//! [M-14] A write to a place that can hold no pointer takes no store back. Here
+//! it stands in the function that calls the storing one, before the call and
+//! after it: a field, an element, a variable of the module and a field of the
+//! struct that holds the lent lamp. Each call is refused.
+
+class Lamp
+{
+	pub level: int = 0,
+}
+
+struct Order
+{
+	lamp: *Lamp,
+	level: int,
+}
+
+class Room
+{
+	pub lamp: ?*Lamp = none,
+	pub count: int = 0,
+	pub levels: [2]int = [0, 0],
+}
+
+let total: int = 0;
+
+fn file(room: *Room, o: *Order)
+{
+	room.lamp = o.lamp;
+}
+
+fn field_after(room: *Room, lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 3 };
+	file(room, &o);
+	room.count += 1;
+}
+
+fn field_before(room: *Room, lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 3 };
+	room.count = 1;
+	file(room, &o);
+}
+
+fn element(room: *Room, lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 3 };
+	room.levels[0] = 1;
+	file(room, &o);
+	room.levels[1] += 1;
+}
+
+fn variable(room: *Room, lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 3 };
+	total = 1;
+	file(room, &o);
+	total += 1;
+}
+
+fn the_struct_itself(room: *Room, lamp: *Lamp)
+{
+	let o = Order { lamp: lamp, level: 3 };
+	o.level = 4;
+	file(room, &o);
+	o.level += 1;
+}
+
+fn order(lamp: *Lamp) -> *Order
+{
+	return alloc Order { lamp: lamp, level: 3 };
+}
+
+fn a_local(room: *Room)
+{
+	let lamp = Lamp { };
+	file(room, order(&lamp));
+	room.count += 1;
+}
+
+fn main() -> int
+{
+	let room = Room { };
+	let lamp = Lamp { };
+	field_after(&room, &lamp);
+	field_before(&room, &lamp);
+	element(&room, &lamp);
+	variable(&room, &lamp);
+	the_struct_itself(&room, &lamp);
+	a_local(&room);
+	return 0;
+}

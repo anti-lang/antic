@@ -1,0 +1,25 @@
+//! The library of ownership_number_behind_a_lent_address. It leaves the address
+//! of the number of a union in a variable and hands it to a function.
+
+pub union Cell
+{
+	p: ?*int,
+	n: int,
+}
+
+pub let seen: ?*int = none;
+
+pub fn look(keep c: *Cell)
+{
+	seen = &c.n;
+}
+
+pub fn with(c: *Cell, work: fn(*Cell, *int))
+{
+	work(c, &c.n);
+}
+
+pub fn with_slice(c: *Cell, work: fn(*Cell, []int))
+{
+	work(c, []int { ptr: &c.n, len: 1 });
+}

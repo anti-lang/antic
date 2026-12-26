@@ -1,0 +1,7 @@
+ownership_number_written_by_the_storing_function.anti:81:20: error: `lamp` is not marked `keep`, so `field_after` cannot store it [escaping-local]
+ownership_number_written_by_the_storing_function.anti:87:21: error: `lamp` is not marked `keep`, so `field_before` cannot store it [escaping-local]
+ownership_number_written_by_the_storing_function.anti:93:16: error: `lamp` is not marked `keep`, so `element` cannot store it [escaping-local]
+ownership_number_written_by_the_storing_function.anti:99:17: error: `lamp` is not marked `keep`, so `variable` cannot store it [escaping-local]
+ownership_number_written_by_the_storing_function.anti:105:17: error: `lamp` is not marked `keep`, so `function` cannot store it [escaping-local]
+ownership_number_written_by_the_storing_function.anti:111:17: error: `lamp` is not marked `keep`, so `deferred` cannot store it [escaping-local]
+ownership_number_written_by_the_storing_function.anti:117:13: error: `lamp` is not marked `keep`, so `flag` cannot store it [escaping-local]

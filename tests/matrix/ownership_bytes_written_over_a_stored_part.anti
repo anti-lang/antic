@@ -1,0 +1,138 @@
+//! [M-14] Correct programs that write bytes over a stored pointer. An access as
+//! `u8` may meet any memory, by the rules of a view. The array of the bytes is
+//! named and no pointer leads to it: a variable of the module, a local and a
+//! field. The last ones write through a pointer, one of them a whole array. No
+//! call here may be refused.
+
+import anti.io;
+
+struct Holder
+{
+	p: ?*int,
+}
+
+fn held(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+struct Spot
+{
+	p: ?*int = none,
+}
+
+fn stash(s: *Spot, h: Holder)
+{
+	s.p = h.p;
+}
+
+fn show(name: str, s: *Spot)
+{
+	io.println(f"{name} {s.p == none}");
+}
+
+let raw: [8]byte = [0; 8];
+
+fn a_variable()
+{
+	let x = 1;
+	let s = &raw as *Spot;
+	stash(s, held(&x));
+	raw[0] = 0;
+	raw[1] = 0;
+	raw[2] = 0;
+	raw[3] = 0;
+	raw[4] = 0;
+	raw[5] = 0;
+	raw[6] = 0;
+	raw[7] = 0;
+	show("variable", s);
+}
+
+fn a_local()
+{
+	let bytes: [8]byte = [0; 8];
+	let s = &bytes as *Spot;
+	{
+		let x = 1;
+		stash(s, held(&x));
+		bytes[0] = 0;
+		bytes[1] = 0;
+		bytes[2] = 0;
+		bytes[3] = 0;
+		bytes[4] = 0;
+		bytes[5] = 0;
+		bytes[6] = 0;
+		bytes[7] = 0;
+	}
+	show("local", s);
+}
+
+class Room
+{
+	pub raw: [8]byte = [0; 8],
+}
+
+fn a_field(room: *Room)
+{
+	let x = 1;
+	let s = &room.raw as *Spot;
+	stash(s, held(&x));
+	room.raw[0] = 0;
+	room.raw[1] = 0;
+	room.raw[2] = 0;
+	room.raw[3] = 0;
+	room.raw[4] = 0;
+	room.raw[5] = 0;
+	room.raw[6] = 0;
+	room.raw[7] = 0;
+	show("field", s);
+}
+
+fn a_whole_array(s: *Spot)
+{
+	let x = 1;
+	stash(s, held(&x));
+	let bytes = s as *[8]byte;
+	*bytes = [0; 8];
+}
+
+fn clear(bytes: *[8]byte)
+{
+	*bytes = [0; 8];
+}
+
+fn in_a_function(s: *Spot)
+{
+	let x = 1;
+	stash(s, held(&x));
+	clear(s as *[8]byte);
+}
+
+fn stash_and_clear(s: *Spot, h: Holder, bytes: *[8]byte)
+{
+	s.p = h.p;
+	*bytes = [0; 8];
+}
+
+fn beside_the_object(s: *Spot)
+{
+	let x = 1;
+	stash_and_clear(s, held(&x), s as *[8]byte);
+}
+
+fn main() -> int
+{
+	a_variable();
+	a_local();
+	let room = Room { };
+	a_field(&room);
+	let s = Spot { };
+	a_whole_array(&s);
+	show("whole", &s);
+	in_a_function(&s);
+	show("function", &s);
+	beside_the_object(&s);
+	show("beside", &s);
+	return 0;
+}

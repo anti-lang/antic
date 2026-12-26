@@ -1,0 +1,61 @@
+//! The library of ownership_view_given_by_a_library. It makes the views and
+//! hands them out, so the program shows none of them.
+
+pub struct Part
+{
+	count: int,
+}
+
+pub union Cell
+{
+	p: ?*int,
+	n: int,
+	part: Part,
+}
+
+pub struct Spot
+{
+	cell: Cell,
+}
+
+pub struct Holder
+{
+	p: ?*int,
+}
+
+pub struct Bytes
+{
+	at: *[8]byte,
+	count: int,
+}
+
+pub fn bytes_of(s: *Spot) -> Bytes
+{
+	return Bytes { at: s as *[8]byte, count: 8 };
+}
+
+pub fn spot_of(bytes: *[8]byte) -> *Spot
+{
+	return bytes as *Spot;
+}
+
+pub fn number_of(s: *Spot) -> *int
+{
+	return &s.cell.n;
+}
+
+pub fn part_of(s: *Spot) -> *Part
+{
+	return &s.cell.part;
+}
+
+pub fn getter() -> fn(*Spot) -> *int
+{
+	return number_of;
+}
+
+pub fn file(s: *Spot, h: Holder, part: *Part)
+{
+	s.cell.p = h.p;
+	part.count = 0;
+}

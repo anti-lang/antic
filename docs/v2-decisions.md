@@ -1056,16 +1056,41 @@ each, until Eddie reviews them.
   fact names the fields, and `note(w.spawn("a"));` passes where `note` stores `a.name`
   alone.
 - `[provisional]` `M-14`: a fact is what every run of the body does. A store counts as a
-  plain statement of the body, outside a branch, a loop, a `defer` and a handler, with no
-  way out before it. Every `return` that gives a value must show the same part. After a
-  store, and after a value is made, everything takes it back but a short list. The list
-  is: a read, a literal, an `alloc`, an operator on numbers, texts and pointers, and an
-  `=` to a name of a type without a pointer. A text of `anti.io` made of plain values is
-  on it, and so is a call of a function of the module that holds nothing else. A
-  `destruct` of a local and a `defer` of anything else stand after every store. A name
-  with an `=` gives no fact. Reason: a list of what takes a store back is never complete,
-  and a correct program that is refused is worse than an open form that stands here. The
-  list grows for no single program.
+  plain statement of the body, outside a branch, a loop, a `defer` and a handler, with
+  no way out before it. Every `return` that gives a value must show the same part. After
+  a store, and after a value is made, everything takes it back but a short list. The
+  list is: a read, a literal, an `alloc`, an operator on numbers, texts and pointers,
+  and an `=` to a place whose type can hold no pointer, by the next entry. A text of
+  `anti.io` made of plain values is on it, and so is a call of a function of the module
+  that holds nothing else. A `destruct` of a local and a `defer` of anything else stand
+  after every store. A name with an `=` gives no fact. Reason: a list of what takes a
+  store back is never complete, and a correct program that is refused is worse than an
+  open form that stands here. The list grows for no single program.
+- `[provisional]` `M-14`: answer 4 of "Answers of 2026-12-26, second set" holds for an
+  `=` and a compound `=` to a name, a field and an element. Behind a pointer or a slice
+  it holds for a field of a struct or a class alone. So `*p = 0;` and `xs[i] = 0;` of a
+  slice take a store back, for every type. The place may be a part of a union that the
+  function does not see. Five other writes take a store back as well. One is a part of a
+  union that holds a pointer. One is a write of a `u8`, an `i8`, a `bool` or an enum of
+  one of them, or of a value that holds one, since a load or store of these carries no
+  type fact and may meet any memory. A field of a class is left out of it, as no view
+  shows a class, so `room.open = true;` takes nothing back. One is an object that the
+  module views as another type, also where the place starts at its name. One is a place
+  in a struct behind a pointer to a type of such a view, to the type of a union part
+  that the module reads, or to the plain data that a function of another module or a
+  function value gives. The last is a place whose old value has a `destruct` to run. A
+  name whose address the program never takes lies over nothing. A function of another
+  module that gets such a pointer beside the two parameters of a store gives no fact of
+  it. What the place and the value run, as a hook or a call, counts as before. Reason: a
+  write through a pointer does not show another name of the object, and by the rules of
+  a view two pointers of other types than bytes never meet. One kind of correct program
+  is still refused. A second module leaves the address of a struct in a union in a field
+  or a variable, or gives it to a function that the program hands it, and the write to a
+  field of that struct takes the part back. A condition in the two functions needs no
+  rule, since the `=` that undoes the store is one to a pointer. A number may also tell
+  code outside the two functions to take the store back, as `w.on = true;` for the
+  `destruct` of an object of the caller. That is no correct program. `x` has ended
+  before the flag is read, so the pointer dangles in between.
 - `[provisional]` `M-14`: a call through a table gives a fact where the object stands in a
   place of its own type. It also does where the class or the function is private and no
   class of the module replaces it. A function of more than 64 facts has none.
@@ -1081,7 +1106,7 @@ each, until Eddie reviews them.
   by the same facts, T1101. So the forms above are open for it as well. More are open.
   First a part that a later `=` puts into the holder, as `h.at = p;`, and a holder of
   `alloc` that the function deletes. Then a store with another statement before or after
-  it that may change an object, in either function. Then a copy of the whole holder,
+  it that may change a pointer, in either function. Then a copy of the whole holder,
   `s.h = *h;`, and a struct inside it that the callee hands on, `store(s, &o.h)`. Then
   an object that the holder itself leads to, `h.s.at = h.at;`, an address inside the
   parameter, `&p.q`, and a parameter stored in its own object.

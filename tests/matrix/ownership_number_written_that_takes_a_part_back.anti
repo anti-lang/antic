@@ -1,0 +1,260 @@
+//! [M-14] Correct programs where an `=` to a number takes a stored part back,
+//! or runs a function that does. The number overlays the pointer in a union, or
+//! through a view. An index hook, a `set_index`, a call and a condition stand
+//! in the statement or read the number. No call here may be refused.
+
+import anti.io;
+import anti.lang;
+
+struct Holder
+{
+	p: ?*int,
+}
+
+fn held(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+struct Spot
+{
+	p: ?*int = none,
+	off: bool = false,
+}
+
+let spot: Spot = Spot { };
+
+fn stash(s: *Spot, h: Holder)
+{
+	s.p = h.p;
+}
+
+fn shown(s: *Spot) -> str
+{
+	if s.p == none {
+		return "none";
+	}
+	return "kept";
+}
+
+union Slot
+{
+	p: ?*int,
+	n: int,
+	parts: [2]u32,
+}
+
+fn fill(s: *Slot, h: Holder)
+{
+	s.p = h.p;
+}
+
+fn in_a_union(s: *Slot)
+{
+	let x = 1;
+	fill(s, held(&x));
+	s.n = 0;
+}
+
+fn in_a_part_of_a_union(s: *Slot)
+{
+	let x = 1;
+	fill(s, held(&x));
+	s.parts[0] = 0;
+	s.parts[1] = 0;
+}
+
+fn zero(n: *int)
+{
+	*n = 0;
+}
+
+fn at_the_address_of_a_part(s: *Slot)
+{
+	let x = 1;
+	fill(s, held(&x));
+	zero(&s.n);
+}
+
+struct Raw
+{
+	n: int,
+	rest: int,
+}
+
+fn through_a_view(s: *Spot)
+{
+	let x = 1;
+	stash(s, held(&x));
+	(s as *Raw).n = 0;
+}
+
+fn through_a_name(s: *Spot)
+{
+	let x = 1;
+	let raw = s as *Raw;
+	stash(s, held(&x));
+	raw.n = 0;
+}
+
+let number: int = 0;
+
+fn put_in_a_number(h: Holder)
+{
+	*(&number as *?*int) = h.p;
+	number = 0;
+}
+
+fn at_a_viewed_name()
+{
+	let x = 1;
+	put_in_a_number(held(&x));
+}
+
+class Counter
+{
+	pub count: int = 0,
+
+	pub fn put(self, h: Holder)
+	{
+		*(&self.count as *?*int) = h.p;
+		self.count = 0;
+	}
+}
+
+fn at_a_viewed_field(c: *Counter)
+{
+	let x = 1;
+	c.put(held(&x));
+}
+
+class Board
+{
+	pub n: int = 0,
+
+	pub operator fn index(self, i: int) -> int
+	{
+		return self.n + i;
+	}
+
+	pub operator fn set_index(self, i: int, v: int)
+	{
+		spot.p = none;
+		self.n = v;
+	}
+}
+
+class Shelf
+{
+	pub board: Board = Board { },
+
+	pub operator fn index(self, i: int) -> *Board
+	{
+		spot.p = none;
+		return &self.board;
+	}
+}
+
+fn by_set_index(b: *Board)
+{
+	let x = 1;
+	stash(&spot, held(&x));
+	b[0] = 1;
+}
+
+fn by_an_index(b: *Shelf)
+{
+	let x = 1;
+	stash(&spot, held(&x));
+	b[0].n = 1;
+}
+
+fn reset() -> int
+{
+	spot.p = none;
+	return 1;
+}
+
+fn by_a_call(b: *Board)
+{
+	let x = 1;
+	stash(&spot, held(&x));
+	b.n += reset();
+}
+
+fn try_reset(n: int) -> int may fail
+{
+	spot.p = none;
+	if n < 0 {
+		fail alloc lang.Error(1, "negative");
+	}
+	return 1;
+}
+
+fn by_a_call_that_may_fail(b: *Board) may fail
+{
+	let x = 1;
+	stash(&spot, held(&x));
+	b.n = try try_reset(b.n);
+}
+
+fn by_a_condition(s: *Spot)
+{
+	let x = 1;
+	stash(s, held(&x));
+	s.off = true;
+	if s.off {
+		s.p = none;
+	}
+}
+
+fn sweep(s: *Spot)
+{
+	if s.off {
+		s.p = none;
+	}
+}
+
+fn by_a_condition_in_a_function(s: *Spot)
+{
+	let x = 1;
+	stash(s, held(&x));
+	s.off = true;
+	sweep(s);
+}
+
+fn main() -> int
+{
+	let u = Slot { n: 0 };
+	in_a_union(&u);
+	io.println(f"union {u.n}");
+	in_a_part_of_a_union(&u);
+	io.println(f"part {u.n}");
+	at_the_address_of_a_part(&u);
+	io.println(f"address {u.n}");
+	let s = Spot { };
+	through_a_view(&s);
+	io.println(f"view {shown(&s)}");
+	through_a_name(&s);
+	io.println(f"name {shown(&s)}");
+	at_a_viewed_name();
+	io.println(f"viewed name {number == 0}");
+	let c = Counter { };
+	at_a_viewed_field(&c);
+	io.println(f"viewed field {c.count == 0}");
+	let b = Board { };
+	let shelf = Shelf { };
+	by_set_index(&b);
+	io.println(f"set_index {shown(&spot)}");
+	by_an_index(&shelf);
+	io.println(f"index {shown(&spot)}");
+	by_a_call(&b);
+	io.println(f"call {shown(&spot)}");
+	by_a_call_that_may_fail(&b) catch { };
+	io.println(f"may fail {shown(&spot)}");
+	by_a_condition(&s);
+	io.println(f"condition {shown(&s)}");
+	by_a_condition_in_a_function(&s);
+	io.println(f"swept {shown(&s)}");
+	return 0;
+}

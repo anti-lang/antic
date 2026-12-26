@@ -1735,7 +1735,7 @@ fn main() -> int
 }
 ```
 
-**A pointer inside a struct stays lent.** A function may put a parameter into a struct and pass the struct on. The parameter is still lent. Here `file_order` borrows a lamp, and the order it makes holds the address. `file` stores that address in the room. The room may outlive the lamp, and nothing in the signature of `file_order` says so. The call is refused.
+**A pointer inside a struct stays lent.** A function may put a parameter into a struct and pass the struct on. The parameter is still lent. Here `file_order` borrows a lamp, and the order it makes holds the address. `file` stores that address in the room and counts it. The room may outlive the lamp, and nothing in the signature of `file_order` says so. The call is refused.
 
 ```anti refused
 //! error: `lamp` is not marked `keep`, so `file` cannot store it [escaping-local]
@@ -1753,11 +1753,13 @@ struct Order
 class Room
 {
 	pub lamp: ?*Lamp = none,
+	pub count: int = 0,
 }
 
 fn file(room: *Room, o: *Order)
 {
 	room.lamp = o.lamp;
+	room.count += 1;
 }
 
 fn file_order(room: *Room, lamp: *Lamp)
@@ -1869,7 +1871,7 @@ fn rename(shop: *Shop, name: str)
 
 **What the compiler does not see.** It refuses a call only when it is sure that the pointer is stored and stays there. These forms compile, among others, and you have to watch them yourself:
 
-- Another statement stands before or after the store and may change an object, as `room.count += 1;`. This holds in the called function and after the call in yours. The statement might take the store back, so the compiler stays silent.
+- Another statement stands before or after the store and may change a pointer in an object, as `room.spare = none;` does for a second `?*Lamp` in the room. A call of a function in another module, `delete` and a loop count as well. This holds in the called function and after the call in yours. The statement might take the store back, so the compiler stays silent. A write to a number in a field of an object, as `room.count += 1;`, does not silence it. One through a pointer to the number itself does, as `*n += 1;`. A write to a `bool` or a byte in a struct does too, and one in a class does not.
 - The called function copies the whole struct, as in `room.order = *o;`.
 - The called function stores the pointer under an `if`, in a loop, or in a `List`.
 - The pointer goes into the struct after it was made, as in `o.lamp = lamp;`.

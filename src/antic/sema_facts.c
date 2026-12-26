@@ -7,10 +7,11 @@
    DESIGN: a fact is one that every run of the body shows, and a program without
    one is judged as it was. After a store, and after a value is made, everything
    takes it back but the few forms that change no object of a program in any
-   program: see visit_expr, visit_stmt and is_harmless. A form that is not on
-   that list is an event. The list is not to grow for one program more that is
-   refused. So the walk goes over each body once, in the order of the text, and
-   counts the events. */
+   program, and an `=` to a place that can hold no pointer: see visit_expr,
+   visit_stmt, is_harmless and is_number. A form that is not on that list is an
+   event. The list is not to grow for one program more that is refused. So the
+   walk goes over each body once, in the order of the text, and counts the
+   events. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -338,6 +339,10 @@ struct node {
 };
 
 struct graph {
+    struct ptr_set overlaid;        /* the types whose object may lie over a
+                                       pointer, see note_overlaid */
+    struct ptr_set viewed;          /* the types whose object a view shows as
+                                       one of another type */
     struct node *nodes;
     struct ptr_index by_item;       /* the index of each node */
     size_t at;                      /* the function whose calls are noted */
@@ -356,7 +361,8 @@ struct facts_walk {
     struct made *calls;
     size_t call_count;
     size_t call_capacity;
-    struct ptr_set changed;         /* the names with an `=` to them or a part */
+    struct ptr_set changed;         /* the names with an `=` to them or a part,
+                                       but for one that is_number */
     struct candidate *found;
     size_t found_count;
     size_t found_capacity;
@@ -571,6 +577,221 @@ static bool is_its_address(const struct expr *e)
 
     return t != NULL && (t->kind == TYPE_SLICE || t->kind == TYPE_STR ||
                          t->kind == TYPE_ARRAY);
+}
+
+/* An object of type t, with each part that lies in it, may lie over a
+   pointer. */
+static void add_overlaid(struct graph *g, const struct type *t)
+{
+    size_t i;
+
+    t = unwrapped(t);
+    if (t == NULL || !ptr_set_add(&g->overlaid, t)) {
+        return;
+    }
+    switch (t->kind) {
+    case TYPE_ARRAY:
+        add_overlaid(g, t->element);
+        break;
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            add_overlaid(g, t->params[i]);
+        }
+        break;
+    case TYPE_STRUCT:
+        for (i = 0; i < t->field_count; i++) {
+            add_overlaid(g, t->fields[i].type);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+static bool is_overlaid(const struct graph *g, const struct type *t)
+{
+    return ptr_set_has(&g->overlaid, unwrapped(t));
+}
+
+/* Whether e reads a part of a union that holds a pointer. */
+static bool is_union_part(const struct expr *e)
+{
+    const struct type *of =
+        e->kind == EXPR_FIELD ? unwrapped(e->as.field.base->type) : NULL;
+
+    if (of != NULL && of->kind == TYPE_POINTER) {
+        of = unwrapped(of->element);
+    }
+    return of != NULL && of->is_union && sema_holds_pointer(of);
+}
+
+/* Note the plain data that the value of type t leads to, also from a part of
+   it. */
+static void add_led_to(struct graph *g, const struct type *t)
+{
+    size_t i;
+
+    t = unwrapped(t);
+    if (t == NULL) {
+        return;
+    }
+    switch (t->kind) {
+    case TYPE_POINTER:
+    case TYPE_SLICE:
+        if (types_is_plain_data(t->element)) {
+            add_overlaid(g, t->element);
+        }
+        break;
+    case TYPE_ARRAY:
+        add_led_to(g, t->element);
+        break;
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            add_led_to(g, t->params[i]);
+        }
+        break;
+    case TYPE_STRUCT:
+        for (i = 0; i < t->field_count; i++) {
+            add_led_to(g, t->fields[i].type);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/* Note the types that the module lays over a pointer. DESIGN: a write through a
+   pointer names the type it leads to and no other name of the object. So both
+   types of a view `p as *U` count in the whole module, and so does a part of a
+   union that holds a pointer. A function of another module or a function value may
+   give the address of such a part, so the plain data that its result leads to
+   counts as well. */
+static bool note_overlaid(void *data, const struct expr *e)
+{
+    struct graph *g = data;
+
+    if (e->kind == EXPR_FN) {
+        struct ast_visitor v = {note_overlaid, NULL, g, NULL};
+        ast_walk_block(&v, e->as.fn->body);
+    } else if (is_union_part(e)) {
+        add_overlaid(g, e->type);
+    } else if (e->kind == EXPR_CALL &&
+               (e->as.call.callee->symbol == NULL ||
+                e->as.call.callee->symbol->kind != SYMBOL_FN ||
+                e->as.call.callee->symbol->home != NULL)) {
+        add_led_to(g, e->type);
+    } else if (e->kind == EXPR_CAST) {
+        const struct type *from = unwrapped(e->as.cast.operand->type);
+        const struct type *to = unwrapped(e->type);
+        if (from != NULL && from->kind == TYPE_POINTER && to != NULL &&
+            to->kind == TYPE_POINTER && from->element != to->element &&
+            types_is_plain_data(from->element) &&
+            types_is_plain_data(to->element)) {
+            ptr_set_add(&g->viewed, unwrapped(from->element));
+            add_overlaid(g, from->element);
+            add_overlaid(g, to->element);
+        }
+    }
+    return true;
+}
+
+/* Whether a write of a value of type t may meet any memory. DESIGN: an access
+   as `u8` or `i8` may, by the rules of a view, and with it an enum of either. A
+   `bool` is one as well, since its loads and stores carry no type fact, see
+   tbaa_scalar of llvm_emit_facts.c. An aggregate meets what its parts do. */
+static bool meets_all(const struct type *t)
+{
+    size_t i;
+
+    t = unwrapped(t);
+    if (t == NULL) {
+        return false;
+    }
+    switch (t->kind) {
+    case TYPE_U8:
+    case TYPE_I8:
+    case TYPE_BOOL:
+        return true;
+    case TYPE_ENUM:
+        return meets_all(t->base);
+    case TYPE_ARRAY:
+        return meets_all(t->element);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (meets_all(t->params[i])) {
+                return true;
+            }
+        }
+        return false;
+    case TYPE_STRUCT:
+        for (i = 0; i < t->field_count; i++) {
+            if (meets_all(t->fields[i].type)) {
+                return true;
+            }
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+/* Whether the place to is one scalar and a field of a class. DESIGN: a class is
+   no plain data, so no view shows it, and a byte alone holds no pointer. */
+static bool is_field_of_class(const struct expr *to)
+{
+    const struct type *of =
+        to->kind == EXPR_FIELD ? unwrapped(to->as.field.base->type) : NULL;
+
+    if (of != NULL && of->kind == TYPE_POINTER) {
+        of = unwrapped(of->element);
+    }
+    return of != NULL && of->kind == TYPE_CLASS &&
+           (to->type->kind == TYPE_ENUM || (to->type->kind >= TYPE_BOOL &&
+                                            to->type->kind <= TYPE_F64));
+}
+
+/* Whether an `=` to the place to changes no pointer of any object. DESIGN: the
+   type of the place holds none, and the place is no part of a union with one and
+   lies in no object that may lie over one: no object of a type that this module
+   views as another, and no bytes, which a view of any module may show. `*p` and
+   `xs[i]` may be part of a union that no function here shows, so behind a
+   pointer or a slice the place is a field of a struct or a class. The end of the
+   value that stood there runs nothing either. What the place and the value run
+   is judged where the walk meets it. A name whose address the program never
+   takes lies over nothing. */
+static bool is_number(const struct graph *g, const struct expr *to)
+{
+    const struct type *t = to->type;
+    bool shown = !is_field_of_class(to) && meets_all(t);
+    bool field = false;
+
+    if (sema_holds_pointer(t) || sema_needs_teardown(t)) {
+        return false;
+    }
+    for (;;) {
+        shown = shown || ptr_set_has(&g->viewed, unwrapped(to->type));
+        if (to->kind == EXPR_NAME) {
+            return !shown ||
+                   (!is_variable(to->symbol) && !to->symbol->address_given);
+        }
+        if (to->kind == EXPR_UNARY && to->as.unary.op == TOKEN_STAR) {
+            t = unwrapped(to->as.unary.operand->type);
+        } else if ((to->kind != EXPR_FIELD && to->kind != EXPR_INDEX) ||
+                   is_union_part(to)) {
+            return false;
+        } else {
+            field = field || to->kind == EXPR_FIELD;
+            to = base_of(to);
+            t = unwrapped(to->type);
+        }
+        if (t == NULL || t->kind == TYPE_PARAM) {
+            /* The hook of a type argument. */
+            return false;
+        }
+        if (is_address(t)) {
+            return field && !shown && !is_overlaid(g, t->element);
+        }
+    }
 }
 
 static struct value value_of(struct facts_walk *w, const struct expr *e);
@@ -818,9 +1039,11 @@ static struct value outside(struct facts_walk *w)
     return out;
 }
 
-/* DESIGN: an `=` to a name of a type without a pointer changes no object. Any
-   other is an event, that to a name included, since the name may be the object
-   stored in, another name of it or one that leads to it. */
+/* DESIGN: an `=` or a compound `=` to a place that can hold no pointer takes no
+   store of one back, by answer 4 of "Answers of 2026-12-26, second set" in
+   docs/v2-decisions.md. Any other is an event, that to a name included, since
+   the name may be the object stored in, another name of it or one that leads to
+   it. */
 static void assign(struct facts_walk *w, const struct expr *to,
                    const struct expr *from)
 {
@@ -828,8 +1051,7 @@ static void assign(struct facts_walk *w, const struct expr *to,
     const struct expr *base = to;
     size_t first = w->found_count;
 
-    if (to->kind == EXPR_NAME && !is_variable(to->symbol) &&
-        !sema_holds_pointer(to->type)) {
+    if (is_number(w->g, to)) {
         return;
     }
     /* The object that the place lies in decides where the value goes. */
@@ -900,6 +1122,25 @@ static int fact_order(const void *x, const void *y)
     return by != 0 ? by : (int)a->inside - (int)b->inside;
 }
 
+/* Whether the call e of the function sym of another module gives it, beside the
+   two parameters of the fact it, an object that this module may lay over a
+   pointer. DESIGN: the other module does not know of the view, so a number that
+   sym writes there is no event of its body. */
+static bool gives_overlaid(const struct facts_walk *w, const struct expr *e,
+                           const struct symbol *sym, const struct fact *it)
+{
+    size_t i;
+
+    for (i = 0; sym->home != NULL && i < e->as.call.arg_count; i++) {
+        const struct type *t = unwrapped(e->as.call.args[i]->type);
+        if (i != it->param && i != it->to && is_address(t) &&
+            is_overlaid(w->g, t->element)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The stores that the call e makes, by the facts f of sym. */
 static void stores_of(struct facts_walk *w, const struct expr *e,
                       const struct symbol *sym, const struct fn_facts *f)
@@ -913,7 +1154,8 @@ static void stores_of(struct facts_walk *w, const struct expr *e,
                                  .from = it->from};
         struct value v;
         if (!it->stores || it->param >= count ||
-            (it->to != FACT_OUTSIDE && it->to >= count)) {
+            (it->to != FACT_OUTSIDE && it->to >= count) ||
+            gives_overlaid(w, e, sym, it)) {
             continue;
         }
         leak.at = e->as.call.args[it->param];
@@ -1432,15 +1674,16 @@ static bool lies_in_name(const struct expr *e)
     return e->kind == EXPR_NAME;
 }
 
-/* Note the names that the body, with its function literals, gives a value by an
-   `=`. */
+/* Note the names that the body, with its function literals, gives another
+   pointer by an `=` to them or a part. */
 static bool visit_changed_expr(void *data, const struct expr *e);
 
 static bool visit_changed(void *data, const struct stmt *s)
 {
     struct facts_walk *w = data;
     const struct symbol *root =
-        s->kind == STMT_ASSIGN && lies_in_name(s->as.assign.target)
+        s->kind == STMT_ASSIGN && lies_in_name(s->as.assign.target) &&
+                !is_number(w->g, s->as.assign.target)
             ? root_of(s->as.assign.target)
             : NULL;
 
@@ -1527,6 +1770,7 @@ void sema_find_facts(struct checker *c, struct item *const *items,
 {
     struct graph g = {0};
     struct ast_visitor v = {visit_edge, NULL, &g, NULL};
+    struct ast_visitor views = {note_overlaid, NULL, &g, NULL};
     size_t *queue;
     size_t waiting = 0;
     size_t i;
@@ -1546,6 +1790,7 @@ void sema_find_facts(struct checker *c, struct item *const *items,
     for (i = 0; i < count; i++) {
         g.at = i;
         ast_walk_block(&v, items[i]->body);
+        ast_walk_block(&views, items[i]->body);
     }
     for (i = 0; i < count; i++) {
         if (g.nodes[i].waits == 0) {
@@ -1584,4 +1829,6 @@ void sema_find_facts(struct checker *c, struct item *const *items,
     free(queue);
     free(g.nodes);
     ptr_index_free(&g.by_item);
+    ptr_set_free(&g.overlaid);
+    ptr_set_free(&g.viewed);
 }

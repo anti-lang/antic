@@ -956,6 +956,12 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/ownership_part_stored_in_a_parameter`, `_in_a_block_around`,
   `_above_a_cycle` and `_by_an_operator` refuse a call whose function stores a
   part that holds a local, by the facts of `M-14`.
+  `matrix/ownership_number_written_by_the_storing_function` and
+  `matrix/ownership_number_written_by_the_caller` refuse it with a write to a number
+  beside the store. `matrix/ownership_number_written_that_takes_a_part_back`,
+  `matrix/ownership_bytes_written_over_a_stored_part`,
+  `matrix/ownership_number_behind_a_lent_address` and
+  `matrix/ownership_view_given_by_a_library` hold the numbers that take a part back.
   `matrix/ownership_parts_that_a_function_borrows`,
   `matrix/ownership_parts_that_are_taken_back` and
   `matrix/ownership_part_taken_back_by_another_name` hold the correct programs
