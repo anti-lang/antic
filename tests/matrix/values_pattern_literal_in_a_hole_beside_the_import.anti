@@ -1,0 +1,15 @@
+//! A pattern literal in a hole of a module that imports `anti.regex` itself
+//! [R-3].
+
+import anti.io;
+import anti.regex;
+
+fn main() -> int
+{
+	let s = "cat";
+	io.println(f#"{re"a".find(s) != none}"#);
+	let r = regex.compile("t$") catch fatal;
+	defer delete(r);
+	io.println(f"{r.find(s) != none}");
+	return 0;
+}

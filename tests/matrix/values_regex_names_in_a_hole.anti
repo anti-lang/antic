@@ -1,0 +1,16 @@
+//! `Regex` and `Match` need no import where the only place of the module that
+//! writes them is a hole of a format literal [R-3].
+
+import anti.io;
+
+fn of_none<T>(test: fn(?*T) -> bool) -> bool
+{
+	return test(none);
+}
+
+fn main() -> int
+{
+	io.println(f"{of_none(fn(r: ?*Regex) -> bool { return r == none; })}");
+	io.println(f"{of_none(fn(m: ?*Match) -> bool { return m != none; })}");
+	return 0;
+}

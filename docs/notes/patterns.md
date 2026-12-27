@@ -10,9 +10,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   them links PCRE2 and `anti.lang` stands in every program. `R-3` makes both names of
   `anti.lang`. `imply_regex` of `src/antic/parser.c` therefore adds an import of
   `anti.regex` to a module that holds a pattern literal or writes one of the names without
-  a declaration of its own. The import has the alias `<regex>`, which no source can write,
-  and `implied` of `struct import` marks it. `sema_regex_type` finds the two names where
-  the module has none. `sema_module_item`, the search for a name of a module, asks it for
+  a declaration of its own. `needs_regex` looks in the holes of each format literal as well,
+  whose tokens the lexer keeps in the token of the literal. The import has the alias
+  `<regex>`, which no source can write, and `implied` of `struct import` marks it.
+  `sema_regex_type` finds the two names where the module has none. `sema_module_item`, the search for a name of a module, asks it for
   `anti.lang`, so `lang.Regex`, an alias of the module and a listed name find the class.
 - `Regex.literal` is `pub` in its library file, since each module with a literal calls it.
   `member_visible` of `src/antic/sema_call.c` refuses its name in a program.

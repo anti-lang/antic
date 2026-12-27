@@ -884,6 +884,51 @@ static bool names_lang(const struct module *m, const char *source,
     return writes(source, t, "lang");
 }
 
+/* The first of the count tokens at t that needs the import of `anti.regex`
+   in m, or NULL. regex and match say whether m leaves `Regex` and `Match` to
+   `anti.lang`. The lexer keeps the tokens of an `{expr}` in the token of its
+   format literal, with the doc comments, so the search goes into each literal
+   and passes over a comment. LEX_FORMAT_DEPTH_MAX bounds how deep it goes. */
+static const struct token *needs_regex(const struct module *m,
+                                       const char *source,
+                                       const struct token *t, size_t count,
+                                       bool regex, bool match)
+{
+    const struct token *last = NULL;   /* the token before t[i] */
+    const struct token *before = NULL; /* the one before last */
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < count; i++) {
+        bool member = last != NULL && last->kind == TOKEN_DOT;
+        bool of_lang =
+            member && before != NULL && names_lang(m, source, before);
+        if (is_doc(t[i].kind)) {
+            continue;
+        }
+        if (t[i].kind == TOKEN_PATTERN ||
+            (writes(source, &t[i], REGEX_REGEX) && (regex || of_lang) &&
+             (!member || of_lang)) ||
+            (writes(source, &t[i], REGEX_MATCH) && (match || of_lang) &&
+             (!member || of_lang))) {
+            return &t[i];
+        }
+        for (j = 0; t[i].kind == TOKEN_FORMAT && j < t[i].value.format.count;
+             j++) {
+            const struct format_piece *piece = &t[i].value.format.pieces[j];
+            const struct token *found =
+                needs_regex(m, source, piece->tokens, piece->token_count,
+                            regex, match);
+            if (found != NULL) {
+                return found;
+            }
+        }
+        before = last;
+        last = &t[i];
+    }
+    return NULL;
+}
+
 /* DESIGN: a pattern literal, `Regex` and `Match` need no import, by R-3 of
    docs/v2-spec.md, and what they stand for is `anti.regex`. A module that
    writes one reads that module as if it imported it, so the search for the
@@ -896,33 +941,19 @@ static void imply_regex(const struct parser *p, struct module *m,
 {
     static const struct name module = {REGEX_MODULE, sizeof REGEX_MODULE - 1};
     static const struct name hidden = {REGEX_HIDDEN, sizeof REGEX_HIDDEN - 1};
-    const struct token *t = p->tokens;
+    const struct token *t;
     struct import *imports;
     struct import *imp;
     size_t i;
-    bool regex = !declares(m, REGEX_REGEX);
-    bool match = !declares(m, REGEX_MATCH);
 
     for (i = 0; i < m->import_count; i++) {
         if (types_same_name(&m->imports[i].module, &module)) {
             return;
         }
     }
-    for (i = 0; i < count; i++) {
-        bool member = i > 0 && t[i - 1].kind == TOKEN_DOT;
-        bool of_lang =
-            member && i > 1 && names_lang(m, p->source, &t[i - 2]);
-        if (t[i].kind == TOKEN_PATTERN) {
-            break;
-        }
-        if ((writes(p->source, &t[i], REGEX_REGEX) && (regex || of_lang) &&
-             (!member || of_lang)) ||
-            (writes(p->source, &t[i], REGEX_MATCH) && (match || of_lang) &&
-             (!member || of_lang))) {
-            break;
-        }
-    }
-    if (i == count) {
+    t = needs_regex(m, p->source, p->tokens, count,
+                    !declares(m, REGEX_REGEX), !declares(m, REGEX_MATCH));
+    if (t == NULL) {
         return;
     }
     imports = arena_alloc(p->arena, alloc_product(m->import_count + 1,
@@ -931,7 +962,7 @@ static void imply_regex(const struct parser *p, struct module *m,
         memcpy(imports, m->imports, m->import_count * sizeof *imports);
     }
     imp = &imports[m->import_count++];
-    imp->pos = parser_pos_of(&t[i]);
+    imp->pos = parser_pos_of(t);
     imp->module_pos = imp->pos;
     imp->module = module;
     imp->alias = hidden;

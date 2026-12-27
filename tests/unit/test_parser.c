@@ -231,6 +231,50 @@ static void placeholder_source(void)
     parsed_release(&p);
 }
 
+/* The parser adds the import of anti.regex to source when implied is true,
+   and no import when it is false. */
+static void regex_import(const char *source, bool implied)
+{
+    struct parsed p;
+    size_t found = 0;
+    size_t i;
+
+    parsed_run(&p, source);
+    CHECK(p.ok);
+    if (p.ok) {
+        for (i = 0; i < p.module->import_count; i++) {
+            found += p.module->imports[i].implied ? 1 : 0;
+        }
+        CHECK(found == (implied ? 1 : 0));
+    }
+    parsed_release(&p);
+}
+
+/* A pattern literal, `Regex` and `Match` in a hole of a format literal need
+   no import, and the text of one asks for none [R-3]. */
+static void regex_in_a_hole(void)
+{
+    regex_import("fn f() { g(f#\"{re\"a\"}\"#); }\n", true);
+    regex_import("fn f() { g(rf#\"{re\"a\"}\"#); }\n", true);
+    regex_import("fn f() { g(f\"{1} {Regex.n}\"); }\n", true);
+    regex_import("fn f() { g(f\"{Match.n}\"); }\n", true);
+    regex_import("fn f() { g(f\"{lang.Regex.n}\"); }\n", true);
+    regex_import("fn f() { g(f##\"{f#\"{re\"a\"}\"#}\"##); }\n", true);
+    regex_import("fn f() { g(f#\"{f\"{Match.n}\"}\"#); }\n", true);
+
+    /* The text of the literal, and the braces that stand for themselves. */
+    regex_import("fn f() { g(f#\"re\"a\" Regex Match {1}\"#); }\n", false);
+    regex_import("fn f() { g(f#\"{{re\"a\"}} {{Regex}}\"#); }\n", false);
+    regex_import("fn f() { g(f#\"{\"Regex\"}\"#); }\n", false);
+    /* A member, a declaration of the module and an import of its own. */
+    regex_import("fn f() { g(f\"{x.Regex}\"); }\n", false);
+    regex_import("fn f() { g(f\"{x./** d */Regex}\"); }\n", false);
+    regex_import("class Regex { n: int }\nfn f() { g(f\"{Regex.n}\"); }\n",
+                 false);
+    regex_import("import anti.regex;\nfn f() { g(f#\"{re\"a\"}\"#); }\n",
+                 false);
+}
+
 /* Sources cut off where a lookahead or the scan of `<` reads past the
    end, in the file and in an `{expr}`, which ends at its own TOKEN_EOF. */
 static void truncated(void)
@@ -263,6 +307,7 @@ void test_parser(void)
 {
     depth_limit();
     placeholder_source();
+    regex_in_a_hole();
     truncated();
     parses_to("fn scale(x: int) -> int {\n"
               "    let k = 2 + 4;\n"

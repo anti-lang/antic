@@ -1,0 +1,17 @@
+//! A pattern literal needs no import where the only one of the module stands in
+//! a format literal in a hole of another [R-3].
+
+import anti.io;
+
+fn shown(f: Format) -> int
+{
+	io.println(f);
+	return 1;
+}
+
+fn main() -> int
+{
+	let s = "cat";
+	io.println(f##"{shown(f#"{re"a".find(s) != none}"#)}"##);
+	return 0;
+}

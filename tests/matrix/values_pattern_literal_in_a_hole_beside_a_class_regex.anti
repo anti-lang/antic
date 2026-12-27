@@ -1,0 +1,17 @@
+//! A class `Regex` of the module keeps its name in a hole of a format literal,
+//! and a pattern literal in a hole beside it is one of `anti.regex` [R-3].
+
+import anti.io;
+
+class Regex
+{
+	pub const N: int = 7;
+}
+
+fn main() -> int
+{
+	let s = "cat";
+	io.println(f"{Regex.N}");
+	io.println(f#"{re"a".find(s) != none}"#);
+	return 0;
+}
