@@ -18,6 +18,85 @@ This manual describes every feature of the language. For each feature you read w
 
 This page gives a short overview. If you want to learn the language step by step, start with [Learn Anti]({{% relref "00-learning-anti" %}}).
 
+## Reasons to learn Anti
+
+Learning a language takes time, so you want to know what you get in return. These are the main reasons to learn Anti.
+
+- **You write fast programs without managing all memory by hand.** Your program runs as native code, like a program in C. The compiler adds most of the code that frees memory. No garbage collector interrupts your program, which matters in a game or in audio.
+- **You spend less time searching for bugs.** The compiler refuses a program that ignores an error or uses a value that may be missing. In many languages you find these mistakes when a user reports a crash. In Anti you find them before the program runs for the first time.
+- **You know what your code costs.** This manual tells you for every feature how much memory and work it takes. When a program is too slow, you can find out why.
+- **You can give your program to anyone.** The result is one executable file, and the user normally installs nothing else. You can also build it for macOS, Linux and Windows from one computer.
+- **You can start right away.** One download contains the compiler, the build tool, the test tool and the standard library. That library also has graphics and sound, so your first game needs no other packages.
+- **You can use what you already know.** Classes, interfaces, generics and closures work much as in Java and C++. You can also call existing C libraries.
+
+Here is a call that ignores an error. The function `save` can fail, but `main` does nothing with that. The program does not compile.
+
+```anti refused
+//! error: `save` may fail and its error is not handled
+fn save(points: int) -> int may fail
+{
+	if points < 0 {
+		fail "points cannot be negative";
+	}
+	return points;
+}
+
+fn main() -> int
+{
+	save(-1);
+	return 0;
+}
+```
+
+### What you do not find in any of the three
+
+- **The compiler refuses every ignored error.** Java checks this for some exceptions, but not for a `RuntimeException`.
+- **A function declares that it stores a pointer.** It does so with the word `keep`. If you pass the address of a local variable to such a function, the compiler gives an error. In C and C++ this mistake often shows up later, as a crash. Read more in [Ownership]({{% relref "11-ownership#passing-pointers-to-a-function" %}}).
+- **The compiler checks text patterns.** A mistake in a regular expression such as `re"[0-9+"` is a compiler error. In the other languages you normally find out when the program runs.
+- **`anti run` looks for memory mistakes.** It stops when your program uses memory that was already freed, and it reports memory that you forgot to free. For C and C++ you have to set up a separate check for this.
+- **One tool can build for six kinds of computer.** These are macOS, Linux and Windows, each on arm64 and x86_64. You do not install a compiler or libraries for the other systems. The only exception is a macOS program with a window or sound, which needs files from Apple.
+
+### If you know Java
+
+- **Your program is one executable file.** The user does not need a Java runtime. The small project of [chapter 1]({{% relref "01-getting-started" %}}) is about 51 KB as a release build on a Mac.
+- **There is no garbage collector.** Your program never pauses to clean up memory. An object is destroyed at a fixed moment that you can see in the code.
+- **Data takes less space.** A `List` of structs stores the structs next to each other. A Java `ArrayList` stores references, and every object is a separate block of memory. An `int` in a `List` needs no wrapper object such as `Integer`.
+- **A normal pointer is never `null`.** If a value can be missing, you see it in the type, and the compiler makes you check it.
+- **You call C libraries directly.** You declare the function and call it.
+
+### If you know C
+
+- **Most memory is freed for you.** An object in a variable is destroyed at the end of its block, together with everything it owns. The compiler adds the code for that.
+- **You cannot forget to check an error.** In C you can ignore the return value of a function. In Anti the compiler does not accept that for a function that may fail.
+- **You get classes, interfaces, generics and closures.** The standard library has lists, maps, threads, files and JSON.
+- **Calculations have a defined result.** If an `int` becomes too large in C, anything may happen. In Anti a dev build stops with a message, and a release build starts again at the lowest value.
+- **There are no header files and no preprocessor.** You import a module by its name.
+
+### If you know C++
+
+- **An assignment never reserves memory.** In C++ `a = b` can call a copy constructor or an assignment operator that reserves memory. In Anti an assignment copies a struct byte by byte. The compiler does not let you copy an object of a class.
+- **Errors are visible.** In C++ any function can throw an exception, and the call does not show it. In Anti the declaration says `may fail`, and the call says `try` or `catch`.
+- **Generic code is checked where you write it.** A mistake in a C++ template often shows up only when somebody uses the template. Anti checks a generic function once, for all types that it allows.
+- **There is less to write for a class.** Anti has no copy constructors, move constructors or header files.
+
+### What you should know before you start
+
+The compiler finds many mistakes with memory, but not all of them. For example, it does not see that you use an object after you deleted it. `anti run` and `anti test` find such a mistake when it happens. A release build has no checks for speed reasons, so it does not notice an index past the end of an array. Java does notice that in every program.
+
+Anti is also a young language. Java, C and C++ have far more libraries, tools and people who can answer your questions.
+
+### The languages side by side
+
+| | Java | C | C++ | Anti |
+|---|---|---|---|---|
+| The program runs as | bytecode on a virtual machine | native code | native code | native code |
+| Memory is freed | by the garbage collector | when you call `free` | at the end of a block, or when you call `delete` | at the end of a block, together with its owner, or when you call `delete` |
+| Assigning an object | gives a second reference to the same object | copies the bytes | calls the copy constructor, which may reserve memory | copies a struct, and is not allowed for an object of a class |
+| A missing value | `null`, possible for every reference | `NULL`, possible for every pointer | `nullptr` or `std::optional` | `none`, only possible if the type starts with `?` |
+| An error | an exception | often a return value that you can forget to check | an exception | a result that you must handle |
+| An `int` that becomes too large | starts again at the lowest value | undefined behaviour | undefined behaviour | stops a dev build, starts again at the lowest value in a release build |
+| Generic code | one copy that works on references | macros | one copy for each type, checked for each type | one copy for each type, checked once |
+
 ## A first look
 
 This program keeps a list of scores and prints the highest one.
@@ -554,18 +633,6 @@ You use one tool for everything: `anti`. It builds, runs and [tests]({{% relref 
 You can build a program for another operating system without installing anything else. There is one exception. To build a macOS program with a window or sound on another system, you need files from Apple. You collect these on a Mac with `anti sdk`.
 
 Read more: [The standard library]({{% relref "/standard-library" %}}) and [the build tool]({{% relref "/build-tool" %}}).
-
-## Anti beside languages you know
-
-| | Java | C | C++ | Anti |
-|---|---|---|---|---|
-| The program runs as | bytecode on a virtual machine | native code | native code | native code |
-| Memory is freed | by the garbage collector | when you call `free` | at the end of a block, or when you call `delete` | at the end of a block, together with its owner, or when you call `delete` |
-| Assigning an object | gives a second reference to the same object | copies the bytes | calls the copy constructor, which may reserve memory | copies a struct, and is not allowed for an object of a class |
-| A missing value | `null`, possible for every reference | `NULL`, possible for every pointer | `nullptr` or `std::optional` | `none`, only possible if the type starts with `?` |
-| An error | an exception | often a return value that you can forget to check | an exception | a result that you must handle |
-| An `int` that becomes too large | starts again at the lowest value | undefined behaviour | undefined behaviour | stops a dev build, starts again at the lowest value in a release build |
-| Generic code | one copy that works on references | macros | one copy for each type, checked for each type | one copy for each type, checked once |
 
 ## How to learn Anti
 
