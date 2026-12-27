@@ -140,8 +140,9 @@ What is new:
 - A `graphics.Call` holds the thickness of a line and the second colour of a gradient,
   so a test can read them.
 - Sprites from an image file: a whole image, a part or a cell of a sheet, also
-  mirrored. A turned cell shows nothing of the cell beside it. `Texture.load_indexed` makes one index of the palette transparent
-  and `Texture.load_keyed` one colour.
+  mirrored. A turned cell almost never shows the cell beside it.
+  `Texture.load_indexed` makes one index of the palette transparent and
+  `Texture.load_keyed` one colour.
 - `Texture.make` gives an empty image, and `paint` draws into it with the functions of
   a frame. The image is then drawn as any other, with smooth edges where the window has
   `msaa`. `graphics.painted()` gives a test the

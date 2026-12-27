@@ -319,6 +319,10 @@ Yes 0.3.0 is fine. When we are really done with v2 we will call it v2.0.0
    the image that a program draws itself comes after them.
 2. An index of the palette of an image can be set as transparent. It is index 0
    unless the program names another one.
+3. On 2026-12-28 Eddie said: "I hope we are using native raylib stuff for our sprite
+   implementation right? We should not have any problem with misaligned sprites". So
+   raylib draws a sprite, with the place and the part as the program gave them, and the
+   library adjusts neither.
 
 ## Provisional
 

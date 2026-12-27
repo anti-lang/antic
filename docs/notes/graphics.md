@@ -265,6 +265,9 @@ the image at a place inside the shape.
 
 - **Measured.** A cell 64 pixels wide was turned by 90 angles. It showed 46 pixels of its
   neighbour on average and 58 at most, and shows none now. 1000 sprites of one sheet stay one draw call.
+  Upright between whole pixels, about 10 of 1000 draws still show a line of it, where
+  raylib's own shader shows one in 820. The module gives raylib the coordinates of the
+  program unchanged, and an empty pixel around each picture of a sheet rules the line out.
   Shapes, and texts and sprites on whole pixels, keep every pixel.
 - **Text.** The default font of raylib changes where its pixels fall between those of the
   screen. Against the mean of 8 by 8 pixels the error fell in four of five texts and rose

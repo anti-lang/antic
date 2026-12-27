@@ -1713,6 +1713,9 @@ pub struct Canvas
 				if image.target != none {
 					draw_painted(state, image, part, to, tint);
 				} else {
+					// DESIGN: raylib gets the part and the place as the program gave
+					// them, by answer 3 of 2026-12-27. A part made smaller to hide
+					// its neighbour drew a column twice at half a pixel.
 					rl.DrawTexturePro(image.image, part, to, rl.Vector2 { x: 0.0, y: 0.0 },
 						0.0, raw(tint));
 				}

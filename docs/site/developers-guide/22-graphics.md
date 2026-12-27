@@ -1308,7 +1308,7 @@ fn show(c: Canvas, t: Texture, seconds: f64)
 
 A cell always consists of whole pixels. If the image cannot be divided evenly, some pixels are left over at its right and bottom edges, and they are in no cell. For example, an image that is 66 pixels wide has four cells of 16 pixels, and two pixels are left over.
 
-You can turn a cell with `turn`, which the section [Moving the canvas](#moving-the-canvas) explains. Its edges then never show pixels of the cell next to it, so you do not need an empty border around each cell. There is one exception. If you call `EndShaderMode` of `anti.raylib`, the edges of turned cells can show such pixels until the end of that frame.
+You can turn a cell with `turn`, which the section [Moving the canvas](#moving-the-canvas) explains. Its edges then almost never show pixels of the cell next to it. If a sprite moves between whole pixels, a thin line of the next cell can still appear now and then. raylib picks the nearest pixel of the image, and on the border between two cells that can be the wrong one. To rule this out, leave one empty pixel around each picture in your sheet. If you call `EndShaderMode` of `anti.raylib`, the edges of turned cells can show such pixels until the end of that frame.
 
 The number of a cell must be in the grid. With four columns and two rows, only the numbers 0 to 7 exist. A dev build, which you make with `antic --dev`, stops the program at `frame` if the number is outside the grid. The message contains `the cell of an image stands outside its grid`. A release build does not stop. Instead, `frame` returns a sprite that draws nothing. The same happens if `columns` or `rows` is 0 or less.
 
