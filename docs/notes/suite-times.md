@@ -1557,3 +1557,6 @@ the commit b62091ed7, with a limit of 2400 s for each test. `host` ran 7759 test
 The batch of 2026-12-26, with the check of `keep` and the memory checks, ran the suites
 on the commit bd8414a68. `host` ran 7831 tests in 388 s. `ubsan` ran the changed areas
 alone, 2010 tests in 351 s, and no `asan` suite ran.
+The batch of 2026-12-28, with the sprites and the manual in plain language, ran the
+suites on the commit 93e78d0a0. `host` ran 7868 tests in 465 s. `ubsan` ran the changed
+areas alone, 500 tests in 229 s. All passed. Other programs of the Mac ran beside both.

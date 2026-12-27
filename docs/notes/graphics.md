@@ -272,6 +272,11 @@ the image at a place inside the shape.
 - **Text.** The default font of raylib changes where its pixels fall between those of the
   screen. Against the mean of 8 by 8 pixels the error fell in four of five texts and rose
   by 2 percent in the fifth. A font of a TTF file did not change.
+- **Other systems.** raylib is built with OpenGL 3.3 on all six targets, and its own shader
+  says `#version 330` as well. `INSIDE` and `CLAMP_TO_PART` are that shader with one
+  change each, and the library takes no other. They ran on macOS alone. Before a release
+  for another system, the pixel tests `std_graphics_*` run there on a display, since a
+  driver may take a shader and draw something else.
 - **Its life.** The window loads the shader when it opens and unloads it at its end. A
   frame reserves nothing for it. Where the display does not take it, raylib's own shader
   draws.
