@@ -46,6 +46,13 @@ png in grey, 7: 000000ff 00000000 808080ff
 png with a palette, black: 00000000 ff0000ff 00ff00ff 00000000
 no image: `palette.png` does not load
 no file: `no such file.png` cannot be read
+dds 32 bits, red: 00000000 00ff00ff 00000000 000000ff
+dds 24 bits, red: 00000000 00ff00ff ff0001ff 000000ff
+dds 16 bits, red: 00000000 00ff00ff 0000ffff 000000ff
+dds with smaller copies, red: 00000000 00ff00ff 00000000 000000ff
+dds with compressed pixels: `palette.dds` does not load
+dds of 32768 by 32768: `palette.dds` does not load
+dds of 4 by 268435457: `palette.dds` does not load
 png of 126 bytes cut off: refused below 122
 png with one of 126 bytes changed: no stop
 bmp of 74 bytes cut off: refused below 70
@@ -54,3 +61,5 @@ bmp with a header of 12 bytes of 42 bytes cut off: refused below 38
 bmp with a header of 12 bytes with one of 42 bytes changed: no stop
 gif of 70 bytes cut off: refused below 63
 gif with one of 70 bytes changed: no stop
+dds cut off anywhere: refused
+dds with one of 144 bytes changed: no stop

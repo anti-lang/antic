@@ -1990,7 +1990,7 @@ its name. It fails for a file that cannot be read, for an image without a palett
 an index the palette does not have and for an image that does not load, each with a
 message of its own that names the file. `Texture.load` and `Font.load` name it too. `Texture.load_keyed(path, key: Color) may fail`
 makes each pixel with the red, green and blue of `key` transparent, for the files that
-`load` reads. Under `anti test` neither reads a file.
+`load` reads except a DDS with compressed pixels. Under `anti test` neither reads a file.
 
 `LIB-35`. A `graphics.Sprite` is a struct that names a texture and a part of
 it. `t.sprite()` is the whole image, `t.part(x, y, width, height)` a part in

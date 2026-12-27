@@ -1612,10 +1612,10 @@ pub struct Texture
 	/// The image at `path`, in which each pixel with the red, the green and the
 	/// blue of `key` is transparent. The alpha of `key` counts for nothing.
 	///
-	/// It reads the files that `load` reads, by the end of their names. The
-	/// transparency of the file stays beside that of the colour. The window
-	/// must be open. It fails where the file cannot be read and where the image
-	/// does not load.
+	/// It reads the files that `load` reads, by the end of their names, except
+	/// a DDS with compressed pixels. The transparency of the file stays beside
+	/// that of the colour. The window must be open. It fails where the file
+	/// cannot be read and where the image does not load.
 	pub fn load_keyed(path: str, key: Color) -> Texture may fail
 	{
 		let window = try loading();
@@ -2518,6 +2518,46 @@ fn early_bmp(b: []byte, p: Palette) -> rl.Image
 	return decoded(wide);
 }
 
+/// A length below that of every image, up to which raylib reads the start of a
+/// file without a look at its length.
+const SHORTEST: int = 16;
+
+/// The bytes of a DDS before its pixels.
+const DDS_START: int = 128;
+
+/// Whether `b` starts with `DDS `.
+fn is_dds(b: []byte) -> bool
+{
+	return b.len >= 4 && high_first(b, 0) == 0x44445320;
+}
+
+/// Leave out the smaller copies that follow the image of the DDS in `b`, and
+/// give whether its pixels stand there, not compressed.
+///
+/// DESIGN: raylib 6.0 counts the bytes of a DDS in 32 bits, from the size that
+/// the header says, and reads as many without a look at the length of the file.
+/// It also takes a third more for the smaller copies, which can be more than
+/// they have. So the file is checked here, where the count does not wrap.
+fn one_size(b: []byte) -> bool
+{
+	if b.len < DDS_START {
+		return false;
+	}
+	for i in 28..32 {
+		b[i] = 0;
+	}
+	let height = low_first(b, 12, 4);
+	let width = low_first(b, 16, 4);
+	let flags = low_first(b, 80, 4);
+	let bits = low_first(b, 88, 4);
+	if flags != 0x40 && flags != 0x41 || bits != 16 && bits != 24 && bits != 32 {
+		return false;
+	}
+	// The two compares keep the product below 2 to the power of 58.
+	return height <= MOST_PIXELS && width <= MOST_PIXELS
+		&& width * height <= (b.len - DDS_START) / (bits / 8);
+}
+
 /// The image of the file at `path` in four bytes for a pixel, with each pixel
 /// of the colour `key` transparent. The caller unloads it.
 fn keyed_image(path: str, key: Color) -> rl.Image may fail
@@ -2526,12 +2566,17 @@ fn keyed_image(path: str, key: Color) -> rl.Image may fail
 	defer delete(name);
 	let b = try file_bytes(name, path);
 	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
+	if b.len < SHORTEST || is_dds(b) && !one_size(b) {
+		fail f"`{path}` {NO_LOAD}";
+	}
 	let image = rl.LoadImageFromMemory(rl.GetFileExtension(name), b.ptr as ?*c.uchar,
 		b.len as c.int);
 	return try cleared(image, key, path);
 }
 
-/// The most pixels of an image whose bytes raylib counts in a `c.int`.
+/// The most pixels of an image whose bytes raylib counts in a `c.int`. Four
+/// bytes for each of them are 2147483644, so no count of them wraps, to 0 or to
+/// a smaller number.
 const MOST_PIXELS: int = 0x7FFFFFFF / 4;
 
 /// `image` in four bytes for a pixel, with each pixel of the red, the green and
@@ -2540,12 +2585,14 @@ fn cleared(image: rl.Image, key: Color, path: str) -> rl.Image may fail
 {
 	let made = image;
 	let count = made.width as int * made.height as int;
-	if rl.IsImageValid(made) && count <= MOST_PIXELS {
+	let fits = count <= MOST_PIXELS;
+	if rl.IsImageValid(made) && fits {
 		// A smaller copy of the image behind it would keep the colour.
 		made.mipmaps = 1;
 		rl.ImageFormat(&made, RGBA);
 	}
-	if !rl.IsImageValid(made) || made.format != RGBA {
+	// An image that has four bytes for a pixel already needs the limit as well.
+	if !fits || !rl.IsImageValid(made) || made.format != RGBA {
 		rl.UnloadImage(made);
 		fail f"`{path}` {NO_LOAD}";
 	}

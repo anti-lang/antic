@@ -260,8 +260,10 @@ past the image shows the image again there, since raylib repeats a texture.
 A message of a load names the file, "`ship.png` does not load", because a game loads many
 and `catch fatal` prints the message alone.
 
-`load_keyed` makes one colour transparent and reads the files of `load`, by the end of
-their names.
+`load_keyed` makes one colour transparent. It reads the files of `load`, by the end of
+their names, except a DDS with compressed pixels. raylib counts the bytes of a DDS in
+32 bits and reads as many without a look at the length of the file. The module therefore
+checks the size of a DDS first, and leaves out its smaller copies. `load` does neither.
 
 `load_indexed` makes one index of the palette transparent:
 

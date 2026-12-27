@@ -209,7 +209,7 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 | A `Canvas` placed anew | `move`, `turn`, `scale` |
 | `Color` | `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
 | `Texture`, `Font` | `load`, `unload` |
-| A `Texture` with a transparent colour | `load_indexed(path, index)` for an index of its palette, 0 unless you name one, and `load_keyed(path, key)` for a colour |
+| A `Texture` with a transparent colour | `load_indexed(path, index)` for an index of its palette, 0 unless you name one, and `load_keyed(path, key)` for a colour, which takes no DDS with compressed pixels |
 | A `Sprite` of a `Texture` | `sprite()`, `part(x, y, width, height)`, `frame(i, columns, rows)` |
 | `Sprite` | `flip_x`, `flip_y` |
 | Under `anti test` | `recorded()`, `count(shape)` |

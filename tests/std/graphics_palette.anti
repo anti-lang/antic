@@ -19,8 +19,10 @@ fn line(s: lang.Format)
 	io.println(s);
 }
 
-// The file that every image goes to.
+// The file that every image goes to, and the one of a DDS, which raylib tells by
+// the end of its name.
 const FILE: str = "palette.png";
+const FILE_DDS: str = "palette.dds";
 
 fn bytes(s: str) -> []byte
 {
@@ -241,6 +243,29 @@ fn gif(to: *List<byte>, g: Gif, pixels: str)
 	put(to, "00 3b");
 }
 
+// Start a DDS of `width` by `height` whose header says `flags`, `bits` for a pixel
+// and `sizes` smaller copies.
+fn dds_head(to: *List<byte>, width: int, height: int, flags: int, bits: int, sizes: int)
+{
+	put(to, "44445320 7c000000 07100000");
+	put_low(to, height, 4);
+	put_low(to, width, 4);
+	put_low(to, 0, 8);
+	put_low(to, sizes, 4);
+	for i in 0..11 {
+		put_low(to, 0, 4);
+	}
+	put_low(to, 32, 4);
+	put_low(to, flags, 4);
+	// The kind `DXT1`, which counts for compressed pixels alone.
+	put(to, "44585431");
+	put_low(to, bits, 4);
+	put(to, "0000ff00 00ff0000 ff000000 000000ff");
+	for i in 0..5 {
+		put_low(to, 0, 4);
+	}
+}
+
 fn save(file: str, b: []byte)
 {
 	rl.SaveFileData(file.ptr, b.ptr, b.len as c.int);
@@ -448,25 +473,65 @@ fn keyed_images()
 	};
 }
 
-// Decode `b` with index 0 transparent and give whether it is an image.
-fn decodes(b: []byte) -> bool
+// Four pixels of a DDS: red, green, red with half the alpha, and black.
+const DDS_ROW: str = "0000ffff 00ff00ff 0000ff80 000000ff";
+
+fn dds_images()
 {
-	save(FILE, b);
-	let image = graphics.indexed_image(FILE, 0) catch {
-		return false;
-	};
+	let b = List<byte> { };
+	let red = graphics.Color { r: 255, g: 0, b: 0, a: 255 };
+	dds_head(&b, 4, 1, 0x41, 32, 0);
+	put(&b, DDS_ROW);
+	show_keyed("dds 32 bits, red", FILE_DDS, &b, red);
+	dds_head(&b, 4, 1, 0x40, 24, 0);
+	put(&b, "ff0000 00ff00 ff0001 000000");
+	show_keyed("dds 24 bits, red", FILE_DDS, &b, red);
+	dds_head(&b, 4, 1, 0x40, 16, 0);
+	put(&b, "00f8 e007 1f00 0000");
+	show_keyed("dds 16 bits, red", FILE_DDS, &b, red);
+	// The smaller copies after the image are left out here.
+	dds_head(&b, 4, 1, 0x41, 32, 3);
+	put(&b, DDS_ROW);
+	show_keyed("dds with smaller copies, red", FILE_DDS, &b, red);
+	dds_head(&b, 4, 4, 0x04, 0, 0);
+	put(&b, "00000000 00000000");
+	show_keyed("dds with compressed pixels", FILE_DDS, &b, red);
+	// raylib counts the bytes in 32 bits, where these sizes wrap to 0 and to 16.
+	dds_head(&b, 32768, 32768, 0x41, 32, 0);
+	show_keyed("dds of 32768 by 32768", FILE_DDS, &b, red);
+	dds_head(&b, 4, 268435457, 0x41, 32, 0);
+	put(&b, DDS_ROW);
+	show_keyed("dds of 4 by 268435457", FILE_DDS, &b, red);
+}
+
+// Decode `b` and give whether it is an image: with index 0 transparent, or a DDS
+// with black transparent.
+fn decodes(b: []byte, dds: bool) -> bool
+{
+	let image = rl.Image { data: none, width: 0, height: 0, mipmaps: 0, format: 0 };
+	if dds {
+		save(FILE_DDS, b);
+		image = graphics.keyed_image(FILE_DDS, graphics.BLACK) catch {
+			return false;
+		};
+	} else {
+		save(FILE, b);
+		image = graphics.indexed_image(FILE, 0) catch {
+			return false;
+		};
+	}
 	rl.UnloadImage(image);
 	return true;
 }
 
 // Cut `b` off at each of its bytes and print where the first image stands. Then
 // give each byte three other values. Nothing may stop the program.
-fn damage(what: str, b: *List<byte>)
+fn damage(what: str, b: *List<byte>, dds: bool = false)
 {
 	let whole = b.items();
 	let first = -1;
 	for count in 0..whole.len {
-		if decodes(whole[0..count]) && first < 0 {
+		if decodes(whole[0..count], dds) && first < 0 {
 			first = count;
 		}
 	}
@@ -479,7 +544,7 @@ fn damage(what: str, b: *List<byte>)
 		let kept = whole[i];
 		for v in [0 as byte, 255 as byte, kept ^ 128] {
 			whole[i] = v;
-			decodes(whole);
+			decodes(whole, dds);
 		}
 		whole[i] = kept;
 	}
@@ -498,6 +563,9 @@ fn damaged()
 	damage("bmp with a header of 12 bytes", &b);
 	gif(&b, Gif { width: 4, height: 1, palette: FOUR, local: FOUR, clear: 0, frame: 4 }, "0123");
 	damage("gif", &b);
+	dds_head(&b, 4, 1, 0x41, 32, 0);
+	put(&b, DDS_ROW);
+	damage("dds", &b, true);
 }
 
 fn main() -> int
@@ -508,6 +576,7 @@ fn main() -> int
 	gif_images();
 	refused();
 	keyed_images();
+	dds_images();
 	damaged();
 	return 0;
 }
