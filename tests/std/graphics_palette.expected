@@ -12,8 +12,14 @@ bmp 8 bits, top down, index 0: 00000000 ff0000ff 000000ff / 000000ff 00ff00ff 00
 bmp 4 bits, index 3: 000000ff 00000000 ff0000ff
 bmp 1 bit, index 0: 000000ff 00000000 000000ff
 bmp with a header of 108 bytes, index 0: 00000000 ff0000ff 00ff00ff 000000ff
+bmp with a header of 56 bytes, index 0: 00000000 ff0000ff 00ff00ff 000000ff
+bmp with a header of 124 bytes, index 0: 00000000 ff0000ff 00ff00ff 000000ff
+bmp with a byte before the pixels, index 0: 00000000 ff0000ff 00ff00ff 000000ff
+bmp with two bytes before the pixels, index 0: 00000000 ff0000ff 00ff00ff 000000ff
 bmp with a header of 12 bytes, index 0: 000000ff 00ff00ff ff0000ff 00000000 / 00000000 ff0000ff 00ff00ff 000000ff
 bmp with a header of 12 bytes and 1 bit, index 1: 00000000 000000ff 00000000
+bmp with a header of 12 bytes and a byte before the pixels, index 0: 00000000 ff0000ff 00ff00ff 000000ff
+bmp with a header of 12 bytes and two bytes before the pixels, index 0: 00000000 ff0000ff 00ff00ff 000000ff
 gif, index 0: 00000000 ff0000ff 00ff00ff 000000ff / 000000ff 00ff00ff ff0000ff 00000000
 gif with a palette of the frame, index 0: 00000000 ff0000ff 00ff00ff 000000ff
 gif with index 1 transparent, index 0: 00000000 00000000 00ff00ff 000000ff
@@ -21,9 +27,12 @@ gif with index 0 transparent over index 2, index 0: 00000000 ff0000ff 00ff00ff 0
 gif with a frame of half its width, index 0: 00000000 000000ff 00ff00ff 00ff00ff
 gif over a colour of its own palette, index 0: 00000000 000000ff 000100ff 000100ff
 gif without a palette of the file, index 0: 00000000 000000ff 000000ff 000000ff
+gif without black in its palette, index 0: 00000000 ffffffff 000000ff 000000ff
+gif with 256 near colours, index 0: 00000000 010101ff 000000ff 000000ff
 png, index 4: the palette of `palette.png` has 4 entries and no index 4
 png, index -1: the palette of `palette.png` has 4 entries and no index -1
 bmp, index 4: the palette of `palette.png` has 4 entries and no index 4
+bmp 1 bit, index 2: the palette of `palette.png` has 2 entries and no index 2
 gif, index 4: the palette of `palette.png` has 4 entries and no index 4
 png without a palette: `palette.png` has no palette
 png with a suggested palette: `palette.png` has no palette

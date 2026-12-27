@@ -10,6 +10,7 @@ import anti.collection.{List};
 import anti.io;
 import anti.lang;
 import anti.raylib as rl;
+import anti.text;
 import opened.graphics;
 
 // Print an f"...".
@@ -132,7 +133,7 @@ fn png(to: *List<byte>, width: int, height: int, depth: int, palette: str, clear
 }
 
 // A BMP with a header of `header` bytes. A negative height stands for rows from
-// the top down.
+// the top down. The palette may end with bytes that are no whole entry.
 fn bmp(to: *List<byte>, header: int, width: int, height: int, bits: int, palette: str,
 	rows: str)
 {
@@ -325,10 +326,22 @@ fn bmp_images()
 	show("bmp 1 bit, index 0", &b, 0);
 	bmp(&b, 108, 4, 1, 8, FOUR_BMP, "00010203");
 	show("bmp with a header of 108 bytes, index 0", &b, 0);
+	bmp(&b, 56, 4, 1, 8, FOUR_BMP, "00010203");
+	show("bmp with a header of 56 bytes, index 0", &b, 0);
+	bmp(&b, 124, 4, 1, 8, FOUR_BMP, "00010203");
+	show("bmp with a header of 124 bytes, index 0", &b, 0);
+	bmp(&b, 40, 4, 1, 8, "00000000 0000ff00 00ff0000 00000000 aa", "00010203");
+	show("bmp with a byte before the pixels, index 0", &b, 0);
+	bmp(&b, 40, 4, 1, 8, "00000000 0000ff00 00ff0000 00000000 aabb", "00010203");
+	show("bmp with two bytes before the pixels, index 0", &b, 0);
 	bmp(&b, 12, 4, 2, 8, "000000 0000ff 00ff00 000000", "00010203 03020100");
 	show("bmp with a header of 12 bytes, index 0", &b, 0);
 	bmp(&b, 12, 3, 1, 1, "000000 0000ff", "a0000000");
 	show("bmp with a header of 12 bytes and 1 bit, index 1", &b, 1);
+	bmp(&b, 12, 4, 1, 8, "000000 0000ff 00ff00 000000 aa", "00010203");
+	show("bmp with a header of 12 bytes and a byte before the pixels, index 0", &b, 0);
+	bmp(&b, 12, 4, 1, 8, "000000 0000ff 00ff00 000000 aabb", "00010203");
+	show("bmp with a header of 12 bytes and two bytes before the pixels, index 0", &b, 0);
 }
 
 fn gif_images()
@@ -355,6 +368,26 @@ fn gif_images()
 	// entry 0 of the frame.
 	gif(&b, Gif { width: 4, height: 1, local: FOUR, background: 1, frame: 2 }, "03");
 	show("gif without a palette of the file, index 0", &b, 0);
+	gif(&b, Gif {
+		width: 4, height: 1, local: "ffffff ff0000 00ff00 ffffff", background: 1,
+			frame: 2
+	}, "03");
+	show("gif without black in its palette, index 0", &b, 0);
+	// 256 colours that differ in red and blue alone.
+	let near = List<byte> { };
+	let digits = bytes("0123456789abcdef");
+	for i in 0..256 {
+		let high = digits[i / 16];
+		let low = digits[i % 16];
+		for d in [high, low, 48, 49, high, low, 32] {
+			near.push(d);
+		}
+	}
+	let view = text.from_bytes(near.items()) catch fatal;
+	let colours = text.copy(view);
+	defer delete(colours);
+	gif(&b, Gif { width: 4, height: 1, local: colours, background: 1, frame: 2 }, "01");
+	show("gif with 256 near colours, index 0", &b, 0);
 }
 
 fn refused()
@@ -366,6 +399,9 @@ fn refused()
 	show("png, index -1", &b, -1);
 	bmp(&b, 40, 1, 1, 8, FOUR_BMP, "00000000");
 	show("bmp, index 4", &b, 4);
+	// A pixel of 1 bit reaches two of the entries.
+	bmp(&b, 40, 1, 1, 1, FOUR_BMP, "00000000");
+	show("bmp 1 bit, index 2", &b, 2);
 	gif(&b, Gif { width: 1, height: 1, palette: FOUR, frame: 1 }, "0");
 	show("gif, index 4", &b, 4);
 	png_head(&b, 1, 1, 8, 2);

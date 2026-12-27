@@ -60,6 +60,7 @@ fn main() -> int
 	about("part mirrored in x", part.flip_x());
 	about("part mirrored in y", part.flip_y());
 	about("part mirrored twice", part.flip_x().flip_y().flip_x());
+	about("part mirrored twice in y", part.flip_y().flip_x().flip_y());
 	about("cell 0", t.frame(0, 4, 2));
 	about("cell 3", t.frame(3, 4, 2));
 	about("cell 6", t.frame(6, 4, 2));

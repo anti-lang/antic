@@ -7,6 +7,7 @@ part: 32 by 16 from 8 16, mirrored false false
 part mirrored in x: 32 by 16 from 8 16, mirrored true false
 part mirrored in y: 32 by 16 from 8 16, mirrored false true
 part mirrored twice: 32 by 16 from 8 16, mirrored false true
+part mirrored twice in y: 32 by 16 from 8 16, mirrored true false
 cell 0: 1 by 1 from 0 0, mirrored false false
 cell 3: 1 by 1 from 3 0, mirrored false false
 cell 6: 1 by 1 from 2 1, mirrored false false
