@@ -2002,6 +2002,16 @@ keeps the shape of the part. A part without a width or a height draws nothing. T
 recorder takes a cell for a square and records a sprite as a `Shape.Texture`. None of
 these calls allocates.
 
+`LIB-36`. `Texture.make(width, height) may fail` gives an empty, transparent image
+in the memory of the display. The sizes are in units of the square of the window, and
+the image has as many pixels as that part of the window has at that moment.
+`t.paint(f: fn(Canvas))` draws into it. The canvas that `f` receives has the image as
+its window: the largest square that fits it runs from 0.0 to 1.0. What was painted
+before stays until `clear`. `paint` works inside a frame and outside one, and reserves
+no memory. A painted image is drawn with `texture` and `sprite` as any other, and
+looks as if its shapes were drawn there directly. `paint` of an image that was loaded
+from a file stops the program.
+
 `LIB-25`. A frame allocates nothing: `frames`, a canvas, `text` and
 `text_width` with a format value and every shape write into memory the
 window holds. The test `std_graphics_allocations` counts it under the
