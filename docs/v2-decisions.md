@@ -324,6 +324,19 @@ Yes 0.3.0 is fine. When we are really done with v2 we will call it v2.0.0
    raylib draws a sprite, with the place and the part as the program gave them, and the
    library adjusts neither.
 
+Eddie then said: "We have to be careful with shaders because they are different on each
+platform (Linux, Mac, Windows)". On the two rules that follow he said:
+
+```text
+keep both shaders and write down those rules
+```
+
+4. `anti.graphics` has two shaders of its own, `INSIDE` and `CLAMP_TO_PART`, and gets no
+   other. Each stays as close to the shader of raylib as it can. Where a display does not
+   take one, raylib's own shader draws.
+5. The pixel tests of `anti.graphics` pass on Linux and on Windows before a version for
+   that system is released.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

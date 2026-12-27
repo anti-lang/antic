@@ -274,9 +274,11 @@ the image at a place inside the shape.
   by 2 percent in the fifth. A font of a TTF file did not change.
 - **Other systems.** raylib is built with OpenGL 3.3 on all six targets, and its own shader
   says `#version 330` as well. `INSIDE` and `CLAMP_TO_PART` are that shader with one
-  change each, and the library takes no other. They ran on macOS alone. Before a release
-  for another system, the pixel tests `std_graphics_*` run there on a display, since a
-  driver may take a shader and draw something else.
+  change each. By answers 4 and 5 of "Answers of 2026-12-27" the library gets no other
+  shader, and the two stay as close to raylib's as they can. They ran on macOS alone.
+  The pixel tests `std_graphics_*` pass on Linux and on Windows, on a display, before a
+  release for that system. A driver may take a shader and draw something else, which the
+  way back to raylib's shader does not notice.
 - **Its life.** The window loads the shader when it opens and unloads it at its end. A
   frame reserves nothing for it. Where the display does not take it, raylib's own shader
   draws.
