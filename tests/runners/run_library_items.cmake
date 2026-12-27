@@ -8,8 +8,8 @@
 #
 # An item is a declaration that starts a line of a module with `pub`. A row
 # of the table names a module in its first cell and its items in the second,
-# each in backquotes. A cell may name rules in place of items, `LIB-9`, or a
-# range of them, `LIB-16` to `LIB-26`. Every word in backquotes or in an
+# each in backquotes. A cell may name rules in place of items, `LIB-9`, or
+# ranges of them, `LIB-16` to `LIB-26`. Every word in backquotes or in an
 # example of such a rule may then be an item. Two rules name a set in words,
 # and the runner reads them so: a name of `LIB-9` stands with `_F64` after it
 # as well, and a constant of type `Color` is a named colour of `LIB-24`. OPEN holds one line per item
@@ -198,8 +198,17 @@ foreach(module IN LISTS modules rows)
     set(must "")
     set(may "")
     if(DEFINED cell_${module})
-        string(REGEX MATCHALL "`[^`]+`" quoted "${cell_${module}}")
+        # The ranges first, so that what is left names one rule each.
+        set(cell "${cell_${module}}")
         set(rules "")
+        set(range "`LIB-([0-9]+)` to `LIB-([0-9]+)`")
+        while(cell MATCHES "${range}")
+            foreach(n RANGE ${CMAKE_MATCH_1} ${CMAKE_MATCH_2})
+                list(APPEND rules "${n}")
+            endforeach()
+            string(REPLACE "${CMAKE_MATCH_0}" "" cell "${cell}")
+        endwhile()
+        string(REGEX MATCHALL "`[^`]+`" quoted "${cell}")
         foreach(one IN LISTS quoted)
             if(one MATCHES "^`LIB-([0-9]+)`$")
                 list(APPEND rules "${CMAKE_MATCH_1}")
@@ -209,21 +218,14 @@ foreach(module IN LISTS modules rows)
                 list(APPEND must "${CMAKE_MATCH_1}")
             endif()
         endforeach()
-        list(LENGTH rules n_rules)
-        if(n_rules EQUAL 2)
-            list(GET rules 0 low)
-            list(GET rules 1 high)
-            foreach(n RANGE ${low} ${high})
-                list(APPEND may ${words_LIB-${n}})
-            endforeach()
-        elseif(n_rules EQUAL 1)
-            list(APPEND may ${words_LIB-${rules}})
-            if("_F64" IN_LIST may)
-                foreach(word IN LISTS words_LIB-${rules})
+        foreach(n IN LISTS rules)
+            list(APPEND may ${words_LIB-${n}})
+            if("_F64" IN_LIST words_LIB-${n})
+                foreach(word IN LISTS words_LIB-${n})
                     list(APPEND may "${word}_F64")
                 endforeach()
             endif()
-        endif()
+        endforeach()
     endif()
     foreach(item IN LISTS public)
         math(EXPR n_items "${n_items} + 1")

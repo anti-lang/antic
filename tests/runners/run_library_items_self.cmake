@@ -16,13 +16,15 @@ string(CONCAT spec
     "| Module | Public items | May fail |\n|---|---|---|\n"
     "| `anti.shop` | `open`, `Till` | `open`, `Till.pay` |\n"
     "| `anti.mail` | `Post`, `Box`, `user_a_dir` | the reads of `Post`, the three user directories |\n"
-    "| `anti.sums` | the functions of `LIB-9` | |\n"
+    "| `anti.sums` | the functions of `LIB-8` to `LIB-9` and `LIB-12` | |\n"
     "| `anti.c` | the C types | |\n\n"
     "`LIB-9`. `add(a, b)` adds, and `LIMIT` has a twin with `_F64`:\n\n"
-    "```anti\nlet x = sums.half(3);\n```\n\n")
+    "```anti\nlet x = sums.half(3);\n```\n\n"
+    "`LIB-8`. `first(a)` stands in a range.\n\n"
+    "`LIB-12`. `twice(a)` stands beside it.\n\n")
 set(shop "import anti.c;\n\npub fn open() -> int may fail\n{\n\treturn 1;\n}\n\npub class Till\n{\n\tpub n: int,\n\n\tpub fn pay(self, a: int,\n\t\tb: int) may fail\n\t{\n\t}\n\n\tfn count(self) may fail\n\t{\n\t}\n}\n\nfn hidden() may fail\n{\n}\n\nclass Drawer\n{\n\tpub fn pull(self) may fail\n\t{\n\t}\n}\n")
 set(mail "pub class Post\n{\n\tpub fn text(self) -> str may fail\n\t{\n\t}\n\n\tpub fn nothing(self) -> bool\n\t{\n\t}\n}\n\npub interface Box\n{\n\tfn put(self);\n}\n\npub fn user_a_dir() -> str may fail\n{\n}\n")
-set(sums "pub fn add(a: int, b: int) -> int\n{\n\treturn a + b;\n}\n\npub fn half(x: int) -> int\n{\n\treturn x / 2;\n}\n\npub const LIMIT: f32 = 1.0;\npub const LIMIT_F64: f64 = 1.0;\n")
+set(sums "pub fn add(a: int, b: int) -> int\n{\n\treturn a + b;\n}\n\npub fn half(x: int) -> int\n{\n\treturn x / 2;\n}\n\npub fn first(a: int) -> int\n{\n\treturn a;\n}\n\npub fn twice(a: int) -> int\n{\n\treturn a;\n}\n\npub const LIMIT: f32 = 1.0;\npub const LIMIT_F64: f64 = 1.0;\n")
 set(open "# open\n")
 
 set(failures "")
