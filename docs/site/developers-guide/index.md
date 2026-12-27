@@ -48,6 +48,38 @@ fn main() -> int
 }
 ```
 
+In the correct version, `main` handles the error with `catch`.
+
+```anti
+//! name: handled
+import anti.io;
+
+fn save(points: int) -> int may fail
+{
+	if points < 0 {
+		fail "points cannot be negative";
+	}
+	return points;
+}
+
+fn main() -> int
+{
+	let saved = save(-1) catch e {
+		io.println(f"not saved: {e.message}");
+		yield 0;
+	};
+	io.println(f"points saved: {saved}");
+	return 0;
+}
+```
+
+```text output
+not saved: points cannot be negative
+points saved: 0
+```
+
+The block after `catch` runs only if `save` fails. It prints the message of the error. Then `yield 0` gives `saved` the value 0, and the program continues on the next line. If `save` succeeds, the block is skipped and `saved` contains the points.
+
 ### What you do not find in any of the three
 
 - **The compiler refuses every ignored error.** Java checks this for some exceptions, but not for a `RuntimeException`.
