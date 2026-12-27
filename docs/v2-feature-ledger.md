@@ -221,7 +221,7 @@ The status is one of four:
 | `HashMap`, `HashSet`, `BitSet`, the sorted collections, `Pool`, `Tree`, `PriorityQueue`, `Deque`, `Ring`, `Grid` | later | | After the core |
 | `ConcurrentMap` and `SpscRing` | later | | After the core |
 | `anti.toml`, `anti.config`, `anti.log` and its thresholds | later | | After the core |
-| `anti.graphics` | library | `LIB-16` to `LIB-26` | Answer 2 of 2026-12-01 |
+| `anti.graphics` | library | `LIB-16` to `LIB-26`, `LIB-34`, `LIB-35` | Answer 2 of 2026-12-01, answers 1 and 2 of 2026-12-27 |
 | The window and monitor queries | library | `LIB-17`, `LIB-19` | Answers of 2026-11-09 |
 | `Display`, `RaylibDisplay`, `Recorder` | library, changed | `LIB-26` | A recorder under `anti test`, without injection |
 | `anti.audio` | library, new | `LIB-27` to `LIB-31` | Answer 6 of 2026-12-02 |

@@ -1,7 +1,7 @@
 # anti.graphics
 
-The design of the module, by the rules `LIB-16` to `LIB-26` of
-`docs/v2-spec.md`. `anti.math`, which the module uses, is designed in
+The design of the module, by the rules `LIB-16` to `LIB-26`, `LIB-34` and
+`LIB-35` of `docs/v2-spec.md`. `anti.math`, which the module uses, is designed in
 `docs/notes/math.md`.
 
 ## Intent
@@ -233,15 +233,58 @@ recorder below at 30, 45 and 60 degrees.
 - An expression of an `f"..."` may write a text of its own. The outer one goes on
   where it was. One that closes the window makes the outer text a call on a stale
   handle.
-- `Texture.load(path)` is `LoadTexture`, and `f.texture(t, at, width, tint)` is
-  `DrawTexturePro`. `Font.load(path, size)` is `LoadFontEx` for a TTF the
-  program ships. Either fails while no window is open.
+- `Texture.load(path)` is `LoadTexture`, which keeps the transparency of the file.
+  `f.texture(t, at, width, tint)` is `DrawTexturePro`. `Font.load(path, size)` is
+  `LoadFontEx` for a TTF the program ships. Either load fails while no window is open.
 - `unload()` gives a texture or a font back, and the end of the program does so
   for the rest. The graphics memory of a window ends with it. A texture of a
   closed window is therefore stale to a canvas, and `unload` still takes it. The
   glyphs of a font lie in the memory of the program, and `unload` frees them.
 - A worker that ends the program closes the handles on its own thread. The module
   then frees nothing, since the main thread may still draw.
+
+## Sprites
+
+`Texture.sprite`, `Texture.part` and `Texture.frame` give a `Sprite`, a small value
+that names a texture, a part of it in pixels and whether it is mirrored.
+`f.sprite(s, at, width, tint)` is `DrawTexturePro` with that part. raylib mirrors a
+part whose width or height is negative, and the module gives it one for `flip_x` and
+`flip_y`. `f.texture` and `f.sprite` share the function `Canvas.draw`.
+
+A cell holds whole pixels. The pixels that a grid leaves over stand at the right and at
+the bottom of the image and in no cell. A cell has one pixel at least, which makes each
+cell of the image of a recorder a square. A cell outside the grid fails an `assert`, and
+a release build gives a sprite without a size, which draws nothing. A part that reaches
+past the image shows the image again there, since raylib repeats a texture.
+
+`load_keyed` makes one colour transparent and reads the files of `load`, by the end of
+their names. `load_indexed` makes one index of the palette transparent:
+
+- raylib gives colours and no indexes. A palette may hold one colour twice, black for
+  the background and black for the outline, so the colour does not tell the index.
+- The module reads the file into memory and gives entry `index` there a colour that no
+  other entry has. raylib decodes that copy, and the pixels with the new colour become
+  transparent. raylib checks no checksum of a PNG, so the changed copy loads.
+- The new colour has as much red as blue, since a BMP holds the blue first. It is
+  never black, which raylib gives the pixels that a GIF does not draw.
+- A PNG has a palette when its colour type is 3. For another type a palette is a
+  suggestion, and the image counts as one without a palette.
+- raylib takes all that stands between the header and the pixels of a BMP for its
+  palette. The module does the same, up to the number that the bits of a pixel can name.
+- raylib reads the early header of 12 bytes of a BMP wrongly and misses the last four
+  entries. The module gives raylib a copy with 12 bytes more there. `load` stays as
+  raylib reads it.
+- A GIF may have a palette of its first frame, which is then the one that counts. The
+  new colour is in neither palette of the file, since raylib fills what the frame leaves
+  out with a colour of the other one.
+- A pixel whose index the palette lacks has no colour in any reader, and raylib shows
+  what it finds. The file is damaged then.
+
+`indexed_image` and `keyed_image` do this without a window, and they are private.
+`tests/CMakeLists.txt` writes a copy of the module as `opened.graphics`, in which the two
+are `pub`, and `std_graphics_palette` reads the pixels they give. It makes each file
+itself, cuts it off at every byte and changes every byte.
+`std_graphics_sprite_pixels` reads the pixels of a hidden window.
 
 ## Input
 

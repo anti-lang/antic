@@ -1383,14 +1383,58 @@ pub struct Canvas
 	/// `DrawTexturePro`.
 	pub fn texture(self, t: Texture, at: Vec2, width: f32, tint: Color)
 	{
-		let image = texture_on(t, self.window).image;
-		let w = math.max(image.width as f32, 1.0);
-		let h = image.height as f32;
-		let height = width * h / w;
-		if self.on("Canvas.texture", Shape.Texture, at, xy(width, height), tint) != none {
-			let from = rl.Rectangle { x: 0.0, y: 0.0, width: w, height: h };
-			let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: height };
-			rl.DrawTexturePro(image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0, raw(tint));
+		let image = texture_on(t, self.window, "Canvas.texture").image;
+		let whole = rl.Rectangle {
+			x: 0.0,
+			y: 0.0,
+			width: image.width as f32,
+			height: image.height as f32,
+		};
+		self.draw("Canvas.texture", image, whole, at, width, tint);
+	}
+
+	/// Draw `s` from `at`, `width` wide and as high as the shape of its part
+	/// gives, as `DrawTexturePro`.
+	///
+	/// A part without a width or a height draws nothing.
+	pub fn sprite(self, s: Sprite, at: Vec2, width: f32, tint: Color)
+	{
+		let image = texture_on(s.texture, self.window, "Canvas.sprite").image;
+		let part = rl.Rectangle {
+			x: s.x as f32,
+			y: s.y as f32,
+			width: math.max(s.width as f32, 0.0),
+			height: math.max(s.height as f32, 0.0),
+		};
+		// raylib mirrors a part of a negative size. Its corner stays the top left
+		// one.
+		if s.flipped_x {
+			part.width = -part.width;
+		}
+		if s.flipped_y {
+			part.height = -part.height;
+		}
+		self.draw("Canvas.sprite", image, part, at, width, tint);
+	}
+
+	/// Draw `part` of `image` for `operation`, `width` wide and as high as the
+	/// shape of the part gives.
+	fn draw(self, operation: str, image: rl.Texture, part: rl.Rectangle, at: Vec2, width: f32,
+		tint: Color)
+	{
+		let w = math.abs(part.width);
+		let h = math.abs(part.height);
+		let shown = w > 0.0 && h > 0.0;
+		let height: f32 = 0.0;
+		if shown {
+			height = width * h / w;
+		}
+		if self.on(operation, Shape.Texture, at, xy(width, height), tint) != none {
+			if shown {
+				let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: height };
+				rl.DrawTexturePro(image, part, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
+					raw(tint));
+			}
 			rl.rlPopMatrix();
 		}
 	}
@@ -1455,12 +1499,13 @@ fn end_font(value: ?*byte)
 	}
 }
 
-/// The image of `t`, to draw on `window`. One of a window that closed is stale.
-fn texture_on(t: Texture, window: lang.Handle) -> *TextureState
+/// The image of `t`, for `operation` on `window`. One of a window that closed
+/// is stale.
+fn texture_on(t: Texture, window: lang.Handle, operation: str) -> *TextureState
 {
-	let state = textures.get(t.handle, "Canvas.texture") as *TextureState;
+	let state = textures.get(t.handle, operation) as *TextureState;
 	if !same(state.window, window) {
-		textures.get(lang.Handle { }, "Canvas.texture");
+		textures.get(lang.Handle { }, operation);
 	}
 	return state;
 }
@@ -1490,20 +1535,48 @@ fn loading() -> *WindowState may fail
 	fail "no window is open";
 }
 
+/// The handle of `image`, which was loaded for `window`.
+fn kept(window: *WindowState, image: rl.Texture) -> Texture
+{
+	let state = alloc TextureState { window: window.handle, image: image };
+	let close: fn(?*byte) = end_texture;
+	return Texture { handle: textures.open(state as *byte, &close) };
+}
+
+/// The handle of `image`, which goes to the display of `window`. It fails where
+/// the display does not take it. `image` is unloaded either way.
+fn shown(window: *WindowState, image: rl.Image) -> Texture may fail
+{
+	let made = rl.LoadTextureFromImage(image);
+	rl.UnloadImage(image);
+	if !rl.IsTextureValid(made) {
+		fail NOT_AN_IMAGE;
+	}
+	return kept(window, made);
+}
+
+/// The image of a recorder, which reads no file and takes each for a square of
+/// 1 by 1.
+const SQUARE: rl.Texture = rl.Texture { id: 0, width: 1, height: 1, mipmaps: 1, format: 0 };
+
 /// An image on the display, as raylib's `Texture2D`.
 ///
 /// A copy names the same image, which `unload` or the end of the program ends.
 /// An image can be drawn until its window closes.
+///
+/// `sprite`, `part` and `frame` give the image or a part of it to
+/// `Canvas.sprite`. Under `anti test` no file is read, and each image counts as
+/// a square.
 pub struct Texture
 {
 	handle: lang.Handle = lang.Handle { },
 
 	/// The image at `path`, as `LoadTexture`. The window must be open. It fails
-	/// where the image does not load.
+	/// where the image does not load. The transparency of the file stays.
 	pub fn load(path: str) -> Texture may fail
 	{
 		let window = try loading();
-		let image = rl.Texture { id: 0, width: 1, height: 1, mipmaps: 1, format: 0 };
+		let image = SQUARE;
 		let loaded = path.len > 0;
 		if window.record == none {
 			let name = c_text(path);
@@ -1512,11 +1585,84 @@ pub struct Texture
 			loaded = rl.IsTextureValid(image);
 		}
 		if !loaded {
-			fail "the image does not load";
+			fail NOT_AN_IMAGE;
 		}
-		let state = alloc TextureState { window: window.handle, image: image };
-		let close: fn(?*byte) = end_texture;
-		return Texture { handle: textures.open(state as *byte, &close) };
+		return kept(window, image);
+	}
+
+	/// The image at `path`, in which each pixel with the index `index` of the
+	/// palette is transparent. A pixel of the same colour with another index
+	/// stays.
+	///
+	/// The file is a PNG, a BMP or a GIF, which its first bytes tell and not
+	/// the end of its name. The transparency of the file itself stays beside
+	/// that of the index. The window must be open. It fails where the file
+	/// cannot be read, for an image without a palette, for an index the palette
+	/// does not have, and where the image does not load.
+	pub fn load_indexed(path: str, index: int = 0) -> Texture may fail
+	{
+		let window = try loading();
+		if window.record != none {
+			return try pretended(window, path);
+		}
+		let image = try indexed_image(path, index);
+		return try shown(window, image);
+	}
+
+	/// The image at `path`, in which each pixel with the red, the green and the
+	/// blue of `key` is transparent. The alpha of `key` counts for nothing.
+	///
+	/// It reads the files that `load` reads, by the end of their names. The
+	/// transparency of the file stays beside that of the colour. The window
+	/// must be open. It fails where the file cannot be read and where the image
+	/// does not load.
+	pub fn load_keyed(path: str, key: Color) -> Texture may fail
+	{
+		let window = try loading();
+		if window.record != none {
+			return try pretended(window, path);
+		}
+		let image = try keyed_image(path, key);
+		return try shown(window, image);
+	}
+
+	/// The whole image as a sprite.
+	pub fn sprite(self) -> Sprite
+	{
+		let state = textures.get(self.handle, "Texture.sprite") as *TextureState;
+		return self.part(0, 0, state.image.width as int, state.image.height as int);
+	}
+
+	/// The part of the image from the pixel `x`, `y`, `width` by `height`
+	/// pixels large. A part that reaches past the image shows the image again
+	/// there, as raylib draws it.
+	pub fn part(self, x: int, y: int, width: int, height: int) -> Sprite
+	{
+		return Sprite { texture: *self, x: x, y: y, width: width, height: height };
+	}
+
+	/// Cell `i` of the image cut into `columns` by `rows` equal cells. The
+	/// cells count from 0, from left to right and then down. Where the image
+	/// does not divide evenly, the pixels left over stand at its right and at
+	/// its bottom.
+	///
+	/// A cell outside the grid stops a dev build. A release build gives a
+	/// sprite that draws nothing.
+	pub fn frame(self, i: int, columns: int, rows: int) -> Sprite
+	{
+		let state = textures.get(self.handle, "Texture.frame") as *TextureState;
+		let inside = columns > 0 && rows > 0 && i >= 0 && i / columns < rows;
+		assert(inside, "the cell of an image stands outside its grid");
+		if !inside {
+			return Sprite { texture: *self };
+		}
+		// A cell holds one pixel or more, so the square of a recorder has square
+		// cells.
+		let width = state.image.width as int / columns;
+		let height = state.image.height as int / rows;
+		if width == 0 { width = 1; }
+		if height == 0 { height = 1; }
+		return self.part(i % columns * width, i / columns * height, width, height);
 	}
 
 	/// Give the image back to the display, as `UnloadTexture`. Every copy is
@@ -1524,6 +1670,41 @@ pub struct Texture
 	pub fn unload(self)
 	{
 		end_texture(textures.take(self.handle, "Texture.unload"));
+	}
+}
+
+/// A part of an image that `Canvas.sprite` draws, as it stands or mirrored.
+///
+/// `Texture.sprite`, `Texture.part` and `Texture.frame` make one. It is a small
+/// value that holds no pixels, so making one, copying it and mirroring it
+/// allocate nothing. It can be drawn as long as its image.
+pub struct Sprite
+{
+	texture: Texture,
+	/// The top left corner of the part in pixels of the image.
+	x: int = 0,
+	y: int = 0,
+	/// The size of the part in pixels of the image.
+	width: int = 0,
+	height: int = 0,
+	/// Whether left and right are exchanged, and top and bottom.
+	flipped_x: bool = false,
+	flipped_y: bool = false,
+
+	/// This sprite with left and right exchanged. It stands in the same place.
+	pub fn flip_x(self) -> Sprite
+	{
+		let made = *self;
+		made.flipped_x = !self.flipped_x;
+		return made;
+	}
+
+	/// This sprite with top and bottom exchanged. It stands in the same place.
+	pub fn flip_y(self) -> Sprite
+	{
+		let made = *self;
+		made.flipped_y = !self.flipped_y;
+		return made;
 	}
 }
 
@@ -2004,3 +2185,381 @@ fn turns_clockwise(p: Vec2, q: Vec2, r: Vec2) -> bool
 {
 	return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 0.0;
 }
+
+/// The message for a file that raylib does not decode.
+const NOT_AN_IMAGE: str = "the image does not load";
+
+/// The message for a file that is not there or is empty.
+const NOT_READ: str = "the file cannot be read";
+
+/// The message for an image whose pixels hold colours and no indexes.
+const NO_PALETTE: str = "the image has no palette";
+
+/// The image that a recorder gives for `path`, of which it reads nothing.
+fn pretended(window: *WindowState, path: str) -> Texture may fail
+{
+	if path.len == 0 {
+		fail NOT_READ;
+	}
+	return kept(window, SQUARE);
+}
+
+// DESIGN: raylib gives the colours of an image and not the indexes of its
+// palette, and a palette may hold one colour twice, so the colour of the index
+// does not tell its pixels. `indexed_image` therefore changes the file in memory:
+// entry `index` gets a colour that nothing else in the file has, raylib decodes
+// that copy, and the pixels of the new colour are those of the index. This works
+// alike for the three formats with a palette that raylib reads. raylib checks no
+// checksum of a PNG, so the changed palette loads.
+//
+// No byte of the file is trusted. A release build checks no index, so each read
+// below stands behind a compare with the length.
+
+/// The entries of a palette in the bytes of a file.
+struct Palette
+{
+	/// The place of the first entry.
+	at: int = 0,
+	/// The number of entries.
+	count: int = 0,
+	/// The bytes from one entry to the next.
+	step: int = 3,
+}
+
+/// The number of `count` bytes at `at`, the lowest first. The caller checked
+/// that they stand in `b`.
+fn low_first(b: []byte, at: int, count: int) -> int
+{
+	let v = 0;
+	for i in 0..count {
+		v |= b[at + i] as int << (8 * i);
+	}
+	return v;
+}
+
+/// The number of four bytes at `at`, the highest first. The caller checked that
+/// they stand in `b`.
+fn high_first(b: []byte, at: int) -> int
+{
+	return b[at] as int << 24 | b[at + 1] as int << 16 | b[at + 2] as int << 8
+		| b[at + 3] as int;
+}
+
+/// Whether `b` starts as a PNG does.
+fn is_png(b: []byte) -> bool
+{
+	return b.len >= PNG_START && high_first(b, 0) == 0x89504E47 && high_first(b, 4) == 0x0D0A1A0A;
+}
+
+/// Whether `b` starts with `GIF87a` or `GIF89a`.
+fn is_gif(b: []byte) -> bool
+{
+	return b.len >= 6 && high_first(b, 0) == 0x47494638 && (b[4] == 55 || b[4] == 57)
+		&& b[5] == 97;
+}
+
+/// Whether `b` starts with `BM`, as a BMP does.
+fn is_bmp(b: []byte) -> bool
+{
+	return b.len >= 2 && b[0] == 66 && b[1] == 77;
+}
+
+/// The bytes of a PNG before its first chunk.
+const PNG_START: int = 8;
+
+/// The names of the chunks of a PNG, as `high_first` reads them.
+const IHDR: int = 0x49484452;
+const PLTE: int = 0x504C5445;
+const IEND: int = 0x49454E44;
+
+/// The palette of the PNG in `b`. It has none where it holds colours or greys,
+/// although it may then suggest one.
+fn png_palette(b: []byte) -> Palette may fail
+{
+	let found = Palette { };
+	let at = PNG_START;
+	// A chunk is its length, its name, its bytes and a checksum.
+	while at + 8 <= b.len do {
+		let size = high_first(b, at);
+		let name = high_first(b, at + 4);
+		let body = at + 8;
+		if name == IEND && found.count > 0 {
+			return found;
+		}
+		if size > b.len - body {
+			break;
+		}
+		if name == IHDR && size >= 10 && b[body + 9] != 3 {
+			fail NO_PALETTE;
+		}
+		if name == PLTE {
+			// A second palette would write over the first.
+			if found.count > 0 || size == 0 || size % 3 != 0 || size > 3 * 256 {
+				break;
+			}
+			found = Palette { at: body, count: size / 3 };
+		}
+		at = body + size + 4;
+	}
+	fail NOT_AN_IMAGE;
+}
+
+/// The bytes of a BMP before its second header, whose size says its kind.
+const BMP_START: int = 14;
+
+/// The size of the second header of an early BMP, whose palette has three bytes
+/// for an entry.
+const BMP_EARLY: int = 12;
+
+/// The palette of the BMP in `b`. As raylib does, it takes all that stands
+/// between the headers and the pixels.
+fn bmp_palette(b: []byte) -> Palette may fail
+{
+	if b.len < BMP_START + BMP_EARLY {
+		fail NOT_AN_IMAGE;
+	}
+	let pixels = low_first(b, 10, 4);
+	let header = low_first(b, BMP_START, 4);
+	let early = header == BMP_EARLY;
+	if !early && header != 40 && header != 56 && header != 108 && header != 124
+		|| b.len < BMP_START + header || b.len > 0x7FFFFFFF - BMP_EARLY {
+		fail NOT_AN_IMAGE;
+	}
+	let bits = 0;
+	let packed_rows = false;
+	if early {
+		bits = low_first(b, 24, 2);
+	} else {
+		bits = low_first(b, 28, 2);
+		packed_rows = low_first(b, 30, 4) != 0;
+	}
+	if bits >= 16 {
+		fail NO_PALETTE;
+	}
+	let found = Palette { at: BMP_START + header, step: 4 };
+	if early {
+		found.step = 3;
+	}
+	let entries = (pixels - found.at) / found.step;
+	// raylib unpacks no rows.
+	if bits != 1 && bits != 4 && bits != 8 || packed_rows || pixels > b.len || entries <= 0
+		|| entries > 256 {
+		fail NOT_AN_IMAGE;
+	}
+	found.count = entries;
+	if entries > 1 << bits {
+		found.count = 1 << bits;
+	}
+	return found;
+}
+
+/// The palettes of a GIF: that of the first frame, and that of the file, which
+/// may be the same.
+struct GifPalettes
+{
+	frame: Palette,
+	file: Palette,
+}
+
+/// The palette that the byte `bits` announces at `at`, or an empty one.
+fn gif_table(b: []byte, at: int, bits: byte) -> Palette may fail
+{
+	if (bits & 128) == 0 {
+		return Palette { at: at };
+	}
+	let count = 2 << (bits as int & 7);
+	if at + 3 * count > b.len {
+		fail NOT_AN_IMAGE;
+	}
+	return Palette { at: at, count: count };
+}
+
+/// The palettes of the GIF in `b`, whose first frame raylib shows.
+fn gif_palettes(b: []byte) -> GifPalettes may fail
+{
+	if b.len < 13 {
+		fail NOT_AN_IMAGE;
+	}
+	let file = try gif_table(b, 13, b[10]);
+	let at = file.at + 3 * file.count;
+	// A `!` and a name start each part before the frame, whose blocks follow with
+	// their lengths. A `,` starts the frame.
+	while at + 10 <= b.len && b[at] == 33 do {
+		at += 2;
+		while at < b.len && b[at] != 0 do {
+			at += b[at] as int + 1;
+		}
+		at += 1;
+	}
+	if at + 10 > b.len || b[at] != 44 {
+		fail NOT_AN_IMAGE;
+	}
+	let frame = try gif_table(b, at + 10, b[at + 9]);
+	if frame.count == 0 {
+		frame = file;
+	}
+	if frame.count == 0 {
+		fail NO_PALETTE;
+	}
+	return GifPalettes { frame: frame, file: file };
+}
+
+/// Whether an entry of `p` has the bytes `outer`, `inner` and `outer`.
+fn holds(b: []byte, p: Palette, outer: int, inner: int) -> bool
+{
+	for i in 0..p.count {
+		let at = p.at + i * p.step;
+		if b[at] as int == outer && b[at + 1] as int == inner && b[at + 2] as int == outer {
+			return true;
+		}
+	}
+	return false;
+}
+
+/// A colour that no entry of `p` and `q` has. Its red is its blue, so it is the
+/// same in a palette that holds the blue first. It is never black, which raylib
+/// gives a pixel that a GIF does not draw.
+fn unused_colour(b: []byte, p: Palette, q: Palette) -> Color
+{
+	// The two palettes have 512 entries at most, and these are 768 colours.
+	for inner in 1..4 {
+		for outer in 0..256 {
+			if !holds(b, p, outer, inner) && !holds(b, q, outer, inner) {
+				return Color { r: outer as u8, g: inner as u8, b: outer as u8, a: 255 };
+			}
+		}
+	}
+	return BLANK;
+}
+
+/// Where raylib writes the size of the file it read last. A local cannot take
+/// it: the checker sees that the result of the call may hold its address.
+let file_size: c.int = 0;
+
+/// The bytes of the file `name`, which the caller gives to `UnloadFileData`.
+/// raylib reads it, as for `load`.
+fn file_bytes(name: *byte) -> []byte may fail
+{
+	let data = rl.LoadFileData(name, &file_size);
+	if data == none || file_size <= 0 {
+		rl.UnloadFileData(data);
+		fail NOT_READ;
+	}
+	return []byte { ptr: data as ?*byte, len: file_size as int };
+}
+
+/// The image of the file at `path` in four bytes for a pixel, with each pixel
+/// of the index `index` transparent. The caller unloads it.
+fn indexed_image(path: str, index: int) -> rl.Image may fail
+{
+	let name = c_text(path);
+	defer delete(name);
+	let b = try file_bytes(name);
+	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
+	let found = Palette { };
+	let other = Palette { };
+	if is_png(b) {
+		found = try png_palette(b);
+	} else if is_gif(b) {
+		let both = try gif_palettes(b);
+		found = both.frame;
+		other = both.file;
+	} else if is_bmp(b) {
+		found = try bmp_palette(b);
+	} else {
+		fail NO_PALETTE;
+	}
+	if index < 0 || index >= found.count {
+		fail f"the palette of the image has {found.count} entries and no index {index}";
+	}
+	let key = unused_colour(b, found, other);
+	let entry = found.at + index * found.step;
+	b[entry] = key.r;
+	b[entry + 1] = key.g;
+	b[entry + 2] = key.b;
+	if found.at == BMP_START + BMP_EARLY && is_bmp(b) {
+		return try cleared(early_bmp(b, found), key);
+	}
+	return try cleared(decoded(b), key);
+}
+
+/// The image of the PNG, the GIF or the BMP in `b`. raylib takes the one name
+/// for each of them and then looks at the bytes.
+fn decoded(b: []byte) -> rl.Image
+{
+	return rl.LoadImageFromMemory(".png".ptr, b.ptr as ?*c.uchar, b.len as c.int);
+}
+
+/// The image of the BMP in `b` with an early header and the palette `p`.
+///
+/// DESIGN: raylib 6.0 counts the 12 bytes of this header twice. It then takes
+/// the palette for four entries shorter than it is, and reads the pixels of an
+/// image of 1 bit from the wrong place. With 12 bytes more between the palette
+/// and the pixels its count is right.
+fn early_bmp(b: []byte, p: Palette) -> rl.Image
+{
+	let pixels = low_first(b, 10, 4);
+	let wide = alloc [b.len + BMP_EARLY]byte;
+	defer delete(wide);
+	let rest = p.at + (pixels - p.at) / p.step * p.step;
+	memcpy(wide.ptr, b.ptr, rest as c.size_t);
+	for i in 0..BMP_EARLY {
+		wide[rest + i] = 0;
+	}
+	for i in rest..b.len {
+		wide[i + BMP_EARLY] = b[i];
+	}
+	for i in 0..4 {
+		wide[10 + i] = ((pixels + BMP_EARLY) >> (8 * i) & 255) as byte;
+	}
+	return decoded(wide);
+}
+
+/// The image of the file at `path` in four bytes for a pixel, with each pixel
+/// of the colour `key` transparent. The caller unloads it.
+fn keyed_image(path: str, key: Color) -> rl.Image may fail
+{
+	let name = c_text(path);
+	defer delete(name);
+	let b = try file_bytes(name);
+	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
+	let image = rl.LoadImageFromMemory(rl.GetFileExtension(name), b.ptr as ?*c.uchar,
+		b.len as c.int);
+	return try cleared(image, key);
+}
+
+/// The most pixels of an image whose bytes raylib counts in a `c.int`.
+const MOST_PIXELS: int = 0x7FFFFFFF / 4;
+
+/// `image` in four bytes for a pixel, with each pixel of the red, the green and
+/// the blue of `key` transparent. It is unloaded where the call fails.
+fn cleared(image: rl.Image, key: Color) -> rl.Image may fail
+{
+	let made = image;
+	let count = made.width as int * made.height as int;
+	if rl.IsImageValid(made) && count <= MOST_PIXELS {
+		// A smaller copy of the image behind it would keep the colour.
+		made.mipmaps = 1;
+		rl.ImageFormat(&made, RGBA);
+	}
+	if !rl.IsImageValid(made) || made.format != RGBA {
+		rl.UnloadImage(made);
+		fail NOT_AN_IMAGE;
+	}
+	let b = []byte { ptr: made.data, len: 4 * count };
+	for i in 0..count {
+		let at = 4 * i;
+		if b[at] == key.r && b[at + 1] == key.g && b[at + 2] == key.b {
+			// Black as well, so nothing of the colour shows where raylib mixes a
+			// pixel with its neighbours.
+			b[at] = 0;
+			b[at + 1] = 0;
+			b[at + 2] = 0;
+			b[at + 3] = 0;
+		}
+	}
+	return made;
+}
+
+/// Red, green, blue and alpha of eight bits each.
+const RGBA: c.int = rl.PixelFormat.PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 as c.int;

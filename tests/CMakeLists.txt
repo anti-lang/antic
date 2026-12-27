@@ -1095,7 +1095,7 @@ endforeach()
 # target. graphics_colors opens none. The others name a test to the runtime, as
 # the runner of `anti test` does, so their windows open over the recorder.
 set(antic_graphics_programs tree colors recorder thread window window_flags
-    window_defaults text_width)
+    window_defaults text_width sprites)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
     antic_dev_imports(modules "${source}")
@@ -1109,6 +1109,43 @@ foreach(name IN LISTS antic_graphics_programs)
         DEV ${modules}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-dev")
 endforeach()
+
+# DESIGN: a texture needs a window and gives no pixel back, so what stands
+# behind `Texture.load_indexed` and `Texture.load_keyed` is tested without one.
+# The module opened.graphics is a copy of anti.graphics in which the two private
+# functions that decode a file are `pub`. Each test names a file of its own,
+# which the program writes and reads again.
+set(antic_opened_root "${CMAKE_CURRENT_BINARY_DIR}/opened-graphics")
+set(antic_opened "${antic_opened_root}/opened/graphics.anti")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${ANTIC_STD_SOURCE_DIR}/graphics.anti")
+file(READ "${ANTIC_STD_SOURCE_DIR}/graphics.anti" text)
+foreach(name indexed_image keyed_image)
+    string(FIND "${text}" "\nfn ${name}(" at)
+    if(at EQUAL -1)
+        message(FATAL_ERROR "anti.graphics has no private function ${name}")
+    endif()
+    string(REPLACE "\nfn ${name}(" "\npub fn ${name}(" text "${text}")
+endforeach()
+file(CONFIGURE OUTPUT "${antic_opened}" CONTENT "${text}" @ONLY)
+set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_palette.anti")
+antic_dev_imports(modules "${source}")
+antic_dev_imports(graphics_modules "${ANTIC_STD_SOURCE_DIR}/graphics.anti")
+list(APPEND modules ${graphics_modules})
+list(REMOVE_DUPLICATES modules)
+foreach(module IN LISTS modules)
+    antic_dev_object(${module})
+endforeach()
+antic_program_test(std_graphics_palette "${source}"
+    LIBRARY "${antic_opened}" "${antic_opened_root}"
+    ARGUMENTS "graphics_palette.png"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette")
+antic_program_test(std_graphics_palette_dev "${source}"
+    OPTIONS "--dev"
+    DEV ${modules}
+    LIBRARY "${antic_opened}" "${antic_opened_root}"
+    ARGUMENTS "graphics_palette_dev.png"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette-dev")
 
 # [LIB-23]: `set_target_fps` and `toggle_borderless` call the functions of
 # raylib. Neither gives an answer that a program of a hidden window can print,
@@ -1261,6 +1298,11 @@ if(ANTIC_HOST_OS STREQUAL "macos")
     # query of the monitor before the window opens, and the pixels of a frame.
     antic_program_test(std_graphics_window_points
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_window_points.anti"
+        TIMEOUT ${antic_window_limit}
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The pixels of sprites, mirrored and by part, on a hidden window.
+    antic_program_test(std_graphics_sprite_pixels
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_sprite_pixels.anti"
         TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The input of a hidden window, from events the program plays.
@@ -1840,6 +1882,12 @@ endfunction()
 antic_check_test(bounds_array "index out of bounds"
     "trap: index out of bounds: index 5, length 4 at bounds_array\\.anti:[0-9]+:[0-9]+"
     ON)
+# A cell outside the grid of an image, and a grid without cells.
+foreach(name cell grid)
+    antic_check_test(graphics_${name} "the cell of an image"
+        "trap: assertion failed: the cell of an image stands outside its grid at"
+        ON DEV graphics ${graphics_modules})
+endforeach()
 antic_check_test(bounds_slice "index out of bounds"
     "trap: index out of bounds: index 4, length 2 at bounds_slice\\.anti:[0-9]+:[0-9]+"
     ON)
@@ -2484,6 +2532,16 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         set_tests_properties(std_graphics_${name}_memory_checks PROPERTIES
             TIMEOUT 120)
     endforeach()
+    # The decoding of an image with a palette, whose files of damaged bytes read
+    # nothing outside their block and leave none behind.
+    antic_program_test(std_graphics_palette_memory_checks
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_palette.anti"
+        OPTIONS "--memory-checks"
+        LIBRARY "${antic_opened}" "${antic_opened_root}"
+        ARGUMENTS "graphics_palette_memory_checks.png"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette-memory-checks")
+    set_tests_properties(std_graphics_palette_memory_checks PROPERTIES
+        TIMEOUT 120)
     # A worker that ends the program, whose hook counts every free of the
     # exit. A thread of the pool frees the record of its start as it begins.
     # With one thread that is before its job, and a second thread could still

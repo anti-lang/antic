@@ -1802,7 +1802,7 @@ names its error in the table of `LIB-5`.
 | `anti.regex` | `compile`, `BadPattern` | `compile` |
 | `anti.mem` | `Arena`, `slice` | |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
-| `anti.graphics` | the items of `LIB-16` to `LIB-26` | `open`, `Window.start`, `Texture.load`, `Font.load` |
+| `anti.graphics` | the items of `LIB-16` to `LIB-26`, `LIB-34` and `LIB-35` | `open`, `Window.start`, `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Font.load` |
 | `anti.audio` | the items of `LIB-27` to `LIB-31` | `load`, `music` |
 | `anti.raylib` | the binding of `LIB-33` | |
 | `anti.license` | `text`, by `TOOL-16` | |
@@ -1985,16 +1985,22 @@ with `unload()`.
 `LIB-34`. `Texture.load(path)` keeps the transparency of the file.
 `Texture.load_indexed(path, index: int = 0) may fail` makes each pixel with that
 index of the palette transparent, for a PNG, a BMP and a GIF. A pixel of the same
-colour with another index stays. It fails for an image without a palette and for an
-index the palette does not have. `Texture.load_keyed(path, key: Color) may fail`
-makes each pixel with the red, green and blue of `key` transparent.
+colour with another index stays. The first bytes of the file tell its kind, and not
+its name. It fails for a file that cannot be read, for an image without a palette, for
+an index the palette does not have and for an image that does not load, each with a
+message of its own. `Texture.load_keyed(path, key: Color) may fail`
+makes each pixel with the red, green and blue of `key` transparent, for the files that
+`load` reads. Under `anti test` neither reads a file.
 
 `LIB-35`. A `graphics.Sprite` is a struct that names a texture and a part of
 it. `t.sprite()` is the whole image, `t.part(x, y, width, height)` a part in
 pixels, and `t.frame(i, columns, rows)` cell `i` of an image cut into equal cells.
-The cells count from 0, from left to right and then down. `s.flip_x()` and
-`s.flip_y()` give the sprite mirrored. `f.sprite(s, at, width, tint)` draws it and
-keeps the shape of the part. The recorder takes a cell for a square.
+The cells count from 0, from left to right and then down. A cell outside the grid
+stops a dev build, and a release build gives a sprite that draws nothing. `s.flip_x()`
+and `s.flip_y()` give the sprite mirrored. `f.sprite(s, at, width, tint)` draws it and
+keeps the shape of the part. A part without a width or a height draws nothing. The
+recorder takes a cell for a square and records a sprite as a `Shape.Texture`. None of
+these calls allocates.
 
 `LIB-25`. A frame allocates nothing: `frames`, a canvas, `text` and
 `text_width` with a format value and every shape write into memory the
@@ -2253,7 +2259,7 @@ apply.
 | Memory checks | `B-7` | yes | yes | dev alone | n/a: a build option, no item | n/a: a build option. Leaks of what the reader makes stand under `M-8` and `J-1` |
 | Handles | `LIB-2`, `LIB-3` | yes | yes | trap in dev, end in release | n/a: `Handle` is not exported | the empty handle |
 | `List`, `Map`, `Set` | `LIB-14` | yes, tested from library files | yes | yes | n/a: no generic is exported | through `json.Custom` |
-| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: the structs stand under `T-6`, the enums under `T-10` and the handles under `LIB-2` |
+| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32`, `LIB-34`, `LIB-35` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: the structs stand under `T-6`, the enums under `T-10` and the handles under `LIB-2` |
 | `tests` blocks | `TOOL-5`, `TOOL-6` | n/a: never in a library file | yes | `anti test` and `--release` | n/a: every build but a test run drops the block | n/a: functions, no data |
 
 ## Later list

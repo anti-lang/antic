@@ -5,7 +5,7 @@
 //! loop. The one frame of the recorder draws a thousand times: every shape,
 //! canvases moved, turned and scaled down a recursion, a score as an `f"..."`,
 //! the input and the clock.
-// [LIB-25]
+// [LIB-25] [LIB-35]
 import anti.c;
 import anti.graphics.{LIME, PINK, xy};
 import anti.io;
@@ -80,6 +80,9 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: graphics.Texture,
 		+ f.text_width_ex(font, 0.04, f"{w.time():.2f} s");
 	f.line(xy(0.0, 0.1), xy(width, 0.1), f.pixel, graphics.BLACK);
 	f.texture(t, xy(0.85, 0.85), 0.1, graphics.WHITE);
+	f.sprite(t.sprite(), xy(0.7, 0.85), 0.1, graphics.WHITE);
+	f.sprite(t.part(8, 8, 16, 32).flip_x(), xy(0.55, 0.85), 0.1, graphics.WHITE);
+	f.sprite(t.frame(score % 8, 4, 2).flip_y(), xy(0.4, 0.85), 0.1, graphics.WHITE);
 	let input = w.key_pressed(graphics.Key.F) || w.key_down(graphics.Key.SPACE)
 		|| w.mouse_pressed(graphics.Mouse.LEFT) || w.gamepad_button_down(0, graphics.Pad.A);
 	if input {

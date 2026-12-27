@@ -1,0 +1,83 @@
+//! The sprites of an image under `anti test`, where every image counts as a
+//! square of 1 by 1. The shape of a sprite is that of its part, a cell of a
+//! grid is a square, and a mirrored sprite stands where the plain one does. The
+//! sprite takes the frame of reference of its canvas, as a texture does.
+// [LIB-35] [LIB-34]
+import anti.graphics.{xy};
+import anti.io;
+import anti.lang;
+import anti.math;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// A number rounded to three places, with no negative zero.
+fn round(v: f32) -> f32
+{
+	return math.round(v * 1000.0) / 1000.0 + 0.0;
+}
+
+fn about(what: str, s: graphics.Sprite)
+{
+	line(f"{what}: {s.width} by {s.height} from {s.x} {s.y}, mirrored {s.flipped_x} {s.flipped_y}");
+}
+
+fn main() -> int
+{
+	graphics.Texture.load_indexed("sprite.png") catch e {
+		line(f"no window: {e.message}");
+		yield graphics.Texture { };
+	};
+	under_test();
+	let w = graphics.open("Sprites") catch fatal;
+	let t = graphics.Texture.load_indexed("sprite.png") catch fatal;
+	let other = graphics.Texture.load_indexed("sprite.png", 5) catch fatal;
+	let keyed = graphics.Texture.load_keyed("sprite.png", graphics.MAGENTA) catch fatal;
+	graphics.Texture.load_indexed("") catch e {
+		line(f"no path: {e.message}");
+		yield graphics.Texture { };
+	};
+	graphics.Texture.load_keyed("", graphics.MAGENTA) catch e {
+		line(f"no path: {e.message}");
+		yield graphics.Texture { };
+	};
+	let part = t.part(8, 16, 32, 16);
+	about("whole", t.sprite());
+	about("part", part);
+	about("part mirrored in x", part.flip_x());
+	about("part mirrored in y", part.flip_y());
+	about("part mirrored twice", part.flip_x().flip_y().flip_x());
+	about("cell 0", t.frame(0, 4, 2));
+	about("cell 3", t.frame(3, 4, 2));
+	about("cell 6", t.frame(6, 4, 2));
+	for f in w.frames() {
+		f.sprite(t.sprite(), xy(0.1, 0.2), 0.3, graphics.WHITE);
+		f.sprite(part, xy(0.1, 0.2), 0.3, graphics.RED);
+		f.sprite(part.flip_x(), xy(0.1, 0.2), 0.3, graphics.RED);
+		f.sprite(part.flip_y(), xy(0.1, 0.2), 0.3, graphics.RED);
+		f.sprite(other.part(0, 0, 10, 20), xy(0.0, 0.0), 0.5, graphics.WHITE);
+		f.sprite(other.frame(5, 4, 2), xy(0.0, 0.0), 0.5, graphics.WHITE);
+		f.sprite(other.part(0, 0, 0, 20), xy(0.0, 0.0), 0.5, graphics.WHITE);
+		f.sprite(other.part(0, 0, 20, -1), xy(0.0, 0.0), 0.5, graphics.WHITE);
+		let c = f.move(0.5, 0.5).turn(90.0).scale(0.5);
+		c.sprite(keyed.part(0, 0, 4, 2), xy(0.2, 0.0), 1.0, graphics.WHITE);
+		c.texture(keyed, xy(0.2, 0.0), 1.0, graphics.WHITE);
+	}
+	for c in graphics.recorded() {
+		line(f"  {c.shape} at ({round(c.at.x)}, {round(c.at.y)}) size ({round(c.size.x)}, {round(c.size.y)}) colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}");
+	}
+	return 0;
+}

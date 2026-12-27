@@ -198,17 +198,20 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 
 ## anti.graphics
 
-`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Texture.load` and `Font.load` may fail as well. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
+`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Font.load` and the functions of `Texture` that load a file may fail as well. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
 
 | Part | Functions |
 |---|---|
 | `Window` | `start`, `close`, `frames`, `time`, `frame_time`, `set_target_fps`, `toggle_borderless`, `screen_width`, `screen_height`, `monitor_width`, `monitor_height` |
 | Input of a `Window` | `key_down`, `key_pressed`, `key_released`, `mouse`, `mouse_down`, `mouse_pressed`, `mouse_wheel`, `gamepad_button_down` |
-| `Canvas` | `clear`, `square`, `rect`, `rect_lines`, `rect_gradient_v`, `circle`, `circle_lines`, `circle_gradient`, `ellipse`, `line`, `triangle`, `poly`, `text`, `text_ex`, `texture` |
+| `Canvas` | `clear`, `square`, `rect`, `rect_lines`, `rect_gradient_v`, `circle`, `circle_lines`, `circle_gradient`, `ellipse`, `line`, `triangle`, `poly`, `text`, `text_ex`, `texture`, `sprite` |
 | Width of a text on a `Canvas` | `text_width`, `text_width_ex` |
 | A `Canvas` placed anew | `move`, `turn`, `scale` |
 | `Color` | `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
 | `Texture`, `Font` | `load`, `unload` |
+| A `Texture` with a transparent colour | `load_indexed(path, index)` for an index of its palette, 0 unless you name one, and `load_keyed(path, key)` for a colour |
+| A `Sprite` of a `Texture` | `sprite()`, `part(x, y, width, height)`, `frame(i, columns, rows)` |
+| `Sprite` | `flip_x`, `flip_y` |
 | Under `anti test` | `recorded()`, `count(shape)` |
 
 ## anti.audio

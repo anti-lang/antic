@@ -17,7 +17,6 @@ collection.MapValues
 collection.MapWalk
 collection.SetWalk
 graphics.Frames
-graphics.Shape
 lang.Frame
 lang.RawFrame
 regex.Matches

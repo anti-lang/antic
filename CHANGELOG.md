@@ -137,6 +137,9 @@ What is new:
 
 - `anti.graphics` draws in a window and `anti.audio` plays sounds and music.
   Both stay silent and off the screen under `anti test`.
+- Sprites from an image file: a whole image, a part or a cell of a sheet, also
+  mirrored. `Texture.load_indexed` makes one index of the palette transparent
+  and `Texture.load_keyed` one colour.
 - `json.write` and `json.read` take a struct as well as a class, each in one
   call.
 - `anti.thread` holds `parallel`, `start`, `Atomic`, `Locked` and `Channel`,

@@ -1,0 +1,22 @@
+exit 0
+no window: no window is open
+no path: the file cannot be read
+no path: the file cannot be read
+whole: 1 by 1 from 0 0, mirrored false false
+part: 32 by 16 from 8 16, mirrored false false
+part mirrored in x: 32 by 16 from 8 16, mirrored true false
+part mirrored in y: 32 by 16 from 8 16, mirrored false true
+part mirrored twice: 32 by 16 from 8 16, mirrored false true
+cell 0: 1 by 1 from 0 0, mirrored false false
+cell 3: 1 by 1 from 3 0, mirrored false false
+cell 6: 1 by 1 from 2 1, mirrored false false
+  Texture at (0.1, 0.2) size (0.3, 0.3) colour 255 255 255 255
+  Texture at (0.1, 0.2) size (0.3, 0.15) colour 230 41 55 255
+  Texture at (0.1, 0.2) size (0.3, 0.15) colour 230 41 55 255
+  Texture at (0.1, 0.2) size (0.3, 0.15) colour 230 41 55 255
+  Texture at (0, 0) size (0.5, 1) colour 255 255 255 255
+  Texture at (0, 0) size (0.5, 0.5) colour 255 255 255 255
+  Texture at (0, 0) size (0.5, 0) colour 255 255 255 255
+  Texture at (0, 0) size (0.5, 0) colour 255 255 255 255
+  Texture at (0.5, 0.6) size (0.5, 0.25) colour 255 255 255 255
+  Texture at (0.5, 0.6) size (0.5, 0.5) colour 255 255 255 255

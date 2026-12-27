@@ -1,0 +1,24 @@
+//! A cell of an image cut into no columns. A dev build stops at it, and a
+//! release build gives a sprite that shows nothing. [LIB-35]
+import anti.graphics;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+fn is_empty(s: graphics.Sprite) -> bool
+{
+	return s.width == 0 && s.height == 0;
+}
+
+fn main() -> int
+{
+	// `anti test` names a test to the runtime this way, and a window then opens
+	// over the recorder.
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+	graphics.open("Cells") catch fatal;
+	let t = graphics.Texture.load("sprite.png") catch fatal;
+	if !is_empty(t.frame(0, 0, 2)) || !is_empty(t.frame(0, 4, 0)) || !is_empty(t.frame(0, -1, -1)) {
+		return 1;
+	}
+	return 7;
+}

@@ -1859,3 +1859,19 @@ each, until Eddie reviews them.
   failed, and not before it. Reason: a program that uses the constants or the generics of
   a module alone needs no object of it, and it links today. The message is a condition,
   since antic does not read the text of the linker.
+- `[provisional]` `LIB-34`: `Texture.load_indexed` tells a PNG, a BMP and a GIF by their
+  first bytes, and `load_keyed` reads what `load` reads, by the end of the name. Reason:
+  the module has to find the palette in the bytes anyway, and raylib itself looks at
+  the end of the name.
+- `[provisional]` `LIB-34`: a PNG that holds colours has no palette, also where it
+  suggests one. A BMP has as many entries as stand before its pixels, whatever its header
+  counts. Reason: the pixels of the first name no index, and raylib reads the second so.
+- `[provisional]` `LIB-35`: a cell outside the grid, or a grid without columns or rows,
+  fails an `assert` in a dev build and gives a sprite that draws nothing in a release
+  build. Reason: it is a mistake of the program, as an index outside a slice is, and
+  `frame` does not fail.
+- `[provisional]` `LIB-35`: a cell holds whole pixels, and those left over stand in no
+  cell. A `Sprite` has the public fields `texture`, `x`, `y`, `width`, `height`,
+  `flipped_x` and `flipped_y`. A part that reaches past the image is no mistake and shows
+  the image again. Reason: that is what raylib draws, and a part names its texture
+  without a look at it.

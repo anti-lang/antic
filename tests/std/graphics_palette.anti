@@ -1,0 +1,478 @@
+//! The images behind `Texture.load_indexed` and `Texture.load_keyed`, decoded
+//! without a window. `graphics` is a copy of `src/std/anti/graphics.anti` in
+//! which `indexed_image` and `keyed_image` are `pub`, as `tests/CMakeLists.txt`
+//! writes it. The program makes each image as bytes, writes it to the file that
+//! its argument names and prints the pixels as red, green, blue and alpha. No
+//! PNG here holds a right checksum, since raylib checks none.
+// [LIB-34]
+import anti.c;
+import anti.collection.{List};
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import opened.graphics;
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// The file that every image goes to.
+let file: str = "";
+
+fn bytes(s: str) -> []byte
+{
+	return []byte { ptr: s.ptr, len: s.len };
+}
+
+fn digit(b: int) -> int
+{
+	// The code of `a`, and that of `0`.
+	if b >= 97 {
+		return b - 97 + 10;
+	}
+	return b - 48;
+}
+
+// Add the bytes of the hexadecimal digits of `s`, in which a space counts for
+// nothing.
+fn put(to: *List<byte>, s: str)
+{
+	let high = -1;
+	for c in bytes(s) {
+		let b = c as int;
+		if b == 32 { continue; }
+		if high < 0 {
+			high = digit(b);
+		} else {
+			to.push((high * 16 + digit(b)) as byte);
+			high = -1;
+		}
+	}
+}
+
+// Add the `count` lowest bytes of `v`, the lowest first.
+fn put_low(to: *List<byte>, v: int, count: int)
+{
+	for i in 0..count {
+		to.push((v >> (8 * i) & 255) as byte);
+	}
+}
+
+// Add the four bytes of `v`, the highest first, as a PNG holds a number.
+fn put_high(to: *List<byte>, v: int)
+{
+	for i in 0..4 {
+		to.push((v >> (24 - 8 * i) & 255) as byte);
+	}
+}
+
+// Add a chunk of a PNG.
+fn chunk(to: *List<byte>, name: str, body: str)
+{
+	let b = List<byte> { };
+	put(&b, body);
+	put_high(to, b.len());
+	put(to, name);
+	put(to, body);
+	put_high(to, 0);
+}
+
+const IHDR: str = "49484452";
+const PLTE: str = "504c5445";
+const TRNS: str = "74524e53";
+const IDAT: str = "49444154";
+const IEND: str = "49454e44";
+const TEXT: str = "74455874";
+
+// Start a PNG of `width` by `height`.
+fn png_head(to: *List<byte>, width: int, height: int, depth: int, kind: int)
+{
+	put(to, "89504e470d0a1a0a");
+	put_high(to, 13);
+	put(to, IHDR);
+	put_high(to, width);
+	put_high(to, height);
+	put_low(to, depth, 1);
+	put_low(to, kind, 1);
+	put(to, "000000");
+	put_high(to, 0);
+}
+
+// End a PNG whose rows, each behind the byte of its filter, are `rows`.
+fn png_end(to: *List<byte>, rows: str)
+{
+	let raw = List<byte> { };
+	put(&raw, rows);
+	put_high(to, raw.len() + 11);
+	put(to, IDAT);
+	put(to, "780101");
+	put_low(to, raw.len(), 2);
+	put_low(to, 65535 - raw.len(), 2);
+	put(to, rows);
+	put(to, "00000000");
+	put_high(to, 0);
+	chunk(to, IEND, "");
+}
+
+// A PNG with a palette and, unless `clear` is empty, the alpha of its first
+// entries.
+fn png(to: *List<byte>, width: int, height: int, depth: int, palette: str, clear: str,
+	rows: str)
+{
+	png_head(to, width, height, depth, 3);
+	// A chunk that a reader skips.
+	chunk(to, TEXT, "6100ff");
+	chunk(to, PLTE, palette);
+	if clear.len > 0 {
+		chunk(to, TRNS, clear);
+	}
+	png_end(to, rows);
+}
+
+// A BMP with a header of `header` bytes. A negative height stands for rows from
+// the top down.
+fn bmp(to: *List<byte>, header: int, width: int, height: int, bits: int, palette: str,
+	rows: str)
+{
+	let entries = List<byte> { };
+	put(&entries, palette);
+	put(to, "424d");
+	put_low(to, 0, 8);
+	put_low(to, 14 + header + entries.len(), 4);
+	put_low(to, header, 4);
+	if header == 12 {
+		put_low(to, width, 2);
+		put_low(to, height, 2);
+	} else {
+		put_low(to, width, 4);
+		put_low(to, height, 4);
+	}
+	put_low(to, 1, 2);
+	put_low(to, bits, 2);
+	if header > 12 {
+		// The number of entries, among these fields, is 0.
+		put_low(to, 0, 8);
+		put_low(to, 0, 8);
+		for i in 32..header {
+			to.push(0);
+		}
+	}
+	put(to, palette);
+	put(to, rows);
+}
+
+// What a GIF of `width` by `height` holds beside its pixels.
+struct Gif
+{
+	width: int,
+	height: int,
+	// The palette of the file and that of the frame.
+	palette: str = "",
+	local: str = "",
+	background: int = 0,
+	// The index that the file itself makes transparent.
+	clear: int = -1,
+	// The width of the frame, which may leave a part of the image out.
+	frame: int,
+}
+
+// The bits of a GIF for the palette `s`, which is empty or holds two entries or
+// more.
+fn table_bits(s: str) -> int
+{
+	if s.len == 0 {
+		return 0;
+	}
+	let count = 2;
+	let bits = 0;
+	// Six digits and a space for an entry.
+	while count * 7 <= s.len do {
+		count *= 2;
+		bits += 1;
+	}
+	return 128 | bits;
+}
+
+// Write a GIF whose pixels are the digits of `pixels`, each below 4. A clear
+// code after every second one keeps the codes 3 bits wide.
+fn gif(to: *List<byte>, g: Gif, pixels: str)
+{
+	put(to, "474946383961");
+	put_low(to, g.width, 2);
+	put_low(to, g.height, 2);
+	put_low(to, table_bits(g.palette), 1);
+	put_low(to, g.background, 1);
+	put(to, "00");
+	put(to, g.palette);
+	// A comment of two blocks.
+	put(to, "21fe 022c3b 012c 00");
+	if g.clear >= 0 {
+		put(to, "21f904 01 0000");
+		put_low(to, g.clear, 1);
+		put(to, "00");
+	}
+	put(to, "2c 00000000");
+	put_low(to, g.frame, 2);
+	put_low(to, g.height, 2);
+	put_low(to, table_bits(g.local), 1);
+	put(to, g.local);
+	put(to, "02");
+	let bits = 0;
+	let used = 0;
+	let codes = List<byte> { };
+	for i in 0..pixels.len {
+		if i % 2 == 0 {
+			bits |= 4 << used;
+			used += 3;
+		}
+		bits |= digit(bytes(pixels)[i] as int) << used;
+		used += 3;
+	}
+	bits |= 5 << used;
+	used += 3;
+	put_low(&codes, bits, (used + 7) / 8);
+	put_low(to, codes.len(), 1);
+	for b in codes {
+		to.push(b);
+	}
+	put(to, "00 3b");
+}
+
+fn save(b: []byte)
+{
+	rl.SaveFileData(file.ptr, b.ptr, b.len as c.int);
+}
+
+// Print the pixels of `image` and unload it.
+fn pixels(what: str, image: rl.Image)
+{
+	io.print(f"{what}:");
+	let count = image.width as int * image.height as int;
+	let b = []byte { ptr: image.data, len: 4 * count };
+	for i in 0..count {
+		if i > 0 && i % image.width as int == 0 {
+			io.print(" /");
+		}
+		io.print(f" {b[4 * i]:02x}{b[4 * i + 1]:02x}{b[4 * i + 2]:02x}{b[4 * i + 3]:02x}");
+	}
+	io.println("");
+	rl.UnloadImage(image);
+}
+
+// Print the image of `b` with the index `index` transparent.
+fn show(what: str, b: *List<byte>, index: int)
+{
+	save(b.items());
+	b.clear();
+	let image = graphics.indexed_image(file, index) catch e {
+		line(f"{what}: {e.message}");
+		return;
+	};
+	pixels(what, image);
+}
+
+// Print the image of `b` with the colour `key` transparent.
+fn show_keyed(what: str, b: *List<byte>, key: graphics.Color)
+{
+	save(b.items());
+	b.clear();
+	let image = graphics.keyed_image(file, key) catch e {
+		line(f"{what}: {e.message}");
+		return;
+	};
+	pixels(what, image);
+}
+
+// Black, red, green and black again.
+const FOUR: str = "000000 ff0000 00ff00 000000";
+// The same colours as a BMP holds them, blue first.
+const FOUR_BMP: str = "00000000 0000ff00 00ff0000 00000000";
+
+fn png_images()
+{
+	let b = List<byte> { };
+	png(&b, 4, 2, 2, FOUR, "", "00 1b 00 e4");
+	show("png 2 bits, index 0", &b, 0);
+	png(&b, 4, 2, 2, FOUR, "", "00 1b 00 e4");
+	show("png 2 bits, index 3", &b, 3);
+	png(&b, 3, 1, 1, "000000 000000", "", "00 a0");
+	show("png 1 bit, index 0", &b, 0);
+	png(&b, 3, 1, 4, FOUR, "", "00 0130");
+	show("png 4 bits, index 0", &b, 0);
+	png(&b, 4, 1, 8, FOUR, "", "00 00010203");
+	show("png 8 bits, index 0", &b, 0);
+	png(&b, 4, 1, 8, FOUR, "ff80", "00 00010203");
+	show("png with alpha, index 0", &b, 0);
+	png(&b, 4, 1, 8, FOUR, "00", "00 00010203");
+	show("png with alpha, index 3", &b, 3);
+	// The first colours that the module could take for the transparent one.
+	png(&b, 4, 1, 8, "000100 010101 000100 020102", "", "00 00010203");
+	show("png with near colours, index 2", &b, 2);
+}
+
+fn bmp_images()
+{
+	let b = List<byte> { };
+	bmp(&b, 40, 3, 2, 8, FOUR_BMP, "00010300 03020000");
+	show("bmp 8 bits, bottom up, index 0", &b, 0);
+	bmp(&b, 40, 3, -2, 8, FOUR_BMP, "00010300 03020000");
+	show("bmp 8 bits, top down, index 0", &b, 0);
+	bmp(&b, 40, 3, 1, 4, FOUR_BMP, "03100000");
+	show("bmp 4 bits, index 3", &b, 3);
+	bmp(&b, 40, 3, 1, 1, "00000000 00000000", "a0000000");
+	show("bmp 1 bit, index 0", &b, 0);
+	bmp(&b, 108, 4, 1, 8, FOUR_BMP, "00010203");
+	show("bmp with a header of 108 bytes, index 0", &b, 0);
+	bmp(&b, 12, 4, 2, 8, "000000 0000ff 00ff00 000000", "00010203 03020100");
+	show("bmp with a header of 12 bytes, index 0", &b, 0);
+	bmp(&b, 12, 3, 1, 1, "000000 0000ff", "a0000000");
+	show("bmp with a header of 12 bytes and 1 bit, index 1", &b, 1);
+}
+
+fn gif_images()
+{
+	let b = List<byte> { };
+	gif(&b, Gif { width: 4, height: 2, palette: FOUR, frame: 4 }, "01233210");
+	show("gif, index 0", &b, 0);
+	gif(&b, Gif { width: 4, height: 1, palette: "111111 222222", local: FOUR, frame: 4 }, "0123");
+	show("gif with a palette of the frame, index 0", &b, 0);
+	gif(&b, Gif { width: 4, height: 1, palette: FOUR, clear: 1, frame: 4 }, "0123");
+	show("gif with index 1 transparent, index 0", &b, 0);
+	// raylib does not draw such a pixel, and does not fill it with the background.
+	gif(&b, Gif { width: 4, height: 1, palette: FOUR, clear: 0, background: 2, frame: 4 }, "0123");
+	show("gif with index 0 transparent over index 2, index 0", &b, 0);
+	gif(&b, Gif { width: 4, height: 1, palette: FOUR, background: 2, frame: 2 }, "03");
+	show("gif with a frame of half its width, index 0", &b, 0);
+	// The background has a colour that the palette of the frame lacks.
+	gif(&b, Gif {
+		width: 4, height: 1, palette: "000000 000100", local: FOUR, background: 1,
+			frame: 2
+	}, "03");
+	show("gif over a colour of its own palette, index 0", &b, 0);
+	// The background is black where the file has no palette of its own, and so is
+	// entry 0 of the frame.
+	gif(&b, Gif { width: 4, height: 1, local: FOUR, background: 1, frame: 2 }, "03");
+	show("gif without a palette of the file, index 0", &b, 0);
+}
+
+fn refused()
+{
+	let b = List<byte> { };
+	png(&b, 1, 1, 8, FOUR, "", "00 00");
+	show("png, index 4", &b, 4);
+	png(&b, 1, 1, 8, FOUR, "", "00 00");
+	show("png, index -1", &b, -1);
+	bmp(&b, 40, 1, 1, 8, FOUR_BMP, "00000000");
+	show("bmp, index 4", &b, 4);
+	gif(&b, Gif { width: 1, height: 1, palette: FOUR, frame: 1 }, "0");
+	show("gif, index 4", &b, 4);
+	png_head(&b, 1, 1, 8, 2);
+	png_end(&b, "00 102030");
+	show("png without a palette", &b, 0);
+	// Colours of 24 bits, for which a palette is a suggestion.
+	png_head(&b, 1, 1, 8, 2);
+	chunk(&b, PLTE, FOUR);
+	png_end(&b, "00 102030");
+	show("png with a suggested palette", &b, 0);
+	bmp(&b, 40, 1, 1, 24, "", "10203000");
+	show("bmp without a palette", &b, 0);
+	gif(&b, Gif { width: 1, height: 1, frame: 1 }, "0");
+	show("gif without a palette", &b, 0);
+	put(&b, "716f6966 00000001 00000001 0400");
+	show("another format", &b, 0);
+	graphics.indexed_image("no such file.png", 0) catch e {
+		line(f"no file: {e.message}");
+		return;
+	};
+}
+
+fn keyed_images()
+{
+	let b = List<byte> { };
+	// The alpha of the key counts for nothing.
+	let red = graphics.Color { r: 255, g: 0, b: 0, a: 9 };
+	png_head(&b, 3, 1, 8, 2);
+	png_end(&b, "00 ff0000 ff0001 000000");
+	show_keyed("png without alpha, red", &b, red);
+	png_head(&b, 3, 1, 8, 6);
+	png_end(&b, "00 ff000080 00ff0040 ff0000ff");
+	show_keyed("png with alpha, red", &b, red);
+	png_head(&b, 3, 1, 8, 0);
+	png_end(&b, "00 000780");
+	show_keyed("png in grey, 7", &b, graphics.Color { r: 7, g: 7, b: 7, a: 255 });
+	png(&b, 4, 1, 8, FOUR, "", "00 00010203");
+	show_keyed("png with a palette, black", &b, graphics.BLACK);
+	put(&b, "00");
+	show_keyed("no image", &b, red);
+	graphics.keyed_image("no such file.png", red) catch e {
+		line(f"no file: {e.message}");
+		return;
+	};
+}
+
+// Decode `b` with index 0 transparent and give whether it is an image.
+fn decodes(b: []byte) -> bool
+{
+	save(b);
+	let image = graphics.indexed_image(file, 0) catch {
+		return false;
+	};
+	rl.UnloadImage(image);
+	return true;
+}
+
+// Cut `b` off at each of its bytes and print where the first image stands. Then
+// give each byte three other values. Nothing may stop the program.
+fn damage(what: str, b: *List<byte>)
+{
+	let whole = b.items();
+	let first = -1;
+	for count in 0..whole.len {
+		if decodes(whole[0..count]) && first < 0 {
+			first = count;
+		}
+	}
+	if first < 0 {
+		line(f"{what} cut off anywhere: refused");
+	} else {
+		line(f"{what} of {whole.len} bytes cut off: refused below {first}");
+	}
+	for i in 0..whole.len {
+		let kept = whole[i];
+		for v in [0 as byte, 255 as byte, kept ^ 128] {
+			whole[i] = v;
+			decodes(whole);
+		}
+		whole[i] = kept;
+	}
+	line(f"{what} with one of {whole.len} bytes changed: no stop");
+	b.clear();
+}
+
+fn damaged()
+{
+	let b = List<byte> { };
+	png(&b, 4, 1, 8, FOUR, "ff80", "00 00010203");
+	damage("png", &b);
+	bmp(&b, 40, 4, 1, 8, FOUR_BMP, "00010203");
+	damage("bmp", &b);
+	bmp(&b, 12, 4, 1, 8, "000000 0000ff 00ff00 000000", "00010203");
+	damage("bmp with a header of 12 bytes", &b);
+	gif(&b, Gif { width: 4, height: 1, palette: FOUR, local: FOUR, clear: 0, frame: 4 }, "0123");
+	damage("gif", &b);
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	file = args[1];
+	png_images();
+	bmp_images();
+	gif_images();
+	refused();
+	keyed_images();
+	damaged();
+	return 0;
+}
