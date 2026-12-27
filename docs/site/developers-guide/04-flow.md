@@ -1,35 +1,41 @@
 ---
 title: "Flow"
-description: "if and while, for over ranges and collections, switch on values and on str, break and continue, defer, and the paths that end a function."
-summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and an enum, `break` and `continue`, `defer`, and the paths that end a function, each with how antic builds it and what it costs."
+description: "How a program chooses between lines, repeats them and stops: if, while, for, switch, break, continue and defer."
+summary: "`if` and `while`, `for` over numbers and over the elements of a collection, and `switch` to choose between values. Also `break` and `continue`, `defer` for cleaning up, and when a function needs a `return`. For each you read how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 40
 tags: [compilers, programming-languages]
 keywords: [control flow, if, while, for loop, switch, break, continue, defer, missing return, noreturn]
 ---
 
-A program decides, repeats and stops. This chapter describes the statements that do this: which line runs next, how often it runs, and what still runs on the way out.
+Normally a program runs its lines from top to bottom. The statements in this chapter change that order. With them a program chooses between lines, repeats lines, or leaves a block early. You also read how to run a cleanup every time a block ends.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+Each section starts with a part called "In short". It says what the feature is for, shows a small program and gives the cost. If you are learning the language, read those six parts first. The other parts contain every rule, explain what the compiler makes of the feature, and give the exact cost. Read them when you need them.
 
 | You want to | Section |
 |---|---|
-| run lines under a condition, or repeat them while one holds | [if and while](#if-and-while) |
-| count, or visit every element | [for over ranges and collections](#for-over-ranges-and-collections) |
-| pick one path by a value | [switch](#switch) |
-| leave a loop early, or skip a turn | [break and continue](#break-and-continue) |
-| give something back, whichever way a block ends | [defer](#defer) |
-| know why the compiler asks for a `return` | [Paths that end a function](#paths-that-end-a-function) |
+| run lines only if a condition is true, or repeat them as long as it is true | [if and while](#if-and-while) |
+| count, or do something with every element of a list or an array | [for over ranges and collections](#for-counting-and-going-through-a-collection) |
+| choose what to do by comparing one value with a list of values | [switch](#switch) |
+| stop a loop early, or skip the rest of one turn | [break and continue](#break-and-continue) |
+| clean something up, no matter how a block ends | [defer](#defer) |
+| understand why the compiler asks for a `return` | [Paths that end a function](#when-a-function-needs-a-return) |
 
-Three rules hold in the whole chapter. A condition is a `bool`, and no number or pointer counts as true. The braces of a body are always there, and a name declared between them ends with them. No statement here allocates or takes a lock.
+Three rules are the same in the whole chapter:
+
+- A condition must be a `bool`, so `true` or `false`. A number or a pointer does not count as true.
+- You always write the braces around a block. A variable that you declare between them exists only until the closing brace.
+- None of these statements reserves memory by itself or uses a lock.
 
 ## if and while
 
 ### In short
 
-`if` runs a block when its condition is true, and `else` gives the block for the other case. `while` tests a condition and runs its block again and again until the condition is false. Neither needs parentheses, and the condition of a `while` ends with the word `do`. `&&` means and, `||` means or, and `else if` is two words.
+`if` runs a block when its condition is true. The block after `else` runs when the condition is false. `while` repeats a block as long as its condition is true. It checks the condition before each turn. One run of the block is called a turn.
+
+You do not need parentheses around a condition. After the condition of a `while` you write the word `do`. `&&` means "and", and `||` means "or". To check another condition after the first one, write `else if`, as two words.
 
 ```anti
 //! name: savings
@@ -63,29 +69,31 @@ fn main() -> int
 1553 euro after 5 years
 ```
 
-`rate` tests its conditions from the top, and the first true one decides. The `while` tests before each turn, so a balance that starts at 1500 gives 0 years.
+The function `rate` checks its conditions from top to bottom. The first condition that is true decides which `return` runs. The loop in `main` adds money until the balance is at least 1500, and it counts the years. If the balance started at 1500, the block would not run at all, and `years` would stay 0.
 
-Use a `while` when you cannot say beforehand how many turns there are. Use a `for` to count or to visit elements. An `if` gives no value, so assign to a variable in each branch or return from a function.
+Use a `while` when you do not know beforehand how often the block must run. Use a `for` to count or to go through the elements of a list. An `if` has no result that you can store in a variable. Instead, assign to the variable inside each block, or write a function that returns the value.
 
-Cost: one compare and one branch for each condition. A branch is an instruction that jumps to another place when a condition holds. A turn of a `while` costs its condition and a jump back.
+Cost: one comparison and one branch for each condition. A branch is an instruction that jumps to another place in the program if a condition is true. Each turn of a `while` checks the condition once and then jumps back to the start.
 
-### What you know
+### Compared with Java, C and C++
 
-C and C++ take any scalar as a condition: zero and the null pointer are false, everything else is true. Java takes a `boolean` alone. All three write the condition in parentheses and make the braces optional. All three have the conditional expression `c ? a : b`, and in all three an assignment is an expression that a condition may hold.
+In C and C++ a condition can be a number or a pointer. Zero and the null pointer count as false, and everything else counts as true. In Java a condition must be a `boolean`.
 
-### The feature
+All three languages need parentheses around the condition and let you leave out the braces. All three have the conditional expression `c ? a : b`. An assignment is an expression in all three, so you can write one inside a condition.
 
-`if` takes a condition and a block. `else if` continues the chain and `else` ends it. The braces are part of the statement, and parentheses around the condition are optional.
+### All the rules
 
-A condition has type `bool`. No integer and no pointer converts to it, so a test of a number is written `n != 0` and a test of a pointer `p != none`.
+An `if` has a condition and a block. You can add more conditions with `else if`, and a last block with `else`. The braces are required. Parentheses around the condition are allowed but not needed.
 
-`&&` and `||` evaluate the left operand first and the right one only when the left does not decide. `!` negates a `bool`.
+A condition must have the type `bool`. Anti does not turn a number or a pointer into a `bool`. To check a number, write `n != 0`. To check whether a pointer is present, write `p != none`.
 
-`while cond do { }` tests before each turn and runs its block zero or more times. It is the one conditional loop. A body that runs once before its test stands in a `while true do { }` that a `break` or a `return` leaves, as in `digits` below.
+`&&` and `||` evaluate the left side first. They evaluate the right side only if the left side does not already decide the result. `!` turns `true` into `false` and `false` into `true`.
 
-`if` is a statement. Anti has no conditional expression and no `if` that gives a value. An assignment is a statement as well, so a condition cannot hold one.
+`while cond do { }` checks its condition before each turn, so the block runs zero or more times. It is the only loop with a condition. Sometimes the block must run once before the first check. Then write `while true do { }` and leave the loop with a `break` or a `return`. The function `digits` in the next example does this.
 
-A name declared in a block ends with the block. The condition of a `while` therefore reads names of the enclosing block alone.
+An `if` is a statement and has no value. Anti has no conditional expression such as `c ? a : b`. An assignment is a statement too, so you cannot write one inside a condition.
+
+A variable that you declare in a block no longer exists after the block. The condition of a `while` is outside the block, so it can use only variables that are declared before the loop.
 
 ```anti
 //! name: branch
@@ -149,11 +157,18 @@ digits 1 4
 length 12 0
 ```
 
-A condition that compares a local or a parameter with `none` narrows that name. In `length` the parameter `p` has type `?*int`, and right of `p != none &&` and inside the block it has type `*int`, so `*p` compiles. [Chapter 7]({{% relref "07-optionals" %}}) holds the rule, with `if let` and `let ... else`, which bind the checked value to a new name.
+The word `export` before a function makes it available to C. Here it also keeps the function in a release build, so that the excerpts below can show it. [Chapter 5]({{% relref "05-functions" %}}) describes it.
 
-A function with a result ends every path in a `return`, and the checker reads the form of the last statement to decide it. An `if` counts when it has an `else` and every branch leaves. "Paths that end a function" at the end of this chapter lists every form and every kind of function and handler.
+- `sign` returns 1, -1 or 0 for a number above zero, below zero, or zero.
+- `odd_part` divides `n` by 2 as long as `n` is even. `n & 1` is the last bit of `n`, and it is 0 for an even number.
+- `digits` counts the digits of a number. The number 0 has one digit, so the block must run once before the check.
+- `length` reads a number through a pointer that can be missing, and returns 0 when the pointer is missing.
 
-The checker refuses each of the following.
+When you compare a local variable or a parameter with `none`, the compiler remembers the result. In `length` the parameter `p` has the type `?*int`, which is a pointer or `none`. After `p != none &&`, and inside the block, `p` cannot be `none`. There its type is `*int`, so `*p` is allowed. This is called narrowing. [Chapter 7]({{% relref "07-optionals" %}}) contains the full rule. It also describes `if let` and `let ... else`, which give the checked value a new name.
+
+A function with a result must return a value on every path. A path is one way through the function, from its start to a place where it ends. To check this, the compiler looks at the kind of the last statement. An `if` is accepted as the last statement when it has an `else` and every block leaves the function. [Paths that end a function](#when-a-function-needs-a-return) lists all accepted statements, for every kind of function and handler.
+
+The compiler does not accept the following five examples. The first line of each one shows the error.
 
 ```anti refused
 //! error: a condition has type `bool`, found `int`
@@ -199,13 +214,24 @@ fn forever() -> int
 }
 ```
 
-### How antic builds it
+In the first two, the condition is a number and a pointer. The third has no braces, and the fourth has no `do`. In the last one, the `break` leaves the loop, so the function could end without a result.
 
-A statement of this chapter becomes basic blocks and branches in the IR of antic. A basic block is a run of instructions with one entry and one exit. Two statements call something as well. A `for` over a collection calls its iterator, and a `switch` on a `str` calls the runtime to compare the bytes. A dev build also calls the runtime when a check fails.
+### How the compiler implements it
 
-An excerpt marked `ir` shows the IR of antic after lowering, which `antic --dump-ir` prints and [chapter 2]({{% relref "02-how-antic-works" %}}) explains. A block is `b0`, `b1` and on, `branch %c, b1, b2` goes to `b1` when `%c` is true, and `jump` goes unconditionally. Lowering writes the checks of dev mode into the IR in both modes, and a release build drops their blocks afterwards.
+antic, the compiler, first translates your program to IR. IR stands for intermediate representation: a form between your source code and machine code. In the IR a function is a list of basic blocks. A basic block is a row of instructions that always run one after the other. You can enter it only at the top and leave it only at the bottom. The statements of this chapter become basic blocks with branches between them.
 
-Lowering turns an `if` into one conditional branch per condition and one block per body. A loop is a block for the test, a block for the body and a jump back. `&&` and `||` are branches too: the right operand stands in a block that the left operand jumps over.
+Two statements also call a function. A `for` over a collection calls the functions that give the next element. A `switch` on a `str` calls the runtime to compare the texts. The runtime is the small library, written in C, that is part of every Anti program. A dev build also calls the runtime when a check fails.
+
+An excerpt marked `ir` shows the IR of antic, which `antic --dump-ir` prints. [Chapter 2]({{% relref "02-how-antic-works" %}}) explains it. You can read it as follows:
+
+- `b0`, `b1` and so forth are the names of the basic blocks.
+- `%0`, `%1` and so forth are values. The first ones are the parameters.
+- `branch %c, b1, b2` goes to `b1` if `%c` is true, and otherwise to `b2`.
+- `jump b1` always goes to `b1`.
+
+The IR contains the checks of a dev build in both modes. A release build removes those blocks later.
+
+An `if` becomes one conditional branch for each condition, and one block for each body. A loop becomes a block for the check, a block for the body and a jump back. `&&` and `||` become branches too. The right side has a block of its own, which is skipped when the left side decides the result.
 
 ```ir excerpt=branch target=linux-x86_64 mode=dev
 export fn branch.odd_part(%0: i64) -> i64 {
@@ -229,9 +255,16 @@ b6:
 }
 ```
 
-`b1` is the test of the `while`. It holds the left operand of `&&`, `n > 1`, and leaves to `b3` when that is false. `b4` holds the right operand and runs only when the left one was true. `b6` is the body, which shifts, assigns `n` and jumps back to the test. `b3` is the exit, which both operands reach. The left-out blocks check the shift count, which [chapter 3]({{% relref "03-values" %}}) describes.
+This is `odd_part`, and `%0` is `n`.
 
-A dev build writes this IR into the LLVM module one instruction at a time and runs no optimizer. Every local and every temporary is a slot of the frame.
+- `b1` is the condition of the `while`. `sgt` means "signed greater than", so the first instruction checks `n > 1`. If that is false, the branch goes to `b3`.
+- `b4` is the right side of `&&`, `(n & 1) == 0`. It runs only if the left side was true.
+- `b6` is the body. `sshr` shifts the bits to the right, `copy` assigns the result to `n`, and `jump b1` goes back to the condition.
+- `b3` comes after the loop. Both sides of the `&&` go there when they are false.
+
+The blocks that are left out check whether the number of bits to shift is allowed. [Chapter 3]({{% relref "03-values" %}}) describes that check.
+
+antic then translates the IR to LLVM IR. This is the language of LLVM, the set of tools that makes the machine code. In a dev build antic translates one instruction at a time and runs no optimizer. Every local variable and every intermediate result then has a place in the stack frame. The stack is the memory for local variables, and a frame is the part of it that one call uses.
 
 ```llvm excerpt=branch target=linux-x86_64 mode=dev
 define internal noundef i64 @sign(i64 noundef %p0) #0 {
@@ -249,9 +282,17 @@ b0:
   br i1 %v4, label %b1, label %b2
 ```
 
-The three `alloca` lines are the slots of `x` and of the two conditions. `icmp sgt` compares, `zext` widens the result to the `i8` that a `bool` is, and the `store` and `load` pass it through its slot. `trunc` gives the `i1` that `br` takes. A condition in a dev build is therefore one compare, one store, one load and one branch.
+This is the start of `sign`.
 
-A release build runs `opt` over the module, which removes the slots and rewrites the branches.
+- Each `alloca` line reserves a place in the frame: for `x` and for the results of the two conditions.
+- `icmp sgt` compares `x` with 0. The result is one bit.
+- `zext` makes a byte of it, an `i8`, because a `bool` is one byte in Anti.
+- `store` writes that byte to its place in the frame, and `load` reads it back.
+- `trunc` makes one bit of it again, because the branch instruction `br` needs one bit.
+
+So in a dev build a condition needs one comparison, one store, one load and one branch.
+
+In a release build the optimizer of LLVM, a program called `opt`, works on this code. It removes the places in the frame and rewrites the branches.
 
 ```llvm excerpt=branch target=linux-x86_64 mode=release
 define internal noundef range(i64 -1, 2) i64 @sign(i64 noundef %p0) #1 {
@@ -261,7 +302,7 @@ b0:
 }
 ```
 
-The whole `if` chain of `sign` is one three-way compare, `llvm.scmp`, which gives -1, 0 or 1. The function holds no branch.
+`opt` replaced the whole `if` chain of `sign` by one comparison with three results, `llvm.scmp`. Its result is -1, 0 or 1. The function no longer contains a branch.
 
 ```llvm excerpt=branch target=linux-x86_64 mode=release
 b0:
@@ -274,7 +315,7 @@ b3:                                               ; preds = %b0
   br label %common.ret
 ```
 
-This is `length`. The test of `none` is a compare of the pointer with null. It stays a branch, because the `load` in `b3` must not run for a null pointer. The second condition and both `return` statements became `smax`, the larger of `*p` and 0.
+This is `length` in a release build. The check for `none` compares the pointer with null, the address 0. That check stays a branch, because the `load` in `b3` must not run for a null pointer. The second condition and the two `return` statements became one instruction, `smax`. Its result is the larger of `*p` and 0.
 
 ```asm excerpt=branch target=linux-x86_64 mode=release
 <length>:
@@ -289,63 +330,69 @@ xorl %eax, %eax
 retq
 ```
 
-`testq` and `je` are the test of `none`. The three instructions after the load compute the larger of the value and 0 without a branch. On arm64 the test of `none` is one `cbz` instruction.
+These are the machine instructions of `length` for an x86-64 processor. `testq` and `je` are the check for `none`. The first `movq` loads the number. The next three instructions calculate the larger of that number and 0 without a branch. On arm64, the kind of processor in newer Macs, the check for `none` is one instruction, `cbz`.
 
-Where it lives: `if_statement` and `statement` of `src/antic/parser_stmt.c` parse the forms. `check_condition`, `checked_against_none` and `stmt_leaves` of `src/antic/sema_stmt.c` check the condition, the narrowing and the missing `return`. `lower_if` and `lower_loop` of `src/antic/lower_stmt.c` write the blocks, and `src/antic/llvm_emit_function.c` writes each `branch` as a `br`.
+In the source of the compiler: `if_statement` and `statement` in `src/antic/parser_stmt.c` read these statements. `check_condition`, `checked_against_none` and `stmt_leaves` in `src/antic/sema_stmt.c` check the condition, the narrowing and the missing `return`. `lower_if` and `lower_loop` in `src/antic/lower_stmt.c` write the blocks. `src/antic/llvm_emit_function.c` writes each `branch` as a `br`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| A condition | one compare, one store and one load of an `i8` slot, one conditional branch | one compare and one branch, or a branch-free form that `opt` chooses |
-| `&&` and `||` | one conditional branch per operand | one branch per operand, or one `and` where both sides are safe to evaluate |
-| A turn of a `while` | the condition and one jump back | the condition |
-| Narrowing | nothing: it is a rule of the checker | nothing |
-| Heap allocations | 0 | 0 |
+| A condition | one comparison, one store and one load of a byte in the frame, one conditional branch | one comparison and one branch, or other code without a branch if `opt` chooses that |
+| `&&` and `||` | one conditional branch for each side | one branch for each side, or one `and` if both sides are safe to evaluate |
+| One turn of a `while` | the condition and one jump back | the condition |
+| Narrowing | nothing, because only the compiler uses it | nothing |
+| Memory reserved on the heap | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
 | Locks and atomic operations | 0 | 0 |
-| Checks inserted | none | none |
+| Checks added by the compiler | none | none |
 
-An `if` or a loop inserts no check of its own. The checks inside `odd_part` and `digits` belong to `>>`, `/` and `+=`, and [chapter 3]({{% relref "03-values" %}}) gives their cost.
+The heap is the memory that a program reserves while it runs, for example with `alloc`. An atomic operation is a slower instruction that threads use to share data safely.
 
-The forms that do the same job:
+The compiler adds no check for an `if` or a loop itself. The checks in `odd_part` and `digits` belong to the operators `>>`, `/` and `+=`. [Chapter 3]({{% relref "03-values" %}}) gives their cost.
 
-| Job | Form | Cost |
+Some jobs can be written in more than one way. This table helps you choose:
+
+| Job | Write | Cost |
 |---|---|---|
-| a counted loop | `for i in lo..hi` | one compare per turn, no overflow at the end of the type, a trip count `opt` reads |
-| a loop whose end the body decides | `while cond do { }` | the condition per turn |
-| a body that runs once before the test | `while true do { }` with an `if` and a `break` at its end | the condition per turn, none before the first |
-| one value against a list of constants | `switch` | in release, a table or a jump where `opt` finds one |
-| a value against a range | `x >= lo && x < hi` | two compares, one with constant bounds in release |
+| count from one number to another | `for i in lo..hi` | one comparison for each turn. The counter cannot overflow at the end of its type, and `opt` can work out the number of turns |
+| repeat until something in the body decides to stop | `while cond do { }` | the condition for each turn |
+| run the body once before the first check | `while true do { }` with an `if` and a `break` at the end | the condition for each turn, but not before the first one |
+| compare one value with a list of constants | `switch` | in a release build a table or a jump, if `opt` finds one |
+| check whether a value lies between two bounds | `x >= lo && x < hi` | two comparisons, or one in a release build if the bounds are constants |
 
-A `while` that counts with `i += 1` carries the overflow check of `+=` in a dev build. The `for` over the same range carries none, as its excerpt in the next section shows, so it is the form for a count.
+If you count with `i += 1` in a `while`, a dev build checks each addition for overflow. Overflow means that a number becomes too large for its type. A `for` over the same numbers does not need that check, as the next section shows. So use a `for` to count.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- The loop is written `while cond do { }`. A `while` without `do` is refused.
-- Anti has no `c ? a : b`. An `if` with two assignments takes its place.
-- A test of `none` narrows a local or a parameter. It does not narrow a field, so a field is copied into a local first. It does not narrow a name that a closure assigns or whose address is taken either, and `if let` reads both.
+- You write a loop as `while cond do { }`. Without the `do` the compiler gives an error.
+- Anti has no `c ? a : b`. Use an `if` with an assignment in each block.
+- A check for `none` narrows a local variable or a parameter, but not a field. Copy the field into a local variable first. The check also does not narrow a variable whose address you take with `&`, or one that a closure assigns to. A closure is a function without a name that uses the variables around it. In all these cases you can use `if let`.
 
-For a C programmer:
+If you know C:
 
-- `if n` and `if p` are refused. The condition is a `bool`.
-- `if x = 1` does not parse, since an assignment is a statement.
-- The braces are required, so no `else` attaches to the wrong `if`.
-- `do { } while (cond)` has no counterpart. A `while true do { }` with a `break` runs its body once before the test.
+- `if n` and `if p` are not allowed. The condition must be a `bool`.
+- `if x = 1` is an error, because an assignment is a statement.
+- The braces are required, so an `else` can never belong to the wrong `if`.
+- Anti has no `do { } while (cond)`. Use `while true do { }` with a `break`, which runs the body once before the first check.
 
-For a C++ programmer:
+If you know C++:
 
-- No class converts to `bool` in a condition. `explicit operator bool` has no counterpart.
-- `if` holds no declaration of its own, as `if (auto x = f())` does. `if let` binds the value of an optional, and [chapter 7]({{% relref "07-optionals" %}}) describes it.
-- A name narrowed by `p != none` is a plain `*T` in the block. No `*p` there carries a hidden check.
+- An object of a class can never be used as a condition. There is nothing like `explicit operator bool`.
+- You cannot declare a variable in an `if`, as in `if (auto x = f())`. For an optional value there is `if let`, which gives the value a name. [Chapter 7]({{% relref "07-optionals" %}}) describes it.
+- After `p != none`, the variable is a normal `*T` in the block. Using `*p` there adds no hidden check.
 
-## for over ranges and collections
+## for: counting and going through a collection
 
 ### In short
 
-`for` runs its block once for each number of a range or for each element of a sequence. `for i in 0..5` counts 0, 1, 2, 3 and 4. `for x in items` gives each element in turn, and `for i, x in items` gives the index of an element of an array as well.
+`for` runs a block once for each number in a range, or once for each element of a list or an array.
+
+- `for i in 0..5` counts 0, 1, 2, 3 and 4.
+- `for x in items` gives you each element, one after the other.
+- `for i, x in items` also gives you the index of the element, if `items` is an array.
 
 ```anti
 //! name: week
@@ -379,27 +426,45 @@ day 2: 69 F
 day 4: 60 F
 ```
 
-The end of a range is not part of it, so `0..degrees.len` stays inside the array. `for d in degrees` gives a copy that you cannot change. `for d in &degrees` gives a pointer to the element, and `*d` changes the element itself. "[Pointers, arrays and slices in short]({{% relref "03-values#pointers-arrays-and-slices-in-short" %}})" of chapter 3 explains both forms.
+The first loop looks for the highest number and remembers its index in `warmest`. The second loop changes every element from Celsius to Fahrenheit. The third loop visits every second day, because `by 2` makes the counter go up by 2.
 
-`for x in items` also walks a `List`, a `Map` and your own collections. The form with an index takes an array or a slice alone. For a list write `for i, x in list.items()`, which gives its elements as a slice. Use a `while` when the body decides how far to go on.
+The end of a range is not included. So `0..degrees.len` contains only valid indexes of the array.
 
-Cost: a counter and one compare for each turn of a range. Over an array each turn also copies one element, and a collection gets one call of the function that gives its next element. Nothing is allocated.
+`for d in degrees` gives you a copy of each element, and you cannot change it. `for d in &degrees` gives you a pointer to each element, and with `*d` you change the element itself. "[Pointers, arrays and slices in short]({{% relref "03-values#pointers-arrays-and-slices-in-short" %}})" in chapter 3 explains both.
 
-### What you know
+`for x in items` also works for a `List`, a `Map` and your own collections. The version with an index works only for an array or a slice. A slice is a pointer to a row of elements, together with their number. For a list, write `for i, x in list.items()`, because `items()` returns the elements as a slice.
 
-C has the three-clause `for (init; test; step)`, and Java and C++ keep it. Java adds `for (T x : items)` over an array or an `Iterable`, which calls `iterator()`, `hasNext()` and `next()`. C++ adds `for (auto x : items)`, which calls `begin()` and `end()` and copies each element unless the variable is a reference.
+Use a `while` when the body decides how long the loop goes on.
 
-### The feature
+Cost: a counter, and one comparison for each turn of a range. Over an array each turn also copies one element. Over a collection each turn calls the function that returns the next element. The loop reserves no memory.
 
-Anti has no three-clause `for`. A `for` walks a range or a sequence, and every other loop is a `while`.
+### Compared with Java, C and C++
 
-A range is `lo..hi`. It starts at `lo` and stops before `hi`. Both bounds have one integer type, which is the type of the variable. Each bound is evaluated once, before the first turn. A range whose `lo` is not below `hi` runs no turn. `for lo..hi { }` names no variable and counts the turns.
+C has the `for` with three parts, `for (init; test; step)`, and Java and C++ have it too. Java also has `for (T x : items)` for an array or an `Iterable`. It calls `iterator()`, `hasNext()` and `next()`. C++ has `for (auto x : items)`, which calls `begin()` and `end()`. It copies each element, unless the variable is a reference.
 
-`by k` sets the step, and `k` is a constant expression. `by -k` visits the values that `by k` visits, in reverse order: `0..10 by -3` gives 9, 6, 3 and 0. A range never computes a value past its ends, so a range that ends at the largest value of its type stops as any other does.
+### All the rules
 
-`for x in e` walks a slice, an array, a collection or an iterator. Over a slice or an array `x` is a copy of each element, and `for x in &e` gives `x` as a pointer to each element in its place, for one turn. `for i, x in e` gives the index and the element of a slice or an array. `for (k, v) in m` takes apart the tuple that each element of a map is, such as the key and the value of a map.
+Anti has no `for` with three parts. A `for` goes through a range or through a row of elements. For every other loop you use a `while`.
 
-The variable of a `for` is read-only and ends with the loop. You cannot take its address with `&`. Where it is an array itself, you cannot walk it with `for y in &x`. `let own = x;` gives a copy that the body may change.
+A range is written `lo..hi`. It starts at `lo` and stops before `hi`.
+
+- Both bounds must have the same integer type. The loop variable has that type too.
+- Each bound is evaluated once, before the first turn.
+- If `lo` is equal to `hi` or larger, the block does not run.
+- If you do not need the number, leave the variable out: `for lo..hi { }`.
+
+With `by k` you set the step, which is the difference between two numbers. `k` must be a constant expression, so the compiler must know its value. `by -k` visits the same numbers as `by k`, in reverse order. For example, `0..10 by -3` gives 9, 6, 3 and 0. The loop never calculates a number outside the range. So a range can safely end at the largest value of its type.
+
+`for x in e` goes through a slice, an array, a collection or an iterator. An iterator is an object that returns one element at a time. There are four versions:
+
+| You write | You get |
+|---|---|
+| `for x in e` | the elements. For a slice or an array, `x` is a copy of the element |
+| `for x in &e` | a pointer to each element of a slice or an array. You may use it only during that turn |
+| `for i, x in e` | the index and the element of a slice or an array |
+| `for (k, v) in m` | the parts of each element, if the elements are tuples. For a map these are the key and the value |
+
+You cannot assign to the variable of a `for`, and it no longer exists after the loop. You also cannot take its address with `&`. If the variable is an array itself, you cannot go through it with `for y in &x`. When you need to change the value, write `let own = x;` in the body. This gives you a copy of your own.
 
 ```anti
 //! name: loops
@@ -465,13 +530,25 @@ sum_to 10, total_of 7
 iterator 40 bytes
 ```
 
-`List<int>` of the example is the growing sequence of `anti.collection`, which [chapter 16]({{% relref "16-collections" %}}) describes. A collection is any type with `operator fn iter(self)`, which gives a new iterator on each call. An iterator is any type with `operator fn next(self) -> ?T`, whose `none` ends the walk. `for x in c` calls `iter` once and then `next` before each turn. `for x in it` walks an iterator in its place. A type of the program takes part by declaring the two hooks, and "Walking a collection" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) shows one.
+- The first line of the output comes from the first three loops. They count up in steps of 3, visit the same numbers in reverse order, and run two turns without a variable. `text.Builder` collects the pieces of text.
+- `for p in &squares` adds 1 to each element of the array. `for i, x in squares` then prints the index and the new value.
+- `sum_to` adds the numbers from 0 to `n - 1`. `+%=` is an addition that starts again at the lowest value when the result is too large.
+- `total_of` goes through a list. `items` is a pointer to the list, and `for x in items` accepts that.
 
-`x` is what `next` gives inside its `?`: a copy for a `?T` and a pointer for a `?*T`. `for x in &e` stands over a slice or an array alone, since an iterator says by itself what it gives.
+`List<int>` is a list from `anti.collection` that can grow. [Chapter 16]({{% relref "16-collections" %}}) describes it.
 
-A collection must not change its size while a loop walks it. A dev build stops the program when it does, with a message that names the collection, the loop and the place of the change.
+You can also make your own type work with `for`. Two functions with fixed names do this:
 
-The checker refuses each of the following.
+- A collection has `operator fn iter(self)`. It returns a new iterator each time it is called.
+- An iterator has `operator fn next(self) -> ?T`. It returns the next element, or `none` when there are no more elements.
+
+`for x in c` calls `iter` once, and then `next` before each turn. If you write `for x in it` with an iterator, the loop uses that iterator itself and calls only `next`. "Walking a collection" in [chapter 16]({{% relref "16-collections#going-through-a-collection" %}}) shows an example.
+
+The type that `next` returns decides what `x` is. For `?T` it is a copy of the element, and for `?*T` it is a pointer to the element. This is why `for x in &e` works only for a slice or an array: an iterator already decides what it returns.
+
+Do not add or remove elements of a collection while a loop goes through it. If this happens in a dev build, the program stops with a message. The message names the collection, the loop and the place of the change.
+
+The compiler does not accept the following examples.
 
 ```anti refused
 //! error: the step of `by` is not 0
@@ -541,9 +618,11 @@ fn last() -> int
 }
 ```
 
-### How antic builds it
+The first two have a step of 0 and a step that is a variable. The next two assign to the loop variable. After that come a range of floating point numbers, a loop over a single number, and an index for a range. The last example uses the loop variable after the loop.
 
-A range loop is a counter, one test before the loop and one test per turn.
+### How the compiler implements it
+
+A loop over a range has a counter, one check before the loop and one check for each turn.
 
 ```ir excerpt=loops target=linux-x86_64 mode=dev
 export fn loops.sum_to(%0: i64) -> i64 {
@@ -567,11 +646,18 @@ b4:
     %10 = add nuw nsw i64 %4, 1
 ```
 
-`b0` copies the two bounds into `%2` and `%3`, so that the body cannot change them, and starts the counter `%4`. `slt` is the test of an empty range, the one compare by the sign of the type. `b1` is the body: `%6` is `i`, a copy of the counter. `b2` is the step. It measures the distance to the end, `hi - counter`, and leaves when the distance is at most the step. Only then does `b4` move the counter. The `add` carries `nuw nsw`, because the moved counter lies inside the range and cannot overflow. `continue` jumps to `b2`.
+This is `sum_to`, where `%0` is `n` and `%1` is `total`.
 
-The step never produces a value past `hi`. A loop written `i < hi; i += k` wraps when `hi` is near the end of the type. The distance test stops before that. The counter needs no overflow check in dev mode for the same reason.
+- `b0` copies the two bounds to `%2` and `%3`, so the body cannot change them. It sets the counter `%4` to the lower bound. `slt` means "signed less than". This is the check for an empty range, and it is the only comparison that looks at the sign of the numbers.
+- `b1` is the body. `%6` is the variable `i`, a copy of the counter.
+- `b2` is the step. It calculates how far the counter is from the end, `hi - counter`. `ule` means "unsigned less than or equal". Unsigned means that the numbers are read as numbers without a minus sign. If the distance is not larger than the step, the loop ends.
+- `b4` runs only if there is another turn. It increases the counter. `nuw nsw` tells LLVM that this addition cannot overflow, because the new counter is still inside the range.
 
-In a release build `opt` knows the trip count of this loop, and here it replaces the loop by its closed form.
+A `continue` in the body would jump to `b2`.
+
+The step never calculates a number past `hi`. In C, a loop with `i < hi; i += k` can overflow when `hi` is close to the largest value of the type. Here the check of the distance stops the loop before that. For the same reason the counter needs no overflow check in a dev build.
+
+In a release build `opt` can work out how often this loop runs. Here it even replaces the loop by a formula.
 
 ```asm excerpt=loops target=linux-x86_64 mode=release
 <sum_to>:
@@ -588,11 +674,11 @@ xorl %eax, %eax
 retq
 ```
 
-`testq` and `jle` are the test of an empty range. The rest multiplies `n - 1` by `n - 2`, halves the product and adds `n - 1`, which is the sum of 0 to `n - 1`. No instruction of the loop is left.
+`testq` and `jle` are the check for an empty range. The other instructions multiply `n - 1` by `n - 2`, divide the product by 2 and add `n - 1`. The result is the sum of the numbers from 0 to `n - 1`. No instruction of the loop is left.
 
-A loop over a slice or an array reads the pointer and the length once and indexes with a counter. It has no bounds check, since the counter stays below the length it was read from. Each turn copies one element.
+A loop over a slice or an array reads the pointer and the length once and uses a counter as the index. It does not check each index, because the counter always stays below that length. Each turn copies one element.
 
-A loop over a collection is the calls of `iter` and `next`.
+A loop over a collection consists of the calls of `iter` and `next`.
 
 ```ir excerpt=loops target=linux-x86_64 mode=release
 fn loops.total_of(%0: ptr nonnull deref(size_of anti.collection.List<int>)) -> i64 {
@@ -617,60 +703,66 @@ b5:
     branch %29, b2, b3
 ```
 
-`%2` is the iterator, a slot of the frame of 40 bytes, and `%8` takes what `next` gives. `b0` calls `iter` through the table of the list, since `items` is a pointer, and copies its result into the slot. A dev build also tests the table pointer before that call, which [chapter 9]({{% relref "09-classes" %}}) describes. `b1` is the test of each turn. It loads the pointer to the `Changes` of the list and compares two counts. One is the count of changes now, and the other the count when the walk began. When they differ, the block `b4` calls `anti_rt_walk_changed`, which prints the message and ends the program. `b5` calls `next` and leaves the loop when the flag of its `?int` is 0, and `b2` reads the element.
+This is `total_of`. A `slot` is a place in the frame. `%2` is the place for the iterator, which is 40 bytes, and `%8` is the place for the result of `next`.
 
-The iterator of a list holds a `Watch`, which is a pointer to the `Changes` of the list and the count at the start. "Walking a collection" of [chapter 16]({{% relref "16-collections" %}}) describes both, and what every change of a collection stores. An iterator without a field of type `Watch` gets no such test.
+- `b0` calls `iter` and copies the iterator into its slot. `items` is a pointer to the list, so the program finds the function `iter` in a table that belongs to the class of the list. A dev build first checks the pointer to that table. [Chapter 9]({{% relref "09-classes" %}}) describes both.
+- `b1` runs before each turn. It checks whether the list has changed. For this, the list counts its changes. `b1` compares the count of this moment with the count from the start of the loop.
+- If the two counts differ, `b4` calls `anti_rt_walk_changed`. That function prints the message and stops the program.
+- `b5` calls `next`. The result is a `?int`, which has a flag that says whether there is a value. If the flag is 0, the loop ends.
+- `b2` reads the element.
 
-A release build drops `b4` and the compare before it. `next` is an ordinary function of the module, and `opt` inlines it where its threshold allows.
+The count of the list is stored in an object called `Changes`. The iterator contains a `Watch`, which is a pointer to that `Changes` and the count at the start of the loop. "Walking a collection" in [chapter 16]({{% relref "16-collections" %}}) describes both, and what each change of a collection stores. If your own iterator has no field of the type `Watch`, the loop does not check for changes.
 
-Where it lives: `check_for`, `check_step` and the read-only rule of `src/antic/sema_stmt.c`, and `sema_iterate` of `src/antic/sema_expr.c` for the hooks. `lower_for`, `range_start` and `range_step` of `src/antic/lower_stmt.c` write a range and a slice loop, and `lower_for_hooks` and `walk_check` a collection loop. `anti_rt_walk_changed` is in `src/rt/check.c`. `Changes` and `Watch` are in `src/std/anti/lang.anti`, and `ListWalk` in `src/std/anti/collection.anti`.
+A release build removes `b4` and the comparison before it. `next` is a normal function, and `opt` can inline it. Inlining means that the body of a function replaces the call. `opt` does this if the function is small enough.
+
+In the source of the compiler: `check_for`, `check_step` and the rule that you cannot assign to the variable are in `src/antic/sema_stmt.c`. `sema_iterate` in `src/antic/sema_expr.c` finds `iter` and `next`. In `src/antic/lower_stmt.c`, `lower_for`, `range_start` and `range_step` write a loop over a range or a slice, and `lower_for_hooks` and `walk_check` write a loop over a collection. `anti_rt_walk_changed` is in `src/rt/check.c`. `Changes` and `Watch` are in `src/std/anti/lang.anti`, and `ListWalk` is in `src/std/anti/collection.anti`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| A range loop, before the first turn | two copies of the bounds, one compare | one compare |
-| A range loop, per turn | one subtract, one compare, one add | at most that, and none where `opt` finds a closed form or vectorizes |
-| A slice or array loop, per turn | one compare, one add, one copy of the element | the same or less |
-| A collection loop, before the first turn | one call of `iter`, one copy of the iterator into the frame | the same, inlined where `opt` chooses |
-| A collection loop, per turn | three loads and one compare of the change counts, one call of `next`, one copy of its `?T` | `next`, with no compare of the counts |
-| `for x in &e`, per turn | no copy of the element | no copy |
-| Heap allocations | 0 | 0 |
+| A range, before the first turn | copies of the two bounds, one comparison | one comparison |
+| A range, each turn | one subtraction, one comparison, one addition | at most the same. Nothing for each turn if `opt` finds a formula, and less if it handles several numbers in one instruction |
+| A slice or an array, each turn | one comparison, one addition, one copy of the element | the same or less |
+| A collection, before the first turn | one call of `iter`, one copy of the iterator into the frame | the same, but `opt` may inline the call |
+| A collection, each turn | three loads and one comparison for the counts of changes, one call of `next`, one copy of the `?T` that it returns | `next`, without the comparison of the counts |
+| `for x in &e`, each turn | no copy of the element | no copy of the element |
+| Memory reserved on the heap | 0 | 0 |
 | Locks and atomic operations | 0 | 0 |
-| Checks inserted | the change check of a collection loop | none |
+| Checks added by the compiler | the check for changes in a loop over a collection | none |
 
-The iterator lives in the frame of the function that holds the loop. For a `List<int>` it is the `ListWalk<int>` of 40 bytes that the last line of the program prints.
+The iterator is stored in the stack frame of the function that contains the loop. For a `List<int>` it is a `ListWalk<int>` of 40 bytes. The last line of the example prints this size.
 
-A release build does not hold the change check. Without it, a loop over a list that grows in the body reads through a pointer into memory the list has freed.
+A release build does not check for changes. So if the body adds elements to the list, the loop can read memory that the list has already freed. Test your loops with a dev build.
 
-The copy of `for x in e` has the size of the element. For an `int` it is one load. For a struct of 200 bytes it is 200 bytes per turn, and `for x in &e` avoids it.
+The copy in `for x in e` is as large as the element. For an `int` it is one load. For a struct of 200 bytes, each turn copies 200 bytes. Use `for x in &e` to avoid that copy.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `0..10` stops before 10, and `by -1` walks the same ten values down from 9. It does not start at 10.
-- A change of a collection inside its loop stops a dev build, as `ConcurrentModificationException` does. A release build carries no such test.
-- `for x in items` gives a copy of a struct. A change of the copy is refused. `for x in &items` reaches the element of a slice or an array, and `for x in list.refs()` the one of a `List`.
+- `0..10` stops before 10. `0..10 by -1` visits the same ten numbers in reverse order, so it starts at 9 and not at 10.
+- If a collection changes during its own loop, a dev build stops. This is like a `ConcurrentModificationException`. A release build does not check this.
+- For structs, `for x in items` gives you a copy, and you cannot change it. Use `for x in &items` to change the elements of a slice or an array. Use `for x in list.refs()` for those of a `List`.
 
-For a C programmer:
+If you know C:
 
-- The bounds are evaluated once. A body that changes `n` does not change the number of turns of `for i in 0..n`.
-- The variable cannot be assigned, so a turn is skipped with `continue` and never with `i += 1`.
-- A range from 10 down to 0 is `0..10 by -1`. `10..0` runs no turn.
-- The variable does not exist after the loop. A search keeps its result in a variable declared before the loop.
+- The bounds are evaluated once. If the body changes `n`, the number of turns of `for i in 0..n` stays the same.
+- You cannot assign to the variable. To skip a turn, use `continue` and not `i += 1`.
+- To count down, write the smaller bound first. `0..10 by -1` counts from 9 down to 0. To start at 10, write `0..11 by -1`. The range `10..0` runs no turn, with or without a step.
+- The variable does not exist after the loop. If you search for something, store the result in a variable that you declare before the loop.
 
-For a C++ programmer:
+If you know C++:
 
-- `for x in items` copies, as `for (auto x : items)` does. Over a slice or an array `for x in &items` is `for (auto& x : items)`.
-- An iterator is one struct with `next`. No pair of `begin` and `end` exists, and no iterator is compared with another.
-- An iterator is not invalidated without notice in a dev build. The program stops at the next turn.
+- `for x in items` makes copies, as `for (auto x : items)` does. For a slice or an array, `for x in &items` is like `for (auto& x : items)`.
+- An iterator is one struct with a function `next`. There is no pair of `begin` and `end`, and iterators are not compared with each other.
+- In a dev build you are told when an iterator is no longer valid. The program stops at the next turn.
 
 ## switch
 
 ### In short
 
-`switch` compares one value with a list of constants and runs the arm that names it. It reads better than a chain of `if` when every test asks about the same value. On an enum the compiler checks that you named every value.
+`switch` compares one value with a list of constants and runs the code that belongs to the matching one. Use it when you would otherwise write a chain of `if` statements that all check the same value. For an enum, a type with a fixed set of values, the compiler also checks that you did not forget a value.
 
 ```anti
 //! name: robot
@@ -708,25 +800,44 @@ unknown word: jump
 heading 90
 ```
 
-One arm runs, and no `break` ends it. A comma stands after each arm, and one arm may name more than one value. Add a value to `Turn`, and the compiler refuses `turned` until it has an arm for it. An `else` would silence that message, so leave it out on an enum where you can.
+Each line inside a `switch`, such as `Turn.Left => return ...`, is called an arm. The first `switch` calculates the new heading for each kind of turn. The second `switch` compares the text in `word`. The word `jump` has no arm of its own, so the `else` arm prints the message.
 
-Use an `if` chain for ranges, such as `age < 18`, since an arm names single values.
+Only one arm runs, so you do not write a `break`. You write a comma after each arm. One arm can have more than one value, such as `"back", "return"`.
 
-Cost: a dev build compares the arms one after the other. A release build may make a table of them. A `switch` on a `str` compares the text with each arm in both builds.
+If you later add a value to `Turn`, the function `turned` no longer compiles until you add an arm for it. If the `switch` had an `else`, you would not get that error. So leave out the `else` for an enum where you can.
 
-### What you know
+An arm contains single values. For a condition such as `age < 18`, use a chain of `if` statements.
 
-`switch` in C, C++ and Java jumps to the `case` whose constant equals the value. Execution runs on into the next `case` unless a `break` ends it. C and C++ switch on integers and enums. Java also switches on strings and, in its arrow form, runs one arm without fallthrough.
+Cost: a dev build compares the value with the arms, one after the other. A release build may use a table instead. A `switch` on a `str` compares the text with the arms one by one in both builds.
 
-### The feature
+### Compared with Java, C and C++
 
-`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one value or more, separated by commas, then `=>`, then a body. A comma ends the arm. One arm runs, and none falls into the next.
+In C, C++ and Java, `switch` jumps to the `case` that is equal to the value. After that `case` the program continues with the next one, unless you write a `break`. This is called fallthrough. C and C++ can switch on integers and enums. Java can also switch on strings, and its version with arrows runs one arm without fallthrough.
 
-The body of an arm is a statement or a block. The comma of the arm takes the place of the `;`: `1 => delete(p),`, `1, 2 => return n,`, and a call that may fail with its handler, `1 => save(n) catch { },`. A `let`, a `const` and a `defer` act on the statements after them, so an arm takes them in a block alone.
+### All the rules
 
-Each value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. A `switch` names each value once, in one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
+A `switch` works on a value of an integer type, an enum, a `char` or a `str`. A `bool` is not allowed, and neither is a value whose type is a type parameter of a generic.
 
-A `switch` on an enum without `else` names every value of the enum. A `switch` on an integer, a `char` or a `str` without `else` does nothing when no arm matches. A `switch` on a `char` takes `char` literals as its arms, `'a' =>` or `'\n' =>`, and compares the scalar values as integers. A `bool` and a value of a type parameter are refused.
+An arm has one or more values with commas between them, then `=>`, then a body, and a comma at the end. One arm runs, and the program never continues into the next arm.
+
+The body of an arm is one statement or a block. After a single statement you write the comma of the arm instead of a `;`. Here are some examples:
+
+- `1 => delete(p),`
+- `1, 2 => return n,`
+- `1 => save(n) catch { },`, a call that may fail, with the code that handles its error
+
+A `let`, a `const` and a `defer` only make sense if other statements follow. In an arm you can therefore use them only inside a block.
+
+These are the rules for the values of the arms:
+
+- Each value is a constant expression, so the compiler must know it. It has the same type as the value of the `switch`.
+- You write an enum value with its type, such as `Kind.Circle`.
+- A value can appear only once in the whole `switch`. The compiler compares the values and not the way you write them. So `size_of(i64)` and `8` are the same value.
+- Two names of an enum can have the same number. You can then use only one of them in a `switch`, and its arm is used for both.
+- `else` is for every value that has no arm. A `switch` can have one `else`.
+- For a `char` you write `char` literals, such as `'a' =>` or `'\n' =>`. The program compares their character codes as integers.
+
+A `switch` on an enum must have an arm for every value of the enum, or an `else`. A `switch` on an integer, a `char` or a `str` may leave values out. If no arm matches and there is no `else`, it does nothing.
 
 ```anti
 //! name: arms
@@ -788,9 +899,13 @@ level 1 -1
 corners 0 4 4
 ```
 
-An arm names no range of values. `x >= lo && x < hi` tests one, and an `if` chain of such tests takes the place of the `switch`.
+- In `days`, December has no arm, so `n` stays 31.
+- In `level`, the text `"trace"` matches no arm. The program continues after the `switch` and returns -1.
+- In `corners`, the empty block `{ }` says that nothing has to be done for a circle.
 
-The checker refuses each of the following.
+An arm cannot contain a range of values. `in_month` shows how to check a range: `n >= 1 && n < 13`. If you have several ranges, write a chain of `if` statements in place of the `switch`.
+
+The compiler does not accept the following examples.
 
 ```anti refused
 //! error: `switch` takes an enum, an integer, a `char` or a `str`, found `f64`
@@ -901,9 +1016,9 @@ switch x {
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-Lowering writes a `switch` as a chain of compares, one per value in the order of the text. The LLVM text that antic writes holds no `switch` instruction and no jump table, in either mode.
+antic writes a `switch` as a chain of comparisons, one for each value, in the order of your source code. The LLVM IR that antic writes contains no `switch` instruction and no jump table, neither in a dev build nor in a release build.
 
 ```ir excerpt=arms target=linux-x86_64 mode=dev
 export fn arms.days(%0: i64) -> i64 {
@@ -925,9 +1040,15 @@ b4:
     jump b3
 ```
 
-`%2` is a copy of the value, taken once. `b0` compares it with 2, the value of the first arm, and `b1` is that arm's body, which jumps to the join block `b3`. `b2` is the first test of the second arm. Each value of that arm has a test of its own, and all four branch to the one body `b4`. A value that matches the last arm passes through every compare before it. A dev build runs this chain as written.
+This is `days`. `%0` is `month` and `%1` is `n`.
 
-In a release build `opt` reads the chain and chooses another form. For `days` it is a table.
+- `b0` sets `n` to 31 and copies the month to `%2`, so it is evaluated once. `eq` means "equal". The first comparison is with 2, the value of the first arm.
+- `b1` is the body of the first arm. After it the program jumps to `b3`, the code after the `switch`.
+- `b2` is the first check of the second arm. That arm has four values, so it has four checks. All of them go to the same body, `b4`.
+
+If the last arm matches, the program has done all the comparisons before it. A dev build runs the chain in exactly this way.
+
+In a release build `opt` recognizes the chain and chooses another solution. For `days` it makes a table.
 
 ```llvm excerpt=arms target=linux-x86_64 mode=release
 @switch.table.days = private unnamed_addr constant [10 x i8] c"\1C\1F\1E\1F\1E\1F\1F\1E\1F\1E", align 8
@@ -943,7 +1064,7 @@ switch.lookup:                                    ; preds = %b0
   %switch.ext = zext i8 %switch.load to i64
 ```
 
-The table holds one byte per month from 2 to 11: `\1C` is 28, `\1E` is 30 and `\1F` is 31. `b0` subtracts 2 and makes one unsigned compare, which tests both ends of the table. `switch.lookup` loads the byte. The five compares became one compare, one branch and one load, whatever the value.
+The table contains one byte for each month from 2 to 11. The bytes are written as hexadecimal numbers: `\1C` is 28, `\1E` is 30 and `\1F` is 31. `b0` subtracts 2 from the month. Then it needs only one comparison, `ult`, which means "unsigned less than". In an unsigned comparison a negative number counts as a huge one, so months below 2 also fail the check. `switch.lookup` loads the byte from the table. So five comparisons became one comparison, one branch and one load, for every month.
 
 ```asm excerpt=arms target=linux-x86_64 mode=release
 <days>:
@@ -956,9 +1077,9 @@ movzbl (%rdi,%rax), %eax
 retq
 ```
 
-`movl $0x1f` loads 31, the value when no arm matches. `ja` skips the lookup for a month outside 2 to 11.
+`movl $0x1f` loads 31, the result when no arm matches. `ja` skips the table if the month is not between 2 and 11.
 
-A `switch` on a `str` computes the text once and compares it with each value in turn, as `==` does. It needs no import.
+A `switch` on a `str` evaluates the text once and then compares it with each value, as `==` does. You do not have to import a module for it.
 
 ```ir excerpt=arms target=linux-x86_64 mode=dev
 fn arms.level(%0: agg str) -> i64 {
@@ -983,9 +1104,9 @@ b1:
 b2:
 ```
 
-`%1` is a `str` in the frame for the literal `"debug"`: the address of its bytes and the length 5. The call takes the address and the length of the text of the `switch` and of the literal. `anti_rt_same_bytes` compares the lengths first and calls `memcmp` of the C library only when the lengths agree. The values are not hashed and not sorted, so a text that matches no arm costs one call per value.
+This is the first comparison in `level`. A `str` consists of the address of its bytes and its length. `%1` is a `str` in the frame for the literal `"debug"`. The program stores the address of the bytes in it, and the length 5. Then it calls `anti_rt_same_bytes` with the address and the length of both texts. That function compares the lengths first. Only if they are equal does it compare the bytes, with `memcmp` from the C library. The program uses no faster way to search. So a text that matches no arm needs one call for each value.
 
-The test of `in_month`, `n >= 1 && n < 13`, is two compares with a branch between them in a dev build. With constant bounds a release build folds them into one.
+The check in `in_month`, `n >= 1 && n < 13`, needs two comparisons with a branch between them in a dev build. In a release build the two become one, because the bounds are constants.
 
 ```llvm excerpt=arms target=linux-x86_64 mode=release
 define internal noundef zeroext range(i8 0, 2) i8 @in_month(i64 noundef %p0)
@@ -994,61 +1115,61 @@ b0:
   %spec.select = icmp ult i64 %0, 12
 ```
 
-`add` moves the range 1 to 12 down to 0 to 11, and the one unsigned compare `ult` with 12 tests both ends: a value below 1 becomes a large unsigned number. The object holds `decq`, `cmpq $12` and `setb`, with no branch.
+`add` subtracts 1, so the allowed numbers become 0 to 11. The unsigned comparison `ult` with 12 then checks both bounds at once, because a value below 1 becomes a huge unsigned number. The machine code consists of `decq`, `cmpq $12` and `setb`, without a branch.
 
-Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `add_arm_constant` of `src/antic/sema_stmt.c`. `lower_switch` and `arm_test` of `src/antic/lower_stmt.c`, and `lower_compare_text` of `src/antic/lower_expr.c`.
+In the source of the compiler: the case `TOKEN_SWITCH` of `statement`, and `arm_body`, in `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `add_arm_constant` in `src/antic/sema_stmt.c`. `lower_switch` and `arm_test` in `src/antic/lower_stmt.c`, and `lower_compare_text` in `src/antic/lower_expr.c`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| An integer, `char` or enum `switch` of n values | up to n compares and n branches, in the order of the arms | what `opt` chooses: a lookup table, a jump table or a shorter chain |
-| A `str` `switch` of n values | up to n calls of `anti_rt_same_bytes` | the same calls |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0, and those of a `str` | 0, and those of a `str` |
-| Checks inserted | none | none |
+| A `switch` on an integer, a `char` or an enum with n values | up to n comparisons and n branches, in the order of the arms | what `opt` chooses: a table of results, a table of jumps or a shorter chain |
+| A `switch` on a `str` with n values | up to n calls of `anti_rt_same_bytes` | the same calls |
+| Memory reserved on the heap | 0 | 0 |
+| Calls into the runtime | 0, except the calls for a `str` | 0, except the calls for a `str` |
+| Checks added by the compiler | none | none |
 
-The completeness of a `switch` on an enum is a rule of the checker. No arm for an impossible value and no trap is added at run time.
+The compiler checks that a `switch` on an enum handles every value. This happens while it compiles. When the program runs, there is no extra code that catches an impossible value.
 
-The order of the arms is the order of the tests in a dev build. In a release build the order does not decide the code of an integer `switch`.
+In a dev build the arms are checked in the order in which you write them. In a release build `opt` may change the order for a `switch` on an integer.
 
-| Cost of `x >= lo && x < hi` | Dev | Release |
+| Cost of `x >= lo && x < hi` | Dev build | Release build |
 |---|---|---|
-| Compares | two, with a branch between them | two, or one unsigned compare for constant bounds |
-| Calls | none, or two calls of `operator fn lt` for a class | the same |
+| Comparisons | two, with a branch between them | two, or one unsigned comparison if the bounds are constants |
+| Calls | none, or two calls of `operator fn lt` if `x` is an object of a class | the same |
 
-The choice among the forms that pick one path:
+How to choose between the ways to select one path:
 
-- A `switch` on an integer, a `char` or an enum of many arms is the cheaper form in a release build, where `opt` may make it a table. A chain of `if` tests the same values in the order written.
-- A `switch` on an enum without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value has no arm.
-- A `switch` on a `str` of n values costs up to n comparisons of bytes. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
-- A test of a range of values is a condition in an `if` chain, since an arm lists values and names no range.
+- If you compare an integer, a `char` or an enum with many single values, use a `switch`. A release build may make a table of it, which is faster than many comparisons. `opt` can do the same for a chain of `if` statements that compares one value with constants. So choose the `switch` because it is easier to read, and because the compiler finds a value that you wrote twice.
+- For an enum, use a `switch` without `else`. The compiler then tells you when a new value has no arm. A release build can also leave out the check of the last arm, as the last section of this chapter shows.
+- A `switch` on a `str` with n values compares up to n texts. If you have many texts, look the text up in a `Map<str, V>`. It hashes the text once, which means that it calculates a number from the text. With that number it finds the entry quickly. [Chapter 16]({{% relref "16-collections" %}}) describes it.
+- To check ranges, use a chain of `if` statements, because an arm contains only single values.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `case 4, 6, 9, 11 ->` is `4, 6, 9, 11 =>`, without the word `case`.
-- A `switch` gives no value. An arm assigns a variable declared before it.
-- A `switch` on a `str` compares arm by arm. It does not hash the text first.
+- `case 4, 6, 9, 11 ->` becomes `4, 6, 9, 11 =>`, without the word `case`.
+- A `switch` has no result. Declare a variable before it and assign to that variable in the arms.
+- A `switch` on a `str` compares the text with one arm after the other. It does not calculate a hash first, as Java does.
 
-For a C programmer:
+If you know C:
 
-- An arm does not fall into the next one, and no `break` ends it.
-- `break` inside an arm leaves the enclosing loop, as the next section shows.
-- A `switch` on a `char` takes `'a'` as an arm and refuses the number `97`. The arms are compared as integers all the same.
-- A `switch` on an enum that misses a value is an error, not a warning.
+- The program does not continue into the next arm, so an arm needs no `break`.
+- A `break` inside an arm leaves the loop around the `switch`. The next section shows this.
+- In a `switch` on a `char` you must write `'a'`. The number `97` is not allowed, even though the program compares the characters as integers.
+- If a `switch` on an enum misses a value, you get an error. In C it is a warning at most.
 
-For a C++ programmer:
+If you know C++:
 
-- A `return` in every arm ends the function for the checker when the `switch` has an `else`, or names every value of an enum. A `switch` on an integer without `else` goes on for the other values, so a `return` after it is required.
-- A new value of an enum breaks every `switch` without `else` at compile time.
+- A `switch` with a `return` in every arm can be the last statement of a function. This works if it has an `else`, or if it has an arm for every value of an enum. A `switch` on an integer without `else` continues for all other values, so you need a `return` after it.
+- If you add a value to an enum, every `switch` on it without an `else` stops compiling until you add an arm.
 
 ## break and continue
 
 ### In short
 
-`break` leaves a loop, and `continue` goes on with its next turn. Both act on the innermost loop around them.
+`break` ends a loop. `continue` skips the rest of the current turn and goes on with the next one. If loops are nested, both work on the innermost loop, the one closest around them.
 
 ```anti
 //! name: settings
@@ -1078,25 +1199,25 @@ fn main() -> int
 2: green
 ```
 
-The `continue` skips the comment and the empty line. The `break` stops at `end`, so `blue` is never read. The rest of the body needs no `else` around it.
+The `continue` skips the comment and the empty line. The `break` ends the loop at the line `end`, so the program never reaches `blue`. The lines after the two `if` blocks run only for a normal line, so they need no `else` around them.
 
-`break` in an arm of a `switch` leaves the loop around the `switch`. To leave two loops at once, put them in a function and use `return`.
+If you write a `break` in an arm of a `switch`, it ends the loop around the `switch`. If you want to leave two loops at once, put them in a function and use `return`.
 
-Cost: one jump. A `defer` in the body runs first.
+Cost: one jump. If the body contains a `defer`, its statement runs before the jump.
 
-### What you know
+### Compared with Java, C and C++
 
-`break` leaves the innermost loop or `switch` in C, C++ and Java, and `continue` starts the next turn of the innermost loop. Java labels a loop to leave an outer one, and C and C++ use `goto` for that.
+In C, C++ and Java, `break` leaves the innermost loop or `switch`, and `continue` starts the next turn of the innermost loop. To leave an outer loop, Java has labels, and C and C++ have `goto`.
 
-### The feature
+### All the rules
 
-`break;` leaves the innermost loop: a `while` or a `for`. `continue;` ends the current turn. In a `while` it goes to the condition. In a `for` it goes to the step, so the loop advances.
+`break;` ends the innermost `while` or `for`. `continue;` ends the current turn. In a `while` the program then checks the condition again. In a `for` it first goes to the next number or element.
 
-A `switch` is not a target of `break`. Inside an arm, `break` and `continue` act on the loop around the `switch`.
+A `break` does not leave a `switch`. Inside an arm, `break` and `continue` work on the loop around the `switch`.
 
-Both run the `defer` statements of every block they leave, innermost first, and tear down the locals of those blocks. The next section describes `defer`.
+Before the jump, the program cleans up every block that it leaves, starting with the innermost one. It runs the statements after `defer` and destroys the local objects of those blocks. The next section describes `defer`.
 
-Anti has no labels and no `goto`. An outer loop is left through a flag that its condition reads, or by a `return` from a function that holds both loops.
+Anti has no labels and no `goto`. There are two ways to leave an outer loop. You can set a variable that the condition of the outer loop checks. Or you put both loops in a function and use `return`.
 
 ```anti
 //! name: jumps
@@ -1153,9 +1274,11 @@ left turn 1
 left turn 2
 ```
 
-The second loop counts 4, skips 0 and leaves at 7, so `count` is 1. In the third loop the `defer` runs at the `continue` of the first turn and at the `break` of the second.
+- `first_negative` skips the numbers from 0 up with `continue`. At the first negative number it stores the index and ends the loop. The line `[]int { ptr: p, len: n }` makes a slice from a pointer and a length.
+- The second loop counts the 4, skips the 0 and stops at the 7. So `count` is 1.
+- In the third loop the `defer` prints its line each time a turn ends. In the first turn this happens because of the `continue`, and in the second turn because of the `break`.
 
-The checker refuses each of the following.
+The compiler does not accept a `break` or a `continue` without a loop around it. A `switch` does not count as a loop.
 
 ```anti refused
 //! error: `break` outside a loop
@@ -1181,11 +1304,13 @@ if n > 0 {
 }
 ```
 
-Lowering skips every statement that follows a `break`, a `continue` or a `return` in its block, since nothing can reach it.
+You can write statements after a `break`, a `continue` or a `return` in the same block, but they can never run. The compiler makes no code for them.
 
-### How antic builds it
+### How the compiler implements it
 
-Each of the two is one jump. Before the jump stand the deferred statements of the blocks it leaves, written out again at that place. The example calls `note`, an `extern fn`. That is a function of C which the module declares and does not define, so no pass removes a call of it. [Chapter 17]({{% relref "17-c-interop" %}}) describes the form.
+A `break` and a `continue` are one jump each. If the program leaves blocks with a `defer`, a copy of the deferred statements comes before the jump.
+
+The next example calls `note`. The line with `extern fn` says that `note` is a function written in C. Its code is not in this program text. The optimizer cannot look inside it, so it never removes a call of it. [Chapter 17]({{% relref "17-c-interop" %}}) describes `extern fn`.
 
 ```anti
 //! name: scan
@@ -1230,9 +1355,14 @@ b8:
     jump b3
 ```
 
-`b3` is the step of the `for` and `b4` the exit of the loop. `b5` is the `continue`: the deferred `note(2)` and a jump to the step. `b7` is the `break`: the deferred call again and a jump to the exit. `b8` is the end of the body, with the third copy of the deferred call. The function holds `note(2)` three times, once per exit of the block.
+- `b3` is the step of the `for`, and `b4` is the code after the loop. `lifeend` says that the place `%2` in the frame is no longer used.
+- `b5` is the `continue`. It calls `note(2)`, the deferred statement, and jumps to the step.
+- `b7` is the `break`. It calls `note(2)` too and jumps to the end of the loop.
+- `b8` is the end of the body. After `note(1)` it also calls `note(2)`.
 
-A release build leaves it to `opt` to merge the copies. In the object of this example the `continue` and the end of the body share one call, and the `break` keeps its own.
+So the function contains the call `note(2)` three times: once for each place where the block can end.
+
+In a release build `opt` may combine such copies. In this example the `continue` and the end of the body share one call. The `break` has a call of its own.
 
 ```asm excerpt=scan target=linux-x86_64 mode=release
 <scan>:
@@ -1250,51 +1380,51 @@ movl $0x2, %edi
 jmp 0x66 <scan+0x66>
 ```
 
-The first `movl $0x2, %edi` stands at offset `0x20`, and it and its `callq` are the deferred call of both the `continue` and the end of the body. The `jmp 0x20` after `note(1)` goes back to it. The second `movl $0x2, %edi` is the copy of the `break`. It leaves through the last `jmp`, a tail call of `note`.
+The number 2 for `note(2)` is loaded by `movl $0x2, %edi`. The first one is at the address `0x20` of the function. Together with the `callq` after it, it is the deferred call for the `continue` and for the end of the body. After `note(1)` the instruction `jmp 0x20` goes back to it. The second `movl $0x2, %edi` belongs to the `break`. The `jmp` at the end is a tail call: the function jumps to `note`, and `note` returns directly to the caller of `scan`.
 
-Where it lives: the `STMT_BREAK` and `STMT_CONTINUE` cases of `check_stmt` in `src/antic/sema_stmt.c` refuse one outside a loop. The same cases of `lower_stmt_kind` in `src/antic/lower_stmt.c` call `lower_run_defers_to` and write the jump, and `lower_block` skips the statements after it.
+In the source of the compiler: the cases `STMT_BREAK` and `STMT_CONTINUE` of `check_stmt` in `src/antic/sema_stmt.c` give the error outside a loop. The same cases of `lower_stmt_kind` in `src/antic/lower_stmt.c` call `lower_run_defers_to` and write the jump. `lower_block` skips the statements after it.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
 | `break` | one jump | one jump or none |
 | `continue` | one jump | one jump or none |
-| Deferred statements on the way | each runs once, from a copy of its code at this exit | the same, and `opt` may merge copies |
-| Heap allocations | 0 | 0 |
+| Deferred statements of the blocks that are left | each runs once, from a copy of its code at this place | the same, but `opt` may combine copies |
+| Memory reserved on the heap | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
-| Checks inserted | none | none |
+| Checks added by the compiler | none | none |
 
-The code size grows with the exits. A block with d deferred statements and e exits holds d times e copies in the IR.
+The program becomes larger when a block has more places where it ends. A block with d deferred statements and e such places has d times e copies in the IR.
 
-The forms that leave more than one loop:
+The two ways to leave more than one loop also have a cost:
 
-- A flag that the outer condition reads costs one store where it is set. A dev build adds one load and one compare per outer turn.
-- A function that holds both loops and leaves with `return` costs a call where `opt` does not inline it, and no flag. The function also gives the search result a name.
+- A variable that the outer condition checks needs one store at the place where you set it. A dev build adds one load and one comparison for each turn of the outer loop.
+- A function with both loops and a `return` needs one call, unless `opt` inlines it. You need no extra variable. The function also gives a name to what you search for.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- No label names a loop. `break outer;` has no counterpart, and a function with a `return` takes its place.
-- `break` in a `switch` arm leaves the loop around it. A Java `break` there leaves the `switch` alone.
+- You cannot give a loop a label, so there is no `break outer;`. Put the loops in a function and use `return`.
+- A `break` in an arm of a `switch` leaves the loop around the `switch`. In Java it leaves only the `switch`.
 
-For a C programmer:
+If you know C:
 
-- A `switch` arm needs no `break`, and one written from habit ends the loop.
-- `continue` in a `for` runs the step, as in C. In a `while` the body advances its own counter before it.
-- No `goto` exists. Cleanup at one label is written with `defer`.
+- An arm of a `switch` needs no `break`. If you write one out of habit, it ends the loop.
+- In a `for`, `continue` goes on with the next number, as in C. In a `while` your own code moves the loop forward, so do that before the `continue`.
+- There is no `goto`. For a cleanup at the end of a function, use `defer`.
 
-For a C++ programmer:
+If you know C++:
 
-- A local of a class type is destroyed at `break` and `continue`, as a destructor runs there in C++.
-- The deferred code is copied to each exit. It is not one function called from each.
+- A `break` and a `continue` destroy the local objects of a class, as in C++.
+- The code of a `defer` is copied to each place where the block ends. It is not one function that all these places call.
 
 ## defer
 
 ### In short
 
-`defer` keeps a statement for later: it runs when the block ends. You write the cleanup beside the line that needs it, and it runs at every way out, such as a `return` halfway.
+With `defer` you write a statement that runs later, when the block ends. You use it to clean up. You write the cleanup directly after the line that makes it necessary. It then runs no matter how the block ends, also with a `return` in the middle.
 
 ```anti
 //! name: stock
@@ -1337,31 +1467,37 @@ nothing in stock
 end of report
 ```
 
-`text.format` makes a text that the program must delete. The `defer` on the next line does that at the early `return` and at the closing brace. The last `defer` runs first, so `end of report` is printed before `title` is deleted.
+`text.format` makes a new text, and the program must delete it later. The `defer` on the next line does that. For the pears the function ends early with a `return`, and the title is still deleted.
 
-`report` takes a slice, `[]int`, so it works for any number of counts. An array has its number of values in its type, and `apples[0..apples.len]` makes a slice of all of them. There is no shorter form.
+If a block has more than one `defer`, the last one runs first. So `report` first prints `end of report` and then deletes `title`.
 
-Use `defer` for what a block opens or allocates and has to give back. A `List` and any other object of a class in a `let` cleans up by itself.
+The parameter `counts` is a slice, `[]int`, so `report` works for any number of values. The number of elements is part of the type of an array, so an array would not do that. `apples[0..apples.len]` makes a slice of the whole array. There is no shorter way to write this.
 
-Cost: the statement itself, once. The compiler writes its code at each way out, so the program grows a little and records nothing while it runs.
+Use `defer` for everything that a block opens or reserves and must close or free again. For a `List`, or another object of a class that you declare with `let`, you need no `defer`. It cleans up by itself.
 
-### What you know
+Cost: the statement itself, which runs once. The compiler copies its code to each place where the block can end. So the program becomes a little larger, but it has nothing extra to remember while it runs.
 
-C frees what a function took at the end, often behind a `goto cleanup` label. C++ ties the release to a destructor, which runs at every exit of the scope. Java writes it in `finally` or opens the resource in `try (...)`. None of the three separates the release that always runs from the one that runs after a failure alone.
+### Compared with Java, C and C++
 
-### The feature
+In C you free everything at the end of the function, often after a label that you reach with `goto cleanup`. In C++ you put the cleanup in a destructor, which runs every time the scope ends. In Java you write it in `finally`, or you open the resource in `try (...)`. None of the three has a separate form for a cleanup that is needed only after a failure.
 
-`defer stmt;` records one statement. It runs at every exit of the block that holds the `defer`. The exits are the closing brace, a `return`, a `break`, a `continue` and an error that leaves the block. The statements of one block run in the reverse order of their declaration.
+### All the rules
 
-A release that follows a failure alone is a `defer` that reads a flag. The block sets the flag where it succeeds.
+`defer stmt;` makes `stmt` run each time the block that contains it ends. A block can end at its closing brace. It can also end with a `return`, a `break`, a `continue`, or an error that leaves the block. If a block has more than one `defer`, they run in reverse order: the last one first.
 
-[Chapter 6]({{% relref "06-errors" %}}) describes errors. This section needs three of its forms. A function marked `may fail` can end with an error, which `fail` raises. `try` before a call passes the error of that call on to the caller. `catch { }` after a call takes the error and goes on.
+Sometimes you want a cleanup only after a failure. Then declare a variable of type `bool` and set it to `true` when the work has succeeded. The `defer` checks that variable. The next example does this with `built`.
 
-A `defer` takes effect where it stands. An exit above a `defer` does not run it. A deferred statement reads its variables when it runs, not when it is declared.
+The examples in this section use functions that can fail. [Chapter 6]({{% relref "06-errors" %}}) describes these fully. For now you need to know this:
 
-A `defer` takes one statement or a block. A call that may fail carries its handler, `defer f.flush() catch fatal;`. What the statement may not hold stands at the end of this section.
+- A function marked `may fail` can end with an error. `fail` does that.
+- `try` before a call passes the error of that call on to the caller of your function.
+- `catch { }` after a call handles the error. With an empty block the program ignores it and continues.
 
-A local of a class type with a `destruct` is torn down at the end of its block. It behaves as a `defer` written after its declaration. [Chapter 11]({{% relref "11-ownership" %}}) describes that order.
+A `defer` counts only from the line where you write it. If the block ends before the program reaches that line, the statement does not run. The statement reads its variables at the moment it runs, not at the line of the `defer`.
+
+After `defer` you write one statement or a block. If the statement is a call that may fail, you must handle its error there, for example with `defer f.flush() catch fatal;`. Some statements are not allowed in a `defer`. The end of this section lists them.
+
+A local object of a class with a function `destruct` is destroyed at the end of its block. This works as if you had written a `defer` directly after its declaration. [Chapter 11]({{% relref "11-ownership" %}}) describes the order.
 
 ```anti
 //! name: exits
@@ -1438,9 +1574,11 @@ deferred, n is 3
 order gave 3
 ```
 
-The first call of `build` succeeds, and the `defer` with the flag prints nothing. The second fails in `step` before the flag is set. In `order` the deferred block prints 3, the value of `n` at the `return`, and the `defer` of the inner block runs at that block's brace.
+- The first call, `build(true)`, succeeds. It sets `built` to `true`, so the `defer` that checks it prints nothing.
+- The second call fails in `step`, before `built` is set. So this time you see `defer: remove a`. The three deferred statements run from the last to the first.
+- In `order`, the statement in the inner block runs at the closing brace of that inner block. The other deferred block prints 3, because `n` is 3 when the function returns.
 
-`return v;` reads the whole of `v` before the deferred statements run. A deferred statement that assigns the local afterwards does not change the result, whether that is an `int`, a pointer, a struct, a tuple or a `str`.
+In `return v;` the program first reads the whole value of `v`, and then runs the deferred statements. If a deferred statement changes the variable, the result stays the same. This is true for an `int`, a pointer, a struct, a tuple and a `str`.
 
 ```anti
 //! name: results
@@ -1474,7 +1612,9 @@ fn main() -> int
 scalar 1, aggregate 1
 ```
 
-A `defer` inside the statement of a `defer` is refused, at any depth. A function written there has a body of its own and may hold one.
+Both functions return 1, although the deferred statement sets the variable to 99.
+
+You cannot write a `defer` inside the statement of another `defer`, not even inside a nested block. A function that you write there is an exception. It has a body of its own, and that body may contain a `defer`.
 
 ```anti refused
 //! error: `defer` inside a `defer`
@@ -1484,6 +1624,8 @@ defer {
 	n = 2;
 }
 ```
+
+The next example is not accepted because `step` may fail and the `defer` does not handle its error.
 
 ```anti refused
 //! error: `step` may fail and its error is not handled
@@ -1499,7 +1641,7 @@ fn build() -> int
 }
 ```
 
-A deferred statement runs on the way out of its block, so nothing inside it may leave it. The checker refuses `return`, `break`, `continue`, `fail`, `try`, `yield` and `defer` inside a `defer`. A `break` or a `continue` of a loop that stands inside the same statement stays allowed.
+A deferred statement runs while the program is already leaving the block. It must therefore not leave the block itself. The compiler does not accept `return`, `break`, `continue`, `fail`, `try`, `yield` and `defer` inside a `defer`. There is one exception: a `break` or a `continue` is allowed if its loop is inside the same deferred statement.
 
 ```anti refused
 //! error: `return` inside a `defer`
@@ -1510,9 +1652,9 @@ fn run(n: int) -> int
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A deferred statement has no run-time record. Its code stands again at every exit of its block, the last declared first. Nothing is pushed or popped while the program runs. Lowering writes the copies as it walks the function.
+The program does not keep a list of deferred statements while it runs. Instead, antic copies the code of the statement to each place where the block ends. If there is more than one, the code of the last one comes first.
 
 ```anti
 //! name: paths
@@ -1547,51 +1689,55 @@ b2:
 }
 ```
 
-`build` may fail, so it returns a pointer: the error, or 0 for none. [Chapter 6]({{% relref "06-errors" %}}) describes that form. `b0` calls `step` and compares the pointer it returns with 0. `b1` is the failing exit of the `try`. It runs the `defer` and returns the error. `b2` is the closing brace. It runs the `defer` and returns 0.
+In the IR, a function that may fail returns a pointer: the address of the error, or 0 if there is no error. [Chapter 6]({{% relref "06-errors" %}}) describes this.
 
-The `defer` stands twice. It is not called through a pointer, it is not recorded in the frame, and no table of the executable describes it.
+- `b0` calls `step` and compares the returned pointer with 0.
+- `b1` runs if `step` failed. It runs the deferred `close_a` and returns the error to the caller.
+- `b2` is the closing brace of `build`. It also runs `close_a`, and returns 0.
 
-Where it lives: the `TOKEN_DEFER` case of `statement` in `src/antic/parser_stmt.c`. `push_exit_action`, `lower_run_defers` and `lower_run_defers_to` of `src/antic/lower_stmt.c` keep the list and write the copies, and `lower_block` runs the list at the closing brace.
+So the call of `close_a` is in the function twice. The program does not call it through a pointer and stores nothing about it in the frame. The executable contains no table for it either.
+
+In the source of the compiler: the case `TOKEN_DEFER` of `statement` in `src/antic/parser_stmt.c` reads a `defer`. `push_exit_action`, `lower_run_defers` and `lower_run_defers_to` in `src/antic/lower_stmt.c` keep the list while the compiler runs, and write the copies. `lower_block` writes the copies for the closing brace.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| Declaring a `defer` | no instruction | no instruction |
-| A `defer` at run time | its statement, once per exit taken | the same |
-| Code size | one copy of a `defer` per exit of its block | the same, and `opt` may merge copies |
-| Bytes in the frame | 0 | 0 |
-| Heap allocations | 0 | 0 |
+| The line with the `defer` | no instruction | no instruction |
+| The deferred statement | runs once when the block ends | the same |
+| Size of the code | one copy of the statement for each place where the block ends | the same, but `opt` may combine copies |
+| Bytes in the stack frame | 0 | 0 |
+| Memory reserved on the heap | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
-| Checks inserted | none | none |
+| Checks added by the compiler | none | none |
 
-The cost is the size of the code. A block with three deferred calls and four `try` expressions holds each call five times: four failing exits and the closing brace. A long deferred statement is better written as one function that the `defer` calls.
+The cost is the size of the code. Suppose a block has three deferred calls and four calls with `try`. The block can end in five places: at each of the four `try` calls and at the closing brace. So the program contains each deferred call five times. If the deferred work is long, put it in a function and let the `defer` call that function.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- A `defer` belongs to its block, not to its function. One inside the block of an `if` or a loop runs when that block ends.
-- A `defer` runs only when control passed it. A `return` above it skips it, where `finally` covers its whole `try`.
-- An error is no exception, and nothing unwinds. A `defer` runs because its code stands at each exit.
+- A `defer` belongs to its block and not to the function. In the block of an `if` or a loop, it runs when that block ends.
+- A `defer` works only if the program has reached it. After a `return` above it, it does not run. A `finally` always covers its whole `try`.
+- An error in Anti is not an exception. The program does not search through the calling functions for a handler. A `defer` runs because its code is at every place where the block ends.
 
-For a C programmer:
+If you know C:
 
-- The deferred statement reads the variable at the exit. `defer delete(p);` frees what `p` holds then, so `p` is not reassigned in between.
-- The `if (failed)` before a cleanup label is a `defer` whose block tests a flag.
-- A deferred statement cannot jump. `return`, `fail`, `try` and a `break` or `continue` of a loop outside it are refused, so cleanup code never leaves its function early.
+- The deferred statement reads its variable when the block ends. `defer delete(p);` frees the object that `p` points to at that moment. So do not assign another pointer to `p` in between.
+- In C you may write `if (failed)` before a cleanup label. In Anti you write a `defer` with a block that checks a variable.
+- A deferred statement cannot jump away. `return`, `fail` and `try` are not allowed in it, and neither is a `break` or `continue` of a loop outside it. So a cleanup never leaves its function early.
 
-For a C++ programmer:
+If you know C++:
 
-- The order is that of destructors, last declared first.
-- A `defer` is not an object. It cannot be dismissed, as a scope guard can. A flag that its block tests does the same.
-- The result of a `return` is fixed before the deferred statements run, a struct as well as an `int`. A deferred statement that changes the local changes nothing for the caller.
+- The order is the same as for destructors: the last one declared runs first.
+- A `defer` is not an object, so you cannot cancel it as you can with a scope guard. Let its block check a variable instead.
+- The result of a `return` is read before the deferred statements run. This is true for a struct as well as for an `int`. If a deferred statement changes the local variable, the caller does not see it.
 
-## Paths that end a function
+## When a function needs a return
 
 ### In short
 
-With `-> int` in its header, a function promises an `int` on every path. The compiler follows each path to its end. It refuses the function when one ends without a `return`, so no caller reads a result that was never set.
+A function with `-> int` in its first line promises to return an `int`. The compiler checks this promise. It follows every path, which is every way through the function. If a path can reach the closing brace without a `return`, you get an error. So a caller can never receive a result that was not set.
 
 ```anti
 //! name: parcel
@@ -1634,39 +1780,46 @@ fn main() -> int
 18000 g costs 1325 cents
 ```
 
-`size_of_parcel` ends in an `if` with an `else`, and every branch returns. `cents` ends in a `switch` that names every value of `Size`, and every arm returns. So neither needs a `return` after it.
+`size_of_parcel` ends with an `if` that has an `else`, and each block returns a value. `cents` ends with a `switch` that has an arm for each value of `Size`, and each arm returns a value. So neither function needs another `return` at the end.
 
-The compiler reads the form of the code and not the numbers in it. Two `if` statements that together cover every case are refused. Write the second one as an `else`.
+The compiler looks only at the kind of statement. It does not work out what the conditions mean. If you write two separate `if` statements that together cover every number, it still gives an error. Write the second one as an `else`.
 
-Cost: none. The check runs in the compiler, and a path that cannot be taken gets no code.
+Cost: none. The compiler does this check, so nothing of it is left in the program. A path that can never be taken gets no instructions.
 
-### What you know
+### Compared with Java, C and C++
 
-Java refuses a method with a result that can complete normally, with "missing return statement", and treats `while (true)` without a `break` as a loop that never completes. C and C++ accept a function that falls off its end. The value the caller reads is then undefined, and a compiler warns with `-Wreturn-type` where it sees the path. C++ marks a function that never returns `[[noreturn]]`, and C11 `_Noreturn`.
+Java gives the error "missing return statement" when a method with a result can reach its end. It accepts `while (true)` without a `break` as a loop that never ends.
 
-### The feature
+C and C++ accept a function that ends without a `return`. The caller then reads a value that is undefined. A compiler warns about it with `-Wreturn-type` where it sees such a path. A function that never returns is marked `[[noreturn]]` in C++ and `_Noreturn` in C11.
 
-Each kind of function and of handler requires something at the end of every path, and the checker refuses a path that ends without it.
+### All the rules
 
-| Kind | Every path ends in | Message of the refusal |
+The rule depends on the kind of function. Some handlers and the `else` of a `let` have a similar rule. A handler is the block after `catch`. The table shows how every path must end, and which error you get otherwise.
+
+| Kind | Every path must end with | Error message |
 |---|---|---|
-| a function with a result, `may fail` or not | `return`, `fail` or a call that never returns | `` `f` can reach its end without `return` `` |
+| a function with a result, with or without `may fail` | `return`, `fail` or a call that never returns | `` `f` can reach its end without `return` `` |
 | an anonymous function with a result | the same | `` the anonymous function can reach its end without `return` `` |
 | a function that returns `never` | a call that never returns, or a `while true` without a `break` | `` `f` returns `never` and can reach its end `` |
-| the handler of a value, `let v = f() catch { }` | `yield`, `return`, `fail`, `break`, `continue` or a call that never returns | `` the handler of a value can reach its end without `yield` `` |
+| the handler of a call whose value you use, `let v = f() catch { }` | `yield`, `return`, `fail`, `break`, `continue` or a call that never returns | `` the handler of a value can reach its end without `yield` `` |
 | the `else` of a `let` | `return`, `fail`, `break`, `continue` or a call that never returns | `` the `else` of `let` must leave the block `` |
 
-A `may fail` function without a result may reach its end, which returns no error. The handler of a call statement, whose result nothing takes, may reach its end as well: `save(n) catch { };` goes on after the call. [Chapter 6]({{% relref "06-errors" %}}) describes handlers, and [chapter 7]({{% relref "07-optionals" %}}) the `else` of a `let`.
+Two kinds may reach their end:
 
-The checker reads the form of the last statement of a block, never the values. These forms end the path when the parts named end it:
+- A function that may fail and has no result. If it reaches its end, there was no error.
+- The handler of a call whose result you do not use. After `save(n) catch { };` the program continues with the next statement.
 
-- `return`, `fail`, and a call of a function that returns `never`, which [chapter 5]({{% relref "05-functions" %}}) describes.
-- A block and the block of a `let` that ends a handler, through their last statement.
-- An `if` with an `else`, through every branch and the `else`. An `if let` through its block and its `else`.
-- A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum alone, where it names every value.
-- `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
+[Chapter 6]({{% relref "06-errors" %}}) describes handlers, and [chapter 7]({{% relref "07-optionals" %}}) describes the `else` of a `let`.
 
-A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Each belongs to the innermost loop around the statement of the call. No handler stands in the condition of a `while` or in the bounds of a `for`, where a failing call is refused.
+The compiler looks at the last statement of a block, and never at the values. The path ends if this statement is one of the following:
+
+- `return`, `fail`, or a call of a function that returns `never`. [Chapter 5]({{% relref "05-functions" %}}) describes `never`.
+- A block whose last statement ends the path.
+- An `if` with an `else`, if every one of its blocks ends the path. For an `if let`, both its block and its `else` must do so.
+- A `switch`, if every arm and the `else` end the path. Without an `else` this works only for an enum, with an arm for every value.
+- `while true do { }`, if the body has no `break` that belongs to this loop. The condition must be the word `true` itself.
+
+A `break` or a `continue` also ends the path of a handler and of the `else` of a `let`, because both leave the statement. They work on the innermost loop around the statement with the call. The compiler does not accept a call that may fail in the condition of a `while` or in the bounds of a `for`. So it is always clear which loop is meant.
 
 ```anti
 //! name: ends
@@ -1763,9 +1916,13 @@ first_of 1 -1, count_ok 3
 stopping
 ```
 
-`turn` ends in a `switch` that names every value of `Dir`, and `first_zero` in a `while true` without a `break`. `main` ends in a call of `stop`, which returns `never`, so it needs no `return`.
+- `turn` ends with a `switch` that has an arm for every value of `Dir`. `turn {turn(Dir.West) as int}` prints 0, the number of `Dir.North`.
+- `first_zero` ends with a `while true` without a `break`. The only way out is the `return`.
+- In `doubled` the handler returns -1 from the whole function. In `halve` the handler uses `yield 0`, so `h` becomes 0 and the function continues.
+- In `count_ok` the handler skips the rest of the turn with `continue`. So only the three numbers that are not negative are counted.
+- `main` ends with a call of `stop`. `stop` returns `never`, so `main` needs no `return`.
 
-The checker refuses each of the following. Each could reach its end on some run, or the checker cannot tell from the form.
+The compiler does not accept the following examples. In each one, a path can reach the end in some run of the program, or the compiler cannot see that this is impossible.
 
 ```anti refused
 //! error: `sign` can reach its end without `return`
@@ -1879,11 +2036,13 @@ fn run() -> int
 }
 ```
 
-### How antic builds it
+In `sign`, the two `if` statements cover every number, but the compiler does not work that out. In `total`, the `break` in the handler has no loop around it.
 
-The checks cost nothing at run time: they decide which programs compile. What a program gains is that every path that remains ends in a `ret`, a call that never returns or a jump to code that runs.
+### How the compiler implements it
 
-Lowering ends the block after a form that ends the path, the exit of a `while true` or the join after the arms of a `switch`, with `unreachable`. No path reaches that block, so it needs no `return` and runs no deferred statement.
+The check only decides which programs compile, so it takes no time when the program runs. After the check, the compiler knows that each path ends in one of three ways. It ends in a `ret`, in a call that never returns, or in a jump to other code.
+
+Some blocks in the IR can never be reached. Examples are the code after a `while true` and the code after a `switch` whose arms all return. antic ends such a block with the instruction `unreachable`. The block needs no `return`, and it runs no deferred statement.
 
 ```ir excerpt=ends target=linux-x86_64 mode=dev
 export fn ends.turn(%0: i32) -> i32 range 0, 4 {
@@ -1900,9 +2059,15 @@ b9:
 }
 ```
 
-`b6` is the test of the last arm, `Dir.West`, and `b7` its `return`. `b8` is the path for a value that no arm names, and it jumps to `b9`, the join after the `switch`, which is `unreachable`. A dev build writes no instruction for that block, and no trap.
+This is the end of `turn`, and `%1` is the direction.
 
-A release build reads `unreachable` as a fact: no value other than the four reaches the `switch`.
+- `b6` is the check of the last arm. The number of `Dir.West` is 3.
+- `b7` is the `return` of that arm. It returns 0, the number of `Dir.North`.
+- `b8` would run for a value that has no arm. It jumps to `b9`, the code after the `switch`, which is `unreachable`.
+
+A dev build writes no instruction for `b9`. It also writes no instruction that would stop the program there.
+
+A release build uses `unreachable` as a fact. It assumes that the value of the `switch` is always one of the four.
 
 ```llvm excerpt=ends target=linux-x86_64 mode=release
 define internal noundef range(i32 0, 4) i32 @turn(i32 noundef %p0)
@@ -1916,46 +2081,53 @@ b6:                                               ; preds = %b0
   br label %common.ret
 ```
 
-The first three arms became `p0 + 1`. The last compare is no longer a branch: `llvm.assume` records that `p0` is 3 on that path, and the return is 0. The code for a value outside `Dir` is gone.
+For the first three directions the result is the number of the direction plus 1. The last comparison is no longer a branch. `llvm.assume` tells the optimizer that `%p0` is 3 on that path, and the function returns 0. The code for a value outside `Dir` is gone.
 
-A call of a function that returns `never` ends its block with `unreachable` in the same way, and the function carries the LLVM attributes `noreturn` and `cold`. "never" of [chapter 5]({{% relref "05-functions#never" %}}) shows both.
+A call of a function that returns `never` also ends its block with `unreachable`. LLVM marks such a function with `noreturn` and `cold`. "never" in [chapter 5]({{% relref "05-functions#never-functions-that-do-not-return" %}}) shows both.
 
-The fact holds as long as no value outside the enum reaches the `switch`. A value of an enum comes from its name, as `Dir.West`, from `n as Dir`, from a field of a union or from C. A dev build checks the `as` alone and stops the program with `value not declared by Dir: value 7`. A release build drops that check. A `switch` that receives such a value then runs code that assumes another. Every other use of the value has no defined result either, such as printing it.
+The assumption of the release build is right only if the value really is one of the enum. There are four ways to get a value of an enum:
 
-Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends` and `loops_forever` of `src/antic/sema_stmt.c` read the forms. `sema_check_function` of the same file gives the messages of a function, the `else` of a `let` is checked in `check_let`, and `refuse_handler_end` of `src/antic/sema_call.c` checks the handler of a value. `end_path` of `src/antic/lower_stmt.c` writes `unreachable`, and `src/antic/llvm_emit_function.c` writes `noreturn cold` on a function that returns `never`.
+- its name, as in `Dir.West`, which is always correct
+- a conversion of a number, `n as Dir`
+- a field of a union, where the same memory is used for more than one type
+- a value from C
+
+A dev build checks only the conversion with `as`. For a wrong number it stops the program with a message such as `value not declared by Dir: value 7`. A release build does not check it. If a `switch` receives a wrong value there, the program runs code that was made for another value. What happens then is not defined. The same is true for every other use of such a value, for example when you print it.
+
+In the source of the compiler: `stmt_returns`, `stmt_leaves`, `switch_ends` and `loops_forever` in `src/antic/sema_stmt.c` look at the statements. In the same file, `sema_check_function` gives the errors for a function, and `check_let` checks the `else` of a `let`. `refuse_handler_end` in `src/antic/sema_call.c` checks a handler. `end_path` in `src/antic/lower_stmt.c` writes `unreachable`. `src/antic/llvm_emit_function.c` writes `noreturn cold` for a function that returns `never`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| A path the checker proves is never taken | a block with no instruction | nothing, and the compare before it may go |
-| A call of a `never` function | the call | the call, on a path placed as cold |
-| Heap allocations | 0 | 0 |
+| A path that the compiler knows is never taken | a block without instructions | nothing, and the comparison before it may disappear too |
+| A call of a function that returns `never` | the call | the call, in a part of the code for paths that are rarely taken |
+| Memory reserved on the heap | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
-| Checks inserted | none of their own. `n as Dir` checks the value | none |
+| Checks added by the compiler | none for this rule. `n as Dir` checks the number | none |
 
-The check of `as` on an enum is the one that guards the fact. A dev build has it and a release build has not. No build checks a value that comes from a union or from C.
+Only the check of `as` protects a `switch` against a wrong value of an enum. A dev build has this check, and a release build does not. No build checks a value from a union or from C.
 
-The forms that end a path without a `return`:
+You can end a path without a `return` in these ways:
 
-- A `switch` on an enum without `else` ends the path and lets a release build drop the test of the last arm. A `switch` with an `else` that returns ends it too and keeps a path for every value.
-- `while true` ends the path where the loop leaves by `return` alone. A `while` with a condition needs a `return` after it, which costs nothing when no path reaches it.
-- A call of a `never` function ends a path that stops the program, as `io.exit`, `Error.fatal` or a function of the program that calls one of them.
+- Use a `switch` on an enum without `else`. A release build can then leave out the check of the last arm. A `switch` with an `else` that returns also ends the path, but it keeps code for every other value.
+- Use `while true` if you leave the loop only with a `return`. After a `while` with a condition you need a `return`. It costs nothing if the program can never get there.
+- Call a function that returns `never` if the program must stop. Examples are `io.exit`, `Error.fatal`, or a function of your own that calls one of them.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- The rule reads the form alone, as Java's does. `while n >= 0` that never ends still needs a `return` after it.
-- A `switch` on an enum that names every value ends the path. Java's switch statement needs a `default` for that.
+- The compiler looks only at the kind of statement, as in Java. After a loop such as `while n >= 0` you need a `return`, even if the loop never ends.
+- A `switch` on an enum with an arm for every value ends the path. In Java the `switch` statement needs a `default` for that.
 
-For a C programmer:
+If you know C:
 
-- A function with a result that can reach its end does not compile. No path returns an undefined value.
-- `if (x > 0) return 1; if (x <= 0) return 0;` is refused. The second test becomes an `else`.
-- A function that ends the program declares `-> never`, and every caller's path ends at the call.
+- A function with a result that can reach its end does not compile. So no path returns an undefined value.
+- `if (x > 0) return 1; if (x <= 0) return 0;` is not accepted. Write the second check as an `else`.
+- If a function ends the program, declare it with `-> never`. The compiler then knows that a path ends at every call of it.
 
-For a C++ programmer:
+If you know C++:
 
-- `-> never` is part of the type, not an attribute. The checker refuses a body of such a function that can reach its end.
-- A value of an enum outside its values comes from `as`, from a union or from C. A dev build checks the `as` alone. A release build assumes the values of a complete `switch`, as `std::unreachable()` after it would.
+- `-> never` is part of the type of the function and not an attribute. If the body of such a function can reach its end, the compiler gives an error.
+- A wrong value of an enum can come from `as`, from a union or from C. A dev build checks only the `as`. A release build assumes that a `switch` with an arm for every value never receives another one. In C++ you would tell the compiler this with `std::unreachable()` after the `switch`.

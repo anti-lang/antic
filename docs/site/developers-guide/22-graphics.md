@@ -1,43 +1,50 @@
 ---
 title: "Graphics"
-description: "A window, shapes, colours, movement, input, text, images and transforms with anti.graphics, tests of a drawing without a window, and a complete game."
-summary: "`anti.graphics` in steps: a window and the unit square, shapes and colours, movement with a fixed step, the keyboard and the mouse, text and fonts, images, a canvas that is moved and turned, tests without a window, what a frame does and costs, and one complete small game."
+description: "How to open a window and draw in it with anti.graphics: shapes, colours, movement, input, text, images, tests of a drawing, and a complete game."
+summary: "How to draw in a window with `anti.graphics`, step by step. You learn to draw shapes and texts, to move them, to read the keyboard and the mouse, and to test a drawing without a window. The chapter ends with one complete small game."
 date: 2026-12-23T12:00:00+01:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 220
 tags: [compilers, programming-languages]
 keywords: [graphics, window, drawing, raylib, animation, input, text, images, game loop, game]
 ---
 
-This chapter draws. It starts with an empty window and ends with a complete small game. The module is `anti.graphics`, and `import anti.graphics;` is all a program writes to use it. The package holds the library underneath, raylib, for all six targets, and the build links it. No option, no download and no set-up call is needed.
+In this chapter you learn to draw in a window. It starts with an empty window and ends with a complete small game. You use the module `anti.graphics`, and the only thing you need for it is the line `import anti.graphics;`.
 
-Each section adds one step and opens with "In short": what the step is for, a small program and its cost. Read those parts first if you are learning. The parts after them hold every rule, how the library works and its exact cost. [Chapter 23]({{% relref "23-audio" %}}) adds sound.
+The module does its work with raylib, a C library for games. raylib is part of the Anti package for all six targets, and the build links it into your program. You do not download anything, and you do not need an option or a set-up call.
+
+Each section adds one step. It opens with "In short", which tells what the step is for, shows a small program and says what it costs. If you are learning, read those parts first. The parts after them contain every rule, how the library works and the exact cost. [Chapter 23]({{% relref "23-audio" %}}) adds sound.
 
 | You want to | Section |
 |---|---|
 | open a window and choose its size | [A window](#a-window) |
 | draw a picture and choose its colours | [Shapes and colours](#shapes-and-colours) |
-| let something move at one speed on every screen | [Movement with a fixed step](#movement-with-a-fixed-step) |
+| let something move at the same speed on every screen | [Movement with a fixed step](#movement-at-the-same-speed-on-every-computer) |
 | react to the keyboard, the mouse or a gamepad | [Keys and mouse](#keys-and-mouse) |
 | write a score or a menu | [Text and fonts](#text-and-fonts) |
 | show a picture from a file | [Images](#images) |
-| draw a thing at any place, size and angle | [Moving the canvas](#moving-the-canvas) |
-| check a drawing without a window | [Tests of a drawing](#tests-of-a-drawing) |
-| know what a frame does and costs | [A frame](#a-frame) |
+| draw an object at any place, size and angle | [Moving the canvas](#moving-the-canvas) |
+| check a drawing without a window | [Tests of a drawing](#testing-what-you-draw) |
+| know what happens in a frame and what it costs | [A frame](#a-frame) |
 | read a whole game | [A complete game](#a-complete-game) |
 
-Four rules hold in the whole chapter. A position is a part of a square and never a pixel. Each frame draws the whole picture again. One thread, the main one, opens the window and draws. A frame allocates no memory.
+Four rules apply in the whole chapter.
 
-The programs use structs of [chapter 8]({{% relref "08-structs-enums" %}}), arrays of [chapter 12]({{% relref "12-memory" %}}) and the `tests` blocks of [chapter 19]({{% relref "19-tests" %}}). Copy a program into a file with the name in its first line, such as `hello_window.anti`, and build it with `antic hello_window.anti`.
+- You give a position as a part of a square, for example 0.5 for the middle. You never give it in pixels.
+- The program draws the whole picture again for every frame. A frame is one picture on the screen.
+- Only the main thread opens the window and draws. The main thread is the one that runs `main`.
+- Drawing a frame reserves no memory.
 
-Many programs here end with a `tests` block, and `anti test flower.anti` runs the one of `flower.anti`. Under `anti test` no window opens. The drawing goes into a list that the test reads, so a test can print where a shape stands. [Tests of a drawing](#tests-of-a-drawing) describes that list.
+The programs use structs from [chapter 8]({{% relref "08-structs-enums" %}}), arrays from [chapter 12]({{% relref "12-memory" %}}) and the `tests` blocks from [chapter 19]({{% relref "19-tests" %}}). Copy a program into a file with the name in its first line, such as `hello_window.anti`. Then build it with `antic hello_window.anti`.
+
+Many programs here end with a `tests` block. For example, `anti test flower.anti` runs the tests in `flower.anti`. `anti test` opens no window. Instead, it records what the program draws in a list. A test can read that list and check, for example, where a shape was drawn. [Tests of a drawing](#testing-what-you-draw) describes the list.
 
 ## A window
 
 ### In short
 
-A program opens a window, and a loop then runs once for each picture that the screen shows. Such a picture is a frame. The loop draws the frame from nothing, and it ends when the user closes the window. This program shows a pink circle on a light grey ground.
+A program opens a window and then runs a loop. The loop runs once for every picture that the screen shows. Such a picture is called a frame. In every turn, the loop draws the whole frame again. The loop stops when the user closes the window. This program shows a pink circle on a light grey background.
 
 ```anti built
 //! name: hello_window
@@ -54,35 +61,45 @@ fn main() -> int
 }
 ```
 
-Build it with `antic hello_window.anti` and start `./hello_window`. The escape key or the close button ends it.
+Build it with `antic hello_window.anti` and start `./hello_window`. The escape key or the close button closes the window.
 
-`f` is a `Canvas`, the thing you draw on, and each frame gives a new one. The window closes when the loop ends, so the program does not close it.
+`graphics.open("Hello")` opens a window with the title "Hello". If no window can be opened, `catch fatal` stops the program with a message.
 
-`xy(0.5, 0.5)` is the middle of the window, whatever its size is. `catch fatal` ends the program with a message where no window opens. A program that prints and reads lines needs no window, and `anti.io` of [chapter 1]({{% relref "01-getting-started" %}}) is enough for it.
+In the loop, `f` is a `Canvas`. A canvas is the object that you draw on, and you get a new one for each frame. The program first fills the window with a light grey, and then draws the circle. `xy(0.5, 0.5)` is the middle of the window, whatever the size of the window is. The window closes when the loop ends, so the program does not have to close it.
 
-Cost: raylib in the executable. The window makes its memory when it opens, and a frame allocates nothing.
+If your program only prints and reads lines, you need no window. `anti.io` from [chapter 1]({{% relref "01-getting-started" %}}) is enough.
 
-### What you know
+Cost: the executable contains the used parts of raylib. Memory is reserved when the window opens, but not when a frame is drawn.
 
-In C a window takes a library such as SDL, GLFW or raylib, its headers and its flags for the linker. Java has Swing and JavaFX, whose program hands control to an event loop and draws in callbacks. In all of them a position is a pixel, so a program looks different on every screen until it does the arithmetic itself.
+### Compared with Java, C and C++
 
-### The feature
+In C you need a library to open a window, such as SDL, GLFW or raylib. You also need its header files and the right options for the linker. The linker is the tool that joins the parts of a program into one executable.
 
-The parts of `hello_window` are these.
+Java has Swing and JavaFX. There you hand control to an event loop, and the library calls your code when it is time to draw.
 
-- `import anti.graphics.{xy};` makes `xy` visible without the name of its module. It makes `graphics` visible as well, as a plain import does.
-- `graphics.open(title)` opens a window of two thirds of the monitor, in its centre.
-- `for f in w.frames()` runs once per frame, as often as the screen shows one. `f` is the canvas of that frame, the value that has all the functions for drawing. What the body draws appears when the body ends.
-- Each frame starts with `f.clear(color)` and draws everything again. What must live from one frame to the next is a variable before the loop.
-- The end of the loop closes the window.
+In all of them, you give a position in pixels. Screens have different numbers of pixels, so the same program looks different on every screen. You have to correct that with your own calculations.
+
+### All the rules
+
+These are the parts of `hello_window`.
+
+- `import anti.graphics.{xy};` lets you write `xy` without the name of its module. It also makes `graphics` available, as a plain import does.
+- `graphics.open(title)` opens a window in the centre of the monitor. Its size is two thirds of the monitor.
+- `for f in w.frames()` runs once per frame, as often as the screen shows a new picture. `f` is the canvas of that frame, and all functions for drawing belong to it. The user sees what you drew when the body of the loop ends.
+- Each frame starts with `f.clear(color)` and draws everything again. If you want to remember something from one frame to the next, store it in a variable that you declare before the loop.
+- The window closes at the end of the loop.
 
 ### The unit square
 
-Every position and size is in units of a square. It is the largest square that fits the window, and it stands in the centre. Its top left corner is `(0.0, 0.0)` and its bottom right corner `(1.0, 1.0)`, so y points down. One unit is the same length on both axes, so a circle is round in every window.
+A window can have any size and shape, and the user can change it. That is why you do not draw in pixels. All positions and sizes are given in units of a square. This is the largest square that fits in the window, and it is in the centre of the window.
 
-A window that is wider than high shows more at the left and the right of the square. One that is higher than wide shows more above and below it. `f.bounds` is the rectangle of the whole window in the same units. `f.pixel` is the length of one pixel, for a line that is as thin as the screen allows.
+The top left corner of the square is `(0.0, 0.0)` and the bottom right corner is `(1.0, 1.0)`. So `y` becomes larger when you go down. One unit is equally long in both directions, so a circle is round in every window.
 
-The next module puts a badge into the top right corner of the window, and prints what three windows show.
+If the window is wider than it is high, it also shows a part to the left and to the right of the square. If it is higher than it is wide, it shows a part above and below the square.
+
+Two fields of the canvas help you with this. `f.bounds` is the rectangle of the whole window, in the same units. `f.pixel` is the length of one pixel, which you can use to draw the thinnest line that the screen can show.
+
+The next module draws a badge in the top right corner of the window. Its test opens three windows of different sizes and prints what each of them shows.
 
 ```anti tested
 //! name: corner
@@ -132,11 +149,13 @@ ok corner.the_badge_stands_in_the_corner_of_every_window
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-The badge is at another place in units each time and always in the corner. Put what belongs to an edge at `f.bounds`, such as a score. Keep the game itself inside the square, which every window shows whole.
+The first window is wider than it is high, so `x` runs from -0.39 to 1.39 instead of from 0.00 to 1.00. The second one is higher than it is wide, so there `y` starts below 0.00. The third is a square and shows exactly the unit square.
+
+The function `badge` calculates its place from `c.bounds`. The badge therefore has another position in each window, but it is always in the corner. Use `f.bounds` in this way for everything that belongs at an edge of the window, such as a score. Draw the game itself inside the unit square, because every window shows the whole square.
 
 ### The size and the flags
 
-`graphics.open(title)` is short for `graphics.Window { }` and `start(title)`. A program that wants another window writes the literal and names what it changes.
+`graphics.open(title)` is a short form. It makes a `graphics.Window { }` with the default values and calls `start(title)` on it. If you want another kind of window, make the `Window` yourself and set the fields that you want to change.
 
 ```anti
 import anti.graphics;
@@ -151,36 +170,38 @@ fn run() may fail
 }
 ```
 
+This window is 800 by 600 points, and the user cannot change its size. A point is the unit in which the operating system measures windows. A dense screen, such as the Retina screen of a Mac, has two pixels per point in each direction.
+
 | Field | Default | Meaning |
 |---|---|---|
-| `width`, `height` | 0, which is two thirds of the monitor | the size in screen points, at most that of the monitor |
-| `resizable` | `true` | the user may change the size |
-| `vsync` | `true` | a frame waits for the screen |
-| `highdpi` | `true` | the window has every pixel of a dense screen |
-| `msaa` | `true` | edges are smoothed over four samples |
-| `fullscreen` | `false` | the window takes the monitor for itself |
+| `width`, `height` | 0, which is two thirds of the monitor | the size in screen points, at most the size of the monitor |
+| `resizable` | `true` | the user can change the size |
+| `vsync` | `true` | a frame waits until the screen is ready for the next picture |
+| `highdpi` | `true` | the window uses every pixel of a dense screen |
+| `msaa` | `true` | edges look smooth, because four samples are taken for each pixel |
+| `fullscreen` | `false` | the window takes over the whole monitor |
 | `maximized` | `false` | the window opens maximized |
-| `borderless` | `false` | the window has no border and the size of the monitor |
+| `borderless` | `false` | the window has no border and is as large as the monitor |
 
-A point is the unit in which the system measures its windows. A dense screen, such as the Retina screen of a Mac, has two pixels per point on each axis.
+With `fullscreen`, `maximized` or `borderless`, the values of `width` and `height` are not used at first. If the window later leaves `maximized` or `borderless`, it gets that size.
 
-`fullscreen`, `maximized` and `borderless` do not use `width` and `height`. A window that leaves `maximized` or `borderless` takes that size.
+The size in points only matters for the window. You still draw in units of the square.
 
-The size in points matters to the window alone. The drawing is in units of the square whatever the size is.
+These are the functions of a window.
 
-| Function of the window | Does |
+| Function | What it does |
 |---|---|
-| `start(title)` | opens the window, and may fail |
-| `frames()` | gives the canvas of each frame to a `for` |
-| `close()` | closes the window before the loop ends by itself |
-| `time()` | gives the seconds since the window opened, as an `f64` |
-| `frame_time()` | gives the seconds that the last frame took, as an `f32` |
-| `set_target_fps(n)` | draws at most `n` frames a second |
+| `start(title)` | opens the window. It can fail |
+| `frames()` | gives the `for` loop the canvas of each frame |
+| `close()` | closes the window before the loop has ended |
+| `time()` | returns the seconds since the window opened, as an `f64` |
+| `frame_time()` | returns the seconds that the last frame took, as an `f32` |
+| `set_target_fps(n)` | limits the program to at most `n` frames per second |
 | `toggle_borderless()` | switches to a borderless window of the size of the monitor, and back |
-| `screen_width()`, `screen_height()` | give the size of the window in points, and 0 before it opens |
-| `monitor_width()`, `monitor_height()` | give the size of the monitor in points |
+| `screen_width()`, `screen_height()` | return the size of the window in points, or 0 before it is open |
+| `monitor_width()`, `monitor_height()` | return the size of the monitor in points |
 
-A program may ask for the size of the monitor before it opens its window. That call opens the window hidden, with the flags that the fields hold then, and `start` shows it. Set `width` and `height` after the question, and every other field before it. `start` fails for a flag that changed in between, and its message names the field.
+You can ask for the size of the monitor before you open the window. This is useful if the size of your window depends on it, as here.
 
 ```anti
 import anti.graphics.{Window};
@@ -195,17 +216,19 @@ fn half() -> Window may fail
 }
 ```
 
+The call of `monitor_width()` already creates the window, but keeps it hidden. It uses the flags that the fields contain at that moment. `start` then makes the window visible. For this reason, set `width` and `height` after you ask for the monitor size, and set all other fields before it. If another field changed in between, `start` fails, and its message names the field.
+
 ### When no window opens
 
-`open` and `start` may fail for three reasons.
+`open` and `start` can fail for three reasons.
 
 | Error | Reason |
 |---|---|
-| `graphics.NoDisplay` | the system gives no window, as on a server without a display |
-| `graphics.NotMainThread` | the call stands on another thread than the main one |
-| a plain `Error` | a window is open already, or a flag changed after a question about the monitor |
+| `graphics.NoDisplay` | the system cannot give the program a window, for example on a server without a display |
+| `graphics.NotMainThread` | the call was made on another thread than the main thread |
+| a plain `Error` | a window is already open, or a flag changed after you asked for the monitor size |
 
-A program that has something else to do without a window asks for the type with `as?`.
+Some programs want to do something else when there is no display. Such a program checks the type of the error with `as?`.
 
 ```anti built
 //! name: open_or_say
@@ -227,13 +250,17 @@ fn main() -> int
 }
 ```
 
+Here the variable `missing` only has a value if the error is a `NoDisplay`. In that case the program prints a message of its own. In every case it returns 1, so that the caller knows that it failed.
+
 ### How it works
 
-A `Window` is a struct with the flags, the size and a handle. A handle is a number that names an entry of a table in the runtime, as that of a file in [chapter 14]({{% relref "14-files-time-system" %}}) is. A copy of an open window names the same window. A call on one that was closed ends the program with `stale handle in` and the name of the function, in both modes.
+A `Window` is a struct that contains the flags, the size and a handle. A handle is a number that refers to an entry in a table of the runtime. The runtime is the library that is part of every Anti program. A file in [chapter 14]({{% relref "14-files-time-system" %}}) uses the same kind of handle.
 
-raylib draws through OpenGL, the interface of the system to the graphics card. It holds one window at a time, so a program does as well. After the window closed, the program may open the next one. That one cannot turn off `highdpi` or `msaa` when the first had them, since raylib keeps both. The end of the program closes what is still open.
+If you copy an open window, the copy refers to the same window. If you use a window that was already closed, the program stops. The message starts with `stale handle in`, followed by the name of the function. This happens in dev builds and in release builds.
 
-raylib writes what it does to the standard output, in lines that start with `INFO:` or `WARNING:`. A program stops the `INFO:` lines before it opens the window. `LOG_NONE` in place of `LOG_WARNING` stops the warnings as well.
+raylib draws with OpenGL, the interface through which programs talk to the graphics card. raylib can only have one window at a time, so your program can have only one as well. After the window has closed, you can open another one. One restriction applies then. If the first window had `highdpi` or `msaa` turned on, the next window cannot turn it off, because raylib keeps both settings. When the program ends, it closes everything that is still open.
+
+raylib writes messages about what it does to the standard output. These lines start with `INFO:` or `WARNING:`. Call the next function before you open the window to hide the `INFO:` lines. Use `LOG_NONE` instead of `LOG_WARNING` if you want to hide the warnings too.
 
 ```anti
 import anti.c;
@@ -245,36 +272,43 @@ fn quiet()
 }
 ```
 
-`anti.raylib` binds the whole of raylib, for a program that needs more than `anti.graphics` has. Examples are a shader, a camera in three dimensions and a picture that is drawn into another picture.
+The module `anti.raylib` gives you all functions of raylib. Use it when you need more than `anti.graphics` offers. Examples are a shader, a camera in three dimensions, or a picture that is drawn into another picture. A shader is a small program that runs on the graphics card.
 
-The build differs per system in two ways. On a Mac the linker reads the frameworks of Apple from the Command Line Tools. Their licence keeps them out of the package. A program with a window for Linux links glibc and needs the OpenGL and X11 libraries of the system. Chapters [20]({{% relref "20-targets" %}}) and [17]({{% relref "17-c-interop" %}}) hold the detail.
+The build is different on two systems.
+
+- On a Mac, the linker needs the frameworks of Apple, which are the libraries of macOS. It reads them from the Command Line Tools, because their licence does not allow Anti to include them in the package.
+- A program with a window for Linux links with glibc, the usual C library of Linux. It needs the OpenGL and X11 libraries of the system.
+
+Chapters [20]({{% relref "20-targets" %}}) and [17]({{% relref "17-c-interop" %}}) give the details.
 
 ### What it costs
 
-| Cost | Count |
+The heap is the memory that a program reserves and frees while it runs. A lock makes sure that only one thread at a time uses something, and taking it costs a little time.
+
+| What | Cost |
 |---|---|
-| The executable | the parts of raylib that the program reaches. `hello_window` is 527,472 bytes in a release build for macos-arm64, and a program that prints one line is 51,408 |
-| A `Window` | 40 bytes, and one struct on the heap behind its handle |
-| Opening a window | the heap blocks of raylib and of the system, once |
-| A call on the open window | one compare of the handle, with no lock |
-| A frame | no heap allocation. [A frame](#a-frame) counts the rest |
+| The executable | the parts of raylib that the program uses. `hello_window` is 527,632 bytes in a release build for macos-arm64. A program that prints one line is 51,520 bytes. Both were measured with antic 0.3.0 |
+| A `Window` | 40 bytes, and one struct on the heap that its handle refers to |
+| Opening a window | raylib and the system reserve memory, once |
+| A call on the open window | one comparison of the handle, without a lock |
+| A frame | no memory is reserved on the heap. [A frame](#a-frame) lists the other costs |
 
-The choice: `graphics.open` is right for a program that takes any window. Write the `Window` literal where the size or a flag matters.
+Which form to use: call `graphics.open` if the default window is good enough. Write a `Window` literal if you want to choose the size or a flag.
 
-### Pitfalls
+### What to watch out for
 
-- A position in pixels, as raylib takes, draws far outside the window. The window ends near 1.0.
-- A frame without `clear` starts with what the memory of the graphics card held before, often an older frame.
-- `break` leaves the loop and keeps the window. `w.close()` or the end of the program closes it.
-- A window opens on the main thread alone. macOS asks for that, and Anti asks for it on every system.
-- The escape key closes the window. A game that uses it for a menu calls `rl.SetExitKey(0)` of `anti.raylib` after the window opened.
-- F12 saves a picture of the window as `screenshot000.png`, and the next one as `screenshot001.png`, in the directory in which the program started. raylib does so by itself, so give F12 no other meaning.
+- Do not give positions in pixels, as you do with raylib. The window ends near 1.0, so a position such as 200 is far outside it.
+- Call `clear` in every frame. Otherwise the frame starts with whatever was still in the memory of the graphics card, which is often an older frame.
+- `break` leaves the loop but does not close the window. The window closes when you call `w.close()`, or when the program ends.
+- You can only open a window on the main thread. macOS requires this, and Anti requires it on every system.
+- The escape key closes the window. If your game uses this key for a menu, call `rl.SetExitKey(0)` from `anti.raylib` after the window has opened.
+- F12 saves a picture of the window, because raylib has this built in. The first file is `screenshot000.png` and the next one is `screenshot001.png`. The files are written to the directory from which the program was started. So do not use F12 for something else.
 
 ## Shapes and colours
 
 ### In short
 
-A canvas has a function for each shape: rectangles, circles, lines, triangles and a few more. A later shape covers an earlier one, as paint does. The next module draws a house in four shapes. Its test draws the house without a window and prints what the canvas received.
+A canvas has a function for each shape: rectangles, circles, lines, triangles and a few more. A shape that you draw later covers what is already there, as with paint. The next module draws a house with four shapes. Its test draws the house without a window, and prints what was drawn.
 
 ```anti tested
 //! name: house
@@ -315,48 +349,54 @@ ok house.a_house_has_four_parts
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-To see the house, call `house(f)` in the loop of `hello_window`, after `clear`. A function that takes a `Canvas` and draws one thing can be used in any frame. That is the usual way to divide a picture.
+The function `house` draws the wall, the roof, the door and a round window, in that order. The door and the round window must come after the wall, because otherwise the wall would cover them. The output shows the same four shapes in the same order, each with its position.
 
-Cost: a rectangle is four corners for the graphics card, and a circle takes 20 at a radius of 10 pixels and 128 at one of 400. No shape allocates.
+To see the house on the screen, call `house(f)` in the loop of `hello_window`, after `clear`. The function has a parameter of the type `Canvas`, so you can use it in any frame. It is common to divide a picture in this way, with one function for each object.
 
-### What you know
+Cost: the graphics card receives four corners for a rectangle. For a circle it receives 20 corners at a radius of 10 pixels, and 128 at a radius of 400 pixels. No shape reserves memory.
 
-A `Graphics2D` of Java holds a current colour and a current stroke, which each call uses until the next one changes them. SDL in C works the same way with its renderer. A canvas of Anti holds no such state: each call takes the colour and the thickness it needs.
+### Compared with Java, C and C++
 
-### The feature
+In Java, a `Graphics2D` remembers a current colour and a current stroke, which is the style of the lines. Every call uses them until you set another one. The renderer of SDL in C works the same way. A canvas in Anti does not remember such settings. You pass the colour and the thickness in every call that needs them.
 
-| Function of the canvas | Draws |
+### All the rules
+
+| Function of the canvas | What it draws |
 |---|---|
-| `clear(color)` | the whole window in one colour, over all that was drawn before |
+| `clear(color)` | fills the whole window with one colour, and covers everything drawn before |
 | `rect(r, color)` | a filled rectangle |
-| `rect_lines(r, thick, color)` | the edges of a rectangle, inside it |
-| `rect_gradient_v(r, top, bottom)` | a rectangle from one colour at its top to another at its bottom |
-| `circle(at, radius, color)` | a filled circle about `at` |
-| `circle_lines(at, radius, color)` | the edge of a circle, in the thinnest line |
-| `circle_gradient(at, radius, inner, outer)` | a circle from one colour in its centre to another at its edge |
-| `ellipse(at, rx, ry, color)` | a filled ellipse about `at` |
-| `line(a, b, thick, color)` | a line |
-| `triangle(a, b, c, color)` | a filled triangle, with its corners in any order |
-| `poly(at, sides, radius, degrees, color)` | a filled polygon of equal sides, turned by `degrees`. Fewer than 3 `sides` count as 3 |
+| `rect_lines(r, thick, color)` | the edges of a rectangle. The lines are inside the rectangle |
+| `rect_gradient_v(r, top, bottom)` | a rectangle that changes from one colour at the top to another at the bottom |
+| `circle(at, radius, color)` | a filled circle with its centre at `at` |
+| `circle_lines(at, radius, color)` | the edge of a circle, as the thinnest possible line |
+| `circle_gradient(at, radius, inner, outer)` | a circle that changes from one colour in the centre to another at the edge |
+| `ellipse(at, rx, ry, color)` | a filled ellipse with its centre at `at` |
+| `line(a, b, thick, color)` | a line from `a` to `b` |
+| `triangle(a, b, c, color)` | a filled triangle. The corners can be in any order |
+| `poly(at, sides, radius, degrees, color)` | a filled polygon with equal sides, turned by `degrees`. If `sides` is less than 3, it counts as 3 |
 | `square(color)` | the unit square of the canvas |
-| `text(at, size, f, color)` | a text whose top left corner is `at` |
-| `text_ex(font, at, size, f, color)` | a text in a font of the program |
-| `texture(t, at, width, tint)` | an image whose top left corner is `at` |
+| `text(at, size, f, color)` | a text with its top left corner at `at` |
+| `text_ex(font, at, size, f, color)` | a text in a font that you loaded |
+| `texture(t, at, width, tint)` | an image with its top left corner at `at` |
 
-A point or a size is a `Vec2` with the fields `x` and `y`, and `xy(x, y)` makes one. A rectangle is `Rect { x: 0.1, y: 0.1, width: 0.3, height: 0.2 }`, from its top left corner. Every number is an `f32`, and a literal such as `0.1` takes that type by itself. An `int` needs `as f32`.
+A position or a size is a `Vec2`, a struct with the fields `x` and `y`. The function `xy(x, y)` makes one. A rectangle is a `Rect`, such as `Rect { x: 0.1, y: 0.1, width: 0.3, height: 0.2 }`. Its `x` and `y` are the position of its top left corner.
 
-A colour has four numbers from 0 to 255: red, green, blue and alpha. Alpha 255 covers what lies below, and 0 is invisible. A colour comes from one of these.
+All these numbers have the type `f32`. A literal such as `0.1` gets that type automatically. You must convert an `int` with `as f32`.
 
-| Form | Gives |
+A colour consists of four numbers from 0 to 255: red, green, blue and alpha. The alpha says how much the colour covers. With alpha 255 it covers everything below it, and with alpha 0 it is invisible. These are the ways to get a colour.
+
+| You write | You get |
 |---|---|
-| `graphics.RED` | a named colour |
-| `graphics.hex(0xFF8800FF)` | the colour of eight hexadecimal digits, the last two of which are the alpha |
-| `graphics.hsv(hue, saturation, value)` | the colour of a hue from 0.0 to 360.0. The other two run from 0.0 to 1.0 |
-| `c.fade(0.5)` | `c` with half the alpha of a full colour |
-| `a.lerp(b, t)` | the colour `t` of the way from `a` to `b` |
-| `c.brightness(k)` | a lighter `c` for a `k` up to 1.0, and a darker one down to -1.0 |
+| `graphics.RED` | a colour with a name |
+| `graphics.hex(0xFF8800FF)` | the colour of eight hexadecimal digits. The last two are the alpha |
+| `graphics.hsv(hue, saturation, value)` | the colour for a hue from 0.0 to 360.0. The other two numbers go from 0.0 to 1.0 |
+| `c.fade(0.5)` | the colour `c` with half of the full alpha |
+| `a.lerp(b, t)` | a colour between `a` and `b`. With `t` as 0.0 you get `a`, and with 1.0 you get `b` |
+| `c.brightness(k)` | a lighter `c` if `k` is between 0.0 and 1.0, and a darker one if `k` is between -1.0 and 0.0 |
 
-The names are those of raylib.
+`hsv` describes a colour in another way than red, green and blue. The hue is the place on the colour circle: 0.0 is red, 120.0 is green and 240.0 is blue. The saturation says how strong the colour is, and the value says how bright it is.
+
+The names of the colours are the names that raylib uses.
 
 | Group | Names |
 |---|---|
@@ -366,7 +406,7 @@ The names are those of raylib.
 | Purples and browns | `PURPLE`, `VIOLET`, `DARKPURPLE`, `BEIGE`, `BROWN`, `DARKBROWN` |
 | No colour | `BLANK`, whose alpha is 0 |
 
-The functions of a colour need no window, so a program can print what they give.
+The functions for colours do not need a window. The next program prints the four numbers of a few colours.
 
 ```anti
 //! name: colours
@@ -401,7 +441,9 @@ dark        51  95 127 255
 green        0 255   0 255
 ```
 
-`fade`, `lerp` and `brightness` are functions of a place in memory, and a constant has none. The compiler refuses `graphics.RED.fade(0.5)`. Give the colour a name first, as `day` above.
+The columns of the output are red, green, blue and alpha. "dusk" is halfway between "day" and "night". "glass" has the same red, green and blue as "day", but its alpha is 63 instead of 255.
+
+You can call `fade`, `lerp` and `brightness` only on a colour that is stored in memory, such as a variable. A constant is not stored anywhere, so the compiler gives an error for `graphics.RED.fade(0.5)`. Put the colour in a variable first, as the program above does with `day`.
 
 ```anti refused
 //! error: calling `Color.fade` needs a place
@@ -412,44 +454,48 @@ let half = graphics.RED.fade(0.5);
 
 ### How it works
 
-Each function of the canvas calls the function of raylib under it, whose name stands in its documentation: `rect` is `DrawRectangleRec`. raylib writes the corners of the shape into a buffer. A corner is a position, a colour and a place in an image. The graphics card fills the triangles between the corners when the frame ends.
+Each function of the canvas calls a function of raylib. Its documentation gives the name of that function. For example, `rect` calls `DrawRectangleRec`.
 
-A circle is a polygon with as many sides as its size needs: no point of its edge is more than half a pixel off. A circle with a radius of 10 pixels has 10 sides, one of 100 pixels has 32 and one of 400 pixels has 63.
+raylib writes the corners of the shape into a buffer, which is a block of memory where they wait. For each corner it stores a position, a colour and a place in an image. When the frame ends, the graphics card fills the triangles between the corners.
+
+A circle is drawn as a polygon. The number of sides depends on the size. The library calculates it with the rule of raylib, so that the edge is at most half a pixel away from the real circle. A circle with a radius of 10 pixels has 10 sides. With a radius of 100 pixels it has 32 sides, and with 400 pixels it has 63.
 
 ### What it costs
 
-raylib counts four corners as one quad. The buffer has room for 8,192 of them.
+raylib counts four corners as one quad. The buffer has room for 8,192 quads. This table shows how many corners each shape needs.
 
 | Shape | Corners |
 |---|---|
 | `rect`, `square`, `triangle`, `rect_gradient_v`, `texture` | 4 |
 | `rect_lines` | 16 |
 | `line` | 6 |
-| `circle` | 4 for every two sides, and 4 for the last one of an odd number |
+| `circle` | 4 for every two sides. If the number of sides is odd, the last side also needs 4 |
 | `poly` | 4 for each side |
 | `circle_lines` | 2 for each side |
-| `ellipse`, `circle_gradient` | 108 at every size |
-| `text`, `text_ex` | 4 for each character that shows |
-| `clear` | none. The shapes before it go to the card, which then fills the window itself |
+| `ellipse`, `circle_gradient` | 108, whatever the size is |
+| `text`, `text_ex` | 4 for each visible character |
+| `clear` | none. raylib first sends the earlier shapes to the graphics card, and the card then fills the window itself |
 
-A `Color` is 4 bytes, a `Vec2` 8 and a `Rect` 16. No function of the table allocates. `text_ex` and `texture` look their font or image up in the table of the handles, under its lock. The others take none.
+A `Color` is 4 bytes, a `Vec2` is 8 bytes and a `Rect` is 16 bytes. No function in the table reserves memory. `text_ex` and `texture` look up the font or the image in the table of handles, and they lock that table while they do so. The other functions use no lock.
 
-The choice: a rectangle is the cheapest shape and an image costs as much. A drawing of a hundred circles that never changes costs less as one image.
+Which form to use: a rectangle is the cheapest shape, and an image costs as much as a rectangle. If you have a drawing of a hundred circles that never changes, it is cheaper to draw it as one image.
 
-### Pitfalls
+### What to watch out for
 
-- The order of the calls is the order of the layers. Draw the background first and the score last.
-- `circle_lines` has no thickness. A ring of a given width is a large circle with a smaller one of the background in it.
-- `f.rect(Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, color)` leaves the sides of a wide window as they were. `clear(color)` or `rect(f.bounds, color)` fills all of it.
-- A `line` of the thickness 0.0 draws nothing, and neither does a round shape of the radius 0.0 or less. The thinnest line is `f.pixel` thick.
+- The order of the calls decides what is on top. Draw the background first and the score last.
+- `circle_lines` has no parameter for the thickness. To draw a thick ring, draw a large circle, and then a smaller one in the colour of the background on top of it.
+- `f.rect(Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, color)` fills only the unit square. In a wide window, the parts to the left and right of the square do not change. Use `clear(color)` or `rect(f.bounds, color)` to fill the whole window.
+- A `line` with the thickness 0.0 draws nothing. A round shape with a radius of 0.0 or less also draws nothing. The thinnest line that you can draw has the thickness `f.pixel`.
 
-## Movement with a fixed step
+## Movement at the same speed on every computer
 
 ### In short
 
-A thing moves when each frame draws it a little further. How far must not depend on the screen, since one screen shows 60 frames a second and another 144. So a game takes steps of one fixed length, such as a 60th of a second. Each frame takes as many steps as the time since the last one asks for.
+To make something move, you draw it at a slightly different place in every frame. But how far should it move per frame? One screen shows 60 frames per second and another shows 144. If the distance per frame is fixed, the game runs faster on the second screen.
 
-This program lets a ball fall for one second at four frame rates, and needs no window for it. It computes the way once by the length of each frame, and once by fixed steps.
+Games solve this by calculating the movement in steps that all have the same length, such as a 60th of a second. In each frame, the program checks how much time has passed since the last one. It then does as many steps as fit in that time.
+
+The next program shows why this matters. A ball falls for one second, at four different frame rates. The program calculates how far it falls in two ways: once with the length of each frame, and once with fixed steps. It needs no window.
 
 ```anti
 //! name: steps
@@ -516,17 +562,21 @@ fn main() -> int
 240 frames: 1.0042 by frame, 1.0167 in 60 steps
 ```
 
-By frame, every rate ends at another height. By steps, all four end at the same one, so the game is one game on every screen. `left` holds the time for which no step was taken yet. It starts at half a step, so that rounding never adds or loses a step at the end.
+The column "by frame" shows a different distance for every frame rate. With steps, all four distances are the same, so the game behaves the same on every screen.
 
-Cost: an addition and a compare per frame. Each step adds a subtraction, a compare and its own work, 60 times a second.
+In `by_step`, the variable `left` contains the time for which no step has been done yet. It starts at half a step. Without that, a rounding error could add or lose a step at the end.
 
-### What you know
+Cost: one addition and one comparison per frame. Each step costs a subtraction, a comparison and the work of the step itself, 60 times a second.
 
-A program that moves a thing by a fixed amount per frame runs twice as fast on a screen of 120 frames a second. The common repair is to multiply each speed by the time of the last frame. The game then depends on the frames in another way. One long frame moves a ball through a wall, and no two runs are the same.
+### Compared with Java, C and C++
 
-### The feature
+Suppose a program moves something by a fixed distance in each frame. At 120 frames per second it then runs twice as fast as at 60. The common solution is to multiply every speed by the time of the last frame.
 
-`w.frame_time()` is the seconds that the last frame took. The loop adds it to the time that is left, and takes a step for each whole `STEP` in it. What remains waits for the next frame. The next program lets a ball bounce off the four sides of the square.
+That solution has its own problem, because the result still depends on the frames. If one frame takes a long time, a ball moves so far at once that it passes through a wall. You also never get the same result twice, because the frame times are different in every run.
+
+### All the rules
+
+`w.frame_time()` returns how many seconds the last frame took. The loop adds this to the time that is left over, and does one step for every whole `STEP` in it. What remains is kept for the next frame. In the next program, a ball bounces off the four sides of the square.
 
 ```anti built
 //! name: ball
@@ -575,42 +625,44 @@ fn main() -> int
 }
 ```
 
-- `step` changes the ball and draws nothing. The loop draws the ball and changes nothing. A test can therefore call `step` without a window.
-- A speed is in units of the square per second. `0.4` crosses the square in two and a half seconds. Each step multiplies it by `STEP`.
-- A frame of a fast screen may hold no step, and a frame of a slow one more than one. The ball moves at one speed on both.
-- `LONGEST` limits the time of one frame. Without it a program that the system held for a minute would take 3,600 steps at once.
+- `step` changes the position of the ball but draws nothing. The loop draws the ball but does not change it. Because of this separation, a test can call `step` without a window.
+- A speed is given in units of the square per second. With a speed of `0.4`, the ball crosses the square in two and a half seconds. Each step multiplies the speed by `STEP`.
+- On a fast screen, some frames contain no step. On a slow screen, one frame can contain more than one step. The ball moves at the same speed on both.
+- `LONGEST` limits the time that one frame can add. Suppose the system stops the program for a minute. Without the limit, the program would then do 3,600 steps at once.
 
-A movement that no rule depends on can follow the clock of the window. `math.sin(w.time() as f32)` sways between -1.0 and 1.0, for a flag or a star that twinkles.
+Some movements are only decoration, and no rule of the game depends on them. For these you can use the clock of the window. For example, `math.sin(w.time() as f32)` moves back and forth between -1.0 and 1.0. You can use it for a flag or for a star that twinkles.
 
 ### How it works
 
-raylib reads the clock at the end of each frame and keeps the difference to the end before. `frame_time` gives that number, so it speaks of the frame that is over. The first frame of a program gets 0.0. The second gets the time since the window opened, in which the program loaded its files. `LONGEST` cuts that one as well.
+raylib reads the clock at the end of each frame. It stores how much time has passed since the end of the frame before. `frame_time` returns that number, so it is about the frame that has already finished.
 
-With `vsync`, the end of a frame waits until the screen takes the picture. The loop then runs at the rate of the screen by itself. `set_target_fps(n)` waits as well, until 1/n of a second is over.
+In the first frame of a program, the number is 0.0. In the second frame, it is the time since the window opened. That includes the time in which the program loaded its files, so it can be long. `LONGEST` limits this time too.
 
-raylib waits for an event while the window is minimized. The loop stands still meanwhile, and the music with it. Each event, such as the return of the window, lets one frame run. raylib starts its clock afresh after each wait, so the time of the pause is not made up later.
+With `vsync`, the end of a frame waits until the screen shows the picture. The loop therefore runs as often as the screen shows a new picture. `set_target_fps(n)` also waits, until 1/n of a second has passed.
+
+While the window is minimized, raylib waits for an event. The loop stops during that time, and so does the music. Each event lets the loop run for one frame. The return of the window is such an event. After each wait, raylib starts measuring time again, so the game does not try to catch up on the pause.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| `frame_time()`, `time()` | one compare and one call of raylib. No lock, no allocation |
-| A frame without a step | one addition and two compares, one of them for `LONGEST` |
-| Memory | one `f32` that lives across the frames |
+| `frame_time()`, `time()` | one comparison and one call of raylib. No lock is used and no memory is reserved |
+| A frame without a step | one addition and two comparisons. One of the comparisons is for `LONGEST` |
+| Memory | one `f32` variable that is declared before the loop |
 
-The choice: use fixed steps for all that has a rule, such as a speed, a hit or a score. Use `w.time()` for what is only seen.
+Which one to use: use fixed steps for everything that belongs to the rules of the game. Examples are a speed, a hit and a score. Use `w.time()` for things that only change how the game looks.
 
-### Pitfalls
+### What to watch out for
 
-- A step that takes longer than `STEP` to compute falls behind, and each frame then holds more steps than the last. `LONGEST` ends that chain, and the game runs slower than the clock.
-- A thing that moves further in one step than a wall is thick may jump over the wall. At 60 steps a second, a speed of 3.0 is a way of 0.05 per step.
-- The wait of `vsync` is the default. Without it and without `set_target_fps`, the loop draws as many frames as the processor manages.
+- If calculating one step takes longer than `STEP`, the program cannot keep up. Each frame then has more steps to do than the one before. `LONGEST` puts a limit on this, and the game runs slower than the real time.
+- An object that moves fast can jump over a thin wall. This happens if it moves further in one step than the wall is thick. At 60 steps per second, an object with a speed of 3.0 moves 0.05 per step.
+- By default, the program waits for the screen because of `vsync`. If you turn `vsync` off and do not call `set_target_fps`, the loop draws as many frames as the processor can.
 
 ## Keys and mouse
 
 ### In short
 
-The window tells which keys are down and which went down since the last frame. The first is for a walk, the second for a jump. This program has both. The arrow keys or A and D walk, and the space bar jumps.
+The window can tell you which keys are down at this moment, and which keys went down since the last frame. You use the first for something that continues while the key is held, such as walking. You use the second for something that happens once, such as a jump. The next program has both. The player walks with the arrow keys or with A and D, and jumps with the space bar.
 
 ```anti tested
 //! name: input
@@ -719,28 +771,28 @@ ok input.a_player_stops_at_the_right_edge
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-`read` turns the keys into an `Input`, and `step` knows the `Input` alone. The tests therefore play the game without a keyboard. A program with one key and no rules can ask the window in the loop.
+The function `read` asks for the keys and stores the result in an `Input`. The function `step` only uses that `Input` and never asks for a key. That is why the tests can play the game without a keyboard: they make an `Input` themselves. If your program only uses one key and has no rules to test, you can ask for the key directly in the loop.
 
-Cost: each question is one compare and one read of an array of raylib.
+Cost: each question about a key is one comparison, and raylib reads one element of an array.
 
-### What you know
+### Compared with Java, C and C++
 
-Swing and JavaFX call a listener for each key and each move of the mouse. SDL and GLFW hand the program a queue of events or call it back. A canvas of the web does the same. In Anti the program asks when it needs the answer, as in raylib.
+Swing and JavaFX call a listener function for each key and each mouse movement. A canvas in a web page does the same. SDL and GLFW give the program a queue of events, or call a function of yours for each event. In Anti the program asks when it needs to know, as in raylib.
 
-### The feature
+### All the rules
 
-| Function of the window | Gives |
+| Function of the window | What it returns |
 |---|---|
-| `key_down(k)` | whether a key is held |
-| `key_pressed(k)` | whether it went down since the last frame |
-| `key_released(k)` | whether it came up since the last frame |
-| `mouse()` | where the mouse is, as a `Vec2` in units of the square |
-| `mouse_down(b)` | whether a button of the mouse is held |
-| `mouse_pressed(b)` | whether a button went down since the last frame |
-| `mouse_wheel()` | the last turn of the wheel that the system reported since the last frame, and 0.0 without one |
-| `gamepad_button_down(pad, b)` | whether a button of a gamepad is held, the first gamepad being 0 |
+| `key_down(k)` | whether a key is held down now |
+| `key_pressed(k)` | whether the key went down since the last frame |
+| `key_released(k)` | whether the key was released since the last frame |
+| `mouse()` | the position of the mouse, as a `Vec2` in units of the square |
+| `mouse_down(b)` | whether a mouse button is held down now |
+| `mouse_pressed(b)` | whether the button went down since the last frame |
+| `mouse_wheel()` | the last turn of the wheel that the system reported since the last frame, or 0.0 if there was none |
+| `gamepad_button_down(pad, b)` | whether a button of a gamepad is held down. The first gamepad is number 0 |
 
-The keys are the enum `graphics.Key`.
+The keys are the values of the enum `graphics.Key`.
 
 | Keys | Names |
 |---|---|
@@ -748,26 +800,26 @@ The keys are the enum `graphics.Key`.
 | Arrows | `LEFT`, `RIGHT`, `UP`, `DOWN` |
 | Moving in a text | `INSERT`, `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN` |
 | Large keys | `SPACE`, `ENTER`, `ESCAPE`, `TAB`, `BACKSPACE`, `DELETE` |
-| Held with another | `LEFT_SHIFT`, `LEFT_CONTROL`, `LEFT_ALT`, `LEFT_SUPER`, and the same with `RIGHT` |
+| Keys that you hold together with another key | `LEFT_SHIFT`, `LEFT_CONTROL`, `LEFT_ALT`, `LEFT_SUPER`, and the same names with `RIGHT` |
 | Function keys | `F1` to `F12` |
 | Punctuation | `COMMA`, `PERIOD`, `MINUS`, `EQUAL`, `SLASH`, `BACKSLASH`, `SEMICOLON`, `APOSTROPHE`, `GRAVE`, `LEFT_BRACKET`, `RIGHT_BRACKET` |
 | Number block | `KP_0` to `KP_9`, `KP_ADD`, `KP_SUBTRACT`, `KP_MULTIPLY`, `KP_DIVIDE`, `KP_DECIMAL`, `KP_EQUAL`, `KP_ENTER` |
 | Rarely used | `CAPS_LOCK`, `NUM_LOCK`, `SCROLL_LOCK`, `PRINT_SCREEN`, `PAUSE`, `KB_MENU` |
-| Phones with Android | `BACK`, `MENU`, `VOLUME_UP`, `VOLUME_DOWN` |
+| Android phones | `BACK`, `MENU`, `VOLUME_UP`, `VOLUME_DOWN` |
 
-The buttons of the mouse are `graphics.Mouse.LEFT`, `RIGHT` and `MIDDLE`, and `SIDE`, `EXTRA`, `FORWARD` and `BACK` for a mouse that has more. Those of a gamepad are the enum `graphics.Pad`.
+The mouse buttons are `graphics.Mouse.LEFT`, `RIGHT` and `MIDDLE`. If a mouse has more buttons, they are `SIDE`, `EXTRA`, `FORWARD` and `BACK`. The buttons of a gamepad are the values of the enum `graphics.Pad`.
 
 | Buttons of a gamepad | Names |
 |---|---|
-| The four at the right | `A`, `B`, `X`, `Y` at the places of an Xbox pad, or `RIGHT_FACE_DOWN` and its neighbours |
-| The cross | `LEFT_FACE_UP`, `LEFT_FACE_DOWN`, `LEFT_FACE_LEFT`, `LEFT_FACE_RIGHT` |
-| The shoulders | `LEFT_TRIGGER_1`, `LEFT_TRIGGER_2`, and the same with `RIGHT` |
-| The middle | `MIDDLE_LEFT` for select, `MIDDLE_RIGHT` for start, `MIDDLE` |
-| Pushed sticks | `LEFT_THUMB`, `RIGHT_THUMB` |
+| The four buttons on the right | `A`, `B`, `X`, `Y`, placed as on an Xbox gamepad. `RIGHT_FACE_DOWN` and the similar names mean the same buttons |
+| The cross on the left | `LEFT_FACE_UP`, `LEFT_FACE_DOWN`, `LEFT_FACE_LEFT`, `LEFT_FACE_RIGHT` |
+| The shoulder buttons | `LEFT_TRIGGER_1`, `LEFT_TRIGGER_2`, and the same names with `RIGHT` |
+| The middle | `MIDDLE_LEFT` for select, `MIDDLE_RIGHT` for start, and `MIDDLE` |
+| The sticks when you push them down | `LEFT_THUMB`, `RIGHT_THUMB` |
 
-No function tells that a button of a gamepad went down. Keep the answer of the last frame and compare.
+There is no function that tells you that a gamepad button went down since the last frame. If you need this, store the answer of `gamepad_button_down` from the last frame and compare it with the new one.
 
-A button on the screen is a rectangle and a question whether the mouse is in it. This program counts the clicks.
+The module has no ready-made buttons for the screen. To make one, you draw a rectangle and check whether the mouse is inside it. The next program counts how often you click its button.
 
 ```anti tested
 //! name: button
@@ -826,38 +878,42 @@ ok button.the_button_shines_under_the_mouse_alone
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-`draw` takes the place of the mouse as a parameter, so the test can put it on the button and beside it. The two calls of `draw` make four shapes each. `calls[1]` is the button of the first and `calls[5]` that of the second.
+`main` adds one to `clicks` when the left mouse button went down while the mouse was inside `BUTTON`. `draw` gives the button another colour when the mouse is on it.
+
+`draw` receives the position of the mouse as a parameter. The test can therefore choose a position itself: first on the button, then next to it. Each call of `draw` makes four drawing calls, so `calls[1]` is the button of the first call and `calls[5]` is the button of the second call.
 
 ### How it works
 
-The system reports keys and buttons at any time. raylib collects the reports at the end of a frame and keeps two arrays. One holds what was down in the last frame, and one what is down now. `key_down` reads the second one. `key_pressed` compares the two, so it is true for one frame alone. A key that goes down and up again within one frame leaves no trace in the arrays, and no function reports it. The buttons of the mouse behave the same.
+The operating system can report a key or a button at any time. raylib collects these reports at the end of a frame and keeps two arrays. One contains the keys that were down in the last frame, and the other the keys that are down now.
 
-A frame may hold no step or more than one. A loop that asks `key_pressed` inside the steps loses the press in the first case and counts it twice in the second. The program above asks once per frame, keeps the press in `input.jump` and clears it after the first step.
+`key_down` reads the second array. `key_pressed` compares the two arrays, so it is only true for one frame. If a key goes down and up again within one frame, neither array shows it, and no function reports it. The mouse buttons work in the same way.
 
-`mouse` takes the place that raylib gives in points of the screen and turns it into units with the size of the window. In a wide window it runs from below 0.0 to above 1.0, as `f.bounds` does.
+A frame can contain no step of the game, or more than one. So do not call `key_pressed` inside a step. In a frame without a step you would miss the press, and in a frame with two steps you would count it twice. The program `input` asks once per frame and stores the answer in `input.jump`. After the first step it sets `input.jump` back to `false`.
+
+raylib gives the position of the mouse in points of the screen. `mouse` converts that to units, with the size of the window. In a wide window, the values go from below 0.0 to above 1.0, in the same way as `f.bounds`.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| A question about a key or a button | one compare of the handle and one call of raylib |
-| `mouse()` | the same, and the inverse of a small matrix |
-| Memory | none. raylib holds the arrays from the start |
+| A question about a key or a button | one comparison of the handle and one call of raylib |
+| `mouse()` | the same, and the calculation of the inverse of a small matrix. A matrix is a table of numbers |
+| Memory | none. raylib has the arrays from the start |
 
-The choice: `key_down` is right for what goes on while the key is held, `key_pressed` for what happens once.
+Which form to use: `key_down` for something that continues while the key is held, and `key_pressed` for something that happens once.
 
-### Pitfalls
+### What to watch out for
 
-- A `Key` names a place on a keyboard of the American layout. `Key.Z` is the key with a Y on a German keyboard.
-- No function gives the text that a user types. `rl.GetCharPressed()` of `anti.raylib` gives the characters of a frame, one per call and 0 after the last.
-- The sticks of a gamepad are not part of `anti.graphics`. `rl.GetGamepadAxisMovement` of `anti.raylib` reads them.
-- Two keys may be down at once. `read` above adds the two pushes, so left and right together stand still.
+- A `Key` is the name of a place on a keyboard with the American layout. On a German keyboard, `Key.Z` is the key with a Y on it.
+- `anti.graphics` has no function that returns the text a user types. Use `rl.GetCharPressed()` from `anti.raylib` instead. Each call returns one of the characters typed in this frame, and 0 when there are no more.
+- `anti.graphics` cannot read the sticks of a gamepad. Use `rl.GetGamepadAxisMovement` from `anti.raylib`.
+- Two keys can be down at the same time. The function `read` above adds -1.0 for left and 1.0 for right. If you hold both, the player does not move.
 
 ## Text and fonts
 
 ### In short
 
-`f.text(at, size, text, color)` writes a text from its top left corner. The size is the height of a line in units of the square, so a text grows with the window. The text is a literal or an `f"..."`, as `io.println` takes it. The next module shows a list of the best times.
+`f.text(at, size, text, color)` draws a text. `at` is the position of its top left corner, and `size` is the height of a line in units of the square. The text therefore becomes larger when the window does. The text can be a literal or an `f"..."`, as with `io.println`. The next module draws a list of the best times.
 
 ```anti tested
 //! name: board
@@ -909,19 +965,23 @@ ok board.each_entry_is_a_line_of_three_texts
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-Each column starts at an x of its own, so the columns line up whatever the letters measure. `{e.points:05}` and `{e.time:.1f}` are the format specifications of [chapter 3]({{% relref "03-values" %}}).
+The title and the two entries give seven texts: one for the title and three for each entry. The last of them is the time of "bob".
 
-Cost: four corners per character that shows. The text goes into 256 bytes that the window holds, so an `f"..."` allocates nothing here.
+Each column starts at its own `x`: 0.1, 0.45 and 0.7. The columns therefore line up, even though the letters have different widths. `{e.points:05}` and `{e.time:.1f}` contain format specifications, which [chapter 3]({{% relref "03-values" %}}) describes.
 
-### What you know
+Cost: four corners for each visible character. The text is written into 256 bytes that belong to the window. So an `f"..."` reserves no memory here.
 
-In C a text for the screen is built with `snprintf` into a buffer of a guessed size, or by `TextFormat` of raylib into a buffer that raylib uses again. In Java `"Score " + n` builds a new `String` in each frame, and the garbage collector picks it up later.
+### Compared with Java, C and C++
 
-### The feature
+In C you usually build a text with `snprintf`, in a buffer whose size you have to guess. With raylib you can also call `TextFormat`, but it uses the same buffer again for later texts. In Java, `"Score " + n` makes a new `String` in every frame, and the garbage collector has to remove it later.
 
-`text` writes in the font that raylib brings. It has 224 characters, those of Unicode from 32 to 255, and holds English and most languages of Western Europe. Any other character, such as the euro sign, shows as a question mark. Its letters are made of squares, which show at a large size. A `\n` in the text starts the next line, `size` below.
+### All the rules
 
-A program that wants another look of its letters ships a TTF file and loads it.
+`text` uses the font that is built into raylib. Unicode is the standard that gives every character a number. This font has 224 characters, which are the numbers 32 to 255. That is enough for English and most languages of Western Europe. Every other character, such as the euro sign, is shown as a question mark. The letters of this font consist of small squares, which you can see when the text is large.
+
+A `\n` in the text starts a new line. The new line is `size` lower than the one before.
+
+If you want letters that look different, add a font file of the type TTF to your program and load it.
 
 ```anti
 import anti.graphics.{Font, xy};
@@ -938,12 +998,12 @@ fn show(path: str) may fail
 }
 ```
 
-- `Font.load(path, size)` draws the letters of the font once, `size` pixels high, into an image on the graphics card. The window must be open.
-- `text_ex` scales that image to the height it is given. Choose a `size` near the height that the text has on the screen, in pixels.
-- A loaded font holds 95 characters, from the space to `~`. It has no `é` and no `ß`, which the font of raylib has, and shows a question mark for them. `LoadFontEx` of `anti.raylib` loads other characters, and its `DrawTextEx` writes with them.
-- `font.unload()` gives a font back before the window closes. The end of the program gives back the rest.
+- `Font.load(path, size)` draws all letters of the font once into an image on the graphics card. In that image they are `size` pixels high. The window must be open when you call it.
+- `text_ex` scales the letters of that image to the height you ask for. The text looks best if `size` is close to its height on the screen in pixels.
+- A loaded font has 95 characters, from the space to `~`. It has no `é` and no `ß`, although the font of raylib has them. It shows a question mark instead. If you need other characters, load the font with `LoadFontEx` from `anti.raylib` and draw with its `DrawTextEx`.
+- `font.unload()` frees a font before the window closes. The fonts that you did not unload are freed when the program ends.
 
-To centre a text, a program needs its width. `text_width(size, f)` gives what `text` takes for it at that size, and `text_width_ex(font, size, f)` what `text_ex` takes. Of a text of more than one line it is the width of the widest one.
+To place a text in the middle, you need to know how wide it is. `text_width(size, f)` returns the width of a text that you draw with `text`. For `text_ex`, use `text_width_ex(font, size, f)`. If the text has more than one line, you get the width of the widest line.
 
 ```anti tested
 //! name: title
@@ -976,38 +1036,40 @@ ok title.a_title_stands_in_the_middle
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-Under `anti test` there is no font. There each character is half as wide as the text is high, so the four letters of `Anti` take 0.2. A test so gives one number on every machine, and the window shows the text in the middle by its real width.
+The function `title` starts the text half its width to the left of the middle, so that the text is centred.
+
+`anti test` has no font. There, every character counts as half as wide as the text is high. The four letters of `Anti` at size 0.1 are therefore 0.2 wide, and the title starts at 0.40. Because of this rule, a test gives the same number on every computer. In a real window, the function uses the real width.
 
 ### How it works
 
-`text` takes a `lang.Format`, the value that an `f"..."` is. The canvas writes it piece by piece into the room of the window. When 255 bytes are there, it draws the whole characters among them and goes on where it stopped. A text of any length is so drawn without an allocation.
+The parameter of `text` has the type `lang.Format`, which is the type of an `f"..."`. The canvas writes the text piece by piece into the 256 bytes that belong to the window. When 255 bytes are filled, it draws the complete characters among them. A character can need more than one byte, so the last one can still be incomplete. Then the canvas continues with the rest of the text. In this way it can draw a text of any length without reserving memory.
 
-A character is a rectangle with a part of the image of the font on it. The canvas looks the character up, draws it and moves on by its width. `text_width` goes the same way and draws nothing, so its number is the one that `text` arrives at.
+Each character is drawn as a rectangle that shows a part of the image of the font. The canvas looks up the character in the font, draws it and moves to the right by its width. `text_width` does the same without drawing. That is why its result is exactly the width that `text` uses.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| Heap allocations of `text`, `text_ex` and the two functions of the width | 0, for a text of any length |
-| A character | two searches through the list of the characters of the font, and one rectangle. A search ends at the character and takes two compares per entry. A space takes one search and no rectangle |
-| Locks | none for `text` and `text_width`. `text_ex` and `text_width_ex` take that of the table of the handles, twice for a text of up to 255 bytes |
-| The width of a text | one search per character, and no rectangle |
-| `Font.load` | the file and an image, read once |
-| A `Font` | 16 bytes, a handle |
+| Memory reserved by `text`, `text_ex` and the two width functions | none, whatever the length of the text is |
+| A character | two searches in the list of characters of the font, and one rectangle. A search stops when it finds the character, and does two comparisons for each entry. A space needs one search and no rectangle |
+| Locks | none for `text` and `text_width`. `text_ex` and `text_width_ex` lock the table of handles, twice for a text of up to 255 bytes |
+| The width of a text | one search for each character, and no rectangle |
+| `Font.load` | reads the file and makes an image, once |
+| A `Font` | 16 bytes, because it is a handle |
 
-The choice: the font of raylib is right for a score and for a first version. Load a font where the look matters, or the text is large.
+Which form to use: the font of raylib is fine for a score and for a first version. Load a font if the look matters, or if the text is large.
 
-### Pitfalls
+### What to watch out for
 
-- `text.format` in a frame makes a text on the heap that the program has to delete. Hand the `f"..."` to `f.text` itself.
-- The size is in units. A size of 20.0, as raylib takes it, fills the window with a part of one letter.
-- `Font.load` inside the loop reads the file at every frame, and no copy is given back before the program ends.
+- Do not call `text.format` in a frame. It reserves memory for a text on the heap, and you have to delete that text. Pass the `f"..."` directly to `f.text`.
+- The size is given in units of the square. If you write 20.0, as you would with raylib, the window shows only a part of one letter.
+- Do not call `Font.load` inside the loop. It would read the file again in every frame, and none of these fonts would be freed before the program ends.
 
 ## Images
 
 ### In short
 
-`graphics.Texture.load(path)` reads an image from a file and puts it on the graphics card. `f.texture(t, at, width, tint)` draws it. A texture is the name for an image that the card holds. The next module draws a ship about its centre, at any angle.
+`graphics.Texture.load(path)` reads an image from a file and copies it to the graphics card. `f.texture(t, at, width, tint)` draws it. An image that is stored on the graphics card is called a texture. The next module draws a ship at any position and at any angle.
 
 ```anti tested
 //! name: sprite
@@ -1044,15 +1106,17 @@ ok sprite.a_sprite_stands_about_its_centre
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-A test loads no file, so it needs no `ship.png`. The image is drawn from its top left corner, half its size up and to the left of the origin. The origin is the place of the ship, so the ship turns about its centre. [Moving the canvas](#moving-the-canvas) describes `move` and `turn`.
+`sprite` first moves the canvas to the position of the ship and turns it. [Moving the canvas](#moving-the-canvas) explains `move` and `turn`. The point `(0.0, 0.0)` of the new canvas is the position of the ship. `texture` needs the top left corner of the image, so the program gives a point that is half the size to the left and half the size up. The middle of the image is then at `(0.0, 0.0)`, and the ship turns around its own centre.
 
-Cost: the file is read once. Each drawing is one rectangle, whatever the size of the image.
+`anti test` does not read image files. The test therefore works without a file `ship.png`.
 
-### What you know
+Cost: the file is read once. Each time you draw the image, it costs as much as one rectangle, whatever the size of the image is.
 
-In Java `ImageIO.read` gives a `BufferedImage` in the memory of the program, and Swing draws it from there. In SDL a surface lies in the memory of the program and a texture on the card. raylib has the same two, and `anti.graphics` has the texture alone.
+### Compared with Java, C and C++
 
-### The feature
+In Java, `ImageIO.read` returns a `BufferedImage`. It is stored in the memory of the program, and Swing draws it from there. SDL has two kinds: a surface is in the memory of the program, and a texture is on the graphics card. raylib has these two kinds as well. `anti.graphics` only has the texture.
+
+### All the rules
 
 ```anti
 import anti.graphics.{Texture, xy};
@@ -1068,14 +1132,14 @@ fn show(picture: str) may fail
 }
 ```
 
-- A PNG, BMP, GIF, QOI or DDS file loads. raylib is built without JPEG here. A GIF gives its first picture.
-- The ending of the name, in small letters or in capitals, tells raylib the format. A file without an ending does not load, and neither does one that ends in `.Png`.
-- The width is in units, and the height follows from the shape of the image.
-- The tint multiplies the colours of the image, so `WHITE` leaves them as they are. A white image takes any colour that way, and a tint with half the alpha makes an image half transparent.
-- `load` fails where the file is missing or holds no such image, and while no window is open. On another thread than the main one it fails with `graphics.NotMainThread`. `Font.load` fails for the same reasons.
-- `t.unload()` gives an image back before the window closes. The end of the window gives back the rest.
+- You can load files of the types PNG, BMP, GIF, QOI and DDS. JPEG does not work, because the raylib in the Anti package is built without it. If a GIF contains more than one picture, you get the first one.
+- raylib recognizes the type from the ending of the file name, which must be all small letters or all capitals. A file without an ending does not load. A file that ends in `.Png` does not load either.
+- You give the width in units. The height is calculated, so that the image keeps its shape.
+- The tint is a colour that is multiplied with the colours of the image. With `WHITE` the image does not change. A white image gets the colour of the tint. If the tint has half the alpha, the image is half transparent.
+- `load` fails if the file does not exist or does not contain an image of these types, and also if no window is open. On another thread than the main thread it fails with `graphics.NotMainThread`. `Font.load` fails for the same reasons.
+- `t.unload()` frees an image before the window closes. The images that you did not unload are freed when the window closes.
 
-A path is relative to the directory in which the user started the program. An image that travels with the program stands beside the executable. `os.program_dir()` of [chapter 14]({{% relref "14-files-time-system" %}}) gives that directory.
+A relative path starts at the directory from which the user started the program. That can be any directory. If your program comes with its own images, put them next to the executable. `os.program_dir()` from [chapter 14]({{% relref "14-files-time-system" %}}) returns the directory of the executable.
 
 ```anti
 import anti.graphics.{Texture};
@@ -1094,31 +1158,31 @@ fn image(name: str) -> Texture may fail
 
 ### How it works
 
-raylib unpacks the file in the memory of the program, copies the pixels to the card and frees its own copy. A `Texture` is a handle, so a copy names the same image. A call with one that was unloaded, or whose window closed, ends the program with `stale handle in`.
+raylib unpacks the file in the memory of the program, copies the pixels to the graphics card and frees its own copy. A `Texture` is a handle, so a copy of it refers to the same image. If you use a texture that was unloaded, or whose window has closed, the program stops with the message `stale handle in`.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| `Texture.load` | the file, its pixels for a moment, and one small struct on the heap |
-| On the card | 4 bytes per pixel for a PNG with colour and alpha |
-| `texture` in a frame | 4 corners, the lock of the table of the handles once, and no allocation |
-| A `Texture` | 16 bytes, a handle |
+| `Texture.load` | reads the file, needs memory for the pixels for a short time, and keeps one small struct on the heap |
+| Memory on the graphics card | 4 bytes per pixel for a PNG with colour and alpha |
+| `texture` in a frame | 4 corners, and one lock of the table of handles. No memory is reserved |
+| A `Texture` | 16 bytes, because it is a handle |
 
-The choice: draw with shapes while the look is open. An image wins where the drawing has many parts, or an artist makes it.
+Which form to use: draw with shapes as long as you have not decided how the game should look. Use an image if the drawing has many parts, or if an artist makes it.
 
-### Pitfalls
+### What to watch out for
 
-- Load an image before the loop. A `Texture.load` in the loop reads the file at every frame.
-- An image that is drawn larger than it is shows its pixels as squares. Make the image as large as the screen shows it.
-- Unload an image or a font before the first shape of a frame. The card draws when the frame ends, so one that you unload after its call of `texture` does not show as it should.
-- `texture` draws the whole image. A program that keeps many pictures in one image draws a part of it with `DrawTexturePro` of `anti.raylib`.
+- Load an image before the loop. If you call `Texture.load` in the loop, the program reads the file again in every frame.
+- If you draw an image larger than it is, you see its pixels as squares. Make the image as large as it will be on the screen.
+- If you unload an image or a font, do it before you draw the first shape of a frame. The graphics card only draws when the frame ends. An image that you unload after you drew it in the same frame is not shown as it should be.
+- `texture` always draws the whole image. Some programs store many small pictures in one image. To draw a part of an image, use `DrawTexturePro` from `anti.raylib`.
 
 ## Moving the canvas
 
 ### In short
 
-`c.move(x, y)`, `c.turn(degrees)` and `c.scale(k)` give a new canvas whose unit square is moved, turned or scaled. A function that draws into the unit square can so draw at any place, size and angle. The next module turns one petal to make a flower.
+`c.move(x, y)`, `c.turn(degrees)` and `c.scale(k)` return a new canvas. Its unit square is moved, turned or scaled compared with that of `c`. This is useful because you can write a function that draws an object in one place. With another canvas, the same function draws the object at any place, size and angle. The next module draws a flower by turning one petal.
 
 ```anti tested
 //! name: flower
@@ -1165,23 +1229,25 @@ ok flower.the_petals_stand_in_a_ring
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-`petal` knows nothing of the others. It draws one circle to the right of the origin, and `turn` takes that circle around the ring. The canvas `c` itself stays as it is, so nothing has to be turned back.
+`petal` only draws one circle, to the right of the point `(0.0, 0.0)`. In each turn of the loop, `flower` calls it with a canvas that is turned a bit further, so the circles form a ring. The output shows the four petals around the middle, and then the circle in the centre of the flower.
 
-Cost: a canvas is 64 bytes in the frame of the function. `move` and `scale` are a few multiplications, and `turn` takes a sine and a cosine as well.
+`turn` does not change the canvas `c`. You therefore never have to turn it back.
 
-### What you know
+Cost: a canvas is 64 bytes on the stack, the memory for the local variables of the running functions. `move` and `scale` do a few multiplications. `turn` also calculates a sine and a cosine.
 
-`Graphics2D` of Java and the canvas of the web change one current transform. A function that turns it has to save the old one and put it back. raylib has the same pair in `rlPushMatrix` and `rlPopMatrix`. Forgetting the second one moves all that is drawn after it.
+### Compared with Java, C and C++
 
-### The feature
+`Graphics2D` in Java and the canvas in a web page have one current transform, which every call uses. A transform says how a drawing is moved, turned and scaled. A function that changes it has to save the old one and restore it afterwards. raylib does this with `rlPushMatrix` and `rlPopMatrix`. If you forget the second one, everything that you draw later is in the wrong place.
+
+### All the rules
 
 | Function | The new unit square |
 |---|---|
-| `c.move(x, y)` | starts at the point `x`, `y` of `c` |
-| `c.turn(degrees)` | is turned clockwise about the top left corner of `c` |
-| `c.scale(k)` | is `k` times as large, from the top left corner of `c` |
+| `c.move(x, y)` | has its top left corner at the point `x`, `y` of `c` |
+| `c.turn(degrees)` | is turned clockwise around the top left corner of `c` |
+| `c.scale(k)` | is `k` times as large, and has the same top left corner as `c` |
 
-The calls are read from left to right, and each works in the square of the one before. The order matters, as this test shows.
+You can put the calls behind each other. They are done from left to right, and each one uses the square that the one before returned. For this reason the order matters, as the next test shows.
 
 ```anti tested
 //! name: order
@@ -1215,10 +1281,10 @@ ok order.the_order_of_the_steps_matters
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-- The first two differ in the move. After `scale(0.5)` the half of a unit is a quarter of the square.
-- The last two differ in the turn. `move` and then `turn` turns about the new origin. `turn` and then `move` goes along the turned axes, here out of the window.
+- The first two circles are at different places because of the scale. After `scale(0.5)`, a unit is only half as long, so `move(0.5, 0.5)` moves by a quarter of the original square.
+- The last two circles are at different places because of the turn. `move` and then `turn` turns around the new corner, so the circle stays near the middle. `turn` and then `move` moves in the turned directions, which here leads out of the window.
 
-To turn a thing about its centre, move to the centre, turn, and draw about `(0.0, 0.0)`. The hands of a clock do that. The next module draws a clock, and then four of them.
+To turn an object around its centre, first move to the centre, then turn, and then draw around `(0.0, 0.0)`. The hands of a clock are an example. The next module draws one clock, and its test draws four of them.
 
 ```anti tested
 //! name: clock
@@ -1260,39 +1326,43 @@ ok clock.four_clocks_in_one_window
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-A move after a scale moves by the scaled unit, so `quarter.move(1.0, 0.0)` is half the square to the right.
+`hand` moves to the middle of the clock, turns, and draws a line upwards from `(0.0, 0.0)`. The function `clock` draws the circle and two hands in the unit square.
 
-Call a function from itself with a smaller canvas to draw a tree or a snowflake in a few lines. `f.square(color)` fills the unit square of a canvas and is the natural leaf of such a drawing.
+The test makes a canvas `quarter` that is half as wide and half as high as the window's square. Here `quarter.move(1.0, 0.0)` moves by one unit of the smaller square. That is half of the original square to the right. In this way the four clocks are next to and below each other.
+
+You can also draw a tree or a snowflake in a few lines. Write a function that calls itself with a smaller canvas. When the canvas is small enough, the function stops calling itself and draws something, for example with `f.square(color)`, which fills the unit square of a canvas.
 
 ### How it works
 
-A canvas holds six numbers, which say where its square lies in that of the frame. `move`, `turn` and `scale` copy the canvas and compute the six anew. Each shape lays them over the matrix of raylib and takes them off again, so no state stays behind. raylib applies the matrix to every corner on the processor.
+A canvas contains six numbers. They say where its square is in the square of the frame. `move`, `turn` and `scale` copy the canvas and calculate the six numbers of the copy.
 
-`pixel` follows a `scale`, so a line of `c.pixel` stays one pixel thick. `bounds` stays that of the frame, in units of the frame.
+raylib has a matrix, a small table of numbers with which it calculates the position of every corner. Before a canvas draws a shape, it combines that matrix with its own six numbers. After the shape it restores the old matrix, so a later shape is not affected. The processor applies the matrix to each corner, and the graphics card does not.
+
+`pixel` is adjusted by `scale`, so a line with the thickness `c.pixel` is always one pixel thick. `bounds` does not change. It is always the rectangle of the window in units of the frame.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
 | A `Canvas` | 64 bytes, on the stack |
 | `move` | 4 multiplications and the copy |
 | `scale` | 4 multiplications, a division and the copy |
 | `turn` | a sine, a cosine, 9 multiplications and the copy |
-| A shape on any canvas | one product of two matrices, and one position per corner. A canvas that was never moved costs the same |
+| A shape on any canvas | one multiplication of two matrices, and the calculation of one position per corner. A canvas that was never moved costs the same |
 
-The choice: give each thing a function that takes a canvas, and place it with `move`. Add the place to each number by hand where a thing is one shape.
+Which form to use: write a function with a canvas parameter for each object, and place the object with `move`. If the object is only one shape, you can add the position to its numbers yourself.
 
-### Pitfalls
+### What to watch out for
 
-- A `turn` before a `move` turns about the top left corner of the square and not about the thing. A thing that is far from that corner can leave the picture.
-- `scale` has one factor for both axes. A negative one turns the drawing over, left to right and top to bottom at once.
-- A canvas belongs to its frame. One kept for the next frame has the `bounds` and the `pixel` of the old one.
+- If you call `turn` before `move`, the canvas turns around the top left corner of the square, and not around the object. An object that is far from that corner can end up outside the picture.
+- `scale` uses one factor for both directions. A negative factor mirrors the drawing from left to right and from top to bottom at the same time.
+- Use a canvas only in its own frame. If you keep one for the next frame, its `bounds` and `pixel` are still those of the old frame.
 
-## Tests of a drawing
+## Testing what you draw
 
 ### In short
 
-Under `anti test` no window opens. `graphics.open` gives a window over a recorder, which is a list of the calls of the canvas. It runs one frame, and the test then asks what was drawn. The next module draws a bar of health, and its tests hold the length and the colour.
+You can test what a program draws, without a window and without looking at the screen. Under `anti test`, `graphics.open` returns a window that is not shown. This window has a recorder, which stores every call of the canvas in a list. The loop runs for one frame. After that, the test can read the list and check what was drawn. The next module draws a health bar, and its tests check the length and the colour of the bar.
 
 ```anti tested
 //! name: bar
@@ -1342,73 +1412,77 @@ ok bar.little_health_is_red
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-`drawn` opens a window, draws one frame and gives the record. A test of a picture so reads like a test of any other value. Use it for what a rule decides, such as a colour, a count or a place. Whether a picture looks good, only an eye can tell.
+The function `drawn` opens a window, draws one frame and returns the list of calls. The first call is the grey background, so `[1]` is the coloured bar on top of it. The first test checks that the bar has half the width, and the second checks that a low value gives a red bar.
 
-Cost: one compare per shape in the program. The `tests` block is left out of every build but that of `anti test`.
+Test the things that follow from a rule, such as a colour, a count or a position. A test cannot tell you whether a picture looks good. You have to look at it for that.
 
-### What you know
+Cost: when the program runs normally, each shape needs one comparison to see that there is no recorder. The `tests` block is only compiled by `anti test`, and every other build leaves it out.
 
-A test of a drawing in Java or C usually saves an image and compares its pixels. It needs a display or a drawing in memory, and it fails when a font changes. A record of calls needs neither.
+### Compared with Java, C and C++
 
-### The feature
+In Java or C, a test of a drawing usually saves an image and compares its pixels with an older image. Such a test needs a display, or a way to draw into memory. It also fails when a font changes. With a list of calls you have neither problem.
 
-| Function | Gives |
+### All the rules
+
+| Function | What it returns |
 |---|---|
-| `graphics.recorded()` | the calls of the last frame as a `[]graphics.Call`, in their order |
-| `graphics.count(shape)` | the number of calls of one kind, such as `graphics.Shape.Circle` |
+| `graphics.recorded()` | the calls of the last frame in the order in which they were made, as a `[]graphics.Call` |
+| `graphics.count(shape)` | how many calls there were of one kind, such as `graphics.Shape.Circle` |
 
-A `Call` has four fields. Every number is in units of the frame, with the canvas applied that drew it.
+A `Call` has four fields. All numbers are in units of the frame. If you drew on a canvas that was moved, turned or scaled, this is already included in them.
 
-| Field | Holds |
+| Field | What it contains |
 |---|---|
 | `shape` | the kind: `Clear`, `Square`, `Rect`, `RectLines`, `RectGradient`, `Circle`, `CircleGradient`, `CircleLines`, `Ellipse`, `Line`, `Triangle`, `Poly`, `Text` or `Texture` |
-| `at` | the centre of a circle, an ellipse and a polygon, the first point of a line and a triangle, and the top left corner of the rest |
-| `size` | the width and height of a rectangle and an image, the radius on each axis of a round shape, the way from the start of a line to its end, and the height of a text in `y`. A triangle and a `clear` have the size 0 |
-| `color` | the colour, and the first one of a gradient |
+| `at` | the centre of a circle, an ellipse or a polygon. The first point of a line or a triangle. The top left corner of everything else |
+| `size` | the width and height of a rectangle or an image. For a round shape, the radius in each direction. For a line, the distance from its start to its end in each direction. For a text, `y` is its height. A triangle and a `clear` have the size 0 |
+| `color` | the colour. For a gradient, the first of the two colours |
 
-The world of a test is fixed, so a test gives one result on every machine.
+Under `anti test` the surroundings are always the same, so a test gives the same result on every computer.
 
 | Part | Under `anti test` |
 |---|---|
 | The monitor | 1920 by 1080 points |
-| The window | its `width` and `height`, at most those of the monitor, or 1280 by 720. With `fullscreen`, `maximized` or `borderless` it is 1920 by 1080 |
-| The loop over `frames()` | one turn |
+| The window | the size in `width` and `height`, but at most the size of the monitor. Without them, 1280 by 720. With `fullscreen`, `maximized` or `borderless`, 1920 by 1080 |
+| The loop over `frames()` | runs once |
 | `frame_time()` | a 60th of a second |
-| `time()` | 0.0 before the frame, and a 60th of a second in it |
-| Keys, buttons, wheel | up, and still |
+| `time()` | 0.0 before the frame, and a 60th of a second during the frame |
+| Keys, buttons, wheel | no key or button is down, and the wheel does not turn |
 | `mouse()` | the top left corner of the square |
-| `Texture.load`, `Font.load` | give a square image and a font without reading the file. An empty path fails |
-| `text_width`, `text_width_ex` | count each character as half as wide as the text is high |
+| `Texture.load`, `Font.load` | return a square image and a font without reading the file. An empty path makes them fail |
+| `text_width`, `text_width_ex` | count every character as half as wide as the text is high |
 
-Test the rules of a game without a window at all: call `step` with an `Input`, as [Keys and mouse](#keys-and-mouse) does. Test the drawing with the recorder.
+You do not need the recorder to test the rules of a game. Call `step` with an `Input`, as the tests in [Keys and mouse](#keys-and-mouse) do. Use the recorder to test the drawing.
 
 ### How it works
 
-The runner of `anti test` tells the runtime which test runs. `open` asks the runtime and takes the recorder in place of raylib. Each shape then writes one `Call` into an array and calls nothing of raylib.
+`anti test` tells the runtime which test is running. `open` asks the runtime about this and, during a test, uses the recorder instead of raylib. Each shape then writes one `Call` into an array and does not call raylib.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
 | A `Call` | 24 bytes |
-| The record | one array for 65,536 calls, made at the first window of the run |
-| A call past the room | counted and not kept |
-| A program outside `anti test` | one compare per shape |
+| The list of calls | one array with room for 65,536 calls. It is reserved when the first window of the test run opens |
+| A call when the array is full | is counted but not stored |
+| A program outside `anti test` | one comparison per shape |
 
-### Pitfalls
+### What to watch out for
 
-- The record holds the last frame. The next `open` empties it, so read it before.
-- A `break` in a test leaves the window open, and the next `open` of the module fails. Let the loop end by itself.
-- The record leaves out the text of a `Text`, the thickness of a line, the second colour of a gradient and the sides of a polygon. Give such a value a function of its own and test that one.
-- An `assert` that calls a function is a warning. Bind the count to a name first, as `half_the_health_is_half_the_bar` does with the bar.
+- The list only contains the last frame. The next call of `open` empties it, so read the list before that.
+- If you leave the loop with `break` in a test, the window remains open. The next `open` in the module then fails. Let the loop end by itself.
+- The list does not contain the characters of a `Text` or the thickness of a line. It also lacks the second colour of a gradient and the number of sides of a polygon. If you want to test such a value, calculate it in a function of its own and test that function.
+- The compiler gives a warning for an `assert` that calls a function. Store the result in a variable first, as `half_the_health_is_half_the_bar` does with `bar`.
 
 ## A frame
 
 ### In short
 
-A frame is one turn of the loop. In it the program computes, draws and hands the picture over. A screen of 60 pictures a second leaves it a 60th of a second for all of that. A frame that takes longer comes too late, and the screen shows the old picture once more. That is why a frame should do no work of unknown length, and an allocation is such work.
+A frame is one turn of the loop. In that time, the program calculates, draws and gives the picture to the screen. If the screen shows 60 pictures per second, you have a 60th of a second for all of this. If a frame takes longer, the new picture is late, and the screen shows the old one again. The user sees that as a small jerk.
 
-What a frame needs is made before the loop. The next module keeps sparks that way. An array holds the most there can be, and `live` counts those that exist. `[Spark { }; MOST]` is such an array: `MOST` values of `Spark { }`. The second burst finds 50 places free and fills those alone.
+For this reason, a frame should not do any work whose duration you do not know. Reserving memory is such work. So reserve everything that you need before the loop starts.
+
+The next module does this for sparks. The number of sparks changes all the time, but the memory does not. `room` is an array with space for the largest number of sparks, and `live` counts how many of them exist now. The expression `[Spark { }; MOST]` makes an array of `MOST` values, each of them `Spark { }`.
 
 ```anti tested
 //! name: sparks
@@ -1500,57 +1574,64 @@ ok sparks.sparks_live_and_end_in_one_array
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-A spark that ends gives its place to the last one, so the first `live` places are always the ones in use. The loops run to `live` and never ask whether a place is empty. Use this form for all that comes and goes in a game, such as shots, enemies and drops of rain.
+The test asks for 150 sparks twice. There is only room for 200, so the second call of `burst` adds 50 and then stops. Every spark lives for at least half a second, which is 30 steps. After that, the number goes down to 0.
 
-Cost: 200 sparks take 4,000 bytes, reserved once. A new spark is the store of its 20 bytes, and one that ends is the copy of another.
+Look at how `step` removes a spark. It copies the last spark to the place of the one that is gone, and makes `live` one smaller. The sparks that exist are therefore always the first `live` elements of the array. The loops run up to `live` and never have to check whether an element is in use. This works well for everything that appears and disappears in a game, such as shots, enemies and raindrops.
 
-### What you know
+Cost: 200 sparks need 4,000 bytes, which are reserved once. To add a spark, the program stores its 20 bytes. To remove one, it copies another spark.
 
-A game in Java is written to make no garbage in a frame, since the collector may stop the program at any time. C and C++ have no collector, and `malloc` in a frame is avoided all the same. It takes a lock and sometimes asks the system for memory.
+### Compared with Java, C and C++
 
-### The feature
+In Java, programmers of games avoid making new objects in a frame, because the garbage collector can stop the program at any time. C and C++ have no garbage collector, but there too you avoid `malloc` in a frame. It uses a lock, and sometimes it has to ask the operating system for memory.
 
-The loop over `frames()` does these things between two turns of your code, in this order.
+### All the rules
 
-1. It ends the last frame. raylib sends the corners to the card and shows the picture, and waits for the screen with `vsync`.
-2. raylib measures the time of the frame and collects the keys, the mouse and the other events.
-3. It fills the music that plays, as `audio.update()` of [chapter 23]({{% relref "23-audio" %}}) does.
-4. It asks whether the user wants to close the window. If so, it closes the window and the loop ends.
-5. It reads the size of the window, places the square in it and gives your code the canvas.
+Between two turns of your code, the loop over `frames()` does the following, in this order.
 
-Your part of the frame has an order that works for every game: read the keys, take the steps, draw. What it uses is made before the loop.
+1. It ends the last frame. raylib sends the corners of the shapes to the graphics card and shows the picture. With `vsync` it also waits for the screen.
+2. raylib measures the time of the frame, and collects what happened to the keys, the mouse and the window.
+3. It prepares the next part of the music that is playing, as `audio.update()` in [chapter 23]({{% relref "23-audio" %}}) does.
+4. It checks whether the user wants to close the window. If so, it closes the window and the loop ends.
+5. It reads the size of the window, calculates the place of the square in it and gives your code the canvas.
 
-| In a frame, leave out | Do this |
+For your own code in the frame, this order works for every game: first read the keys, then do the steps, then draw. Create everything that the frame uses before the loop.
+
+| Do not do this in a frame | Do this instead |
 |---|---|
 | `Texture.load`, `Font.load`, `audio.load` | load before the loop |
-| `text.format` for a score | hand the `f"..."` to `f.text` |
-| `alloc` for each thing that appears | keep an array of the most there can be, and a count |
-| a `List` that grows without a limit | the same array and count |
+| `text.format` for a score | pass the `f"..."` directly to `f.text` |
+| `alloc` for each object that appears | use an array with room for the largest number, and a count |
+| a `List` that grows without a limit | use the same array and count |
 | `io.println` | print after the loop, or draw the number |
 | reading and writing files | do it when a level starts or ends |
 
-The array with a count does not keep an order, since the last thing moves into the gap. Where the order matters, as in a list of scores, move the later elements down by one place. [A complete game](#a-complete-game) uses the array for its stars.
+An array with a count does not keep the elements in order, because the last element moves to the free place. Sometimes the order matters, for example in a list of scores. Then move all later elements down by one place instead. [A complete game](#a-complete-game) uses an array with a count for its stars.
 
 ### How it works
 
-raylib collects the corners of a frame in one buffer and sends it when the frame ends. The card takes them in pieces, which are called draw calls. A piece holds shapes with one image and of one kind, so a change of either starts the next piece. Most shapes and the text of the font of raylib share one image and one kind. Lines, ellipses and gradients of a circle are of another kind, `circle_lines` of a third, and each `Texture` and each loaded `Font` has an image of its own.
+raylib collects the corners of all shapes of a frame in one buffer. It sends the buffer to the graphics card when the frame ends. The card draws the buffer in pieces, which are called draw calls. All shapes in one draw call must use the same image and be of the same kind. When either of them changes, a new draw call starts.
 
-The buffer has room for 8,192 quads and 256 pieces. A frame that needs more is sent in parts, with the same picture.
+- Most shapes, and texts in the font of raylib, use the same image and are of the same kind.
+- Lines, ellipses and circles with a gradient are of a second kind.
+- `circle_lines` is of a third kind.
+- Every `Texture` and every loaded `Font` has its own image.
 
-The library holds itself to the rule that a frame allocates nothing. Its test `std_graphics_allocations` counts the allocations of a thousand rounds of all shapes, texts and questions over the recorder, and finds 0. The functions of raylib that draw and send the corners call no allocator either. What the system and the driver of the card do below them is their own matter.
+The buffer has room for 8,192 quads and 256 draw calls. If a frame needs more, raylib sends it in more than one part. The picture is the same.
+
+The library itself follows the rule that a frame reserves no memory. The test `std_graphics_allocations` checks this. It uses the recorder and draws all kinds of shapes and texts a thousand times. Each time it also reads the keys, the mouse and the clock. It counts how often memory is reserved, and the result is 0. The functions of raylib that draw and send the corners do not reserve memory either. What the operating system and the driver of the graphics card do is outside the control of the library.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| Heap allocations of a frame | 0 |
-| Locks | that of the table of the handles, once per `texture` and twice for a `text_ex` of up to 255 bytes. Each piece of music that plays takes the lock of the mixer once |
-| A shape | one compare, one product of two matrices, and its corners |
-| A draw call | one for each change of image or kind |
-| `frames()` between two turns | the events, the clock, and the music that plays |
-| The buffer of the corners | made once, when the window opens |
+| Memory reserved on the heap in a frame | none |
+| Locks | the table of handles is locked once per `texture`, and twice for a `text_ex` of up to 255 bytes. Each piece of music that is playing locks the mixer once. The mixer is the part that adds all sounds together |
+| A shape | one comparison, one multiplication of two matrices, and its corners |
+| A draw call | one more for each change of image or kind |
+| `frames()` between two turns | collecting the events, reading the clock, and the music that is playing |
+| The buffer for the corners | reserved once, when the window opens |
 
-The types of the module are small values that a frame passes around on the stack.
+The types of the module are small values. A frame passes them around on the stack. The next program prints their sizes in bytes.
 
 ```anti
 //! name: sizes
@@ -1582,23 +1663,29 @@ Font      16
 Call      24
 ```
 
-The time of a frame depends on the machine, so measure yours. `w.frame_time()` in a text in the corner is the first tool. [Chapter 21]({{% relref "21-performance" %}}) describes how to measure.
+How long a frame takes depends on the computer, so measure it on yours. A first step is to draw `w.frame_time()` as a text in a corner of the window. [Chapter 21]({{% relref "21-performance" %}}) describes how to measure.
 
-The choice: draw shapes of one kind and one image after each other where the layers allow it. This matters from thousands of shapes on.
+Which order to use: draw shapes of the same kind and with the same image one after the other. You can only do this where it does not matter which shape is on top. The order only makes a difference when you draw thousands of shapes.
 
-### Pitfalls
+### What to watch out for
 
-- With `vsync` the number `frame_time()` is the time between two pictures and not the time of your code. Set `vsync: false` to see what the code takes.
-- A frame that loads a file is late once, and the music may be silent for a moment.
-- A thread may compute for the game, and must not draw. [Chapter 13]({{% relref "13-threads" %}}) shows how a worker hands its result back.
+- With `vsync`, `frame_time()` returns the time between two pictures, and that includes waiting for the screen. To see how long your own code takes, set `vsync: false`.
+- If a frame loads a file, that frame can be late, and the music can stop for a moment.
+- Another thread can calculate something for the game, but it must not draw. [Chapter 13]({{% relref "13-threads" %}}) shows how such a thread returns its result.
 
 ## A complete game
 
 ### In short
 
-The game is called Stars. Stars and rocks fall, and the arrow keys move a basket. A star that touches the basket is a point. A star that falls past it costs a life, and so does a rock that touches it. The game ends after three lost lives, and Enter starts it again. P pauses a running game, and P again lets it go on.
+The game is called Stars. Stars and rocks fall from above, and the player moves a basket with the arrow keys.
 
-The program uses every step of the chapter but images and the mouse. Read it from the end: `main` holds the loop, `draw` the picture and `Game` the rules. In `main` the name `f` is the frame, and a `fall` is one star or rock.
+- When a star touches the basket, you get a point.
+- When a star falls past the basket, you lose a life.
+- When a rock touches the basket, you also lose a life.
+- After three lost lives the game is over, and Enter starts a new game.
+- P pauses the game, and P again continues it.
+
+The program uses everything from this chapter except images and the mouse. It is easiest to read it from the end. `main` contains the loop, `draw` makes the picture, and the class `Game` contains the rules. In `main`, `f` is the frame. In the rest of the program, a `fall` is one star or one rock.
 
 ```anti tested
 //! name: stars
@@ -1896,24 +1983,25 @@ anti test: 7 tests in 1 modules, 0 modules failed
 
 Build it with `antic stars.anti` and start `./stars`.
 
-- `Game` holds all that changes. It draws nothing and knows no window, so five of its seven tests need none.
-- `falls` is an array with a count. `add` puts a new one behind the last, and `remove` moves the last one into the gap. `step` stays at the place `i` after a `remove`, since another one stands there now.
-- `chance` is a generator of [chapter 14]({{% relref "14-files-time-system" %}}). Each game has one from start to end, so the field holds the generator itself and no pointer to it. A field that holds an object is why `Game` is a class and not a struct. `main` starts it from the clock, so each game differs. A test starts it from a number, so each run is the same.
-- `caught` compares the square around a star with the basket. A star counts as soon as it touches the basket, also at a side, and so does a rock.
-- `toggle_pause` pauses a running game alone. `draw` then writes how to go on, so nobody waits before a game that stands still.
-- `centred` puts a message in the middle with the width of its text.
-- `star` draws into a canvas that is scaled to the size of a star, so its corners are written in units of the star.
-- `push` is read once per frame and used in each step. `key_pressed` is read outside the steps.
-- All numbers of the rules stand at the top. Change `FIRST_WAIT` or `FASTEST` to change how hard the game is.
+- `Game` contains everything that changes during the game. It draws nothing and does not use the window, so five of its seven tests need no window.
+- `falls` is an array with a count, as in the last section. `add` puts a new star or rock behind the last one. `remove` moves the last one to the free place. After a `remove`, `step` does not increase `i`, because another star or rock is at that place now and must be handled too.
+- `chance` is a generator of random numbers from [chapter 14]({{% relref "14-files-time-system" %}}). Each game uses one generator from start to end, so the field contains the generator itself and not a pointer to it. A field that contains an object is only possible in a class, so `Game` is a class and not a struct.
+- `main` starts the generator with the time of the clock, so every game is different. A test starts it with a fixed number, so every run of the test is the same.
+- `caught` compares the square around a star or a rock with the basket. It counts as caught as soon as it touches the basket, also at the side.
+- `toggle_pause` only does something while a game is running. During a pause, `draw` writes on the screen how to continue. Otherwise the player might not know why nothing moves.
+- `centred` uses the width of a text to put it in the middle.
+- `star` draws on a canvas that is scaled to the size of a star. The corners of the star are therefore given in units of the star.
+- The program reads `push` once per frame and uses it in each step. It calls `key_pressed` outside the steps, so a press is never lost or counted twice.
+- All numbers that belong to the rules are at the top. Change `FIRST_WAIT` or `FASTEST` to make the game easier or harder.
 
-Cost: the game itself takes no block of the heap. It is a local of `main`, with the generator and the 512 bytes of the array inside it. A frame allocates nothing.
+Cost: the game itself reserves no memory on the heap. The variable `g` in `main` contains the generator and the array, which is 512 bytes. A frame reserves no memory.
 
 ### What you can change
 
-Each of these is a small step from here.
+You can try these changes yourself. Each of them is small.
 
-- Let `FASTEST` grow with the score.
-- Give a star a colour of `graphics.hsv` by its speed.
-- Keep the best score in a file with [`anti.json`]({{% relref "24-json" %}}), written when a game ends.
+- Make `FASTEST` larger when the score goes up.
+- Use `graphics.hsv` to give each star a colour that depends on its speed.
+- Store the best score in a file with [`anti.json`]({{% relref "24-json" %}}) when a game ends.
 - Draw the basket with an image of your own.
-- Add a sound for a star and one for a rock. [Chapter 23]({{% relref "23-audio" %}}) shows how, with a second game.
+- Add one sound for a star and another for a rock. [Chapter 23]({{% relref "23-audio" %}}) shows how, in a second game.

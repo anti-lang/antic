@@ -1,33 +1,39 @@
 ---
 title: "Audio"
-description: "Tones, sounds from files, volume, pitch and pan, music that streams, tests without a device, and a complete game with sound, with anti.audio."
-summary: "`anti.audio`: a tone from a sine wave, sounds from files, volume, pitch and pan, one effect several times at once, music that streams from its file, tests of what a program plays, how the sound reaches the speaker and what it costs, and one complete game with sound."
+description: "How to make sound with anti.audio: tones, sounds from files, volume, pitch and pan, long music, tests without a sound device, and a complete game."
+summary: "How to add sound to a program with `anti.audio`. You learn to play a tone or a sound file, to change its volume, pitch and direction, and to play long music while the program runs. You also learn to test which sounds a program plays. The chapter ends with one complete game with sound."
 date: 2026-12-23T12:00:00+01:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 230
 tags: [compilers, programming-languages]
 keywords: [audio, sound, music, tone, raylib, game, streaming]
 ---
 
-This chapter makes a program audible. `import anti.audio;` is all it needs, as `import anti.graphics;` of [chapter 22]({{% relref "22-graphics" %}}) is all a drawing needs. The two work together and each works alone. The package holds the library underneath, raylib, for all six targets. A program with sound is linked like one with a window. On Linux it therefore needs the OpenGL and X11 libraries of the system, also without a window.
+In this chapter you learn to add sound to a program. The only thing you need is the line `import anti.audio;`. You can use the module together with `anti.graphics` from [chapter 22]({{% relref "22-graphics" %}}), but each of them also works without the other.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. Read those parts first if you are learning. The parts after them hold every rule, how the library works and its exact cost.
+The module does its work with raylib, a C library for games, which is part of the Anti package for all six targets. The linker treats a program with sound in the same way as a program with a window. The linker is the tool that joins the parts of a program into one executable. On Linux, a program with sound therefore needs the OpenGL and X11 libraries of the system, even if it opens no window.
+
+Each section opens with "In short", which tells what the feature is for, shows a small program and says what it costs. If you are learning, read those parts first. The parts after them contain every rule, how the library works and the exact cost.
 
 | You want to | Section |
 |---|---|
 | hear a tone, or play a file | [Sounds](#sounds) |
-| play a long piece while the program runs | [Music](#music) |
-| check what a program plays, in silence | [Tests of a sound](#tests-of-a-sound) |
+| play a long piece of music while the program runs | [Music](#music) |
+| check what a program plays, without hearing it | [Tests of a sound](#testing-what-you-play) |
 | read a whole game with sound | [A complete game with sound](#a-complete-game-with-sound) |
 
-Three rules hold in the whole chapter. A call that plays returns at once, and the sound goes on beside the program. A machine without a sound device is no failure, and every sound is silent there. One thread, the main one, makes and plays sounds. No call checks this, and a sound from another thread is a race: two threads change the same memory at once.
+Three rules apply in the whole chapter.
+
+- A function that plays a sound returns immediately. The sound continues while your program does other things.
+- If a computer has no sound device, that is not an error. The program runs as usual, but you hear nothing.
+- Only the main thread may create and play sounds. The main thread is the one that runs `main`. The compiler and the library do not check this. A sound from another thread is a data race, which is a mistake where two threads change the same memory at the same time.
 
 ## Sounds
 
 ### In short
 
-A `Sound` is a short effect that lies whole in memory. `audio.tone(hz, seconds)` makes one from a sine wave, with no file, and `play()` starts it. The number of waves per second, the frequency, decides how high a tone is. This program plays the note A for a second.
+A `Sound` is for a short effect, such as a step, a shot or a click. The whole sound is stored in memory, so it can start immediately. `audio.tone(hz, seconds)` makes a sound without a file. It calculates a sine wave, which you hear as a plain beep. `hz` is the frequency, the number of waves per second. A higher frequency gives a higher tone. The next program plays the note A for one second.
 
 ```anti built
 //! name: note
@@ -46,38 +52,44 @@ fn main() -> int
 }
 ```
 
-`play` returns at once, so the program waits for the end of the sound. A program that ends stops every sound, and one that ends right after `playing()` turned to `false` may cut off the last moment. A volume of 1.0 is the sound as it is, which is loud for a tone.
+`set_volume(0.3)` makes the tone softer. A volume of 1.0 plays the sound as it is, and that is loud for a tone. Then `play` starts the sound and returns immediately.
 
-You do not have to delete a sound. The end of the program gives its memory back, and `unload()` does so earlier.
+When a program ends, all its sounds stop. This program therefore waits in a loop until `a.playing()` returns `false`. The last moment of the sound can still be missing, because `playing()` returns `false` slightly before you have heard the end.
 
-Use a `Sound` for a step, a shot or a click. A piece that lasts minutes is [music](#music), which needs less memory.
+You do not have to delete a sound. Its memory is freed when the program ends. Call `unload()` if you want to free it earlier.
 
-Cost: a sound takes 384,000 bytes per second of its length on a device of 48,000 samples a second. `play` allocates nothing.
+For a piece that lasts minutes, use [music](#music) instead, because it needs less memory.
 
-### What you know
+Cost: a sound needs 384,000 bytes for each second, if the device uses 48,000 samples per second. A sample is one number of the sound, as [How it works](#how-it-works) explains. `play` reserves no memory.
 
-C has no sound in its library, and a program opens a device, chooses a format and fills buffers in a callback. Java has `javax.sound.sampled`, whose `Clip` plays a file that was read before.
+### Compared with Java, C and C++
 
-### The feature
+The standard library of C has no functions for sound. With a library, a C program opens a device, chooses a format, and fills buffers in a function that the library calls. Java has `javax.sound.sampled`. Its `Clip` plays a file that was read into memory before.
 
-| Function | Gives |
+### All the rules
+
+These functions make a sound.
+
+| Function | What it returns |
 |---|---|
-| `audio.tone(hz, seconds)` | a sine wave of the full height. It lasts at most ten minutes, and one of no length is silent |
-| `audio.load(path)` | the sound of a WAV, OGG, MP3 or QOA file. It may fail |
+| `audio.tone(hz, seconds)` | a sine wave that is as loud as possible. It lasts at most ten minutes. A tone of zero seconds is silent |
+| `audio.load(path)` | the sound in a WAV, OGG, MP3 or QOA file. It can fail |
 
-| Function of a sound | Does |
+These are the functions of a sound.
+
+| Function | What it does |
 |---|---|
-| `play()` | plays it from its start |
-| `stop()` | stops it |
-| `playing()` | gives whether it plays. It turns to `false` when the last samples went to the system, a moment before they are heard |
-| `set_volume(v)` | 1.0 is the sound as it is, 0.0 is silence and 100.0 the most |
-| `set_pitch(p)` | 2.0 is an octave higher, in half the time |
-| `set_pan(p)` | places it from -1.0 at the left to 1.0 at the right |
-| `unload()` | gives its memory back |
+| `play()` | plays the sound from its start |
+| `stop()` | stops the sound |
+| `playing()` | returns whether the sound is playing. It returns `false` as soon as the last samples were given to the system, which is a moment before you hear them |
+| `set_volume(v)` | sets the volume. 1.0 is the sound as it is, 0.0 is silence, and 100.0 is the maximum |
+| `set_pitch(p)` | sets how high the sound is. 1.0 is the sound as it is. 2.0 is an octave higher, and the sound then takes half the time |
+| `set_pan(p)` | sets the direction, from -1.0 for the left speaker to 1.0 for the right speaker |
+| `unload()` | frees the memory of the sound |
 
-The three settings stay until the next call of the same function, and hold for a sound that plays now as well. A number that is not finite changes nothing, and neither does a pitch of 0.0 or less.
+The volume, the pitch and the pan stay as you set them until you set them again. If the sound is playing at that moment, you hear the change immediately. If you pass infinity or "not a number", nothing changes. The same is true for a pitch of 0.0 or less.
 
-A half tone is the step from one key of a piano to the next. Twelve of them double the frequency. The next module plays a tune whose notes are counted in half tones from the A of 440 Hz.
+The next module plays a tune. The notes of the tune are counted in half tones. A half tone is the distance from one key of a piano to the next one, and twelve half tones double the frequency. The note 0 is the A of 440 Hz.
 
 ```anti tested
 //! name: melody
@@ -140,9 +152,11 @@ ok melody.twelve_half_tones_are_twice_the_frequency
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-Under `anti test` every sound is silent and is over at once, so the test takes no time. [Tests of a sound](#tests-of-a-sound) describes `recorded`.
+`hz_of` calculates the frequency of a note. `play_tune` makes a tone for each note, plays it, waits until it is over and frees it. The second test prints three frequencies. The last one belongs to a note of twelve half tones, and it is twice the first one.
 
-A file may be missing, so `load` may fail. A game goes on without one effect. A tone of no length is a sound that never plays, and it can stand in for the file.
+Under `anti test` every sound is silent and is over immediately, so the test takes no time. The first test uses `audio.recorded()` to see how many sounds were played. [Tests of a sound](#testing-what-you-play) describes that function.
+
+A sound file can be missing, so `load` can fail. A game does not have to stop when one effect is missing. The next function prints a message in that case, and returns a tone of zero seconds instead. Such a sound can be used like any other, but you never hear it.
 
 ```anti
 import anti.audio;
@@ -157,9 +171,9 @@ fn effect(path: str) -> audio.Sound
 }
 ```
 
-The path is relative to the directory in which the program was started. [Images]({{% relref "22-graphics#images" %}}) of chapter 22 shows how to find a file beside the executable.
+A relative path starts at the directory from which the program was started. [Images]({{% relref "22-graphics#images" %}}) in chapter 22 shows how to find a file that is next to the executable.
 
-A window and a sound meet in the loop of the frames. A ball that bounces between the sides pings at each.
+If your program has a window, you play sounds in the loop over the frames. In the next program, a ball moves between two sides and makes a short sound each time it bounces.
 
 ```anti built
 //! name: bounce
@@ -187,11 +201,15 @@ fn main() -> int
 }
 ```
 
-The ball follows `frame_time` here, since nothing depends on where it turns. A game with rules takes [fixed steps]({{% relref "22-graphics#movement-with-a-fixed-step" %}}), as the one at the end of this chapter does.
+The sound is created once, before the loop. In the loop, the program only calls `ping.play()`.
+
+Here the ball moves by `frame_time`, because it does not matter where exactly it turns. A game with rules should use [fixed steps]({{% relref "22-graphics#movement-at-the-same-speed-on-every-computer" %}}), as the game at the end of this chapter does.
 
 ### One effect that overlaps itself
 
-A sound that plays starts again at the next `play`, and what was left of it is lost. A game that fires three shots in a second wants to hear all three. It makes the same sound four times and takes the four in turn. `[Sound { }; VOICES]` is an array of `VOICES` empty sounds, which the loop then replaces by real ones.
+If you call `play` on a sound that is still playing, it starts again from the beginning. You do not hear the rest of the first play. That is a problem for a game in which the player fires three shots in a second, because you want to hear all three.
+
+The solution is to make the same sound more than once, and to use the copies in turn. The next module makes four. The expression `[Sound { }; VOICES]` makes an array of `VOICES` empty sounds, and the loop in `shot` then replaces them with real ones.
 
 ```anti tested
 //! name: voices
@@ -242,25 +260,31 @@ ok voices.the_fifth_shot_takes_the_first_voice_again
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-Four sounds of one file cost four times its memory. Take as many as you can hear at once.
+`next` is the index of the sound that the next `play` will use. After the last sound it goes back to 0. The test plays five times and checks that the fifth play uses the first sound again.
+
+Four sounds from one file need four times the memory. Make as many as you want to hear at the same time.
 
 ### How it works
 
-A sound is a row of numbers, its samples, which say where the membrane of the speaker stands. A device takes 44,100 or 48,000 of them per second and ear. The first sound or music of a program opens the device, and the end of the program closes it.
+A sound is stored as a list of numbers, which are called samples. Each sample says how far the membrane of the speaker is pushed out or pulled in at one moment. A device uses 44,100 or 48,000 samples per second for each ear. The first sound or music of a program opens the device. When the program ends, the device is closed.
 
-`load` reads the whole file and turns it into the form of the device: a 32-bit float for each ear and each sample. `tone` computes the sine for each of 44,100 samples per second and turns them the same way.
+`load` reads the whole file and converts it to the format of the device: one 32-bit `f32` per sample for each ear. `tone` calculates the sine for 44,100 samples per second, and converts them in the same way.
 
-From the first sound on, a thread of the library runs beside the program. It asks which sounds play, adds their samples and hands the sum to the system. `play` only marks the sound as playing and sets it to its start. This is why it returns at once.
+When the device is open, the library runs a thread of its own next to your program. This thread is called the mixer. It finds the sounds that are playing, adds their samples and gives the sum to the system. `play` only sets the sound to its start and marks it as playing. That is why it returns immediately.
 
-The volume multiplies each sample. The pitch makes the thread go through the samples faster or slower. The pan scales the two ears. At 0.0 each gets its samples times 0.69. At 1.0 the right one gets them whole and the left one none, so a file in stereo loses its left half there.
+The three settings change what the mixer does.
 
-The sum of all sounds has a limit. What goes past 1.0 is cut off, which sounds harsh. Two tones of volume 1.0 in the middle reach 1.38 together. Give each sound a volume that leaves room for the others, such as 0.3.
+- The volume is a number by which each sample is multiplied.
+- The pitch decides how fast the thread goes through the samples.
+- The pan changes the volume for each ear. At 0.0, the samples for each ear are multiplied by 0.69. At 1.0, the right ear gets its samples unchanged and the left ear gets nothing. So a stereo file loses the sound of its left half there.
 
-A `Sound` is a handle, a number that names an entry of a table in the runtime. A copy names the same sound, and a setting through one copy holds for all. A call on a sound that was unloaded ends the program with `stale handle in` and the name of the function, in both modes. The end of the program unloads the rest.
+The sum of all sounds cannot be larger than 1.0. Everything above that is cut off, which sounds harsh. For example, two tones with volume 1.0 and pan 0.0 together reach 1.38. So give each sound a lower volume, such as 0.3, so that other sounds can play at the same time.
 
-A machine without a device is no failure. Every sound is silent there, and `playing()` gives `false`, so a loop that waits for the end of a sound ends. `load` still reads the file and fails where it does not load.
+A `Sound` is a handle, a number that refers to an entry in a table of the runtime. If you copy it, both copies refer to the same sound. When you change a setting through one copy, it also changes for the other. If you use a sound that was unloaded, the program stops. The message starts with `stale handle in`, followed by the name of the function. This happens in dev builds and in release builds. When the program ends, all other sounds are unloaded.
 
-`anti.raylib` binds the sound part of raylib as a whole. A volume for all sounds at once is there. Call it after the first sound or music, which opens the device.
+On a computer without a sound device, every sound is silent and `playing()` returns `false`. A loop that waits for the end of a sound therefore stops immediately. `load` still reads the file, and still fails if the file cannot be loaded.
+
+`anti.raylib` gives you all functions for sound that raylib has. One of them sets the volume of all sounds at once, as the next function does. Call it only after you made the first sound or music, because the device must be open.
 
 ```anti
 import anti.raylib as rl;
@@ -277,33 +301,33 @@ fn mute(muted: bool)
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| The samples of a sound | 8 bytes per sample of the device, whatever the file holds. At 48,000 a second, a ping of 0.08 seconds is 30,720 bytes and a minute is 23 million |
-| A `Sound` | 16 bytes, a handle |
-| `load`, `tone` | the file or the first samples as well, which they give back before they return |
-| `play`, `stop`, `playing`, the settings | no heap allocation. Two locks: that of the table of the handles and that of the mixer |
-| A sound that does not play | its memory. The mixer passes over it with one compare |
-| The executable | the sound part of raylib. `note` is 269,936 bytes in a release build for macos-arm64 |
+| The samples of a sound | 8 bytes per sample of the device, whatever the format of the file is. At 48,000 samples per second, a ping of 0.08 seconds is 30,720 bytes and a minute is 23 million bytes |
+| A `Sound` | 16 bytes, because it is a handle |
+| `load`, `tone` | need extra memory for the file or the first samples. They free it before they return |
+| `play`, `stop`, `playing`, the settings | no memory is reserved on the heap. Each uses two locks: one for the table of handles and one for the mixer |
+| A sound that is not playing | only its memory. The mixer skips it with one comparison |
+| The executable | the sound part of raylib. `note` is 253,152 bytes in a release build for macos-arm64, measured with antic 0.3.0 |
 
-The mixer holds its lock while it adds the sounds of one round. `play` may wait for that long.
+A lock makes sure that only one thread at a time uses something. The mixer keeps its lock while it adds the sounds for one round. If you call `play` at that moment, it has to wait until the mixer is finished.
 
-The choice: a `Sound` for what is short or must start at once. Music for what is long. A `tone` for a first version and for signals, since no file has to travel with the program.
+Which one to use: a `Sound` for something short, or something that must start immediately. Music for something long. A `tone` for a first version and for signals, because you do not have to ship a file with your program.
 
-### Pitfalls
+### What to watch out for
 
-- `play` on a sound that plays starts it again. Two overlapping plays of one effect need two sounds.
-- Load a sound before the loop. `audio.tone` and `audio.load` in the loop make a new sound at every frame, and none of them is given back before the program ends.
-- A tone ends where its time is up, also in the middle of a wave, and then clicks. It ends at rest when `hz` times `seconds` is a whole number, as 440.0 times 1.0 is.
-- The ending of the name tells `load` the format, in small letters or in capitals. A file without an ending does not load, and neither does one that ends in `.Wav`. FLAC is not among the formats.
-- A loop that waits for `playing()` may wait for good where the user pulls out the device. Give such a loop a limit of its own.
-- A higher pitch makes a sound shorter as well. A tune of one sound at different pitches has notes of different lengths.
+- If you call `play` on a sound that is playing, it starts again. If you want to hear the effect twice at the same time, you need two sounds.
+- Create sounds before the loop. If you call `audio.tone` or `audio.load` inside the loop, you make a new sound in every frame. None of them is freed before the program ends.
+- A tone stops when its time is over, even in the middle of a wave. You then hear a click. There is no click if `hz` times `seconds` is a whole number, such as 440.0 times 1.0, because the last wave is then complete.
+- `load` recognizes the format from the ending of the file name, which must be all small letters or all capitals. A file without an ending does not load, and a file that ends in `.Wav` does not load either. FLAC is not supported.
+- If the user pulls out the sound device, a loop that waits for `playing()` can run forever. Limit the time that such a loop waits.
+- A higher pitch also makes a sound shorter. If you play a tune with one sound at different pitches, the notes have different lengths.
 
 ## Music
 
 ### In short
 
-`audio.music(path)` opens a long file and reads it in parts while it plays. At its end it begins again, until the program calls `stop`. This program plays a file behind a window. The space bar lets the music sink to silence in two seconds.
+A long file would need a lot of memory if you loaded it as a `Sound`. `audio.music(path)` opens such a file and reads it in small parts while it plays. This is called streaming. When the music reaches its end, it starts again, until the program calls `stop`. The next program plays a file while a window is open. When you press the space bar, the music becomes silent in two seconds.
 
 ```anti tested
 //! name: ending
@@ -378,30 +402,32 @@ ok ending.the_music_sinks_to_silence
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-`faded` holds the rule for the volume, so the test needs neither a file nor a window. The loop over `frames()` keeps the music filled, and the program does nothing for it. The end of the program closes the music and its file, and `unload()` does so earlier.
+The loop over `frames()` also reads the next parts of the music, so the program does not have to do that. When the program ends, the music and its file are closed. Call `unload()` to close them earlier.
 
-Cost: the buffers of the stream, whatever the length of the file. An MP3 of ten minutes takes the memory of one of ten seconds.
+The function `faded` only calculates the volume. It uses no file and no window, so the test can call it directly. The output shows how the volume goes from 0.60 to 0.00 in two seconds.
 
-### What you know
+Cost: the memory for the buffers of the stream. It does not depend on the length of the file. An MP3 of ten minutes needs as much memory as one of ten seconds.
 
-A `Clip` of Java holds the whole file in memory, and a program streams by hand with a `SourceDataLine`. SDL_mixer in C has both kinds, `Mix_Chunk` and `Mix_Music`, as `anti.audio` has.
+### Compared with Java, C and C++
 
-### The feature
+In Java, a `Clip` keeps the whole file in memory. For streaming you use a `SourceDataLine` and fill it yourself. SDL_mixer in C has two types, `Mix_Chunk` for short sounds and `Mix_Music` for long ones. `anti.audio` also has two.
 
-`audio.music(path)` takes a WAV, OGG, MP3, QOA, XM or MOD file. It fails where the file does not load, and for a WAV whose samples have other than 16, 24 or 32 bits. Samples of 24 bits are turned into 16.
+### All the rules
 
-| Function of music | Does |
+`audio.music(path)` opens a WAV, OGG, MP3, QOA, XM or MOD file. It fails if the file cannot be loaded. It also fails for a WAV file whose samples are not 16, 24 or 32 bits. Samples of 24 bits are converted to 16 bits.
+
+| Function of music | What it does |
 |---|---|
-| `play()` | plays it, and begins again at its end |
-| `stop()` | stops it and goes back to its start |
-| `pause()`, `resume()` | hold it where it is, and go on from there |
-| `set_volume(v)` | 1.0 is the music as it is, 0.0 is silence and 100.0 the most. A number that is not finite changes nothing |
-| `playing()` | gives whether it plays. Music that is paused does not |
-| `unload()` | closes the file and gives the memory back |
+| `play()` | plays the music, and starts again at its end |
+| `stop()` | stops the music and goes back to its start |
+| `pause()`, `resume()` | stops the music where it is, and continues from there |
+| `set_volume(v)` | sets the volume. 1.0 is the music as it is, 0.0 is silence, and 100.0 is the maximum. Infinity and "not a number" change nothing |
+| `playing()` | returns whether the music is playing. It returns `false` for paused music |
+| `unload()` | closes the file and frees the memory |
 
-Music has no pitch and no pan. More than one piece may play at once, as a change from one to the next needs.
+You cannot set the pitch or the pan of music. More than one piece can play at the same time. You need that, for example, to let one piece become softer while the next one becomes louder.
 
-The loop over `frames()` keeps the music filled. A program without a window calls `audio.update()` many times a second, at least every twentieth of one.
+The loop over `frames()` reads the next parts of the music for you. If your program has no window, you must call `audio.update()` yourself. Call it many times per second, at least every twentieth of a second.
 
 ```anti
 import anti.audio;
@@ -422,37 +448,37 @@ fn play_for(path: str, span: time.Duration) may fail
 
 ### How it works
 
-A stream has a buffer of two halves. The mixer plays one half while the other waits. `update` looks at each piece that plays, and where a half was played, it reads the next part of the file into it. It unpacks the part on the way, on the thread of the program.
+A stream has a buffer, a block of memory in which the next samples wait. The buffer has two halves. The mixer plays one half while the other half waits. `update` checks each piece of music that is playing. If a half has been played, `update` reads the next part of the file, unpacks it and writes it into that half. This work is done on the thread of your program.
 
-A program that does not call `update` in time lets the mixer reach a half that was not filled. The music is silent then. At the next `update` it goes on from the place where it stopped.
+If your program calls `update` too late, the mixer comes to a half that was not filled. The music is then silent. At the next `update` it continues from the place where it stopped.
 
-`music` fills the stream once before it returns. All the memory that the later updates need is made there, so `play` and `update` allocate nothing. An MP3 that does not state its length is read through once in `music`, to count its samples. Open music before the loop for that reason.
+`music` fills the buffer once before it returns. In doing so, it already reserves all memory that later updates need. That is why `play` and `update` reserve no memory. Some MP3 files do not say how long they are. `music` then reads the whole file once to count the samples. This can take time, so open music before the loop.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| The buffer of a stream | two halves of 12,800 samples each on a device of 48,000. In stereo that is 102,400 bytes for an OGG, a MOD or a WAV of 16 bits. An MP3, a QOA, an XM and a WAV of 32 bits take 204,800, since their samples are 32-bit floats |
-| The file | read in parts. An XM or MOD, which holds notes and short samples, is read whole |
-| The unpacking | a buffer of one half, which all music shares, and the state of the decoder of the format |
-| `audio.update()` | a walk over the music that is loaded, with the lock of the mixer once per piece that was started. No heap allocation |
-| A frame in which a half was played | the reading and unpacking of the next part, on the main thread. It holds the lock of the mixer meanwhile, so a slow disk can stop every sound and not the music alone |
-| `Music` | 16 bytes, a handle |
+| The buffer of a stream | two halves of 12,800 samples each, on a device with 48,000 samples per second. In stereo this is 102,400 bytes for an OGG, a MOD or a WAV of 16 bits. It is 204,800 bytes for an MP3, a QOA, an XM and a WAV of 32 bits, because their samples are 32-bit floats |
+| The file | is read in parts. An XM or a MOD contains notes and short samples, and is read completely |
+| Unpacking | a buffer of one half, which all music shares, and the memory that the decoder needs. The decoder is the code that unpacks one format |
+| `audio.update()` | goes through all loaded music, and locks the mixer once for each piece that was started. No memory is reserved on the heap |
+| A frame in which a half was played | reads and unpacks the next part on the main thread. During this time it keeps the lock of the mixer. So a slow disk can interrupt all sounds, including those that are not music |
+| `Music` | 16 bytes, because it is a handle |
 
-The choice: music for what is longer than a few seconds. A sound for what must start many times, since a sound needs no reading.
+Which one to use: music for everything that is longer than a few seconds. Use a sound if it must start many times, because a sound does not have to be read again.
 
-### Pitfalls
+### What to watch out for
 
-- Music that stutters is music whose `update` comes too late. A frame that loads a file is one cause.
-- `break` ends the loop of the frames, and nothing fills the music from then on. Call `stop`, or go on with `audio.update()`.
-- Music falls silent while its window is minimized, since the loop over `frames()` waits there. It goes on when the window is back.
-- `resume` after `stop` does nothing. `play` starts the piece again.
+- If the music stutters, `update` is called too late. One possible cause is a frame that loads a file.
+- `break` leaves the loop over the frames. After that, nothing reads the next parts of the music. Call `stop`, or continue to call `audio.update()`.
+- When the user minimizes the window, the music becomes silent, because the loop over `frames()` waits during that time. It continues when the window is back.
+- `resume` after `stop` does nothing. Use `play` to start the music again.
 
-## Tests of a sound
+## Testing what you play
 
 ### In short
 
-Under `anti test` no device opens and nothing is heard. `audio.recorded()` gives a list of what the test played, each entry with its sound, its volume, its pitch and its pan. The next module plays a step from the side on which somebody walks.
+You can test which sounds a program plays, without hearing them. Under `anti test` no sound device is opened. `audio.recorded()` returns a list of the sounds that the test played. Each entry contains the sound and its volume, pitch and pan. The next module plays the sound of a step from the side of the window where somebody walks.
 
 ```anti tested
 //! name: footstep
@@ -485,49 +511,54 @@ ok footstep.a_step_at_the_right_edge_is_heard_at_the_right
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-An x of 0.5 is the middle of the window and becomes the pan 0.0. The right edge becomes 1.0. The test reads both from the list.
+`step_at` converts a position to a pan. The position `x` is 0.5 in the middle of the window, which gives the pan 0.0. At the right edge `x` is 1.0, which gives the pan 1.0. The test plays a step at both places and checks the two values in the list.
 
-Cost: in a program outside `anti test`, one question to the runtime per `play`.
+Cost: in a program outside `anti test`, each `play` asks the runtime once whether a test is running.
 
-### What you know
+### Compared with Java, C and C++
 
-A test of sound in most languages needs a device, or a stand-in for the library that the program is written against. Here the library itself has the stand-in.
+In most languages, a test of sound needs a sound device. Otherwise you have to write a replacement for the sound library, which the program then uses in the test. In Anti the library contains that replacement.
 
-### The feature
+### All the rules
 
-`audio.recorded()` is a `[]audio.Play` in the order of the calls. Each test starts with an empty list.
+`audio.recorded()` returns a `[]audio.Play`, in the order in which the sounds were played. The list is empty at the start of each test.
 
-| Field of a `Play` | Holds |
+| Field of a `Play` | What it contains |
 |---|---|
-| `sound` | the sound. `==` tells whether two are the same |
-| `volume`, `pitch`, `pan` | what the sound was set to when it was played |
+| `sound` | the sound. With `==` you can check whether two of them are the same sound |
+| `volume`, `pitch`, `pan` | the settings of the sound at the moment when it was played |
 
-- A silent sound never plays, so `playing()` is `false` in a test and a loop that waits for it ends at once.
-- `load` and `music` still read their file, so a test finds a missing one. `Texture.load` of chapter 22 does not.
-- Music leaves no entry. Put a rule such as `faded` above into a function and test that.
+- A silent sound never plays. In a test, `playing()` therefore returns `false`, and a loop that waits for it ends immediately.
+- `load` and `music` still read their file, so a test fails if a file is missing. This is different from `Texture.load` in chapter 22, which reads no file in a test.
+- Music does not appear in the list. If you want to test a rule about music, put it in a function, such as `faded` above, and test that function.
 
 ### How it works
 
-The runner of `anti test` tells the runtime which test runs. `tone` and `load` ask the runtime and make a sound without samples. `play` writes one entry into an array.
+`anti test` tells the runtime which test is running. `tone` and `load` ask the runtime about this, and during a test they make a sound without samples. `play` then writes one entry into an array.
 
 ### What it costs
 
-| Cost | Count |
+| What | Cost |
 |---|---|
 | A `Play` | 32 bytes |
-| The list | one array for 65,536 plays, made at the first sound of the run |
-| A play past the room | is not kept |
+| The list | one array with room for 65,536 plays. It is reserved when the test run makes its first sound or music |
+| A play when the array is full | is not stored |
 
-### Pitfalls
+### What to watch out for
 
-- The entry holds what the sound was set to at the `play`. A `set_volume` after it changes no entry.
-- Compare a volume such as 0.3 with the same literal. A computed one may differ in its last bit, so ask for a range there, as for the pan of `bricks` below.
+- An entry contains the settings at the moment of `play`. If you call `set_volume` after that, the entry does not change.
+- You can compare a volume that you set as `0.3` with the literal `0.3`. A calculated number can differ from the expected one in its last bit. So check whether it is within a range, as the test of `bricks` below does for the pan.
 
 ## A complete game with sound
 
 ### In short
 
-The game is called Bricks. A ball breaks the bricks of a wall, and the arrow keys move the paddle that sends it back up. Space starts the ball. Each row of the wall has a note of its own, and a brick sounds from the side on which it stood. The game ends with the last brick or the third lost ball, and Enter starts it again.
+The game is called Bricks. A ball breaks the bricks of a wall. The player moves a paddle at the bottom with the arrow keys, and the paddle sends the ball back up.
+
+- The space bar starts the ball.
+- Each row of bricks has its own note. You hear a brick from the side where it was in the wall.
+- The game ends when all bricks are gone, or when the player has lost three balls.
+- Enter starts a new game.
 
 ```anti tested
 //! name: bricks
@@ -852,25 +883,25 @@ anti test: 7 tests in 1 modules, 0 modules failed
 
 Build it with `antic bricks.anti` and start `./bricks`.
 
-- `step` holds the rules. It draws nothing and plays nothing. What it did is its result, a `Heard`, and `play` turns that into sound. The rules can therefore be tested without a sound, and the sounds without a window.
-- `row` is an `?int` of [chapter 7]({{% relref "07-optionals" %}}), since most steps hit no brick. `if let` takes the number out where there is one.
-- `[true; BRICKS]` is an array of `BRICKS` times `true`, so every brick stands at the start.
+- `step` contains the rules of the game. It draws nothing and plays nothing. It returns a `Heard`, which says what happened in the step, and `play` turns that into sound. You can therefore test the rules without sound, and the sounds without a window.
+- `row` in `Heard` is an `?int`, an optional value from [chapter 7]({{% relref "07-optionals" %}}). In most steps the ball hits no brick, and then `row` is `none`. In `play`, `if let` only runs its block when there is a row.
+- `[true; BRICKS]` makes an array of `BRICKS` elements that are all `true`. So at the start every brick is still in the wall.
 - `sounds` makes all seven sounds before the loop. The loop only plays them.
-- The place at which the ball meets the paddle decides its way, so the player aims. `bounce` turns that place into an angle.
-- `step` breaks one brick at most, so a step has one sound of a brick.
-- `before` is the place of the ball before the step. A ball that was beside the brick then met its side, and turns left or right. Any other hit turns it up or down.
-- After a hit the ball goes back to `before`, so it never starts a step inside a brick. In a corner it breaks one brick in each of two steps and leaves the way it came.
-- `launch` keeps a press of the space bar until a step took it, as [Keys and mouse]({{% relref "22-graphics#keys-and-mouse" %}}) describes.
-- One test plays a whole game. It moves the paddle under the ball, step by step, until the wall is gone. This finds a brick that no ball can reach, which no single step shows.
+- The direction of the ball depends on the place where it hits the paddle, so the player can aim. `bounce` calculates an angle from that place.
+- `step` breaks at most one brick, so there is at most one brick sound per step.
+- `before` is the position of the ball before the step. If the ball was beside the brick at that moment, it hit the side of the brick, and it turns left or right. In every other case it turns up or down.
+- After a hit, the ball goes back to `before`. It therefore never starts a step inside a brick. In a corner between bricks, it breaks one brick in each of two steps and leaves the way it came.
+- `launch` remembers that the space bar was pressed until a step has used it. [Keys and mouse]({{% relref "22-graphics#keys-and-mouse" %}}) explains why this is needed.
+- One test plays a whole game. It moves the paddle under the ball, step by step, until all bricks are gone. If the ball could not reach some brick, this test would find it, and a test of a single step would not.
 
-Cost: seven sounds of 0.95 seconds together, 364,800 bytes on a device of 48,000 samples a second. The game itself is a struct without a heap block, and starting again is the store of a new one. A frame allocates nothing.
+Cost: the seven sounds last 0.95 seconds together. That is 364,800 bytes on a device with 48,000 samples per second. The game itself is a struct and reserves no memory on the heap. A new game is stored in the same variable. A frame reserves no memory.
 
 ### What you can change
 
-Each of these is a small step from here.
+You can try these changes yourself. Each of them is small.
 
-- Play a file in place of a tone, with `effect` of [Sounds](#sounds).
+- Play a file instead of a tone, with the function `effect` from [Sounds](#sounds).
 - Add music with `audio.music`, and lower its volume while the ball waits.
-- Let `BALL_SPEED` grow with each wall, and build the next wall when one is gone.
-- Let a brick burst into the sparks of [A frame]({{% relref "22-graphics#a-frame" %}}).
-- Move the paddle with the mouse: `w.mouse().x - PADDLE.x / 2.0` is the place it should have.
+- Build a new wall when all bricks are gone, and make `BALL_SPEED` larger with each wall.
+- When a brick breaks, show the sparks from [A frame]({{% relref "22-graphics#a-frame" %}}).
+- Move the paddle with the mouse. The position of the paddle is then `w.mouse().x - PADDLE.x / 2.0`.

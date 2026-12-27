@@ -1,32 +1,34 @@
 ---
 title: "Runtime options"
-description: "The three options that every Anti program takes from its command line: the threads of the pool, a stack trace per error and the seed of the hashes."
-summary: "The three options that the runtime of a program takes from its command line. When to use each, a program that shows it, how the runtime reads them and what they cost."
+description: "Three options that every Anti program accepts on its command line. They set the number of threads, stack traces for errors and the seed of the hashes."
+summary: "Three options that every Anti program accepts on its command line. When you use each of them, with example programs, what happens when an option is wrong, and what the options cost."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 150
 tags: [compilers, programming-languages]
 keywords: [runtime options, command line, worker pool, backtrace, hash seed]
 ---
 
-The runtime is the small library in C that is part of every Anti program. It starts the program, keeps the threads and makes the errors. Three things about it can be set when a program starts, without building the program again.
+Every Anti program contains the runtime, a small library written in C. The runtime starts your program, manages its threads and creates its errors. You can change three things about the runtime when you start a program. You do not have to build the program again.
 
-You set them on the command line, with options that start with `--anti.`. Every program has them, and you write no code for it.
+You do this with options on the command line. Their names start with `--anti.`. Every Anti program accepts them, and you do not have to write any code for this.
 
 | You want to | Option |
 |---|---|
-| use fewer threads, or find out whether threads cause a mistake | [`--anti.threads`](#the-number-of-threads) |
-| know which calls led to an error in a release program | [`--anti.backtrace`](#a-stack-trace-for-each-error) |
-| run a test twice with the same tables in memory | [`--anti.hash_seed`](#the-seed-of-the-hashes) |
+| use fewer threads, or find out if a mistake is caused by threads | [`--anti.threads`](#the-number-of-threads) |
+| see which function calls led to an error in a release build | [`--anti.backtrace`](#a-stack-trace-for-each-error) |
+| run a test twice with exactly the same tables in memory | [`--anti.hash_seed`](#the-seed-of-the-hashes) |
 
-These options belong to the runtime alone. The options of your own program go through `args.Parser`, which [chapter 14]({{% relref "14-files-time-system#the-command-line" %}}) describes.
+These options are only for the runtime. If your program needs options of its own, use `args.Parser`, which [chapter 14]({{% relref "14-files-time-system#the-command-line" %}}) describes.
 
 ## The options of the runtime
 
 ### In short
 
-Write the option after the name of the program, before or after its own arguments. The runtime takes it away before `main` runs, so your program never sees it.
+You write the option after the name of the program. It can be before or after the arguments of the program itself. The runtime removes the option before `main` runs, so your program does not see it.
+
+This program prints how many arguments it received, and then the arguments:
 
 ```anti
 //! name: settings
@@ -46,46 +48,56 @@ fn main(args: []str) -> int
 0 arguments
 ```
 
-With two options of the runtime and an argument of its own it counts the argument alone:
+Now start it with two options of the runtime and one argument of its own:
 
 ```sh
 ./settings --anti.threads=4 --anti.backtrace file.txt
 ```
+
+The program only counts its own argument:
 
 ```text
 1 arguments
 file.txt
 ```
 
-`anti run` hands on what stands after `--`, so there you write `anti run -- --anti.threads=4 file.txt`.
+If you start the program with `anti run`, write the options after `--`. Everything after `--` is passed to your program: `anti run -- --anti.threads=4 file.txt`.
 
-You need none of the options in daily use. Without them a program uses all cores, keeps no trace in a release build, and draws a new seed each time.
+You do not need these options in daily use. This is what a program does without them:
 
-Cost: every program looks at the start of each of its arguments once, before `main`. An option that you do not give costs nothing more.
+- It uses one thread for each processor of the computer.
+- A release build stores no stack trace with an error. A stack trace is the list of function calls that led to the error.
+- It chooses a new random seed each time it starts. The seed is a number that the collections `Map` and `Set` use. It is explained below.
 
-### What you know
+Cost: before `main`, every program looks once at the start of each of its arguments. If you do not use the options, there is no other cost.
 
-Java reads `-D` properties and the environment, and each library adds a file of its own. A C or C++ program parses `argv` with `getopt` and calls `getenv`. The settings of the runtime of a language, such as the thread count of a pool, are scattered over environment variables.
+### Compared with Java, C and C++
 
-### The feature
+In Java you set such things with `-D` properties or environment variables, and many libraries also read a file of their own. A C or C++ program reads its options from `argv`, for example with `getopt`, and environment variables with `getenv`. Settings of the language's own runtime, such as the number of threads in a pool, are spread over different environment variables.
 
-| Option | Value | Without it | Read by |
+### All the rules
+
+| Option | Value | Without the option | Used by |
 |---|---|---|---|
-| `--anti.threads=<n>` | a count from 1 to 2147483647 | one thread per processor | the worker pool, [chapter 13]({{% relref "13-threads" %}}) |
-| `--anti.backtrace` | none | on in a dev build, off in a release build | the capture of the frames of an error, [chapter 6]({{% relref "06-errors#error-origins-and-stack-traces" %}}) |
-| `--anti.hash_seed=<n>` | a number from 0 to 18446744073709551615 | a random number of the system | the hashing collections, [chapter 16]({{% relref "16-collections#hashing-and-its-seed" %}}) |
+| `--anti.threads=<n>` | a number from 1 to 2147483647 | one thread for each processor | the thread pool, [chapter 13]({{% relref "13-threads" %}}) |
+| `--anti.backtrace` | none | on in a dev build, off in a release build | the stack traces of errors, [chapter 6]({{% relref "06-errors#finding-where-an-error-came-from" %}}) |
+| `--anti.hash_seed=<n>` | a number from 0 to 18446744073709551615 | a random number from the system | `Map` and `Set`, [chapter 16]({{% relref "16-collections#hashing-and-its-seed" %}}) |
 
-The runtime takes every argument that starts with `--anti.` and hands the rest to `main` in their order. An option given twice takes its last value. The value stands after `=`, and never as the next argument.
+The runtime removes every argument that starts with `--anti.`. `main` receives the other arguments in their original order.
+
+Write the value directly after the `=`. You cannot write it as a separate argument. If you give the same option twice, the last value counts.
 
 ### The number of threads
 
-`thread.parallel` and `thread.start` of [chapter 13]({{% relref "13-threads" %}}) run their work on a pool of threads. Together with the thread that calls `parallel` there is one for each processor of the machine. Give a smaller number for these reasons:
+`thread.parallel` and `thread.start` from [chapter 13]({{% relref "13-threads" %}}) run work on a pool of threads. A pool is a group of threads that the program keeps and uses again. The thread that calls `parallel` also does a part of the work. If you count that thread too, there is one thread for each processor of the computer.
 
-- The machine has other work, and your program should leave some of it free.
-- You measure how the time falls with one, two and four threads.
-- An answer is sometimes wrong. With one thread `parallel` runs every chunk in order in the calling thread. An answer that stays wrong has another cause.
+There are three reasons to choose a smaller number:
 
-The program adds a million numbers in chunks. Its answer is the same with any number of threads, since the chunks do not depend on it.
+- The computer also has other work to do, and your program should not use all processors.
+- You want to measure how much faster the program is with two or four threads than with one.
+- The program sometimes gives a wrong answer, and you want to know if the threads are the cause. With one thread, `parallel` does all parts of the work one after the other, in the thread that called it. If the answer is still wrong, the mistake has another cause.
+
+This program adds a million numbers. `parallel` splits the numbers into parts of 50000, which are called chunks. The number of threads does not change the chunks, so the answer is always the same.
 
 ```anti
 //! name: adding
@@ -123,15 +135,17 @@ fn main() -> int
 499999500000 from 20 chunks
 ```
 
-`./adding --anti.threads=1` prints the same line and starts no thread.
+`./adding --anti.threads=1` prints the same line, but starts no extra thread.
 
-A number above the count of processors gives you that many threads, the one that calls `parallel` among them. They then take turns. That helps only when the threads wait most of the time.
+You can also choose a number that is higher than the number of processors. The program then uses that many threads, including the thread that calls `parallel`. Not all of them can run at the same moment, so they take turns. This is only useful if the threads spend most of their time waiting.
 
 ### A stack trace for each error
 
-An error of Anti knows the file and the line of its `fail`. A stack trace adds the calls that led there. A dev build keeps one for each error, and a release build does not. When a user reports a failure that you cannot explain, ask for a run with `--anti.backtrace`.
+An error in Anti always contains the file and the line of the `fail` that created it. A stack trace also shows which function calls led to that line. A dev build stores a stack trace with each error, but a release build does not. If a user reports an error that you cannot explain, ask them to run the program with `--anti.backtrace`.
 
-With the option a release build also writes the calls after a failure that ends the program, such as the stale handle of a second `join`. Without it, the message stands alone.
+The option also helps with failures that stop the program. An example is calling `join` a second time on the same job, which stops the program with a message about a "stale handle". With the option, a release build prints the function calls below such a message. Without it, a release build prints only the message.
+
+In this program, `price_of` fails for an item without a price. `total` passes the error on to `main`, which prints it:
 
 ```anti
 //! name: basket
@@ -171,11 +185,13 @@ fn main() -> int
 no price for salt
 ```
 
-`f"{e}"` writes the whole error, with its trace when it has one. The same program, started with the option, shows this. The addresses differ from run to run, and the path is shortened here.
+`f"{e}"` gives the text of the whole error. If the error has a stack trace, that is included. Now start the same program with the option:
 
 ```sh
 ./basket --anti.backtrace
 ```
+
+The output then looks like this. The addresses are different each time you run the program, and the path of the program is shortened here.
 
 ```text
 no price for salt
@@ -186,13 +202,21 @@ module 1 - 0x00000001864a5000 /usr/lib/dyld
 0x00000001864c54e4 1+0x204e4
 ```
 
-Each of the last three lines is one call, as an address. `anti symbols resolve` turns the addresses into names and lines on your own machine, as [chapter 18]({{% relref "18-the-tool#anti-symbols" %}}) describes. It needs the file `<program>-symbols.zip` that `anti build --release` wrote with the program. Keep that file for every version you give away. There are fewer lines than calls in the source, since a release build puts small functions into their callers.
+The two lines that start with `module` name the files whose code was running: your program and a part of macOS. Each of the last three lines is one function call. It is shown as an address in memory, because a release build does not contain what is needed to show a name and a line.
+
+You can turn the addresses into names and lines on your own computer, with `anti symbols resolve`. [Chapter 18]({{% relref "18-the-tool#anti-symbols" %}}) explains how. For this you need the file `<program>-symbols.zip`, which `anti build --release` made together with the program. Keep this zip file for every version that you give to others.
+
+The trace shows fewer calls than you see in the source code. The reason is that a release build often copies the code of a small function into the function that calls it. Then there is no call any more.
 
 ### The seed of the hashes
 
-A `Map` and a `Set` find a key by a number computed from it, the hash. The runtime mixes a secret number into each hash, the seed, and draws a new one at each start. Without it a person who sends data to your program could choose keys that all land in the same place. The table would then be slow to search.
+`Map` and `Set` have to find a key quickly. For this they calculate a number from the key, which is called a hash. The hash determines the place of the key in a table.
 
-The seed changes where the keys lie in memory and nothing else. A walk over a map gives the keys in the order they came in, with any seed.
+Without protection, somebody who sends data to your program could choose keys that all get the same place in the table. Searching the table would then become slow. To prevent this, the runtime uses a secret number in the calculation of each hash. This number is called the seed. The runtime chooses a new one each time the program starts.
+
+The seed only changes where the keys are stored in memory. It does not change the results of your program. A loop over a map always gives the keys in the order in which you added them, with any seed.
+
+This program prints a map. With the argument `seed` it also prints the seed:
 
 ```anti
 //! name: tables
@@ -217,6 +241,8 @@ fn main(args: []str) -> int
 {"cas": 31, "ann": 28}
 ```
 
+With the option you choose the seed yourself:
+
 ```sh
 ./tables --anti.hash_seed=7 seed
 ```
@@ -226,17 +252,19 @@ fn main(args: []str) -> int
 seed 7
 ```
 
-Fix the seed when you compare two runs in every detail, as in a measurement. A program that takes data from strangers should run without the option.
+Set the seed when two runs of a program must be the same in every detail, for example when you measure its speed. Do not set it for a program that receives data from people you do not know, because the seed is then no longer secret.
 
-`lang.hash_seed()` gives the seed. Print it in a report of a run that you may want to repeat.
+`lang.hash_seed()` returns the seed. If you may want to repeat a run later, print the seed in the report of that run.
 
-### What the runtime refuses
+### Mistakes in an option
 
-The runtime refuses each of the following with a message on standard error and the exit status 70, before `main` runs.
+If an option is wrong, the program stops before `main` runs. It prints a message to the standard error, and its exit status is 70. This happens in three cases:
 
-- An option under `--anti.` that it does not have.
-- A value an option does not take, such as `--anti.threads=many`.
-- `--anti.threads` or `--anti.hash_seed` without a value, and `--anti.backtrace` with one.
+- The runtime does not know the option, for example `--anti.colour`.
+- The value is not allowed, for example in `--anti.threads=many`.
+- `--anti.threads` or `--anti.hash_seed` has no value, or `--anti.backtrace` has one.
+
+This is what an unknown option gives:
 
 ```sh
 ./settings --anti.colour=red
@@ -246,6 +274,8 @@ The runtime refuses each of the following with a message on standard error and t
 anti: unknown runtime option `--anti.colour`
 ```
 
+And this is what a wrong value gives:
+
 ```sh
 ./settings --anti.threads=many
 ```
@@ -254,45 +284,49 @@ anti: unknown runtime option `--anti.colour`
 anti: --anti.threads takes a count from 1 to 2147483647, found many
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-The compiler builds nothing for the options. They are code of the runtime that runs before `main`, in every program.
+The compiler does nothing special for these options. The runtime contains the code for them, in every program, and this code runs before `main`.
 
-The start of the runtime walks the arguments once. An argument that does not start with `--anti.` moves down into the slice `main` receives. Each other one is compared with the three names. Its value goes to the place its reader reads, the count of the pool, the flag of the backtraces or the seed. All of it runs on the one thread there is, so no value has a lock.
+When the program starts, the runtime goes through the arguments once. An argument that does not start with `--anti.` stays in the slice that `main` receives. If the runtime removed an option before it, the argument moves forward to fill the gap. If an argument does start with `--anti.`, the runtime compares it with the names of the three options. It then stores the value in a variable of the runtime. There is one such variable for the number of threads, one for the stack traces and one for the seed. At this moment the program has only one thread, so no lock is needed.
 
-The pool reads its count when it starts and at each piece of work it is given. A `Map` or a `Set` reads the seed when it takes its first memory. `fail` reads the flag when it makes an error.
+Other parts of the runtime read these variables later:
 
-Where it lives: `src/rt/start.c` for the walk of the arguments and `src/rt/conf.c` for the options.
+- The thread pool reads the number of threads when it starts, and each time it receives work.
+- A `Map` or `Set` reads the seed when it reserves memory for the first time.
+- `fail` reads the variable for stack traces when it creates an error.
+
+In the source of the compiler: `src/rt/start.c` goes through the arguments, and `src/rt/conf.c` contains the options.
 
 ### What it costs
 
-The costs are the same in dev and in release.
+The costs are the same in a dev build and in a release build.
 
-| Cost | Count |
+| What | Cost |
 |---|---|
-| At the start of every program | one walk of the arguments, one compare of up to seven bytes per argument |
-| A reader of an option | one load, which is atomic for the seed |
-| Bytes in the program | the names and the messages of the three options, in every program |
-| Allocations and locks | 0 |
-| `--anti.threads=<n>` | up to `n` threads, at the first call that needs the pool |
-| `--anti.backtrace` | a walk of the stack and two blocks of the heap per new error, as [chapter 6]({{% relref "06-errors#error-origins-and-stack-traces" %}}) counts |
+| At the start of every program | the runtime goes through the arguments once, and compares at most seven bytes of each |
+| Reading the value of an option later | one read from memory. For the seed this is an atomic read, a kind of read that is safe in a program with more than one thread |
+| Bytes in the program | the names of the three options and their messages, in every program |
+| Memory reserved and locks taken | 0 |
+| `--anti.threads=<n>` | up to `n` threads, which start at the first call that needs the pool |
+| `--anti.backtrace` | for each new error, the program goes through the active function calls and reserves two blocks of memory. [Chapter 6]({{% relref "06-errors#finding-where-an-error-came-from" %}}) has the details |
 | `--anti.hash_seed=<n>` | nothing |
 
-The options set the runtime alone. The settings of a program's own go through its own command line, which the module `anti.args` reads. A setting that never changes after the build is a constant, which costs nothing at run time.
+Use these options only for the runtime. Your program reads its own settings from the command line with the module `anti.args`. If a setting never changes after you build the program, make it a constant, because a constant costs nothing while the program runs.
 
-### Pitfalls
+### What to watch out for
 
-- A `--` does not end the options of the runtime. It takes `--anti.` arguments after it as well. Write `./--anti.txt` for a file with such a name.
+- In many programs, `--` means that no more options follow. The runtime of Anti does not work like that. It also removes arguments that start with `--anti.` after a `--`. If you have a file with such a name, write `./--anti.txt`.
 
 For a Java programmer:
 
-- No environment variable and no file sets an option of the runtime. The command line is the one place.
-- An unknown option is an error at the start. A mistyped one does not pass silently.
+- You can set the options only on the command line. The runtime does not read them from a file or an environment variable.
+- If you make a typing mistake in the name of an option, the program stops with an error. The mistake is not ignored.
 
 For a C programmer:
 
-- `main` never sees an `--anti.` argument, and `os.args()` does not hold it either. A program cannot define an option of its own under that prefix.
+- `main` does not receive arguments that start with `--anti.`, and `os.args()` does not return them either. For that reason, the options of your own program cannot start with `--anti.`.
 
 For a C++ programmer:
 
-- A library for C reads no option, since the `main` of the program is C. Its pool takes the count of the machine.
+- If you build a library in Anti for a C program, it does not read these options, because the `main` function is then written in C. The thread pool of the library uses one thread for each processor.

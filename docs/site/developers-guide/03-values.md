@@ -1,41 +1,49 @@
 ---
 title: "Values"
-description: "The types and literals of Anti, variables and constants, integers that wrap, overflow checks, floats, text and bytes, patterns, tuples and inference."
-summary: "Types, literals, variables and constants, integers with `+%` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, pattern literals, tuples and type inference, each with how antic builds it and what it costs."
+description: "Numbers, text, bytes, variables, constants, operators and tuples: how to write them, what the rules are, and what happens when a number gets too large."
+summary: "The values that are built into Anti. How to write numbers and text, declare variables and constants, calculate, convert between types, search in a text and group values in a tuple. Each section shows what the compiler makes of the code and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 30
 tags: [compilers, programming-languages]
 keywords: [types, literals, integer overflow, wrapping arithmetic, strings, regular expressions, tuples, type inference]
 ---
 
-Every program works with values: numbers, texts, answers of yes or no. This chapter describes the ones that are built into Anti, how to name them and how to compute with them.
+Every program works with values: numbers, pieces of text, answers of yes or no. This chapter describes the kinds of values that are built into Anti. You learn how to write them, how to give them a name and how to calculate with them.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. Read those nine parts and the last section first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost. Come back to them when a program needs them.
+Most sections start with a part called "In short". It says what the feature is for, shows a small program and tells you what the feature costs. If you are learning the language, first read only those nine parts and the last section. The other parts contain every rule, explain what the compiler makes of your code, and give the exact cost. Come back to them when you need them.
 
 | You want to | Section |
 |---|---|
-| choose a type for a number, or convert one | [Types and literals](#types-and-literals) |
-| name a value | [Variables and constants](#variables-and-constants) |
-| compare, or combine tests | [Operators](#operators) |
+| choose a type for a number, or convert a number to another type | [Types and literals](#types-and-literals) |
+| give a value a name | [Variables and constants](#variables-and-constants) |
+| compare values, or combine conditions | [Operators](#operators) |
 | count, divide or work with bits | [Integers](#integers) |
-| compute with fractions | [Floats](#floats) |
+| calculate with fractions | [Floats](#floats) |
 | cut, search or build a text | [Text and bytes](#text-and-bytes) |
-| find a shape in a text | [Pattern literals](#pattern-literals) |
-| give two results from a function | [Tuples](#tuples) |
-| know when to write a type | [Type inference](#type-inference) |
-| read `*T`, `&x`, `[3]int` and `[]int` | [Pointers, arrays and slices in short](#pointers-arrays-and-slices-in-short) |
+| find text of a certain form, such as a date | [Pattern literals](#pattern-literals) |
+| return two results from a function | [Tuples](#tuples) |
+| know when you have to write a type | [Type inference](#type-inference) |
+| understand `*T`, `&x`, `[3]int` and `[]int` | [Pointers, arrays and slices in short](#pointers-arrays-and-slices-in-short) |
 
-Three rules hold in the whole chapter. A type has the same size on every machine. No number converts to another type without `as`. A dev build stops where a signed result does not fit its type, and a release build wraps.
+Three rules apply in the whole chapter:
 
-The examples declare small functions. `fn add(a: int, b: int) -> int { return a + b; }` has two parameters and gives an `int`, and [chapter 5]({{% relref "05-functions" %}}) describes functions. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
+- A type has the same size on every computer.
+- A number is never converted to another type unless you write `as`.
+- The result of a calculation with signed numbers can be too large or too small for its type. A dev build then stops with a message. A release build continues with a wrapped result, which starts again at the other end of the range.
+
+A dev build is the program that you make while you work on it. It contains extra checks. A release build is the finished program, without those checks.
+
+The examples contain small functions. For example, `fn add(a: int, b: int) -> int { return a + b; }` has two parameters and returns an `int`. [Chapter 5]({{% relref "05-functions" %}}) explains functions in full. [Chapter 8]({{% relref "08-structs-enums" %}}) explains structs and enums, and [chapter 12]({{% relref "12-memory" %}}) explains arrays and slices.
 
 ## Types and literals
 
 ### In short
 
-Every value has a type, which says what it holds and how many bytes it takes. `int` is a whole number and `f64` a number with a fraction. `bool` is `true` or `false`, and `char` is one character. A number never turns into another type by itself. You write the conversion with `as`.
+Every value has a type. The type says what kind of value it is and how many bytes it uses. `int` is a whole number and `f64` is a number with a fraction. `bool` is `true` or `false`, and `char` is one character.
+
+Anti never converts a number to another type for you. When you need another type, you write the conversion with `as`.
 
 ```anti
 //! name: fruit
@@ -57,39 +65,53 @@ fn main() -> int
 5 apples of grade A cost 6.25, fresh: true
 ```
 
-`apples` is an `int` and `price` an `f64`, so the multiplication needs `apples as f64`. Without it the compiler refuses the line and names both types. A number that you write follows the same rule: `1` is a whole number, so write `1.0` for an `f64`.
+`apples` is an `int` and `price` is an `f64`. You can only multiply two numbers of the same type, so the program first converts `apples` with `apples as f64`. Without the conversion the compiler gives an error that names both types.
 
-Cost: a value takes the bytes of its type, 8 for an `int` and 1 for a `bool`. A conversion takes one instruction or a few and allocates nothing.
+The same rule applies to a number that you write in the code. `1` is a whole number, so write `1.0` when you need an `f64`.
 
-### What you know
+Cost: a value uses the number of bytes of its type, which is 8 for an `int` and 1 for a `bool`. A conversion takes one or a few processor instructions and reserves no memory.
 
-Java has eight primitive types of fixed width, an `int` of 32 bits and a `char` that is one UTF-16 code unit. It widens a number implicitly, as from `int` to `long`. In C and C++ the width of `int` and `long` depends on the platform, and `char` is signed on some and unsigned on others. Both promote a narrow integer to `int` before arithmetic. All three fix the type of a literal with a suffix such as `L`, `u` or `f`.
+### Compared with Java, C and C++
 
-### The feature
+Java has eight primitive types with a fixed size. Its `int` has 32 bits, and its `char` is one UTF-16 code unit. Java converts a number to a larger type without asking, for example from `int` to `long`.
 
-The scalar types have fixed widths, and two of them have a second name.
+In C and C++ the size of `int` and `long` depends on the platform. On some platforms `char` is signed and on others it is unsigned. Both languages convert a small integer to `int` before they calculate with it.
+
+In all three languages you add a suffix such as `L`, `u` or `f` to choose the type of a number in the code.
+
+### All the rules
+
+A scalar value is a value without parts, such as a number or a character. The scalar types of Anti have fixed sizes. Two of them have a second name.
 
 | Type | Second name | Bits | Values |
 |---|---|---|---|
-| `i8`, `i16`, `i32`, `i64` | `int` for `i64` | 8 to 64 | signed, two's complement |
-| `u8`, `u16`, `u32`, `u64` | `byte` for `u8` | 8 to 64 | unsigned |
-| `f32`, `f64` | | 32, 64 | IEEE 754 binary |
+| `i8`, `i16`, `i32`, `i64` | `int` for `i64` | 8 to 64 | whole numbers, also negative ones, stored as two's complement |
+| `u8`, `u16`, `u32`, `u64` | `byte` for `u8` | 8 to 64 | whole numbers from 0 |
+| `f32`, `f64` | | 32, 64 | numbers with a fraction, in the binary format of IEEE 754 |
 | `bool` | | 8 | `true` and `false` |
-| `char` | | 32 | one Unicode scalar value |
+| `char` | | 32 | one character, as a Unicode scalar value |
 
-The compound types are `str`, the array `[N]T`, the slice `[]T` and the pointers `*T` and `?*T`. The optional `?T`, the function type `fn(A) -> R` and the tuple `(A, B)` complete them. The C types `c.int`, `c.long` and the others exist for bindings and stand in [chapter 17]({{% relref "17-c-interop" %}}).
+Two's complement is the usual way to store negative numbers in bits. Unicode is a list that gives each character a number, its code point. A Unicode scalar value is a code point that can be a character. Some code points are reserved for other uses, for example 0xD800.
 
-A literal has no suffix. It takes its type from where it stands, and an integer literal without such a context is an `int`, a float literal an `f64`.
+The other types are built from these or point to them:
 
-| Literal | Forms | Rules |
+- `str` is a text.
+- `[N]T` is an array and `[]T` is a slice.
+- `*T` and `?*T` are pointers.
+- `?T` is an optional value, `fn(A) -> R` is the type of a function, and `(A, B)` is a tuple.
+- `c.int`, `c.long` and the other C types are for working with C libraries. You find them in [chapter 17]({{% relref "17-c-interop" %}}).
+
+A value that you write directly in the code, such as `42` or `'q'`, is called a literal. A literal has no suffix for its type. The compiler looks at the place where you use the literal and gives it the type that is needed there. If the place does not need a certain type, an integer literal is an `int` and a float literal is an `f64`.
+
+| Literal | Examples | Rules |
 |---|---|---|
-| Integer | `42`, `1_000_000`, `0xFF_FF` | `_` stands between two digits. The prefix `0x` is lower case. No `0b`, no octal, no leading `0` |
-| Float | `3.14`, `1.0e9`, `1.5E-3` | digits on both sides of the `.`, so `1.`, `.5` and `1e9` are no literals |
+| Integer | `42`, `1_000_000`, `0xFF_FF` | You can put a `_` between two digits. The prefix `0x` is in lower case. There is no `0b` and no octal form, and a number cannot start with an extra `0` |
+| Float | `3.14`, `1.0e9`, `1.5E-3` | There must be digits on both sides of the `.`, so `1.`, `.5` and `1e9` are not allowed |
 | Character | `'q'`, `'\n'`, `'\u{1F600}'` | exactly one character |
 | Boolean | `true`, `false` | |
-| Array | `[1, 2, 3]`, `[0; 16]` | `[v; n]` copies `v` into `n` elements, and makes each one in its place where `v` is a class value |
+| Array | `[1, 2, 3]`, `[0; 16]` | `[v; n]` makes an array of `n` elements and copies `v` into each. If `v` is an object of a class, each element is made in its own place instead |
 
-A literal must fit its type. The checker reads `-128` as one value, so it fits an `i8`.
+A literal must fit its type. The compiler reads `-128` as one number, so it fits an `i8`.
 
 ```anti
 let count = 42;
@@ -103,7 +125,13 @@ let zeros = [0; 16];
 let bytes: [3]u8 = [1, 2, 3];
 ```
 
-No number converts to another type by itself. `x as T` converts, between any two integer types, between an integer and a float and between the two float types. A `bool` converts to an integer and not back. A `char` converts to `u32` and back, and to no other type.
+You convert a number with `x as T`. These conversions are possible:
+
+- between any two integer types
+- between an integer and a float
+- between the two float types
+- from a `bool` to an integer, but not back
+- from a `char` to `u32` and from `u32` to a `char`. A `char` converts to no other type.
 
 ```anti
 let narrow: i32 = 70000;
@@ -115,7 +143,7 @@ let back = 113 as u32 as char;
 let one = true as int;
 ```
 
-The two operands of a binary operator have one type. A literal operand takes the type of the other operand.
+An operator with two operands, such as `+`, needs the same type on both sides. If one side is a literal, it gets the type of the other side. In the example below `1` becomes a `u8`, so `c` is a `u8` as well.
 
 ```anti
 let b: u8 = 200;
@@ -123,7 +151,7 @@ let c = b + 1;
 let d: u8 = c;
 ```
 
-The checker refuses each of the following.
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: `300` does not fit `i8`
@@ -169,13 +197,17 @@ let n = c as int;
 let flag = 1 as bool;
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A scalar value has no header and no box. It is its bytes. They stand in a register while an expression uses them and in a slot of the frame for a local. A field or an element stands inline in its struct, array or object. Each scalar type is one type of the IR and one type of LLVM, on every target.
+A scalar value consists only of its own bytes. Nothing is stored beside it, and it is not wrapped in an object.
+
+While your program calculates with a value, the value is in a register. A register is a small storage place inside the processor. A local variable has a place in the stack frame of its function, which is the memory that the function uses while it runs. A field is stored directly inside its struct or object, and an element directly inside its array.
+
+The compiler translates your code in two steps. First it makes its own intermediate representation, called the IR. This is a list of small steps that is close to machine code. Then it writes that list as text for LLVM, the toolkit that makes the machine code. Every scalar type becomes one type in each of the two, and this is the same on every target.
 
 | Anti | IR of antic | LLVM |
 |---|---|---|
-| `bool` | `i8` | `i8`, with the range 0 to 1 on a result |
+| `bool` | `i8` | `i8`. A result is marked as being 0 or 1 |
 | `i8`, `u8` | `i8` | `i8` |
 | `i16`, `u16` | `i16` | `i16` |
 | `i32`, `u32`, `char` | `i32` | `i32` |
@@ -184,7 +216,9 @@ A scalar value has no header and no box. It is its bytes. They stand in a regist
 | `f64` | `f64` | `double` |
 | `*T`, `?*T` | `ptr` | `ptr` |
 
-Signedness stands in the operation and not in the type: `sdiv` or `udiv`, `sext` or `zext`. A literal is an operand of an instruction and has no code of its own.
+As the table shows, `i8` and `u8` become the same LLVM type. The difference between signed and unsigned is in the instruction instead. For example, `sdiv` divides signed numbers and `udiv` divides unsigned ones. `sext` makes a signed number wider and `zext` makes an unsigned number wider.
+
+A literal becomes a part of the instruction that uses it, so it needs no code of its own. The next program has four functions that each return a literal.
 
 ```anti
 //! name: lits
@@ -245,15 +279,22 @@ b0:
 }
 ```
 
-`ret i32 42` returns the literal as an immediate value. `0x3FE0000000000000` is 0.5, which the text writes as the bits of a `double` for both float types. `'q'` is the `i32` 113, its code point. `true` is the `i8` 1. `zeroext` says that the caller may read the byte as a full register. `range(i8 0, 2)` says that it is 0 or 1.
+In this LLVM text, `define` starts a function and `ret` returns a value.
 
-`llvm_emit_call.c` writes a narrow integer parameter or result with `signext` or `zeroext`, by the signedness of its type.
+- `ret i32 42` returns the literal 42.
+- `0x3FE0000000000000` is 0.5. LLVM text writes the bits of a `double` here, also when the type is `float`.
+- `'q'` has become the number 113, which is its Unicode code point.
+- `true` has become 1, stored in an `i8`.
+- `zeroext` tells the caller that the rest of the register is filled with zeros, so the caller may read the whole register.
+- `range(i8 0, 2)` says that the result is 0 or 1.
 
-Where it lives: `src/antic/lexer.c` reads a literal. `sema_const.c` and `sema_expr.c` of `src/antic/` give it its type and check that it fits. `src/antic/types.c` holds the types and `src/antic/layout.c` their sizes. `lower_cast` of `src/antic/lower_expr.c` lowers `as`.
+The file `llvm_emit_call.c` writes `signext` or `zeroext` for each parameter and result that is a small integer. The choice depends on whether the type is signed.
+
+In the source of the compiler: `src/antic/lexer.c` reads a literal. `sema_const.c` and `sema_expr.c` of `src/antic/` give it its type and check that it fits. The types are in `src/antic/types.c` and their sizes in `src/antic/layout.c`. `lower_cast` of `src/antic/lower_expr.c` translates `as` into the IR.
 
 ### What it costs
 
-The program prints `size_of` of each type. The numbers hold on all six targets.
+`size_of` gives the number of bytes of a type. This program prints it for a few types. The numbers are the same on all six targets.
 
 ```anti
 //! name: sizes
@@ -297,51 +338,59 @@ char          4
 [1000]int  8000
 ```
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| Bytes per value | the table above | the same |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 | 0 |
-| A literal | an immediate operand | the same |
-| A widening `as` | one `sext`, `zext` or `fpext` | the same |
-| An `as` between a signed and an unsigned type | a compare with 0 and a branch, beside the range check of a narrowing one. None from an unsigned type to a wider signed one | no check |
-| A narrowing `as` between integers | one `trunc`, and a conversion back, a compare and a branch for the range check | one `trunc` |
+| Bytes for each value | see the output above | the same |
+| Memory reserved on the heap | 0 | 0 |
+| Calls to the runtime | 0 | 0 |
+| A literal | is part of the instruction that uses it | the same |
+| `as` to a wider type | one `sext`, `zext` or `fpext` | the same |
+| `as` between a signed and an unsigned type | one comparison with 0 and one branch. If the new type is also narrower, the range check is added to this. An unsigned type to a wider signed type needs neither | no check |
+| `as` to a narrower integer type | one `trunc`, then a conversion back, a comparison and a branch to check the range | one `trunc` |
 
-`size_of` is folded at compile time and costs nothing at run time. The integer section below shows the range check of a narrowing `as`.
+The heap in this table is the memory that a program asks for while it runs. The runtime is the small library that is part of every Anti program. A branch is an instruction that jumps to another place in the code if a condition is true. `sext`, `zext` and `fpext` make a value wider, and `trunc` cuts off the upper bits.
 
-The `f"..."` of `show` is written straight to the standard output, with no text on the heap. The programs of the guide print that way, and "Text and bytes" below describes the form.
+The compiler replaces `size_of` by the number, so it takes no time when the program runs. The section about integers below shows the range check of an `as` to a narrower type.
 
-The width of an integer is a choice of memory. `int` is the type of every length and index: `s.len`, `xs.len` and the variable of `for i in 0..n` are each an `int`. A count or an index kept in an `int` therefore needs no `as`. A narrower type pays where many values stand side by side, as the last two lines of the program show: `[1000]i32` takes half the bytes of `[1000]int`. Each use of a narrow value beside an `int` costs one `as`, and a narrowing `as` carries a range check in dev mode. `byte` holds raw data and `char` one code point. A text is a `str` of UTF-8, one to four bytes per character, where an array of `char` takes four for every one.
+The text `f"..."` in the function `show` is written directly to the standard output. No text is stored on the heap for it. All programs in this manual print in this way, and "Text and bytes" below explains it.
 
-### Pitfalls
+When you choose the size of an integer, you mostly choose how much memory you use. `int` is the type of every length and every index: `s.len`, `xs.len`, and the `i` of `for i in 0..n`. If you use `int` for your own counts and indexes, you need no `as`.
+
+A smaller type is useful when you store many values next to each other. The last two lines of the output show this: `[1000]i32` uses half the memory of `[1000]int`. The disadvantage is that you need an `as` each time you use such a value together with an `int`. An `as` to the smaller type also has a range check in a dev build.
+
+Use `byte` for raw data and `char` for one character. For a text, use `str`. It stores the text as UTF-8, with one to four bytes for each character. An array of `char` uses four bytes for each of them.
+
+### What to watch out for
 
 For a Java programmer:
 
-- `int` is 64 bits. The 32-bit types are `i32` and `f32`.
-- `char` is 32 bits and holds a whole code point, never half of a surrogate pair.
-- `byte` is unsigned, 0 to 255.
-- No widening happens by itself. An `i32` passed where an `int` is expected is an error.
-- No suffix exists. `1L` and `1.5f` are errors, and the type comes from the context.
+- `int` has 64 bits. The types of 32 bits are called `i32` and `f32`.
+- `char` has 32 bits and always contains a whole character, never half of a surrogate pair.
+- `byte` is unsigned, so its values are 0 to 255.
+- Anti does not convert to a larger type for you. If you pass an `i32` where an `int` is needed, you get an error.
+- There are no suffixes. `1L` and `1.5f` are errors, because the type depends on the place where you use the number.
 
 For a C programmer:
 
-- No integer promotion happens. `b + 1` on a `u8` is a `u8` and wraps at 256.
-- `char` is no byte. A byte is `byte`, and `'a'` is a `char` that converts to `u32` alone.
-- A leading `0` is an error, not octal.
-- `1e9`, `1.` and `.5` are errors. The literal is `1.0e9`.
-- A `bool` is no integer. `if n` on an `int` is an error, and the test is `if n != 0`.
+- A small integer is not converted to `int` first. If `b` is a `u8`, then `b + 1` is a `u8` too, and it wraps at 256.
+- A `char` is not a byte. The type for a byte is `byte`. `'a'` is a `char`, and you can only convert it to `u32`.
+- A number that starts with `0` is an error, not an octal number.
+- `1e9`, `1.` and `.5` are errors. Write `1.0e9`.
+- A `bool` is not an integer. If `n` is an `int`, `if n` is an error, so write `if n != 0`.
 
 For a C++ programmer:
 
-- No implicit conversion exists in either direction. A narrowing and a widening one are both written `as`.
-- A float literal for an `f32` needs no `f`, and an integer literal is never a float.
-- `'ab'` is an error. A character literal holds one character.
+- There are no implicit conversions between numbers. You write `as` for a conversion to a larger type and for one to a smaller type.
+- A float literal needs no `f` to become an `f32`. An integer literal never becomes a float.
+- `'ab'` is an error, because a character literal contains one character.
 
 ## Variables and constants
 
 ### In short
 
-`let` makes a variable, which you may change. `const` names a value that is known when the program is compiled and never changes. A variable always has a value from its first line, so no program reads one that was never set.
+`let` declares a variable, and you can change its value later. `const` gives a name to a value that is known when the program is compiled. That value never changes.
+
+You must give a variable a value when you declare it. A program can therefore never read a variable that has no value yet.
 
 ```anti
 //! name: countdown
@@ -366,17 +415,21 @@ fn main() -> int
 1 of 3 left
 ```
 
-Use a `const` for a number that has a meaning, such as a limit or a size, and a `let` for everything that a program works out.
+`LIVES` is the constant with the number to start from. `lives` is a variable that starts with the same number and becomes one lower in each turn of the loop.
 
-Cost: a variable takes a register, a place inside the processor, or a few bytes of the stack. The stack is the memory of the functions that are running. A number in a `const` takes no memory, since the compiler writes it into each line that uses it.
+Use a `const` for a fixed number with a meaning, such as a limit or a size. Use a `let` for everything that the program calculates.
 
-### What you know
+Cost: a variable is stored in a register, which is a storage place inside the processor, or in a few bytes of the stack. The stack is the memory of the functions that are running. A number in a `const` uses no memory, because the compiler puts the number into each line that uses it.
 
-Java refuses to read a local before it is assigned, and `final` makes a local single-assignment. C and C++ leave a local without an initialiser indeterminate. A `const` object of C has storage and an address, and `constexpr` of C++ is a value the compiler computes.
+### Compared with Java, C and C++
 
-### The feature
+Java does not let you read a local variable before you assign it. With `final` you can assign it only once.
 
-`let` declares a local variable and always initialises it. The type is optional when the initialiser gives one.
+In C and C++ a local variable without a first value contains whatever was in that memory. In C a `const` object is still stored in memory and has an address. In C++ a `constexpr` is a value that the compiler calculates.
+
+### All the rules
+
+`let` declares a local variable and always gives it a first value. You can leave out the type if the compiler can see it from that value.
 
 ```anti
 let x = 5;
@@ -385,9 +438,19 @@ x = x + 1;
 y = 2.0;
 ```
 
-A local is mutable. Its type never changes, so `x = "five"` after `let x = 5;` is an error. A local lives until the end of its block.
+You can assign a new value to a local variable, but its type never changes. After `let x = 5;` the line `x = "five"` is an error. The variable exists until the end of its block.
 
-`const` declares a constant. It names its type, and its value is a constant expression: literals, other constants, operators, `as`, `size_of`, `.len` of a constant `str` and `.len` of a fixed array that a variable, a parameter or a field holds. The array a call gives and an element at an index that is no constant give none. A constant expression also holds an enum value, `none`, and a struct, a tuple or an array literal of constant expressions. A function is not one. A constant stands at module level, in a block, or in the body of a struct, an enum or a class. Inside such a body its bare name reaches it, in the fields, their defaults and the functions, and outside it `Name.NAME` does. A local or a parameter of the same name wins over the constant. `pub const` makes one of a module visible to importers.
+`const` declares a constant. You always write its type. Its value must be a constant expression, which is an expression that the compiler can calculate. It can contain:
+
+- literals, other constants, operators, `as` and `size_of`
+- an enum value and `none`
+- a struct, a tuple or an array literal whose parts are constant expressions
+- `.len` of a constant `str`
+- `.len` of a fixed array in a variable, a parameter or a field. An array that a call returns does not count. An array that you take from another array only counts if the index is a constant.
+
+A function is not a constant expression.
+
+You can declare a constant in a module, in a block, or in the body of a struct, an enum or a class. Inside such a body you use only the name of the constant. This works in the fields, in their default values and in the functions. Outside the body you write `Name.NAME`. A local variable or a parameter can have the same name as the constant. The name then means the variable or the parameter. With `pub const` in a module, other modules that import it can use the constant too.
 
 ```anti
 class Limits
@@ -400,7 +463,15 @@ const NAMES: [2]str = ["on", "off"];
 let m = Limits.MAX + BYTES;
 ```
 
-A module declares variables. `let name: T = value;` at module level is a module variable, private to its module unless it is `pub`, and an importer reads and writes a `pub let` as `m.name`. Its value is a constant expression, or the name of a function where its type is a function type, and the object of the module holds it before `main` runs. A module variable holds no class value, and a variable of a pointer type is `?*T` and starts as `none`. The body of a worker names no module variable, since another thread runs it.
+A module can also have variables. You declare one with `let name: T = value;` outside every function.
+
+- Only its own module can use the variable, unless you write `pub`. Another module reads and writes a `pub let` as `m.name`, where `m` is the module.
+- The value must be a constant expression. If the type is a function type, it can also be the name of a function. The value is already part of the compiled file, so the variable has it before `main` starts.
+- The variable cannot contain an object of a class.
+- If the variable is a pointer, its type is `?*T` and it starts as `none`.
+- A `worker` function cannot use a module variable, because a worker runs on another thread.
+
+In this example, `count` changes the module variable `calls`.
 
 ```anti
 //! name: calls
@@ -415,14 +486,16 @@ count();
 let n = calls;
 ```
 
+A module variable that is a pointer needs the `?` in its type. Without it you get an error:
+
 ```anti refused
 //! error: a module variable of a pointer type is `?*T`
 pub let best: *int = none;
 ```
 
-A name may be declared again in an inner block, with any type. The inner name hides the outer one until its block ends. A parameter may be hidden the same way in the body of its function.
+Inside an inner block you can declare a name again, also with another type. The new variable hides the outer one until the inner block ends. In the same way, a variable in the body of a function can hide a parameter.
 
-The program below uses a module constant, a block constant and a hidden name. It marks one function `export fn`, as later examples do. An exported function keeps its plain name and stays in the release module, so a release excerpt can show it. [Chapter 17]({{% relref "17-c-interop" %}}) describes `export fn`.
+The program below uses a constant of the module, a constant in a block and a name that hides another. One function is marked `export fn`, and you will see this in later examples too. An exported function keeps its plain name, and it is still there after a release build. That is why the examples can show what the compiler made of it. [Chapter 17]({{% relref "17-c-interop" %}}) explains `export fn`.
 
 ```anti
 //! name: consts
@@ -456,7 +529,9 @@ tea
 96
 ```
 
-The checker refuses each of the following.
+The inner `n` is the text `tea`. After the inner block, `n` is the number 96 again.
+
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: expected `=`
@@ -508,11 +583,14 @@ const LIMIT: int = 64;
 let p = &LIMIT;
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A local whose address is never taken is a temporary of the IR. In the LLVM text each temporary is an `alloca` in the entry block, a store per assignment and a load per use. A local whose address is taken with `&`, and every struct, array, `str` and tuple, is a `slot` of the IR, an `alloca` of its bytes.
+How a local variable is stored depends on its use.
 
-A constant that is a number has no storage. The checker computes its value, and each use is that value as a literal. This is `limit` of the program above in dev mode.
+- If the code never takes its address with `&`, a variable of a scalar type becomes a temporary of the IR. In the LLVM text each temporary is an `alloca` at the start of the function. An `alloca` reserves a place on the stack. Each assignment becomes a `store` into that place and each use becomes a `load` from it.
+- If the code takes its address, the variable becomes a `slot` of the IR. A struct, an array, a `str` and a tuple always become a slot. A slot is an `alloca` with the size of the value.
+
+A constant that is a number is not stored at all. The compiler calculates its value and writes the number in every place that uses it. This is the function `limit` of the program above in a dev build.
 
 ```llvm excerpt=consts target=linux-x86_64 mode=dev
 define internal noundef i64 @limit() #0 {
@@ -525,9 +603,11 @@ b0:
   %v1 = add nsw i64 32, 64
 ```
 
-`%t0` is `n`. `store i64 32` is `let n = HALF;` with `HALF` already computed as 32. `LIMIT` is the `64` in the addition. The module holds no global for `LIMIT` or `HALF`. The addition is not folded in dev mode, since it carries the overflow check.
+`%t0` is the variable `n`. `store i64 32` is the line `let n = HALF;`, and the compiler has already calculated that `HALF` is 32. The `64` in the addition is `LIMIT`. Nothing in the module stores `LIMIT` or `HALF`.
 
-In release mode `opt` turns the three `alloca` into values in registers and folds the function to its result.
+The dev build still does the addition when the program runs, because the addition includes a check for a result that is too large.
+
+In a release build the program `opt`, the optimizer of LLVM, improves the code. It moves the three `alloca` into registers and then calculates the result of the whole function.
 
 ```llvm excerpt=consts target=linux-x86_64 mode=release
 define internal noundef i64 @limit() #0 {
@@ -536,24 +616,26 @@ b0:
 }
 ```
 
-A `str` constant is the global of its literal, shared with every equal literal of the module. `GREETING` and a `"tea"` written elsewhere in the module are one global.
+A constant of type `str` refers to the stored bytes of its text. Equal texts in a module are stored once. If you write `"tea"` somewhere else in the module, it uses the same bytes as `GREETING`.
 
-Where it lives: `sema_const.c` of `src/antic/` computes a constant expression, and `lower_stmt.c` lowers a `let`. `src/antic/llvm_emit_function.c` writes the `alloca` of each temporary and slot.
+In the source of the compiler: `sema_const.c` of `src/antic/` calculates a constant expression, and `lower_stmt.c` translates a `let` into the IR. `src/antic/llvm_emit_function.c` writes the `alloca` of each temporary and slot.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| A scalar local | one stack slot of its size, a store per write and a load per read | a register, or nothing when `opt` folds it |
-| A scalar constant | 0 bytes. Each use is an immediate operand | the same |
-| A `str` or array constant | its bytes once in the read-only data | the same |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 | 0 |
+| A local variable of a scalar type | a place on the stack with the size of the type, one store for each write and one load for each read | a register, or nothing when `opt` can calculate the result |
+| A constant of a scalar type | 0 bytes. The value is part of each instruction that uses it | the same |
+| A constant `str` or array | its bytes, stored once in the read-only data of the program | the same |
+| Memory reserved on the heap | 0 | 0 |
+| Calls to the runtime | 0 | 0 |
 | Checks | none for the declaration | none |
 
-Initialising every local costs one store in dev mode. In release mode `opt` removes a store that no read follows.
+The first value of a local variable takes one store in a dev build. In a release build `opt` removes the store if nothing reads that value.
 
-A value known at compile time belongs in a `const`. It costs no slot, no store and no load in either mode, and a use folds into the instruction that reads it. A `let` of the same value is a slot and a store in dev mode, which a release build folds as well. A `const` of a class body and one of the module cost the same and differ in the name that reaches them. A module variable is a global of the executable, named `calls.calls` in the LLVM text of the block `calls` above. A use of one is a plain load or store in both modes.
+Use a `const` for a value that is known when you compile. In both kinds of build it needs no place on the stack, no store and no load. The value is part of the instruction that uses it. A `let` with the same value takes a place and a store in a dev build. A release build removes them. A `const` in the body of a class costs the same as one in the module. The only difference is how you write its name.
+
+A module variable is stored in the executable itself. In the LLVM text, the variable `calls` of the example above is named `calls.calls`: the module and the variable. Using it is an ordinary load or store in both kinds of build.
 
 ```llvm excerpt=calls target=linux-x86_64 mode=dev
   store ptr @calls.calls, ptr %t0, align 8
@@ -561,32 +643,32 @@ A value known at compile time belongs in a `const`. It costs no slot, no store a
   %v1 = load i64, ptr %v0, align 8
 ```
 
-The three lines read `calls` in `count`. Dev mode keeps the address of the global in a slot, and a release build uses it directly.
+These three lines read `calls` in the function `count`. The dev build first puts the address of the variable into a place on the stack. It then loads the address and reads the value. A release build uses the address directly.
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- A `let` is never `final`. The one read-only name is a `const`, and its value is known at compile time.
-- An inner block may declare a name of an outer block again. Java refuses that for locals.
+- A `let` is never `final`. Only a `const` cannot change, and its value must be known when you compile.
+- You can declare a name again in an inner block. Java does not allow this for local variables.
 
 For a C programmer:
 
-- No local is uninitialised, and no flag turns the initialisation off.
-- A `const` is no object and has no address, as an `enum` constant of C. A number takes no storage. A `str` or an array has its bytes in the read-only data.
-- A `const` needs its type written.
+- A local variable always has a first value, and no compiler option changes this.
+- A `const` is not an object in memory and has no address. It is like an `enum` constant in C. A number uses no memory. The bytes of a `str` or an array are in the read-only data.
+- You must write the type of a `const`.
 
 For a C++ programmer:
 
-- `const` means `constexpr`. A value computed at run time is a `let`.
-- `let` is no `auto` for a reference. It always makes a new variable with a copy of the value.
-- A function call is no constant expression, so no `constexpr` function exists.
+- `const` means what `constexpr` means in C++. For a value that is calculated at run time, use `let`.
+- `let` never makes a reference, as `auto&` does. It always makes a new variable with a copy of the value.
+- A function call is not a constant expression, so there are no `constexpr` functions.
 
 ## Operators
 
 ### In short
 
-Operators compute with numbers, compare values and combine tests. They bind as in C, so `2 + 3 * 4` is 14. `&&` means and, `||` means or, and `!` means not. A condition is always a `bool`, so a number does not count as true or false.
+You use operators to calculate with numbers, to compare values and to combine conditions. The order in which they are applied is that of C, so `2 + 3 * 4` is 14. `&&` means "and", `||` means "or", and `!` means "not". A condition must be a `bool`. A number does not count as true or false.
 
 ```anti
 //! name: shop
@@ -610,42 +692,58 @@ at 12: true, at 20: false
 on a holiday: false
 ```
 
-`&&` stops at the first part that is false. At 20 o'clock the test of `holiday` never runs.
+`&&` does not look at the second part if the first part is already false. At 20 o'clock `hour < 17` is false, so the program never looks at `holiday`.
 
-Cost: one instruction for most operators. A test with `&&` or `||` may add a branch, an instruction that jumps when a condition holds.
+Cost: most operators take one processor instruction. A condition with `&&` or `||` may add a branch, which is an instruction that jumps to another place in the code if a condition is true.
 
-### What you know
+### Compared with Java, C and C++
 
-Java, C and C++ share one precedence table, in which `&` binds looser than `==`, so `x & 1 == 0` of C tests `x & (1 == 0)`. Java evaluates the operands and the arguments of a call from left to right. C leaves that order unspecified, and C++ fixed it in C++17 for some operators, as `<<` and `=`, but not for the arguments of a call. All three have `?:`, `++` and `--`, and an assignment is an expression whose value can be used.
+Java, C and C++ apply their operators in the same order. In that order `==` comes before `&`. In C, `x & 1 == 0` therefore tests `x & (1 == 0)`, which surprises many people.
 
-### The feature
+Java calculates the operands of an operator and the arguments of a call from left to right. C does not say in which order this happens. C++ has a fixed order since C++17 for some operators, such as `<<` and `=`, but not for the arguments of a call.
 
-The binary operators bind in the order of the table, from the loosest to the tightest. Each level groups from left to right, apart from `??`, which groups from the right.
+All three languages have `?:`, `++` and `--`. In all three an assignment is an expression, so you can use its value.
 
-| Binds | Operators |
+### All the rules
+
+The table shows which operators are applied first when an expression contains more than one. The operators at the bottom are applied first and those at the top last. Operators on the same line are applied from left to right. The exception is `??`, which is applied from right to left.
+
+| Applied | Operators |
 |---|---|
-| loosest | `\|\|` |
+| last | `\|\|` |
 | | `&&` |
 | | `\|` |
 | | `^` |
 | | `&` |
 | | `== !=` |
 | | `< <= > >=` |
-| | `??`, from the right |
+| | `??`, from right to left |
 | | `<< >>` |
 | | `+ - +% -%` |
 | | `* / % *%` |
 | | `as` and `as?` |
-| | `- ! ~ & *` before an operand |
-| tightest | `.`, a call and an index after an operand |
+| | `- ! ~ & *` in front of an operand |
+| first | `.`, a call and an index, after an operand |
 
-The order is that of C. `as` binds tighter than every binary operator and looser than a prefix operator, so `-x as u8` is `(-x) as u8`. `1 << 2 + 3` is `1 << 5`. `a ?? b ?? c` is `a ?? (b ?? c)`.
+Some of these operators are explained elsewhere. `+%`, `-%` and `*%` are in the section about integers below. `&` and `*` in front of an operand are for pointers, which the last section of this chapter introduces. `??` is in [chapter 7]({{% relref "07-optionals" %}}) and `as?` in [chapter 9]({{% relref "09-classes" %}}).
 
-The types keep the traps of the C table out. `&&`, `||` and `!` take a `bool` alone, and `&`, `|`, `^` and `~` an integer alone, so `x & 1 == 0` is refused rather than computed. A comparison gives a `bool`, and a chain such as `a < b < c` compares a `bool` with an `int`, which is refused. A condition is a `bool`, never a number or a pointer.
+This is the order of C. Three examples show what it means:
 
-The operands of an operator and the arguments of a call run from left to right. An assignment computes its place before its value, so in `xs[i()] = v()` the call `i()` runs first. `&&` and `||` run their right operand only when the left one does not decide the result.
+- `-x as u8` is `(-x) as u8`. `as` comes before every operator with two operands, but after an operator in front of an operand.
+- `1 << 2 + 3` is `1 << 5`.
+- `a ?? b ?? c` is `a ?? (b ?? c)`.
 
-An assignment is a statement and gives no value. Anti has no `?:`, no `++` and no `--`. A compound assignment, `+=` and the rest, is a statement as well.
+The rules for types prevent the mistakes that this order causes in C:
+
+- `&&`, `||` and `!` only work with a `bool`. `&`, `|`, `^` and `~` only work with integers. The compiler therefore gives an error for `x & 1 == 0`.
+- A comparison returns a `bool`. A chain such as `a < b < c` would compare a `bool` with an `int`, so it is an error.
+- A condition is a `bool`, never a number or a pointer.
+
+The operands of an operator and the arguments of a call are calculated from left to right. In an assignment, the program first works out where the value must go and then calculates the value. In `xs[i()] = v()`, the call `i()` therefore runs first. The right side of `&&` or `||` is only calculated if the left side does not already decide the result.
+
+An assignment is a statement, so it has no value that you can use. The same is true for `+=` and the other compound assignments. Anti has no `?:`, no `++` and no `--`.
+
+The next program prints a line each time an operand is calculated, so you can see the order.
 
 ```anti
 //! name: order
@@ -693,9 +791,9 @@ value
 n 7, d 6, xs[1] 5, shift 32, low -3, flag 1, both false
 ```
 
-`side("b", 2) * side("c", 3)` binds first, and still `side("a", 1)` runs before it, since the operands run in the order of the text. `true as int` gives 1, and `false as int` 0.
+The multiplication `side("b", 2) * side("c", 3)` is done before the addition. Still, `side("a", 1)` runs first, because the operands are calculated in the order in which you write them. In the assignment to `xs`, the program prints `place` before `value`. The last line also shows that `true as int` is 1. `false as int` is 0.
 
-The checker refuses each of the following.
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: the operands of `&` have the types `int` and `bool`
@@ -747,11 +845,13 @@ let x = 1;
 let y = (x = 2);
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-An operator on two scalars is one instruction or one intrinsic of LLVM, and the integer and float sections below give each. No operator of this chapter calls a function, apart from `==` and `<` on a `str`, which call the runtime. A `==` of two tuples, arrays or structs makes that call for each `str` in them. An operator of a class is a call, as [chapter 9]({{% relref "09-classes" %}}) describes.
+An operator on two scalar values becomes one instruction of LLVM. For some operators it is an intrinsic, which is a built-in function of LLVM that becomes one or a few machine instructions. The sections about integers and floats below show which one belongs to each operator.
 
-Lowering writes the operands in the order of the text, one temporary each, and then the operation. This is the start of `main` above, after lowering.
+There is one case in this chapter where an operator calls a function. `==` and `<` on a `str` call the runtime, the small library in every Anti program. If you compare two tuples, arrays or structs with `==`, this call is made for each `str` in them. An operator that you define for a class is a call too, as [chapter 9]({{% relref "09-classes" %}}) explains.
+
+The compiler first writes the steps that calculate the operands, in the order of your code. After them it writes the operation itself. The next excerpt shows the start of `main` above in the IR, the compiler's own list of small steps. Names such as `%6` are temporary values.
 
 ```ir excerpt=order target=linux-x86_64 mode=release
 fn order.main(%0: agg []str) -> i64 {
@@ -766,9 +866,9 @@ fn order.main(%0: agg []str) -> i64 {
     %17 = addov nsw i64 %6, %15
 ```
 
-The three calls stand in the order of the text. `mulov` multiplies the results of the second and the third, and `addov` adds the result of the first. The left-out lines build the `str` argument of each call and the overflow checks of `*` and `+`.
+`agg` marks a parameter that consists of more than one value, such as a slice. The three calls are in the same order as in the program. `mulov` multiplies the results of the second and the third call. `addov` then adds the result of the first call. The lines that are left out prepare the `str` argument of each call and check the results of `*` and `+` for overflow.
 
-`&&` and `||` are branches. The right operand stands in a block of its own, which runs only when the left operand leaves the result open.
+`&&` and `||` become branches. The code for the right operand is in a block of its own. That block only runs if the left operand does not decide the result.
 
 ```ir excerpt=order target=linux-x86_64 mode=release
 fn order.both(%0: i64, %1: i64) -> i8 zeroext range 0, 2 {
@@ -785,7 +885,11 @@ b2:
 }
 ```
 
-`%3` holds the result. It takes the left comparison, and `b1` replaces it with the right one when the left one is true. The IR is not in SSA form, so `%3` is assigned on both paths. The LLVM text of a dev build keeps the branch. In release mode `opt` sees that the right operand cannot trap and has no effect, and computes both comparisons with no branch.
+`sgt` compares two signed numbers with `>`. `%3` contains the result. It first gets the result of `a > 0`. If that is true, the program goes to `b1`, which replaces `%3` with the result of `b > 0`. Otherwise it goes directly to `b2`, which returns `%3`.
+
+The value `%3` is assigned in two places here. In LLVM code a value may only be assigned once, which is called SSA form. The IR of antic does not have that rule.
+
+A dev build keeps the branch in its LLVM text. In a release build the optimizer `opt` sees that `b > 0` cannot stop the program and changes nothing. It then calculates both comparisons and needs no branch.
 
 ```llvm excerpt=order target=linux-x86_64 mode=release
 define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #1 {
@@ -795,49 +899,55 @@ b0:
   %spec.select = and i1 %v1, %v7
 ```
 
-`and i1` joins the two comparisons. `opt` removes a branch only where running the right operand early changes nothing. A right operand that may trap, or that has an effect such as a call that writes, keeps its branch.
+`and i1` combines the results of the two comparisons. `opt` only does this if it makes no difference that the right operand is calculated too early. If the right operand can stop the program or has an effect, such as a call that prints something, the branch stays.
 
-Where it lives: `parser_precedence` and `binary_links` of `src/antic/parser_expr.c` hold the table. `src/antic/sema_expr.c` checks the types of the operands, and `src/antic/lower_expr.c` writes the operands in order and the branches of `&&` and `||`.
+In the source of the compiler: `parser_precedence` and `binary_links` of `src/antic/parser_expr.c` contain the order of the operators. `src/antic/sema_expr.c` checks the types of the operands. `src/antic/lower_expr.c` writes the operands in order, and the branches of `&&` and `||`.
 
 ### What it costs
 
-| Operation | Dev | Release |
+| Operation | Dev build | Release build |
 |---|---|---|
-| a comparison of two scalars | one instruction | one instruction |
-| `&&`, `\|\|` | one branch per operator | one `and` or `or` when the right operand is free of effects, a branch otherwise |
+| comparing two scalar values | one instruction | one instruction |
+| `&&`, `\|\|` | one branch for each operator | one `and` or `or` if the right operand has no effects, otherwise a branch |
 | `!`, `~` | one instruction | one instruction |
-| `b as int` of a `bool` | one `zext` | one `zext` |
-| the order of evaluation | none: each operand is computed once, where it stands | none |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0, apart from `==` and `<` on a `str`, also one inside a tuple, an array or a struct | the same |
+| `b as int` of a `bool` | one `zext`, which makes the value wider | one `zext` |
+| the fixed order of the operands | nothing: each operand is calculated once, at its own place in the code | nothing |
+| Memory reserved on the heap | 0 | 0 |
+| Calls to the runtime | 0, except for `==` and `<` on a `str`, also when the `str` is in a tuple, an array or a struct | the same |
 
-The order of evaluation adds no instruction: lowering computes each operand once, in the order of the text, as the IR of `order` shows. `==` and `<` on a `str` call `anti_rt_same_bytes` and `anti_rt_compare_bytes` of `src/rt/text.c` with the pointer and the length of both sides. A condition of two cheap tests costs no branch in a release build, as `both` shows.
+The fixed order adds no instructions. As the IR of `order` shows, the compiler writes each operand once, in the order of your code.
 
-### Pitfalls
+`==` on a `str` calls the function `anti_rt_same_bytes`, and `<` calls `anti_rt_compare_bytes`. Both are in `src/rt/text.c`. They get the pointer and the length of both texts.
+
+If both sides of a condition are cheap tests, a release build needs no branch for it. The function `both` shows this.
+
+### What to watch out for
 
 For a Java programmer:
 
-- An assignment gives no value. `while ((line = next()) != none)` has no counterpart, and the loop reads the value in its body.
-- `?:` does not exist. A `let` before an `if` that assigns it in each arm takes its place.
-- `&` and `|` take no `bool`. The non-short-circuit forms of Java have no counterpart.
+- An assignment has no value, so you cannot write `while ((line = next()) != none)`. Read the value in the body of the loop instead.
+- There is no `?:`. Declare the variable with `let` before an `if`, and assign it in each part of the `if`.
+- `&` and `|` do not work with a `bool`. Java has them as versions of `&&` and `||` that always calculate both sides, and Anti has no such versions.
 
 For a C programmer:
 
-- `x & 1 == 0` is refused, not computed. The parentheses are written: `(x & 1) == 0`.
-- The order of the operands is defined, so `f(i(), j())` runs `i` first on every target.
-- `if (p)` and `if (n)` are refused. The tests are `p != none` and `n != 0`.
+- `x & 1 == 0` is an error. Write the parentheses: `(x & 1) == 0`.
+- The order of the operands is fixed, so `f(i(), j())` runs `i` first on every target.
+- `if (p)` and `if (n)` are errors. Write `p != none` and `n != 0`.
 
 For a C++ programmer:
 
-- `++` and `--` do not exist. `i += 1` is the statement.
-- An operator never converts its operands. `a < b` of an `i32` and an `int` is refused, where C++ promotes.
-- The arguments of a call run from left to right, which C++ leaves open.
+- There is no `++` and no `--`. Write the statement `i += 1`.
+- An operator never converts its operands. C++ makes the smaller number larger in `a < b`. In Anti this is an error if one is an `i32` and the other an `int`.
+- The arguments of a call are calculated from left to right. C++ does not fix that order.
 
 ## Integers
 
 ### In short
 
-An integer has a fixed number of bits, so it has a largest value. `+`, `-` and `*` are for ordinary counting. A dev build stops when a signed result does not fit, and tells you where. `+%`, `-%` and `*%` are for arithmetic that is meant to wrap around, as in a hash or a clock.
+An integer has a fixed number of bits, so there is a largest value that it can contain. Use `+`, `-` and `*` for ordinary calculations. If the result of a signed calculation does not fit, a dev build stops and tells you where.
+
+Sometimes you want a number to start again at the other end of its range, for example in a clock. This is called wrapping. For it you use `+%`, `-%` and `*%`. A hash, which is a number calculated from data, needs it too.
 
 ```anti
 //! name: clock
@@ -860,50 +970,56 @@ fn main() -> int
 after 255 comes 0
 ```
 
-`/` of two integers gives a whole number, and `%` gives what is left. A `u8` holds 0 to 255, so one more than 255 wraps to 0.
+`/` of two integers gives a whole number, and `%` gives the remainder. A `u8` can contain the numbers 0 to 255. One more than 255 does not fit, so `last +% 1` starts again at 0.
 
-Take an `int` unless you have a reason for another type. Reasons are a file format, a C library or a large array that has to be small.
+Use an `int` unless you have a reason to choose another type. Such reasons are a file format, a C library, or a large array that must be small in memory.
 
-Cost: one instruction in a release build for `+`, `-` and `*`. A dev build adds a test and a branch to each signed one. Division takes a few more, since a release build gives 0 for a division by zero.
+Cost: in a release build, `+`, `-` and `*` take one instruction each. A dev build adds a test and a branch to each signed one. A division takes a few more instructions, because a release build returns 0 when you divide by zero.
 
-### What you know
+### Compared with Java, C and C++
 
-Java wraps every integer operation in two's complement and throws on a division by zero. `Math.addExact` is the checked form. In C and C++ an unsigned operation wraps. A signed overflow, a division by zero and a shift by the width or more are undefined behaviour there. Compilers offer checked builtins such as `__builtin_add_overflow`.
+In Java every integer operation wraps in two's complement, and a division by zero throws an exception. `Math.addExact` adds with a check.
 
-### The feature
+In C and C++ a calculation with unsigned numbers wraps. For a signed overflow, a division by zero and a shift by too many bits, the behaviour is undefined. That means that anything can happen. Compilers offer functions with a check, such as `__builtin_add_overflow`.
 
-Anti has two families of arithmetic operators. Each states what happens when a result leaves the range of its type.
+### All the rules
+
+An overflow is a result that does not fit in the type. Anti has two groups of operators for calculating, and they differ in what happens then.
 
 | Operators | On overflow | Types |
 |---|---|---|
-| `+ - *` | signed: a dev build stops with a message, a release build wraps. Unsigned: wraps in both | every number |
-| `+% -% *%` | wraps in every build | integers |
+| `+ - *` | signed: a dev build stops with a message, a release build wraps. Unsigned: both builds wrap | every number type |
+| `+% -% *%` | every build wraps | integers |
 
-The arithmetic, bit and shift operators have a compound assignment, `+=`, `<<=` and `+%=` among them. It takes numbers alone. For any other type write `a = a + b`. `&&` and `||` have none. Anti has no `++` and no `--`.
+The other operators for integers are `/` and `%`, the shifts `<<` and `>>`, the bit operators `& | ^ ~` and `-` in front of a number.
 
-The other integer operators are `/` and `%`, the shifts `<<` and `>>`, the bit operators `& | ^ ~` and unary `-`.
+- `/` rounds toward zero, so `-7 / 2` is `-3`. The result of `%` has the sign of the left operand, so `-7 % 2` is `-1`.
+- `>>` on a signed type keeps the sign. On an unsigned type it fills the free bits with zeros.
+- `-` in front of a value works for a signed integer or a float. For an unsigned type it is an error.
 
-- `/` truncates toward zero, and `%` takes the sign of the left operand: `-7 / 2` is `-3` and `-7 % 2` is `-1`.
-- `>>` on a signed type keeps the sign, and on an unsigned type shifts zeros in.
-- Unary `-` takes a signed integer or a float. On an unsigned type it is an error.
+The operators that calculate, work with bits or shift also have a compound assignment, such as `+=`, `<<=` and `+%=`. It only works with numbers. For any other type, write `a = a + b`. `&&` and `||` have no compound assignment. Anti has no `++` and no `--`.
 
-A dev build inserts a check before each operation of the table. A failed check prints a trap to the standard error and aborts: the operation, the values and the place. A release build drops the check and gives the result in the last column, the same on every target.
+Some operations have no useful result, such as a division by zero. A dev build checks for them before each operation in the table below. If a check fails, the program prints a message to the standard error output and is aborted. The message contains the operation, the values and the place in the source. This is called a trap.
 
-| Operation | Dev build prints | Release build gives |
+A release build does not check. It gives the result in the last column, which is the same on every target.
+
+| Operation | A dev build prints | A release build gives |
 |---|---|---|
-| signed `+ - *` out of range | `overflow in +: left 9223372036854775807, right 1` | the wrapped result |
+| signed `+ - *` with a result that does not fit | `overflow in +: left 9223372036854775807, right 1` | the wrapped result |
 | `/` or `%` by zero | `division by zero in /: left 7` | 0 |
-| the least value divided by `-1`, or its remainder | `overflow in /: left -9223372036854775808, right -1` | the least value, and 0 for the remainder |
-| unary `-` of the least value | `overflow in -: value -9223372036854775808` | the least value |
-| shift count below 0 or at or above the width | `shift count out of range for <<: count 65, width 64` | the shift by the count modulo the width |
-| `as` to an integer type that cannot hold the value | `value out of range for i16: value 70000` | the low bits |
-| `as` to `char` outside the Unicode scalar values | `value out of range for char: value 1114112` | the value, unchecked |
+| the lowest value divided by `-1`, or the remainder of that | `overflow in /: left -9223372036854775808, right -1` | the lowest value for `/`, and 0 for `%` |
+| `-` in front of the lowest value | `overflow in -: value -9223372036854775808` | the lowest value |
+| a shift by less than 0 bits, or by as many bits as the type has or more | `shift count out of range for <<: count 65, width 64` | a shift by the count modulo the number of bits, so a count of 65 becomes 1 for a type of 64 bits |
+| `as` to an integer type that cannot contain the value | `value out of range for i16: value 70000` | the low bits of the value |
+| `as` to `char` of a number that is not a Unicode scalar value | `value out of range for char: value 1114112` | the number itself, unchecked |
 
-Each message starts with `trap:` and ends with its place, as in `trap: division by zero in /: left 7 at ints.anti:14:9`. The frames of the stack follow it. An unsigned `+`, `-` or `*` wraps and has no check in either mode.
+Each message starts with `trap:` and ends with the place in the source. A full message is `trap: division by zero in /: left 7 at ints.anti:14:9`. After it comes the stack trace, which is the list of functions that were running. `+`, `-` and `*` on unsigned numbers wrap and are not checked in any build.
 
-With constant operands the checker refuses every operation of the table. `127 + 1` as an `i8`, `7 / 0`, `1 << 70`, `70000 as i16` and `0xD800 as u32 as char` are compile errors. So are the least value divided by `-1` and unary `-` of the least value. A `const` is held to the range of an unsigned type as well: `const N: u8 = 200 + 100;` is refused, and `200 +% 100` gives 44.
+If the operands are constants, the compiler finds the mistake itself. Every case in the table is then a compiler error. Examples are `127 + 1` as an `i8`, `7 / 0`, `1 << 70`, `70000 as i16` and `0xD800 as u32 as char`. The lowest value divided by `-1` and `-` in front of the lowest value are errors as well.
 
-The program runs each case in release mode.
+The value of a `const` must also fit if its type is unsigned. The compiler does not accept `const N: u8 = 200 + 100;`, but `200 +% 100` is allowed and gives 44.
+
+The next program shows each case. The output is from a release build.
 
 ```anti
 //! name: ints
@@ -964,7 +1080,17 @@ max +% 1 = -9223372036854775808
 200 + 100 as u8 = 44
 ```
 
-A dev build of the same program stops at the first line of `main` that calls `checked`. The texts of its checks stand in the dev module as constants.
+The program uses `args.len` for the number 1. The compiler does not know that value, so it cannot calculate the results or report the mistakes itself.
+
+Three lines of the output need an explanation:
+
+- `1 << 65` is 2 in a release build. An `int` has 64 bits, and 65 modulo 64 is 1. So the number is shifted by 1 bit instead of 65.
+- `70001 as i16` is 4465 in a release build. An `i16` keeps only the lowest 16 bits of the number. This is the same as 70001 modulo 65536.
+- `200 + 100 as u8` is 44 in both builds, because a `+` on unsigned numbers always wraps. A `u8` starts again at 0 after 255, and 300 - 256 is 44.
+
+A dev build of this program stops at the first line of `main` that calls `checked`. The shift by 65 and `70001 as i16` would also stop a dev build, because the shift count is out of range and 70001 does not fit an `i16`.
+
+The texts of its messages are stored in the program as constants:
 
 ```llvm excerpt=ints target=linux-x86_64 mode=dev
 overflow in +\00ints.anti:6:9\00"
@@ -976,7 +1102,7 @@ value out of range for i16\00ints.anti:18:9\00"
 shift count out of range for <<\00ints.anti:33:18\00"
 ```
 
-The checker refuses each of the following.
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: `+%` needs integer operands, found `f64`
@@ -1007,11 +1133,15 @@ let y = x++;
 let c = 127 as i8 + 1;
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-An integer operation is the machine instruction of its width, on values in registers. A dev build follows each checked operation with a test and a branch to a cold block, which calls `anti_rt_check_failed` with the operands and never returns. A program that passes its checks pays the test and the branch: one `jo` after an `addq` on x86_64. A release build removes the cold block before the LLVM text is written, so the instruction stands alone. Its result carries no `nsw`, so LLVM never assumes that a signed result stays in range.
+An integer operation becomes the machine instruction for that number of bits, and it works on values in registers.
 
-Lowering writes a checked `+` as the IR operation `addov` followed by `branchov`, as [chapter 2]({{% relref "02-how-antic-works" %}}) shows for `*`. The LLVM text writes the pair as the signed `with.overflow` intrinsic of the width and a branch on its bit. This is `checked` in dev mode.
+In a dev build each checked operation is followed by a test and a branch. The branch leads to a block of code that only runs when the check fails. It calls `anti_rt_check_failed` with the operands, and that function never returns. If all checks pass, a program only spends time on the test and the branch. On x86_64 this is one `jo` after an `addq`.
+
+A release build removes the block for the failed check before the LLVM text is written, so only the instruction itself is left. LLVM has a mark `nsw`, which promises that a signed result always fits. A release build does not write that mark, so LLVM never assumes it.
+
+In the IR a checked `+` is the operation `addov` followed by `branchov`. [Chapter 2]({{% relref "02-how-antic-works" %}}) shows the same for `*`. In the LLVM text, the two become a call of an intrinsic and a branch. The name of the intrinsic ends in `with.overflow` and the number of bits. This is `checked` in a dev build.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=dev
 define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #0 {
@@ -1026,9 +1156,16 @@ define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #0 {
   unreachable
 ```
 
-The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a value, and `nsw` holds because the branch leaves on overflow. `!prof !3` marks the failure arm as cold. The call passes the text, its length 27, the kind 1 for an overflow and the two operands. On x86_64 `llc` turns the block into `addq` and `jo`, and on arm64 into `adds` and `b.vs`.
+Line by line:
 
-In release mode the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The add carries no `nsw`, so LLVM may not assume that it stays in range.
+- The intrinsic returns two values: the sum, and one bit that is set if there was an overflow.
+- `add nsw` calculates the sum again as a plain value. The mark `nsw` is right here, because the program leaves this path when there is an overflow.
+- `extractvalue` takes the overflow bit out, and `br` branches on it. `!prof !3` tells LLVM that the failure almost never happens.
+- The call of `anti_rt_check_failed` passes the text of the message, its length 27, the number 1 that stands for an overflow, and the two operands.
+
+The program `llc` of LLVM makes the machine code. On x86_64 it turns this into `addq` and `jo`, and on arm64 into `adds` and `b.vs`.
+
+In a release build the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The `add` has no `nsw`, so LLVM may not assume that the result fits.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
 define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #0 {
@@ -1044,7 +1181,7 @@ b0:
 }
 ```
 
-A release build keeps the defined results of a division in the code. The dev check is dropped, and the selects stay.
+A division must also give a fixed result in a release build when the divisor is 0 or -1. The dev check is removed, but the instructions for these results stay.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
 define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #0 {
@@ -1061,63 +1198,71 @@ b0:
 }
 ```
 
-`%v5` is the divisor, replaced by 1 when it is 0 or -1. `sdiv` therefore never sees a pair that LLVM leaves undefined. `%v8` takes `0 - a` for a divisor of -1, and `%v9` takes 0 for a divisor of 0. On arm64 the function is eight instructions and `ret`, with one `sdiv` and no branch. On x86_64 `llc` adds a branch of its own: a 64-bit `idivq` is slow, so the code tests whether both operands fit in 32 bits and then takes `divl`. A divisor that `opt` can prove to be neither 0 nor -1, such as a constant, leaves the `sdiv` alone.
+`icmp eq` compares two values, and `select` chooses one of two values.
 
-A shift masks its count, `and i64 %count, 63` before `shl`, which x86_64 and arm64 do in the shift instruction itself. For a type of 32 or 64 bits the machine code therefore holds no `and`. A shift of an 8-bit or a 16-bit type keeps it. A narrowing `as` is one `trunc` in release mode. In dev mode the value is also converted back and compared with the original, which is the range check.
+- `%v5` is the divisor, or 1 if the divisor is 0 or -1. The instruction `sdiv` therefore never gets values for which LLVM leaves the result undefined.
+- `%v8` is `0 - a` if the divisor is -1.
+- `%v9` is 0 if the divisor is 0, and otherwise `%v8`. This is the result of the function.
 
-Where it lives: `lower_binary_checks` of `src/antic/lower_check.c` writes the checks of an operator and `lower_narrow_check` of the same file the one of `as`. `optimize_drop_failures` of `src/antic/optimize.c` drops them. `src/antic/arith.c` computes the results of constants, and `src/antic/llvm_emit_function.c` writes the intrinsics. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
+On arm64 the function has eight instructions and a `ret`, with one `sdiv` and no branch. On x86_64 `llc` adds a branch of its own, because the 64-bit division `idivq` is slow. The code tests whether both operands fit in 32 bits, and then uses the faster `divl`. If `opt` can prove that the divisor is not 0 or -1, only the `sdiv` is left. A divisor that is written as the number 10 is an example.
+
+A shift first limits its count with `and i64 %count, 63` before the `shl`. The shift instructions of x86_64 and arm64 already do this themselves. For a type of 32 or 64 bits the machine code therefore contains no `and`. For a type of 8 or 16 bits it does.
+
+An `as` to a narrower type is one `trunc` in a release build, which cuts off the upper bits. A dev build also converts the result back and compares it with the original value. This is the range check.
+
+In the source of the compiler: `lower_binary_checks` of `src/antic/lower_check.c` writes the checks of an operator, and `lower_narrow_check` of the same file writes the check of `as`. `optimize_drop_failures` of `src/antic/optimize.c` removes them for a release build. `src/antic/arith.c` calculates the results of constants, and `src/antic/llvm_emit_function.c` writes the intrinsics. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
 
 ### What it costs
 
-| Operation | Dev | Release |
+| Operation | Dev build | Release build |
 |---|---|---|
-| signed `+ -` | the instruction and one branch on the overflow flag | the instruction |
+| signed `+ -` | the instruction and one branch on the overflow flag of the processor | the instruction |
 | signed `*` | x86_64: `imulq` and `jo`. arm64: `smulh`, `mul`, `cmp`, `b.ne` | the instruction |
 | unsigned `+ - *`, and `+% -% *%` | the instruction | the instruction |
-| `/` and `%` | a compare and a branch for the zero check, and on a signed type a second test and branch for the least value divided by -1, then the release code | the division and three selects for a signed `/`, two for an unsigned `/`, and one for `%` |
-| `<< >>` | a compare and a branch on the count, then the release code | the shift, and one `and` for a type of 8 or 16 bits |
-| narrowing `as` | a conversion back, a compare and a branch | one `trunc` |
-| `as` between a signed and an unsigned type | a compare with 0 and a branch, beside the range check of a narrowing one. None from an unsigned type to a wider signed one | no check |
+| `/` and `%` | a comparison and a branch to check for zero, then the release code. A signed type has a second test and branch for the lowest value divided by -1 | the division and three `select` for a signed `/`, two for an unsigned `/`, and one for `%` |
+| `<< >>` | a comparison and a branch to check the count, then the release code | the shift, and one `and` for a type of 8 or 16 bits |
+| `as` to a narrower type | a conversion back, a comparison and a branch | one `trunc` |
+| `as` between a signed and an unsigned type | one comparison with 0 and one branch. If the new type is also narrower, the range check is added to this. An unsigned type to a wider signed type needs neither | no check |
 
-An integer value takes the bytes of its type, 1 to 8. No operation of this section allocates memory or takes a lock. The one call into the runtime is `anti_rt_check_failed` on the failure arm, which a program that passes its checks never runs.
+An integer uses the bytes of its type, from 1 to 8. No operation in this section reserves memory or uses a lock. The only call to the runtime is `anti_rt_check_failed`, and it only runs when a check fails.
 
-A release build holds none of the checks. Without them a signed overflow wraps without a message, a division by zero gives 0 and a wrong shift count is masked. A program that relied on a check to stop then continues with the defined result.
+A release build contains none of the checks. A signed overflow then wraps without a message, a division by zero gives 0, and a wrong shift count is limited. If your program needs a check to stop it, a release build does not stop. It continues with the results of the table above.
 
-The operator states the intent, and the counts above follow from it.
+So choose the operator that says what you mean:
 
-| Intent | Form | Cost in release |
+| What you mean | Operators | Cost in a release build |
 |---|---|---|
-| ordinary arithmetic, where an overflow is a defect | `+ - *` | one instruction, and the dev build finds the defect |
-| arithmetic modulo 2 to the width, as in a hash or a checksum | `+% -% *%` | one instruction, and no dev check stops the program |
+| an ordinary calculation, where an overflow is a mistake | `+ - *` | one instruction, and a dev build finds the mistake |
+| a calculation that must wrap, as in a hash or a checksum | `+% -% *%` | one instruction, and no check of a dev build stops the program |
 
-`+%` is the form for a computation that is meant to wrap, since `+` stops it in a dev build. `+` is the form for any other, since its release code is the same instruction as that of `+%`, and a dev build checks it.
+Use `+%` for a calculation that must wrap, because a dev build would stop at `+`. Use `+` for everything else. In a release build it is the same instruction as `+%`, and in a dev build it is checked.
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- A signed overflow stops a dev build. Java wraps without a word. `+%` is the Java `+`.
-- A division by zero throws no exception. A dev build aborts, and a release build gives 0.
-- `>>>` does not exist. An unsigned type with `>>` shifts zeros in.
-- `byte` is unsigned, and `b + 1` on a `byte` stays a `byte`.
+- A signed overflow stops a dev build. In Java it wraps without a message. The `+` of Java is the `+%` of Anti.
+- A division by zero does not throw an exception. A dev build is aborted, and a release build gives 0.
+- There is no `>>>`. Use an unsigned type with `>>` to fill the free bits with zeros.
+- `byte` is unsigned. If `b` is a `byte`, `b + 1` is a `byte` too.
 
 For a C programmer:
 
-- A signed overflow is defined: a stop in dev mode, a wrap in release mode. The compiler never assumes that it cannot happen.
-- A narrow unsigned type is not promoted. `200 + 100` in a `u8` is 44.
-- A shift by the width or more and a division by zero are defined in release mode, as the table gives them.
-- Unsigned overflow is never checked. A `u64` that goes below 0 wraps in a dev build too.
+- A signed overflow is defined: a dev build stops and a release build wraps. The compiler never assumes that it cannot happen.
+- A small unsigned type is not converted to `int` first. `200 + 100` in a `u8` is 44.
+- A shift by too many bits and a division by zero have a fixed result in a release build. You find it in the table above.
+- An unsigned overflow is never checked. A `u64` that goes below 0 wraps in a dev build too.
 
 For a C++ programmer:
 
-- No integer conversion is implicit, so no comparison mixes signed and unsigned.
-- A narrowing `as` is checked in dev mode. `static_cast` never is.
+- Integers are never converted implicitly, so you cannot compare a signed number with an unsigned one.
+- A dev build checks an `as` to a narrower type. C++ never checks a `static_cast`.
 
 ## Floats
 
 ### In short
 
-A float holds a number with a fraction, such as a price per litre or a position on a screen. It keeps about 16 digits as an `f64` and about 7 as an `f32`. Most fractions of ten have no exact float, so a result may be off in its last digit.
+A float is a number with a fraction, such as a price per litre or a position on a screen. An `f64` keeps about 16 digits and an `f32` about 7. Most decimal fractions, such as 0.1, cannot be stored exactly as a float. A result can therefore be slightly wrong in its last digit.
 
 ```anti
 //! name: fuel
@@ -1143,28 +1288,33 @@ to pay 78.58
 close enough to 0.3: true
 ```
 
-`{x:.2}` writes two digits after the point. Without it a float shows the digits it needs, so `8.0` prints as `8`. Compare two computed floats by their distance, as `math.abs` gives it, and not with `==`. Keep an amount of money as an `int` of cents.
+`{litres * price:.2}` prints two digits after the point. Without `:.2` a float is printed with as many digits as it needs, so `8.0` is printed as `8`.
 
-Cost: 8 bytes for an `f64` and 4 for an `f32`. Each operator is one instruction, and no build checks it. `0.0 / 0.0` gives a NaN, which means "not a number". A result that you store through a pointer or give to C takes two instructions more. They give a NaN the same form on every machine.
+The second line of the output shows the small error. For this reason, do not compare two calculated floats with `==`. Look at the distance between them instead, as the program does with `math.abs`. For money, use an `int` and count in cents.
 
-### What you know
+Cost: an `f64` uses 8 bytes and an `f32` uses 4. Each operator is one instruction, and no build checks it. `0.0 / 0.0` gives NaN, which means "not a number". If you store a calculated result through a pointer or pass it to C, two instructions are added. They give NaN the same bits on every computer.
 
-`float` and `double` of Java, C and C++ are the IEEE 754 binary types of 32 and 64 bits. C and C++ convert between them and from integers implicitly, and a compiler may contract `a * b + c` into one fused instruction.
+### Compared with Java, C and C++
 
-### The feature
+`float` and `double` in Java, C and C++ are the binary types of 32 and 64 bits from the standard IEEE 754. C and C++ convert between them, and from integers, without asking. A C or C++ compiler may also combine `a * b + c` into one instruction, which can change the last digit.
 
-`f32` and `f64` are the two float types. A float literal without a context is an `f64`.
+### All the rules
 
-The operators are `+ - * /`, unary `-` and the six comparisons. `%` takes no float. Arithmetic follows IEEE 754 on every target: a division by zero gives an infinity, `0.0 / 0.0` gives a NaN, and no build checks an operator. A comparison with a NaN is false, except `!=`, which is true.
+Anti has two float types, `f32` and `f64`. A float literal is an `f64` if the place where you use it does not need another type.
 
-`as` converts in four directions.
+The operators are `+ - * /`, `-` in front of a value, and the six comparisons. `%` does not work with floats. Calculations follow IEEE 754 on every target:
+
+- A division by zero gives infinity, and `0.0 / 0.0` gives NaN. No build checks an operator.
+- A comparison with NaN is false. Only `!=` is true.
+
+You convert to and from floats with `as`. There are four cases.
 
 | Conversion | Result |
 |---|---|
-| integer to float | the nearest float, ties to even |
-| float to integer | the value truncated toward zero. Where the type cannot hold it, a dev build stops, and a release build gives the least or the greatest value of the type, and 0 for a NaN |
-| `f32` to `f64` | exact |
-| `f64` to `f32` | the nearest `f32`, and an infinity for a value past its range. No build checks it |
+| integer to float | the nearest float. If two are equally near, the one with an even last bit |
+| float to integer | the value without its fraction. If it does not fit the type, a dev build stops. A release build gives the lowest or the highest value of the type, and 0 for NaN |
+| `f32` to `f64` | the same value, exactly |
+| `f64` to `f32` | the nearest `f32`, or infinity if the value is too large. No build checks this |
 
 ```anti
 //! name: floats
@@ -1214,11 +1364,13 @@ nan == nan is false, nan != nan is true
 scale(3, 4) = 12.5, below = true
 ```
 
-This is the output of a release build. A dev build stops at `1.0e30 as int`: `value out of range for int: value 1e+30`.
+This is the output of a release build. A dev build stops at `1.0e30 as int` with the message `value out of range for int: value 1e+30`.
 
-The runtime computes the digits of a float from its exact value with integers and never asks the C library. Every target therefore prints the same text.
+The first two lines of the output show how many digits each type keeps. `nan == nan` is false, because every comparison with NaN except `!=` is false.
 
-The checker refuses each of the following.
+The runtime calculates the digits of a float itself, from its exact value and with integers. It does not use the C library for this. The printed text is therefore the same on every target.
+
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: expected `f64`, found `f32`
@@ -1244,11 +1396,11 @@ let c = a < b;
 let f: f32 = 1.0e40;
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A float lives in a floating-point register of the processor: an `xmm` register on x86_64, and a `d` or `s` register on arm64. Each operation is one instruction on it. No mode checks an operator, so it compiles to the same instruction in both modes. A dev build keeps the locals in memory around it, and it checks the range of a float before it becomes an integer.
+The processor has separate registers for floats. They are called `xmm` on x86_64, and `d` or `s` on arm64. Each operator is one instruction on such a register. No build checks an operator, so a dev build and a release build use the same instruction. A dev build also keeps the local variables in memory, and it checks the range of a float before it becomes an integer.
 
-A float operation is one LLVM instruction: `fadd`, `fsub`, `fmul`, `fdiv` or `fcmp`. The text carries no fast-math flag, so LLVM reorders nothing and fuses no multiply with an add.
+In the LLVM text, each operation is one instruction: `fadd`, `fsub`, `fmul`, `fdiv` or `fcmp`. LLVM has "fast-math" options that let it change the order of calculations to save time. antic never uses them. LLVM therefore keeps the order, and does not combine a multiplication and an addition into one instruction.
 
 ```llvm excerpt=floats target=linux-x86_64 mode=release
 define internal noundef double @scale(double noundef %p0, double noundef %p1) #1 {
@@ -1265,53 +1417,60 @@ b0:
   %v1 = tail call i64 @llvm.fptosi.sat.i64.f64(double %p0)
 ```
 
-`fmul` and `fadd` stay two instructions, `vmulsd` and `vaddsd`, on a processor of level `v3` that has a fused one. The result of `x * y + 0.5` is therefore the same bits on all six targets. `fcmp olt` is the ordered less-than, false for a NaN. The other comparisons are `oeq`, `ole`, `ogt` and `oge`, and `!=` is `une`. `llvm.fptosi.sat` is the saturating conversion to a signed integer, and `llvm.fptoui.sat` the one to an unsigned integer.
+This is a part of the code of `scale`, `below` and `to_int`.
 
-`scale` is exported, so C reads the bits of its result. The `fcmp uno` and the `select` give a NaN the canonical bits there, `+qnan` in the text of `opt`, so C sees one NaN on every target. The same test and select stand before a computed float goes to memory that a pointer or a slice reaches, as in `p.x = a * 2.0`. A float in a local that no pointer reaches takes none, and neither does a copy such as `p.y = p.x`.
+- `fmul` and `fadd` are the multiplication and the addition of `x * y + 0.5`. They stay two instructions, `vmulsd` and `vaddsd`, also on a processor of level `v3`, which has one instruction for both. The result therefore has the same bits on all six targets.
+- `fcmp uno` tests whether the result is NaN. If it is, `select` replaces it with `+qnan`, the one form of NaN that Anti uses.
+- `fcmp olt` is the `<` of `below`. It is false for NaN. The other comparisons are `oeq`, `ole`, `ogt` and `oge`, and `!=` is `une`.
+- `llvm.fptosi.sat` converts to a signed integer. For a value that does not fit it gives the lowest or the highest integer. `llvm.fptoui.sat` does the same for an unsigned integer.
 
-A dev build compares the value with the limits of the type first, widened to an `f64`, and calls `anti_rt_float_check_failed` where it lies outside. The upper limit is a power of two, since no `f64` holds the greatest `i64` or `u64`.
+`scale` needs the test for NaN because it is exported. C code can call it and look at the bits of its result, and these must be the same on every target. The compiler writes the same test before it stores a calculated float in memory that a pointer or a slice can reach, as in `p.x = a * 2.0`. It does not write the test for a float in a local variable that no pointer reaches. A copy such as `p.y = p.x` needs no test either.
 
-A conversion to an integer is one instruction on arm64, `fcvtzs`, which saturates by itself. On x86_64 `to_int` is seven instructions: `vcvttsd2si` and two compares with conditional moves for the upper bound and the NaN.
+Before a dev build converts a float to an integer, it makes the value an `f64` and compares it with the limits of the integer type. If the value is outside the limits, it calls `anti_rt_float_check_failed`. The upper limit in this test is a power of two, because no `f64` can contain the highest `i64` or `u64` exactly.
 
-Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions. `lower_cast` of `src/antic/lower_expr.c` lowers `as`. `anti_rt_builder_float` of `src/rt/text.c` writes the digits.
+On arm64 the conversion to an integer is one instruction, `fcvtzs`. That instruction already gives the lowest or the highest value for a number that does not fit. On x86_64 `to_int` takes seven instructions. They are `vcvttsd2si` and two comparisons with conditional moves, for the upper limit and for NaN.
+
+In the source of the compiler: `src/antic/llvm_emit_function.c` writes the float instructions. `lower_cast` of `src/antic/lower_expr.c` translates `as` into the IR. `anti_rt_builder_float` of `src/rt/text.c` writes the digits.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| Bytes per value | `f32` 4, `f64` 8 | the same |
+| Bytes for each value | `f32` 4, `f64` 8 | the same |
 | `+ - * /` and a comparison | one instruction | one instruction |
-| a computed float stored through a pointer or a slice, or given to C | one compare and one select for the NaN, beside the store | the same |
-| Checks | the range of a float converted to an integer | none |
-| `as` between `f32` and `f64`, integer to float | one instruction, apart from `u64` to float on x86_64: 5 | the same |
-| float to integer | two compares and a branch, then the release code | arm64: 1 instruction to a type of 32 or 64 bits, 4 to `u8`. x86_64: 7 to `i64`, 6 to `i32`, 14 to `u64` |
-| Heap allocations | 0 | 0 |
+| storing a calculated float through a pointer or a slice, or passing it to C | one comparison and one `select` for NaN, beside the store | the same |
+| Checks | the range of a float that is converted to an integer | none |
+| `as` between `f32` and `f64`, and integer to float | one instruction. `u64` to float on x86_64 takes 5 | the same |
+| float to integer | two comparisons and a branch, then the release code | arm64: 1 instruction to a type of 32 or 64 bits, 4 to `u8`. x86_64: 7 to `i64`, 6 to `i32`, 14 to `u64` |
+| Memory reserved on the heap | 0 | 0 |
 
-A dev build and a release build compute the same float results, since neither sets a fast-math flag. A dev build stops at a float that its integer type cannot hold.
+A dev build and a release build calculate the same float results, because neither uses a fast-math option. The one difference is that a dev build stops at a float that does not fit the integer type.
 
-The width is a choice of precision and memory. `f64` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width. `f32` pays in an array and in data for a C library, where twice the values fit the same bytes.
+When you choose between the two types, you choose between precision and memory. `f64` keeps 15 to 17 decimal digits, and it is the type of a float literal if nothing else is needed. `f32` keeps 6 to 9 digits and uses half the memory. An operation on a single value takes one instruction for either type. Use `f32` for a large array, because twice as many values fit in the same memory. Use it also for data of a C library that needs it.
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- There is no `float`. The type of 64 bits is `f64` and the one of 32 bits `f32`.
-- `1` is no float. `let x: f32 = 1;` is an error, and the literal is `1.0`.
-- A float converted to an integer saturates in a release build and a NaN gives 0, as in Java. A dev build stops at both.
+- There is no type `float`. The type of 64 bits is `f64` and the type of 32 bits is `f32`.
+- `1` is not a float. `let x: f32 = 1;` is an error, so write `1.0`.
+- In a release build, a float that does not fit the integer type gives the lowest or highest value, and NaN gives 0. This is the same in Java. A dev build stops in both cases.
 
 For a C programmer:
 
-- `f64` is the `double` of C. A struct for a C library uses `f32` or `c.float`.
-- No float converts to a wider float or to an integer by itself, and no integer to a float.
-- `%` takes no float. The remainder of two floats is `math.fmod` of `anti.math`.
-- A float out of range converted to an integer is defined. In C it is undefined behaviour.
-- `a * b + c` is never contracted, whatever the processor level.
+- `f64` is the `double` of C. In a struct for a C library, use `f32` or `c.float` for a `float`.
+- A float is never converted to a wider float or to an integer for you, and an integer is never converted to a float.
+- `%` does not work with floats. For the remainder of two floats, use `math.fmod` of `anti.math`.
+- The result of converting a float that does not fit the integer type is defined. In C it is undefined behaviour.
+- `a * b + c` is never combined into one instruction, whatever level of processor you build for.
 
 ## Text and bytes
 
 ### In short
 
-A `str` is a text. It does not hold the characters itself: it says where they are and how many bytes they take. So passing a text or taking a part of one copies no characters. `f"..."` builds a text from values, and the module `anti.text` searches, cuts and joins. There is no `+` for texts. Write `text.format(f"{a}{b}")` to join two.
+A `str` is a text. The characters are stored somewhere else in memory. The `str` only says where they are and how many bytes they use. When you pass a text to a function, or take a part of one, no characters are copied.
+
+`f"..."` builds a text with values in it. The module `anti.text` has functions to search, cut and join texts. You cannot join two texts with `+`. Write `text.format(f"{a}{b}")` instead.
 
 ```anti
 //! name: contact
@@ -1339,54 +1498,68 @@ ann at example.com, 15 bytes
 Dear ann,
 ```
 
-`mail`, `name` and `host` all point into the bytes of `line`. `text.format` makes a new text that the program keeps, so the program deletes it.
+`text.trim` removes the white space at both ends. `mail`, `name` and `host` are all parts of `line`: they point to its bytes, and nothing is copied. `text.format` is different. It makes a new text in memory, so the program must delete that text when it no longer needs it. The line `defer delete(kept)` does this at the end of `main`.
 
-Both kinds have the type `str`, so look at the function that gave you the text. In `anti.text` these make a new one, which you delete: `format`, `copy`, `join`, `lower`, `upper` and `to_c`. The others that give a text give a view of one that you already have. `split` gives a new slice of views, and you delete the slice.
+Both kinds of text have the type `str`, so you cannot see the difference in the type. Look at the function that returned the text:
 
-A `str` counts bytes. A letter such as `é` takes two, and `text.chars` walks the characters.
+- These functions of `anti.text` make a new text, which you delete: `format`, `copy`, `join`, `lower`, `upper` and `to_c`.
+- The other functions that return a text give you a view, which is a part of a text that already exists. You do not delete a view.
+- `split` returns a new slice of views. You delete the slice, but not the parts in it.
 
-Cost: a `str` is 16 bytes, whatever its length. An `f"..."` that is printed allocates nothing. `text.format` allocates one block of the heap, the memory that a program asks for while it runs and gives back.
+The length of a `str` is counted in bytes. A letter such as `é` uses two bytes. To go through the characters one by one, use `text.chars`.
 
-### What you know
+Cost: a `str` is 16 bytes, however long the text is. Printing an `f"..."` reserves no memory. `text.format` reserves one block on the heap. The heap is the memory that a program asks for while it runs and later frees.
 
-A `String` of Java is an immutable object of UTF-16 code units that the collector frees. Its `length()` counts those units. A string of C is a `char *` to bytes that end at a NUL, so its length costs a scan. `std::string` of C++ owns its bytes, knows its size and frees them in its destructor.
+### Compared with Java, C and C++
 
-### The feature
+In Java a `String` is an object that cannot change. It consists of UTF-16 code units, `length()` counts these units, and the garbage collector frees the object.
 
-`str` is a text: a pointer to bytes and their count. You cannot assign through a `str`, and it owns nothing. Do not write through its `ptr` either. The bytes of a literal are read-only, so such a write ends a dev program by a signal and has no defined result in a release build. Copying a `str` copies the pointer and the count, never the bytes. The bytes are UTF-8 by convention, and every literal is valid UTF-8. A file name of the system and a line of the input keep their bytes as they are, valid or not.
+In C a string is a `char *` to bytes that end with a NUL, a byte with the value 0. To find the length, a C program must search for that byte.
+
+In C++ a `std::string` owns its bytes and knows its size. It frees the bytes when it is destroyed.
+
+### All the rules
+
+A `str` consists of a pointer to bytes and the number of bytes. It does not own the bytes, so it does not free them. When you copy a `str`, you copy the pointer and the number, never the bytes.
+
+You cannot change a text through a `str`. Do not do it through its `ptr` either. The bytes of a literal are read-only. If you write to them, a dev build is ended by a signal of the operating system. In a release build the result is not defined.
+
+By convention the bytes are UTF-8, and a literal is always valid UTF-8. A file name from the system or a line of input keeps its bytes as they are. It may therefore contain bytes that are not valid.
 
 | Expression | Type | Result |
 |---|---|---|
 | `s.len` | `int` | the number of bytes |
 | `s.ptr` | `?*byte` | the address of the first byte |
-| `s[i]` | `byte` | one byte, with a bounds check in dev mode |
-| `s[lo..hi]` | `str` | the text of the bytes from `lo` up to `hi`, sharing the memory, with no NUL after it |
+| `s[i]` | `byte` | one byte. A dev build checks that `i` is inside the text |
+| `s[lo..hi]` | `str` | the part from byte `lo` up to, but not including, byte `hi`. It uses the same memory, and has no NUL after it |
 | `a == b`, `a != b` | `bool` | whether the bytes are equal |
-| `a < b` and the other three | `bool` | the order of the bytes, which is the order of the code points |
+| `a < b` and the other three | `bool` | the order of the bytes, which is also the order of the code points |
 
-The bounds of `s[lo..hi]` count bytes. A bound inside a character cuts it, so the part is no valid UTF-8. `text.find` gives an index that falls between two characters.
+`lo` and `hi` in `s[lo..hi]` count bytes. If one of them is in the middle of a character, the character is cut and the part is not valid UTF-8. An index from `text.find` is always between two characters.
 
-A `char` is one Unicode scalar value in 32 bits. A character literal is a `char`, and `s[i]` is a `byte`. One becomes the other through `u32`, as in `s[i] as u32 as char`.
+A `char` is one Unicode scalar value in 32 bits. Remember the difference: `'q'` is a `char`, but `s[i]` is a `byte`. You convert one to the other through `u32`, as in `s[i] as u32 as char`.
 
-A `for` walks no `str`. `text.chars(s)` gives its characters and `text.to_bytes(s)` its bytes, and a `for` walks either.
+You cannot use a `str` directly in a `for`. Use `text.chars(s)` for its characters or `text.to_bytes(s)` for its bytes.
 
-`+` takes no `str`. A text is built with `text.format(f"...")` or with a `Builder` of `anti.text`.
+`+` does not work with a `str`. Build a text with `text.format(f"...")`, or with a `Builder` of `anti.text`.
 
-`[]byte` is a slice of bytes with no encoding. [Chapter 12]({{% relref "12-memory" %}}) covers slices.
+A `[]byte` is a slice of bytes. It says nothing about what the bytes mean. [Chapter 12]({{% relref "12-memory" %}}) explains slices.
 
-A text or a slice of bytes is written in one of seven forms.
+There are seven ways to write a text or a slice of bytes. An escape in this table is a code that starts with a backslash, such as `\n` for a new line.
 
 | Literal | Type | Contents |
 |---|---|---|
 | `"..."` | `str` | text with escapes |
-| `r"..."` | `str` | text with every backslash kept |
-| `f"..."` | `anti.lang.Format` | text with `{expr}` values, written where it is used |
-| `rf"..."` | `anti.lang.Format` | the same with every backslash kept |
+| `r"..."` | `str` | text in which a backslash is an ordinary character |
+| `f"..."` | `anti.lang.Format` | text with values as `{expr}`. It is written at the moment when it is used |
+| `rf"..."` | `anti.lang.Format` | the same, with a backslash as an ordinary character |
 | `b"..."` | `[]byte` | bytes with escapes |
-| `br"..."` | `[]byte` | bytes with every backslash kept |
-| `x"00 AB CC"` | `[]byte` | bytes written as hex pairs |
+| `br"..."` | `[]byte` | bytes in which a backslash is an ordinary character |
+| `x"00 AB CC"` | `[]byte` | bytes written as pairs of hex digits |
 
-`re"..."` is a pattern literal of type `*Regex`, which "Pattern literals" below describes. Every form but `x"..."` takes hash delimiters, `#"a "quoted" word"#`, for a text that holds quotes. A literal may hold a line break, which stands in the text as `\n`. `fr"` is no prefix, and the message names the right one.
+There is also `re"..."`, a pattern of type `*Regex`. "Pattern literals" below explains it.
+
+If a text contains quotes, you can put hashes around it: `#"a "quoted" word"#`. If the literal has a prefix, the first hash comes after the prefix, as in `f#"..."#`. This works for every form except `x"..."`. A literal may continue on the next line, and the line break is then part of the text as `\n`. The prefix `fr"` does not exist, and the error message tells you which one to use.
 
 ```anti refused
 //! error: `fr"` is not a prefix, write `rf"`
@@ -1395,34 +1568,41 @@ let n = 1;
 io.println(fr"{n}");
 ```
 
-The escapes are `\n \r \t \\ \" \' \0`, `\xHH` and `\u{H}` with one to six hex digits. In a `str` and a `char`, `\xHH` stops at `\x7F` and `\0` is refused, so a `str` literal is always valid UTF-8 without a NUL inside. A byte string takes both.
+The escapes are `\n \r \t \\ \" \' \0`, `\xHH`, and `\u{H}` with one to six hex digits. In a `str` and a `char`, `\xHH` can be at most `\x7F` and `\0` is not allowed. So a `str` literal is always valid UTF-8 and never has a NUL inside. In a byte string you can use both freely.
 
-The bytes of `b"..."`, `br"..."` and `x"..."` stand in constant memory, as those of a text do. The compiler refuses a write to them, `b[0] = 88`, where it sees the literal. It does not follow a literal through a parameter. A write there ends a dev build with a bad access, and in a release build its effect is not defined. A program that changes the bytes copies them first.
+The bytes of `b"..."`, `br"..."` and `x"..."` are read-only, like those of a text. If the compiler can see that you write to such a literal, as in `b[0] = 88`, it gives an error. It cannot see this if you pass the literal to a function that writes to its parameter. A dev build then ends with a bad access, and in a release build the effect is not defined. If you want to change the bytes, copy them first.
 
-An `f"..."` writes the value of each `{expr}` into the text, and `{{` and `}}` write a brace. A value is one of these:
+In an `f"..."`, each `{expr}` is replaced by its value. Write `{{` and `}}` if you need a brace in the text. You can use these values:
 
-| Value | Written as |
+| Value | How it is written |
 |---|---|
 | an integer | its decimal digits |
-| a float | the fewest digits that read back as the same value, as `0.1` or `1e+20` |
+| a float | the fewest digits from which the same value can be read back, such as `0.1` or `1e+20` |
 | a `bool`, a `char`, a `str` | `true` or `false`, the character, the text |
 | an enum | the name of its value |
-| an object, a struct that implements `Text` of `anti.lang`, or a `*T` of either | what its `to_text` writes |
+| an object, a struct that implements `Text` of `anti.lang`, or a `*T` to one of these | the text that its `to_text` writes |
 
-A `List`, a `Map` and a `Set` are objects that write their elements, as `[1, 2]` and `{"a": 1}`. A tuple, an array, a slice, a union, an optional and a struct without `Text` have no text of their own. antic refuses each there, and a pointer to one as well. A format specification follows a colon, as `[align][0][width][.precision][kind]`. It stands on a number or a `str` alone.
+A `List`, a `Map` and a `Set` are objects. They write their elements, for example as `[1, 2]` and `{"a": 1}`. A tuple, an array, a slice, a union, an optional and a struct without `Text` cannot be written. The compiler gives an error for each of these, and also for a pointer to one.
 
-| Part | Values | Applies to |
+After a colon you can say how a value must be formatted. This part has the form `[align][0][width][.precision][kind]`, and you can leave out each part. It only works for a number or a `str`.
+
+| Part | Values | Works for |
 |---|---|---|
-| align | `<` left, `>` right, `^` centre | numbers and `str`. A number stands on the right by default and a `str` on the left |
-| `0` | fill with zeros after the sign | numbers, with a width and no alignment |
-| width | one to nine digits, counted in characters | numbers and `str` |
-| precision | the digits after the point | floats |
-| kind | `x`, `X`, `b`, `o`: hex, upper-case hex, binary, octal | integers |
-| kind | `e`, `f`: with and without an exponent, with 6 digits unless a precision is given. `{x:.2f}` and `{x:.2}` write the same | floats |
+| align | `<` left, `>` right, `^` centre | numbers and `str`. Without it, a number is on the right and a `str` on the left |
+| `0` | fill with zeros after the sign | numbers, with a width and without an alignment |
+| width | the minimum number of characters, written with one to nine digits | numbers and `str` |
+| precision | the number of digits after the point | floats |
+| kind | `x`, `X`, `b`, `o`: hex, hex in upper case, binary, octal | integers |
+| kind | `e`, `f`: with and without an exponent, with 6 digits unless you give a precision. `{x:.2f}` and `{x:.2}` write the same | floats |
 
-An `f"..."` is an argument of a parameter of type `Format` of `anti.lang`, as that of `io.println`. Nothing is written when it is made. The function that takes it writes it to a `Sink`, a place that takes bytes, with `f.write(out)`. It may do so more than once, and each time the values are read again. No text is built, so nothing is allocated and nothing is freed. A `str` stands in the same place as an `f"..."`. `Format` is the type of a parameter alone, so no field and no variable keeps one.
+You can only use an `f"..."` as an argument for a parameter of the type `Format` of `anti.lang`. `io.println` has such a parameter. A `str` is accepted there too.
 
-A value of a type of the program writes itself. `anti.lang` declares `interface Text { fn to_text(self, out: *Sink); }`, and a struct that implements it stands in `{}`. A class needs no `implements`, since `Object` gives it a `to_text` that writes the name of the class with its module path. The class replaces it with a `concrete fn`.
+Making an `f"..."` does not write anything yet. The function that receives it writes it with `f.write(out)`. Here `out` is a `Sink`, which is any object that you can send bytes to. The function may write it more than once, and the values are then read again each time. The complete text is never built in memory, so nothing is reserved and nothing has to be freed. Only a parameter can have the type `Format`. You cannot store one in a field or a variable.
+
+You can also use values of your own types in an `f"..."`. For this, `anti.lang` declares `interface Text { fn to_text(self, out: *Sink); }`.
+
+- A struct needs `implements lang.Text` and a function `to_text`.
+- A class does not need `implements`. Every class already has a `to_text` from `Object`, which writes the name of the class with its module path. You replace it with a `concrete fn`.
 
 ```anti
 //! name: spots
@@ -1474,9 +1654,11 @@ fn main() -> int
 (1, 2), spots.Plain, marker at (1, 2)
 ```
 
-`put` stands there because an `f"..."` is an argument at a parameter of type `Format` alone, and `out.write` takes bytes. The body of `put` has the literal as its parameter `f` and writes it with `f.write(out)`.
+`Spot` writes its two numbers. `Plain` has no `to_text` of its own, so you see its name. `Marker` has replaced `to_text`.
 
-The checker refuses a struct without `implements lang.Text`.
+The small function `put` is needed because an `f"..."` can only be passed to a parameter of type `Format`, and `out.write` takes bytes. Inside `put`, the literal is the parameter `f`, and `f.write(out)` writes it.
+
+The compiler does not accept a struct without `implements lang.Text`.
 
 ```anti refused
 //! error: `Spot` does not meet `Text`
@@ -1493,9 +1675,9 @@ fn show(s: Spot)
 }
 ```
 
-A program that needs the text itself calls `text.format(f"...")`. The `str` it gives is new memory of the heap, which the program gives back with `delete(s)`.
+If you need the text itself as a `str`, call `text.format(f"...")`. It reserves memory on the heap for the text, and you free it with `delete(s)`.
 
-`anti.text` holds the functions on a `str`. They find, trim and split without a copy of the bytes, make a copy in upper or lower case, and read a number. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them. A program that writes into the bytes of a text takes a copy first, `let own_bytes = text.to_bytes(text.copy(s));`, and gives it back with `delete(own_bytes)`.
+The module `anti.text` contains the functions for a `str`. They find, trim and split without copying the bytes, make a copy in upper or lower case, and read a number from a text. [The standard library]({{% relref "/standard-library#antitext" %}}) lists them all. If you want to change the bytes of a text, make a copy first with `let own_bytes = text.to_bytes(text.copy(s));`. Free it with `delete(own_bytes)`.
 
 ```anti
 //! name: texts
@@ -1560,9 +1742,15 @@ raw.len 3, raw[0] 255, hex[1] 171
 n = 42, size_of(str) = 16, size_of(char) = 4
 ```
 
-`é` is two bytes in UTF-8, 195 and 169, so `"héllo"` has a length of 6 and 5 characters. `"Z" < "a"` holds because the comparison is by bytes and 90 is below 97. `text.parse_int` may fail, and `catch fatal` after the call prints the error and ends the program when it does. [Chapter 6]({{% relref "06-errors" %}}) covers failing functions and their handlers.
+What you see in the output:
 
-The checker refuses each of the following.
+- `é` is two bytes in UTF-8: 195 and 169. So `"héllo"` has a length of 6 but only 5 characters.
+- `s[0..3]` is the text `hé`, which is 3 bytes long.
+- `"Z" < "a"` is true, because texts are compared byte by byte. `Z` is 90 and `a` is 97.
+- `{name:>6}` and `{name:<6}` put `tea` on the right and on the left in 6 characters. `{price:8.2f}` uses 8 characters with 2 digits after the point. `{255:x}` writes 255 in hex.
+- `text.parse_int` reads a number from a text and may fail. With `catch fatal` after the call, the program prints the error and ends if that happens. [Chapter 6]({{% relref "06-errors" %}}) explains functions that can fail, and how you handle their errors.
+
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: `+` needs numeric operands, found `str`
@@ -1609,7 +1797,9 @@ let key = "k";
 io.println(f"{key == "k"}");
 ```
 
-A `"` ends an `f"..."` inside an `{expr}` too. A value that needs a quote is bound to a name first, as `equal` is above, or the literal takes hash delimiters.
+The last error has a reason that is easy to miss: a `"` also ends the `f"..."` when it is inside an `{expr}`. If you need a quote there, give the value a name first, as the program above does with `equal`. You can also put hashes around the literal: `f#"{key == "k"}"#`.
+
+An optional value cannot be written, because it may be `none`:
 
 ```anti refused
 //! error: `?*int` does not meet `Text`
@@ -1618,13 +1808,15 @@ let p: ?*int = none;
 io.println(f"{p}");
 ```
 
+A field cannot have the type `Format`:
+
 ```anti refused
 //! error: a `Format` is the type of a parameter alone
 import anti.lang;
 struct Line { text: lang.Format }
 ```
 
-An `f"..."` is written at run time, so it is no constant expression.
+An `f"..."` is written when the program runs. It is therefore not a constant expression.
 
 ```anti refused
 //! error: `f"..."` is not a constant expression
@@ -1632,21 +1824,23 @@ import anti.text;
 const S: str = f"a";
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A `str` is two words that point at bytes stored elsewhere: in the read-only data for a literal, on the heap for a text that `text.format` made, or inside another text for a slice. Copying a `str` copies the two words, and nothing writes through one. An `f"..."` is a function that writes its parts to a sink, and a pointer to the values it reads.
+A `str` is two values of 8 bytes that say where the bytes are. For a literal, the bytes are in the read-only data of the program. For a text from `text.format` they are on the heap. For a part such as `s[0..3]` they are inside another text. Copying a `str` copies the two values, and nothing is ever written through them.
 
-A `str` is a struct of 16 bytes: the pointer at offset 0 and the length at offset 8. A `[]T` has the same layout. The calling conventions of the targets pass it as the table shows.
+An `f"..."` becomes a function that writes the parts of the text to a sink, and a pointer to the values that it reads.
+
+In memory a `str` is a struct of 16 bytes, with the pointer at offset 0 and the length at offset 8. A `[]T` has the same layout. How a `str` is passed to a function depends on the calling convention of the target. That is the agreement on which registers contain the parameters.
 
 | Target | A `str` parameter in the LLVM text |
 |---|---|
 | linux-x86_64, macos-x86_64 | two `i64`, in two registers |
 | linux-arm64, macos-arm64, windows-arm64 | one `[2 x i64]`, in two registers |
-| windows-x86_64 | a `ptr` to a copy the caller makes |
+| windows-x86_64 | a `ptr` to a copy that the caller makes |
 
-A string literal is a constant global of the module that holds the bytes and a NUL after them. The NUL is not counted in the length. Two literals with equal bytes are one global. `llc` puts the global into the read-only data: `.rodata` on ELF, `__TEXT,__const` on Mach-O and `.rdata` on COFF.
+The bytes of a string literal are stored in the module as a constant, with a NUL after them. The length does not count the NUL. If two literals have the same bytes, they are stored once. `llc`, the program that makes the machine code, puts them in the read-only data of the file. This part is called `.rodata` in an ELF file, `__TEXT,__const` in Mach-O and `.rdata` in COFF. These are the file formats of Linux, macOS and Windows.
 
-antic makes a function of the parts of an `f"..."`, in the way it makes one of `fn() { }`. This is the function of the literal of `label`, in dev mode.
+The compiler makes a function from an `f"..."` in the same way as from an anonymous function `fn() { }`. This is the function for the literal in `label`, in a dev build.
 
 ```llvm excerpt=texts target=linux-x86_64 mode=dev
 define hidden void @texts.label.0(i64 %p0.0, i64 %p0.1, ptr noundef %p1) #0 {
@@ -1668,77 +1862,87 @@ define hidden void @texts.label.0(i64 %p0.0, i64 %p0.1, ptr noundef %p1) #0 {
 
 Line by line:
 
-- `%p0.0` and `%p0.1` are the sink that takes the bytes: a pointer to the interface `Sink`, which is the object and its table. `%p1` is the context, a record in the frame of `label` with the address of `n`.
-- `@texts.1` is the global of the text `n = `, and the `store i64 4` is its length. The two stores build the `str` that `Format.text` writes to the sink.
-- `%v17` reads `n` through the context, so the text shows the value that `n` has when it is written.
-- `Format.whole` writes `n`. Its other arguments are the radix 10 and the parts of the format specification, all at their defaults here.
+- `%p0.0` and `%p0.1` are the sink that receives the bytes. It is a pointer to the interface `Sink`, which consists of the object and a table of its functions. `%p1` is the context. This is a small record on the stack of `label` that contains the address of `n`.
+- `@texts.1` is the stored text `n = `, and `store i64 4` stores its length. These two stores make the `str` that `Format.text` writes to the sink.
+- `%v17` reads `n` through the context. The text therefore shows the value that `n` has at the moment of writing.
+- `Format.whole` writes `n`. Its other arguments are the number base 10 and the parts of the format after the colon, which all have their default values here.
 
-The `Format` that `label` passes on is the address of `texts.label.0` and the address of the context, two words in its frame. A `str` in the place of an `f"..."` becomes a `Format` as well, with the function `Format.held` and the address of the `str`. A float value is written by `Format.real`, a `bool` by `Format.truth`, a `char` by `Format.letter`, a `str` by `Format.text`, or by `Format.field` when it has a width, and an enum by `Format.name`.
+`label` passes a `Format` to `text.format`. It consists of two addresses on the stack of `label`: the address of the function `texts.label.0` and the address of the context. If you pass a `str` in the place of an `f"..."`, the compiler makes a `Format` from the function `Format.held` and the address of the `str`.
 
-`text.format` writes the `Format` to a `Builder`, which is a sink. The `Builder` holds a pointer to its room, a length and a capacity. `anti_rt_builder_append` of `src/rt/text.c` copies into the room while the bytes and their NUL fit. It otherwise grows the room with `realloc`, to 32 bytes first and then by doubling. `text.format` hands the room over as it is, so the block of a text is 32 bytes or a power of two times that. A text of no bytes takes a block of one byte.
+Each kind of value has its own function. `Format.real` writes a float, `Format.truth` a `bool`, `Format.letter` a `char`, and `Format.name` an enum. A `str` is written by `Format.text`, or by `Format.field` if it has a width.
 
-`io.println` writes the `Format` to a `Line` in its own frame, with room for 256 bytes, and hands the full room to the system. A line that fits goes out in one call.
+`text.format` writes the `Format` to a `Builder`, which is also a sink. A `Builder` contains a pointer to a block of memory, the length of the text so far, and the size of the block. `anti_rt_builder_append` of `src/rt/text.c` copies new bytes into the block as long as they fit, together with a NUL. When they do not fit, it makes the block larger with `realloc`. The first block has 32 bytes, and after that the size doubles each time. `text.format` returns the block as it is. So the block of a text has 32 bytes, 64, 128, or another power of two times 32. Only an empty text gets a block of one byte.
 
-`a == b` on two `str` is a call of `anti_rt_same_bytes`. It compares the lengths first and calls `memcmp` only when they are equal. `a < b` calls `anti_rt_compare_bytes`.
+`io.println` writes the `Format` to a `Line` on its own stack, which has space for 256 bytes. When the space is full, it passes the bytes to the operating system. A line that fits is written with one call to the system.
+
+`a == b` for two texts is a call of `anti_rt_same_bytes`. It compares the lengths first, and only calls `memcmp` to compare the bytes if the lengths are equal. `a < b` calls `anti_rt_compare_bytes`.
 
 ```llvm excerpt=texts target=linux-x86_64 mode=dev
   %v18 = call i32 (ptr, i64, ptr, i64) @anti_rt_same_bytes(ptr %v14, i64 %v15, ptr %v16, i64 %v17)
 ```
 
-`s[2]` loads the length, compares it with the index in one unsigned comparison and loads the byte. A release build drops the comparison.
+For `s[2]`, a dev build loads the length and compares it with the index. One unsigned comparison is enough for this, also for a negative index. Then it loads the byte. A release build leaves out the comparison.
 
-Where it lives: `src/antic/lexer.c` reads the literal forms and the pieces of an `f"..."`, and `src/antic/sema_expr.c` makes the function that writes them. `src/std/anti/lang.anti` holds `Format` and `Sink`, `src/std/anti/text.anti` holds `Builder` and the functions on a `str`, and `src/rt/text.c` holds `anti_rt_builder_append`, `anti_rt_builder_take`, `anti_rt_same_bytes` and `anti_rt_compare_bytes`.
+In the source of the compiler: `src/antic/lexer.c` reads the forms of the literals and the parts of an `f"..."`. `src/antic/sema_expr.c` makes the function that writes them. `Format` and `Sink` are in `src/std/anti/lang.anti`. `Builder` and the functions for a `str` are in `src/std/anti/text.anti`. `src/rt/text.c` contains `anti_rt_builder_append`, `anti_rt_builder_take`, `anti_rt_same_bytes` and `anti_rt_compare_bytes`.
 
 ### What it costs
 
-| Operation | Dev | Release |
+| Operation | Dev build | Release build |
 |---|---|---|
-| a `str` value | 16 bytes | 16 bytes |
-| a `char` value | 4 bytes | 4 bytes |
-| a string literal | its bytes and one NUL in the read-only data, once per module | the same |
-| copying or passing a `str` | 16 bytes, no allocation | the same |
+| a `str` | 16 bytes | 16 bytes |
+| a `char` | 4 bytes | 4 bytes |
+| a string literal | its bytes and one NUL in the read-only data, once for each module | the same |
+| copying or passing a `str` | 16 bytes are copied, no memory is reserved | the same |
 | `s.len` | one load | one load |
-| `s[i]` | a compare, a branch and a load | a load |
-| `a == b` | one call of `anti_rt_same_bytes` | the same call, which the LTO link may inline |
-| `f"..."` | no heap allocation, two words and one word per variable it reads in the frame, one call per text and per value | the same, with the calls inlined where `opt` knows the function |
-| `text.format(f"...")` | one heap block of at least 32 bytes on top | the same block |
-| `text.trim`, `text.find`, `text.to_bytes`, `text.from_bytes` | no allocation | no allocation |
-| `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.split` | one heap block | the same |
+| `s[i]` | a comparison, a branch and a load | a load |
+| `a == b` | one call of `anti_rt_same_bytes` | the same call. The linker joins all compiled parts into one program. It may then put the code of the function in place of the call, which is called LTO |
+| `f"..."` | nothing on the heap. On the stack 16 bytes, and 8 bytes for each variable that it reads. One call for each piece of text and each value | the same. `opt` puts the code of the called function in place of the call if it knows the function |
+| `text.format(f"...")` | the same, and one block of at least 32 bytes on the heap | the same block |
+| `text.trim`, `text.find`, `text.to_bytes`, `text.from_bytes` | no memory is reserved | no memory is reserved |
+| `text.copy`, `text.join`, `text.lower`, `text.upper`, `text.split` | one block on the heap | the same |
 
-A text of `text.format` that fits in 32 bytes with its NUL takes one allocation. A longer one calls `realloc` again each time an append passes the room, which then doubles until it holds the bytes. The program frees the block, and a text that is never freed is a leak that `--memory-checks` reports. Memory that runs out in a builder ends the program with `anti: out of memory for <n> bytes` on the standard error, so `text.format` never gives a partial text.
+`text.format` reserves memory once if the text and its NUL fit in 32 bytes. For a longer text it calls `realloc` each time new bytes do not fit, and the block doubles until they do.
 
-The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.trim`. An `f"..."` that is printed or written to a sink costs one call per piece and no allocation. `text.format` pays for a text the program keeps. A loop that builds one long text calls `add` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where a `text.format` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
+The program must free the block. If it does not, `--memory-checks` reports the text as a leak, which is memory that was never freed. If there is no memory left while a text is built, the program ends. It prints `anti: out of memory for <n> bytes` to the standard error output. `text.format` therefore never returns half a text.
 
-No operation on a `str` takes a lock or an atomic operation. The bounds check of `s[i]` stands in dev mode, as every such check does. In a release build an index past the end reads memory outside the text.
+These costs tell you how to work with text:
 
-### Pitfalls
+- If the text already exists, pass it as a `str`, or take a part with `s[lo..hi]` or `text.trim`. This copies no text and reserves no memory.
+- To print a text or write it to a sink, use an `f"..."`. It takes one call for each part and reserves no memory.
+- Use `text.format` only for a text that the program must keep.
+- To build one long text in a loop, make one `Builder`, call `add` on it in each turn, and take the text once at the end. The `Builder` then has one block that doubles when needed. With `text.format` in the loop, the program would reserve and free a block in each turn.
+- Comparing two texts with `==` takes one call and reserves no memory.
+
+No operation on a `str` uses a lock or an atomic operation, which are ways to share data between threads. Only a dev build checks the index in `s[i]`. In a release build, an index past the end reads memory outside the text.
+
+### What to watch out for
 
 For a Java programmer:
 
 - `s.len` counts bytes, not characters. `"héllo".len` is 6.
-- `==` compares the text. No `equals` is needed, and no identity comparison of two texts exists.
-- `+` does not join texts. The form is `text.format(f"{a}{b}")`.
-- A text that `text.format` made is not collected. The program frees it with `delete(s)`.
-- `s[i]` is a byte of the UTF-8 form, not a `char`.
+- `==` compares the contents of the texts. You do not need `equals`. You cannot test whether two texts are the same object.
+- `+` does not join texts. Write `text.format(f"{a}{b}")`.
+- There is no garbage collector for a text from `text.format`. Free it with `delete(s)`.
+- `s[i]` is a byte of the UTF-8 text, not a `char`.
 
 For a C programmer:
 
-- A `str` is 16 bytes and carries its length. `strlen` is never needed, and a `str` may hold no NUL at its end.
-- A literal and a text that `text.format` made have a NUL after their bytes. A `str` from `s[lo..hi]`, `text.trim` or `text.from_bytes` shares memory and has none of its own, so its `ptr` is no C string. `text.to_c` gives one.
+- A `str` is 16 bytes and contains its length, so you never need `strlen`. There may be no NUL at the end of a `str`.
+- A literal and a text from `text.format` have a NUL after their bytes. A `str` from `s[lo..hi]`, `text.trim` or `text.from_bytes` uses bytes that are stored elsewhere and has no NUL of its own. Its `ptr` is therefore not a C string. `text.to_c` makes one.
 - `'a'` is a `char` of 4 bytes, not an `int` and not a byte.
-- A `str` cannot be written through. The bytes of `text.copy(s)` can.
+- You cannot write through a `str`. You can write to the bytes of `text.copy(s)`.
 
 For a C++ programmer:
 
-- A `str` is a `std::string_view`, not a `std::string`. It owns nothing and no destructor runs for it.
-- A text that `text.format` made has no owner type. The program frees it once, by hand.
-- A `str` has no buffer of its own for a short text. `text.format` of one byte takes a heap block of 32 bytes.
+- A `str` is like a `std::string_view`, not like a `std::string`. It owns nothing, and no destructor runs for it.
+- A text from `text.format` has no owner that frees it. You free it once, yourself.
+- A `str` cannot store a short text inside itself, as many versions of `std::string` do. `text.format` of one byte reserves 32 bytes on the heap.
 
 ## Pattern literals
 
 ### In short
 
-A pattern describes the shape of a text, such as four digits, a dash and two digits. Other languages call it a regular expression. The compiler reads every pattern you write as `re"..."`, so a mistake in one is an error at compile time and never at run time.
+A pattern describes what a piece of text looks like, for example four digits, a dash and two digits. Other languages call this a regular expression. You write a pattern as `re"..."`. The compiler checks the pattern. If it contains a mistake, you get a compiler error, and not an error when the program runs.
 
 ```anti
 //! name: dates
@@ -1761,49 +1965,83 @@ fn main() -> int
 2026-12-28: day 28 of month 12
 ```
 
-Parentheses make a group, and `group(2)` gives the text of the second one. A group may have taken no part in the match, so the result is a `?str`.
+In the pattern, `\d` is a digit and `\d{4}` is four digits. `find_all` goes through every place where the pattern matches the text. Such a place is called a match.
 
-Use `text.find` or `==` for a fixed text and a pattern for a shape.
+Parentheses make a group, which is a part of the match that you can read separately. `m.group(2)` gives the text of the second group. A group can be missing from a match, so the result is a `?str`. This is a text that can also be `none`, which means "nothing here". With `?? ""` the program gets an empty text in that case. [Chapter 7]({{% relref "07-optionals" %}}) explains this.
 
-Cost: a search takes two blocks of the heap and frees them again. Reading a group searches the match once more. The first pattern of a program adds 340 to 390 KB to its file by the target, for the library that searches.
+Use a pattern when you know what the text looks like but not exactly what it is. To find a fixed text, use `text.find` or `==`.
 
-### What you know
+Cost: a search reserves two blocks on the heap and frees them again. Reading a group does the search for that match once more. A program that uses patterns contains the library that searches. This makes the file 340 to 390 KB larger, depending on the target.
 
-Java compiles a regular expression with `Pattern.compile` at run time, and a malformed one throws `PatternSyntaxException` when that line runs. `String.matches` requires the whole text to match. C has `regcomp` and `regexec` of POSIX, whose compiled pattern the program frees with `regfree`. C++ has `std::regex`, compiled at run time from the ECMAScript grammar by default. In all three a pattern is a string until the program runs.
+### Compared with Java, C and C++
 
-### The feature
+In Java you compile a regular expression with `Pattern.compile` when the program runs. If the pattern has a mistake, that line throws `PatternSyntaxException`. `String.matches` needs the whole text to match.
 
-`re"..."` is a pattern literal. It is raw, so a backslash stands for itself, and `re#"..."#` takes quotes inside. Its type is `*Regex`, a pointer to a class of the library. A literal, `Regex` and `Match` need no import. The engine is PCRE2.
+C has `regcomp` and `regexec` from POSIX. The program frees the compiled pattern with `regfree`. C++ has `std::regex`, which is also compiled at run time and uses the ECMAScript syntax unless you choose another.
 
-antic compiles every literal while it checks the module. A malformed one is refused at the byte PCRE2 names, so no program runs with a pattern that does not compile. The program compiles each literal once before `main`, and the pointer is good until the program exits. No program deletes it.
+In all three languages a pattern is only a string until the program runs.
 
-A `*Regex` has four functions. Each finds a match anywhere in the text, and none needs the pattern to cover the whole text.
+### All the rules
+
+`re"..."` is a pattern literal. A backslash in it is an ordinary character, so you do not have to double it. If the pattern contains quotes, write `re#"..."#`. The type of a pattern is `*Regex`, a pointer to an object of a class in the library. You need no import for a literal, for `Regex` or for `Match`. The library that searches is PCRE2.
+
+The compiler compiles every literal while it checks your module. If there is a mistake, you get an error that names the byte where PCRE2 found it. A program with a wrong pattern literal therefore never runs. When the program starts, it compiles each literal once, before `main`. You can use the pointer until the program ends, and you never delete it.
+
+A `*Regex` has four functions. Each of them finds a match anywhere in the text. The pattern does not have to match the whole text.
 
 | Call | Result |
 |---|---|
-| `r.find(s)` | the first match, a `?Match`, or `none` |
-| `r.find_all(s)` | an iterator over the matches, from left to right |
-| `r.split(s)` | a heap `[]str` of the parts between the matches |
-| `r.replace(out, s, template)` | nothing. It writes `s` into the sink `out` with each match replaced |
+| `r.find(s)` | a `?Match`: the first match, or `none` |
+| `r.find_all(s)` | an iterator that goes through the matches from left to right |
+| `r.split(s)` | a `[]str` on the heap with the parts between the matches |
+| `r.replace(out, s, template)` | nothing. It writes `s` to the sink `out`, with each match replaced |
 
-Matches never overlap, and after an empty match the search goes on one character later. A template names groups with `$1`, `${1}` and `${name}`, and `$$` writes one `$`. A group that the pattern lacks or that took no part writes nothing.
+Two matches never overlap. A pattern can also match an empty piece of text. The search then continues one character later.
 
-A `Match` has the fields `text`, `start` and `end`, the last two as byte offsets into the searched text. `m.group(n)` gives a group by its number and `m.group(name)` one by its name, each as a `?str`. Group 0 is the whole match. A group that does not exist or took no part gives `none`. antic does not check a name or a number against the literal.
+The template of `replace` is the text that replaces a match. In it, `$1`, `${1}` and `${name}` stand for the text of a group, and `$$` writes one `$`. If the pattern does not have the group, or the group was not part of the match, nothing is written for it.
 
-A `Match` owns nothing. It points at the searched text and at the pattern, and every `str` it gives points into the searched text. Both outlive the match: the program deletes a text or a pattern of `regex.compile` after the last use of its matches. A literal lives until the program exits, so with one only the text matters.
+A `Match` has the fields `text`, `start` and `end`. The last two are positions in the searched text, counted in bytes. `m.group(n)` gives a group by its number and `m.group(name)` gives one by its name. Group 0 is the whole match. The result is a `?str`, which is `none` if the group does not exist or was not part of the match. The compiler does not check the name or the number.
 
-A search never fails. PCRE2 tries every way to split a text between two nested repeats such as `(a+)+`, so a text that fails to match costs time exponential in its length. The match limit of PCRE2 ends such a search after 10 million steps, and the search gives no match, with no message. `find` then gives `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text as it is. A group that calls itself without moving on, as `(?R)` in place, gives no match either. The search ends in the same way at a call such as `(?1)` when the `(*ACCEPT)` of that group stands in a lookaround, or when the call takes the groups of such a group back, as `(?1(1))`. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, keep PCRE2 from going back into what they matched.
+A `Match` does not own any memory. It points to the searched text and to the pattern, and each `str` that you get from it is a part of the searched text. Both must therefore exist as long as you use the match. If you delete the text, or a pattern from `regex.compile`, do it after the last use of the matches. A literal exists until the program ends, so with a literal you only have to think of the text.
 
-PCRE2 may give a wrong match for `(*ACCEPT)` or `(*THEN)` in a pattern with a positive lookaround, `(?=...)` or `(?<=...)`, or miss one. It takes the verb for one of the lookaround, also after the lookaround has finished. `re"a+(?=)(*THEN)ab"` matches `aaab`, and without `(?=)` it does not. A literal with such a pair is the warning `pattern-verb`, which a release build refuses.
+A search never reports an error, but with some patterns it can take a long time. With two repeats inside each other, such as `(a+)+`, PCRE2 tries every way to divide the text between them. If the text does not match, the time is exponential in its length: one more character can double it.
+
+PCRE2 therefore stops a search after 10 million steps. This is called the match limit. The search then gives no match, and there is no message. `find` returns `none`, `find_all` and `split` stop there, and `replace` writes the rest of the text unchanged.
+
+You can prevent much of this work. Write `a++` instead of `a+`, which is called a possessive quantifier, or put a part of the pattern in an atomic group `(?>...)`. After PCRE2 has matched such a part, it does not go back to try other ways to match it. If the rest of the pattern needs one of those characters, there is then no match. For example, `a++ab` never matches.
+
+The rest of this part is about rare patterns: groups that call each other, and the two instructions `(*ACCEPT)` and `(*THEN)`. If you do not use them, continue at the paragraph that starts with "The text that you search". Come back if the compiler gives you the warning `pattern-verb`.
+
+A lookaround is a part of a pattern that looks at the text before or after a place, without making that text part of the match. For example, `a(?=b)` matches an `a` only if a `b` follows it. `(?=...)` and `(?<=...)` are positive: the text must be there. `(?!...)` and `(?<!...)` are negative: the text must not be there.
+
+A pattern can also call a group. `(?1)` uses the pattern of group 1 again at that place, and `(?R)` uses the whole pattern. Four cases of this give no match, also without a message:
+
+- a group that calls itself without moving forward in the text, as `(?R)` does when nothing comes before it
+- a call such as `(?1)`, if that group contains `(*ACCEPT)` and is inside a lookaround
+- a call that keeps the text of groups, such as `(?1(1))`, if the called group contains `(*ACCEPT)`
+- a call inside a lookaround, if the called group contains `\K`, which moves the start of the match to the place where it is written
+
+`(*ACCEPT)` and `(*THEN)` are called verbs, which are instructions to PCRE2 inside a pattern. `(*ACCEPT)` ends the match at that place with success. In a lookaround or a called group it only ends that part. `(*THEN)` tells PCRE2 what to do if the rest of the pattern does not match: go to the next alternative after a `|`. Without a `|`, PCRE2 gives up at this starting position and tries the next one.
+
+Both verbs can go wrong together with a positive lookaround. PCRE2 may then find a wrong match or miss one, because it treats the verb as a part of the lookaround. This can happen even when the lookaround is already finished. For example, `re"a+(?=)(*THEN)ab"` matches `aaab`, but the same pattern without `(?=)` does not. No match is the correct result here, because `a+` takes every `a` and `(*THEN)` does not let it give one back.
+
+If a literal contains such a combination, the compiler gives the warning `pattern-verb`. A release build does not accept code with this warning, unless you allow it as shown below.
 
 ```anti refused
 //! error: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb]
 let found = re"a+(?=)(*THEN)ab".find("aaab");
 ```
 
-Both verbs get the warning beside the scan of a substring, `(*scs:(1)...)`, too. A `(*THEN)` also gets it beside a call of a group, beside a repeated group together with a `|`, as in `(?:-(*THEN)(?:ab|a))+b`, and after a `.*` at the start. When the pattern calls a group, an `(*ACCEPT)` gets it beside every lookaround, also one that is negative or a condition, and beside a call that takes groups back, `(?1(1))`. Many of these patterns match right.
+The word "beside" in the message means that both are in the same pattern. You get the warning in more cases. The message names the two parts, so you only need this list to understand why:
 
-Write the pattern without the verb where you can. Otherwise test it with the texts that matter, and say so in an `allow`:
+- for both verbs, beside `(*scs:(1)...)`, which searches again in the text of a group
+- for `(*THEN)`, beside a call of a group, such as `(?1)`
+- for `(*THEN)`, beside a repeated group if the pattern also contains a `|`, as in `(?:-(*THEN)(?:ab|a))+b`
+- for `(*THEN)`, after a `.*` at the start of the pattern
+- for `(*ACCEPT)` in a pattern that calls a group, beside every lookaround. This includes a negative one, and one that is the condition of `(?(?=...)a|b)`
+- for `(*ACCEPT)`, beside a call that keeps the text of groups, `(?1(1))`
+
+Many of these patterns work well, but the compiler cannot tell which ones. That is why you must test them. If you can, write the pattern without the verb. Otherwise test it with the texts that your program must handle, and write in an `allow` that you did:
 
 ```anti
 import anti.io;
@@ -1825,17 +2063,24 @@ fn main() -> int
 em false
 ```
 
-`regex.compile` compiles its text while the program runs and gives no warning. Test a text with one of the two verbs in the same way.
+`regex.compile` compiles a pattern while the program runs, so it gives no warning. If such a pattern contains one of the two verbs, test it in the same way.
 
-A text may hold bytes that are no UTF-8, as a line of a file in another encoding does. A bad byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched, and no match spans it. `replace` copies it as it stands. A walk over a long text with bad bytes may be slow for a pattern that starts with `.*` or `(?m)^`, or holds `\A`, `\G`, `\z`, `\Z` or a `(*`, since each search checks the text again.
+The text that you search may contain bytes that are not UTF-8, for example a line from a file with another encoding. Such a byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched as usual, but no match goes across it. `replace` copies the byte unchanged.
 
-`regex.compile(text)` of `anti.regex` compiles a pattern at run time. It gives a `*Regex` that the program deletes, or fails with `regex.BadPattern`, whose message names the byte.
+This also has an effect on speed. In a long text with such bytes, going through all matches can be slow for some patterns. These are patterns that start with `.*` or `(?m)^`, or that contain `\A`, `\G`, `\z`, `\Z` or a `(*`. For them, each search checks the text again.
 
-`\d`, `\w` and `\s` mean their ASCII sets, and a pattern that starts with `(*UCP)` gives them their Unicode meaning. The flags are the inline flags of PCRE2, as `(?i)`.
+Use `regex.compile(text)` of `anti.regex` if the pattern is only known when the program runs, for example because the user types it. It returns a `*Regex` that you must delete. If the pattern has a mistake, it fails with `regex.BadPattern`. The message of that error names the byte.
 
-antic and `regex.compile` refuse the settings `(*ANY)` and `(*ANYCRLF)` at the start of a pattern. With them PCRE2 may read outside a text that holds bad UTF-8. `\R` matches every line end that `(*ANY)` knows, and `(?:\r\n|\n|\r)` the three of `(*ANYCRLF)`. The settings `(*LF)`, `(*CR)`, `(*CRLF)`, `(*NUL)` and `(*BSR_ANYCRLF)` stay, and with the last one `\R` knows the same three line ends alone.
+`\d`, `\w` and `\s` only match ASCII characters. If the pattern starts with `(*UCP)`, they match the characters that Unicode gives for them. You write flags inside the pattern as in PCRE2, for example `(?i)` to ignore the difference between upper and lower case.
 
-`(?m)^` and `(?m)$` take only LF for a line end. `(?<=\A|\R)` before a pattern and `(?=\R|\z)` after it hold at every line end, and neither takes the line end into the match. The second one alone, with no character before it, also holds between a CR and its LF.
+A pattern can start with a setting that says which characters end a line. The compiler and `regex.compile` do not accept two of these settings, `(*ANY)` and `(*ANYCRLF)`. With them PCRE2 may read outside a text that contains invalid UTF-8. You can write the line ends in the pattern instead. `\r` is the character CR and `\n` is the character LF. Some files end each line with both, and others with only an LF.
+
+- `\R` matches every line end that `(*ANY)` knows.
+- `(?:\r\n|\n|\r)` matches the three line ends of `(*ANYCRLF)`.
+
+The settings `(*LF)`, `(*CR)`, `(*CRLF)`, `(*NUL)` and `(*BSR_ANYCRLF)` are allowed. After `(*BSR_ANYCRLF)`, `\R` only matches the three line ends of `(*ANYCRLF)`.
+
+`(?m)^` and `(?m)$` match at the start and the end of a line, but they only see an LF as a line end. For most texts that is enough. To find every kind of line end, write `(?<=\A|\R)` before the pattern and `(?=\R|\z)` after it. Neither of them makes the line end part of the match. If you use the second one without a character before it, it also matches between a CR and its LF. The next example uses both.
 
 ```anti
 import anti.io;
@@ -1863,6 +2108,10 @@ ends a line: 4
 ends a line: 7
 ends a line: 9
 ```
+
+The text `lines` contains five line ends of four kinds. The first loop finds each `b` at the start of a line, and the second finds each `b` at the end of one.
+
+The next program uses all the functions of a pattern.
 
 ```anti
 //! name: pats
@@ -1910,9 +2159,11 @@ compiled 2026
 the pattern misses a closing parenthesis at byte 3
 ```
 
-The parts of `split` are views of `line`, so `delete(parts)` gives back the slice alone.
+`(?<year>\d{4})` is a group with the name `year`. The program reads it with `d.group("year")` and reads the second group by its number. `date.replace` writes the date in another order, with the names of the groups in the template. `io.out()` is the sink that writes to the standard output. The pattern `a(b` has a mistake, so `regex.compile` fails and the program prints the message.
 
-`io.read_line` gives a line that the program deletes. The function below deletes each one after the walk over its matches, when no match points into it. A text of a match that lives on is copied first with `text.copy`.
+The parts that `split` returns are views of `line`. So `delete(parts)` only frees the slice, not the text.
+
+`io.read_line` returns a line that the program must delete. The next function deletes each line after the loop over its matches. At that moment no match is in use any more. If you want to keep the text of a match longer, copy it first with `text.copy`.
 
 ```anti
 import anti.io;
@@ -1932,7 +2183,7 @@ fn digits_of_input() -> int may fail
 }
 ```
 
-The checker refuses each of the following.
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: the pattern misses a closing parenthesis at byte 3
@@ -1949,7 +2200,7 @@ delete(re"a+");
 const R: *Regex = re"a+";
 ```
 
-`group` takes the address of its match, so antic counts the text it gives as a reference to that match. A function returns no group of its own local.
+`group` receives the address of the match. The compiler therefore treats the text that it returns as a reference to that match. So a function cannot return a group of a match that is a local variable.
 
 ```anti refused
 //! error: `m.group(...)` may hold `&m`, which a call was given
@@ -1960,7 +2211,7 @@ fn year(line: str) -> ?str
 }
 ```
 
-It returns a copy that its caller deletes, or `m.text` where the whole match is wanted. That field is a view of the searched text and no reference to the match.
+There are two ways to solve this. You can return a copy of the group, which the caller must delete. If you need the whole match and not one group, you can also return `m.text`. That field is a part of the searched text and does not refer to the match.
 
 ```anti
 import anti.text;
@@ -1979,11 +2230,13 @@ fn number(line: str) -> ?str
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-`Regex` is a class of `anti.regex` with one field, the pattern that PCRE2 compiled. A literal is a global of its module that holds the pointer to its object, one per distinct pattern. A constructor of the module compiles every literal before `main` runs, so a use reads the global and never compiles. A `Match` is a struct that records the search that found it, and it owns no memory. A group other than the whole match is found by running the search again.
+`Regex` is a class of `anti.regex` with one field: the pattern that PCRE2 has compiled. For each different pattern literal, the module has a global variable with a pointer to its `Regex` object. A constructor of the module compiles all literals. In LLVM a constructor is a function that runs before `main`. Using a literal therefore only reads the global variable.
 
-The program below searches with a literal.
+A `Match` is a struct that remembers the search that found it. It owns no memory. If you ask for a group other than the whole match, the search is done again.
+
+This program searches with a literal.
 
 ```anti
 //! name: tested
@@ -2002,7 +2255,7 @@ fn main() -> int
 digits
 ```
 
-This is its constructor in release mode, and the start of `main`.
+The excerpt shows the start of `main` and the constructor, in a release build.
 
 ```llvm excerpt=tested target=linux-x86_64 mode=release
 define internal noundef i64 @tested.main()
@@ -2028,65 +2281,74 @@ b0:
 
 Line by line:
 
-- `load ... @tested.pattern.0.0` reads the pointer to the `Regex` from the global of the literal.
-- `%v4.i.i` is the pattern of PCRE2 in the object. It goes into `%a1.i`, the 48 bytes of the `Matches` that `find` walks one step. `opt` inlined `find`, `find_all` and `next`.
-- `anti_rt_regex_next` searches and writes the `Match` into `%s1.i.i`. It gives 0 for no match, which is the `none` of the `?Match`.
-- `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. `anti_rt_regex_literal` compiles the 3 bytes of `\d+` at `@tested.0`.
-- `malloc` takes the 16 bytes of the object, whose second word is the record of the pattern. `anti_rt_regex_kept` keeps it out of the leak report, and the last line stores the pointer in the global.
+- `load ... @tested.pattern.0.0` reads the pointer to the `Regex` from the global variable of the literal.
+- `%v4.i.i` is the compiled pattern of PCRE2, read from the object. It is stored in `%a1.i`. These are the 48 bytes of a `Matches`, the iterator that `find` uses for one step. `opt` has put the code of `find`, `find_all` and `next` directly into `main`.
+- `anti_rt_regex_next` does the search and writes the `Match` into `%s1.i.i`. It returns 0 if there is no match. This becomes the `none` of the `?Match`.
+- `@"tested.patterns.start$3awritten"` is the constructor. `@llvm.global_ctors` of the module contains its name, so it runs before `main`. `anti_rt_regex_literal` compiles the 3 bytes of `\d+` that are stored at `@tested.0`.
+- `malloc` reserves the 16 bytes of the object. The second half of the object points to the record of the pattern. `anti_rt_regex_kept` marks the object, so that it is not reported as a leak. The last line stores the pointer in the global variable.
 
-`Match` holds its text, the two offsets, the pattern, the searched text, the start of the search, its options and the end of the valid text there, `struct anti_match` of `src/rt/regex.h`. It stays a value of fixed size that a function returns and copies freely. A `?Match` adds the flag byte and its padding. `m.group("year")` calls the function `group_named` and `m.group(1)` calls `group`. The runtime runs the search of the match again with room for every group and takes the group from it.
+A `Match` contains its text, its two positions, the pattern and the searched text. It also contains where the search started, its options, and the end of the valid text there. You find it as `struct anti_match` in `src/rt/regex.h`. It has a fixed size, so a function can return it and copy it. A `?Match` has one byte more to say whether there is a match, and some unused bytes after that.
 
-Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCRE2, and `src/antic/sema_pattern.c` checks it. `imply_regex` of `src/antic/parser.c` adds the import. `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the globals and the constructor. `src/std/anti/regex.anti` holds the classes and the structs, and `src/rt/regex.c` and `src/rt/patterns.c` hold the runtime over PCRE2.
+`m.group("year")` calls the function `group_named`, and `m.group(1)` calls `group`. The runtime then does the search of the match again, this time with space for every group, and reads the group from the result.
+
+In the source of the compiler: `src/antic/pattern.c` compiles a literal with PCRE2 to check it, and `src/antic/sema_pattern.c` checks its use. `imply_regex` of `src/antic/parser.c` adds the import. `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the global variables and the constructor. The classes and structs are in `src/std/anti/regex.anti`. The part of the runtime that calls PCRE2 is in `src/rt/regex.c` and `src/rt/patterns.c`.
 
 ### What it costs
 
-| Cost | Count |
+| Cost | Amount |
 |---|---|
 | `size_of(Regex)` | 16 bytes |
 | `size_of(Match)`, `size_of(?Match)` | 80 and 88 bytes |
-| a literal at the start of the program | one compile by PCRE2 and three blocks of the heap, kept for the life of the program: the object, the record of the pattern with its text, and the code |
-| the first search of a text with bad UTF-8 | one more compile by PCRE2 and one block, kept with the pattern. A walk over such a text costs about what one over valid text does. For a pattern that starts with `.*` or `(?m)^`, or holds `\A`, `\G`, `\z`, `\Z` or a `(*`, each search checks the rest of the text, so a walk costs the square of its length |
-| a search with `(?>...)`, `?+`, `{n,m}+`, `(?R)`, `(*scs:...)`, `(*sr:...)`, `\R`, `\p` or `\P` in the pattern, or `\S` with `\h` or `\v` | up to about three times as long. antic turns off a speed-up of PCRE2 that would lose matches there |
-| a literal at a use | one load of its global |
-| a search, a step of `find_all` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
+| a literal, when the program starts | PCRE2 compiles it once. It uses three blocks on the heap until the program ends: the object, the record of the pattern with its text, and the compiled code |
+| the first search in a text with invalid UTF-8 | PCRE2 compiles the pattern once more, and one block is kept with the pattern |
+| going through the matches of a text with invalid UTF-8 | about the same as for a valid text. The exceptions are patterns that start with `.*` or `(?m)^`, or contain `\A`, `\G`, `\z`, `\Z` or a `(*`. For them each search checks the rest of the text, so the work grows with the square of the length |
+| a search with `(?>...)`, `?+`, `{n,m}+`, `(?R)`, `(*scs:...)`, `(*sr:...)`, `\R`, `\p` or `\P` in the pattern, or `\S` together with `\h` or `\v` | up to about three times as long. PCRE2 has a trick to go faster that would lose matches here, so antic turns it off |
+| using a literal | one load of its global variable |
+| a search, or one step of `find_all` | one call to the runtime and PCRE2. It uses two blocks on the heap and frees them before it returns. They are the match data of PCRE2 and the memory for going back, at least 20 KiB |
 | reading a group other than 0 | one more search, with the same two blocks |
-| `split` | two walks of the matches, the first to count them, and one block for the parts, which the program frees |
-| `replace` | one walk of the matches, whose searches share the two blocks. The sink decides what it stores |
-| `regex.compile` | one compile by PCRE2 and three blocks, which `delete` frees, and one block that the call frees |
-| a check of dev mode | none. A dev and a release build make the same calls |
+| `split` | goes through the matches twice, the first time to count them. It reserves one block for the parts, which the program frees |
+| `replace` | goes through the matches once, and all searches share the two blocks. The sink decides what is stored |
+| `regex.compile` | PCRE2 compiles the pattern once. It uses three blocks that `delete` frees, and one block that the call itself frees |
+| a check in a dev build | none. A dev build and a release build make the same calls |
 | locks and atomic operations | none in a search |
-| the executable | PCRE2 links when a program uses a pattern: 593,568 bytes against 204,400 for the program above with a comparison in place of the search, release for linux-x86_64 |
+| the size of the executable | PCRE2 is only added if a program uses a pattern. For linux-x86_64, a release build of the program above is 591,760 bytes. It is 204,784 bytes with a comparison in place of the search |
 
-A match takes no lock and reads no global apart from the pattern, so threads search with one `Regex` at once. PCRE2 runs without its JIT and matches by backtracking, with its frames in the second block of a search.
+A search uses no lock, and the only shared data that it reads is the pattern. Several threads can therefore search with the same `Regex` at the same time. PCRE2 can also translate patterns to machine code while the program runs, which is called JIT. Anti does not use this. It searches by backtracking: PCRE2 tries one way to match and goes back to try another if it fails. The second block of a search contains the memory for this.
 
-The choice follows from the counts. A fixed text is cheaper as a `str` than as a pattern: `==`, `text.find`, `text.equal` and `switch` on a `str` cost no PCRE2, no heap block and no 389,168 bytes in the file. A pattern pays where the text has a shape. Then a literal is the better form wherever the pattern is known when the program is written: it is checked, and its compile happens once at the start. `regex.compile` serves a pattern that the user gives. Each group read is a search of its own, so a group that a loop uses is read into a local once, before the loop.
+When to use what:
 
-### Pitfalls
+- For a fixed text, use `==`, `text.find`, `text.equal` or a `switch` on a `str`. They need no PCRE2 and no block on the heap, and they do not add 386,976 bytes to the file.
+- Use a pattern if you know what the text looks like but not what it is.
+- Use a literal if you know the pattern when you write the program. The compiler checks it, and it is compiled once at the start.
+- Use `regex.compile` for a pattern that the user gives.
+- Each time you read a group, the search is done again. If you need a group in a loop, store it in a local variable before the loop.
+
+### What to watch out for
 
 For a Java programmer:
 
-- The pattern stands first, `re"a+".find(s)`, and a `str` has no function that takes one.
-- `find` finds a match anywhere, as `Matcher.find` does. A test of the whole text anchors the pattern, `re"\A\d+\z"`. `$` holds before a newline at the end too.
-- A malformed literal is a compile error. `regex.compile` is the run-time form, and its failure is an error value, not an exception.
-- A misspelled group name gives `none` at run time, where `Matcher.group` throws.
+- The pattern comes first: `re"a+".find(s)`. A `str` has no function that takes a pattern.
+- `find` finds a match anywhere in the text, like `Matcher.find`. To test the whole text, write `re"\A\d+\z"`. Do not use `$` for the end, because it also matches before a newline at the end.
+- A mistake in a literal is a compiler error. For a pattern that you compile at run time with `regex.compile`, a mistake is an error value and not an exception.
+- If you misspell the name of a group, you get `none` when the program runs. `Matcher.group` throws an exception.
 
 For a C programmer:
 
-- The syntax is that of PCRE2, not POSIX. `\d` and `(?<name>...)` work, and `[[:digit:]]` stands beside them.
-- A literal is compiled once by the program and never freed. A pattern of `regex.compile` is freed with `delete`.
-- A `str` of a match points into the searched text. Freeing that text leaves the match pointing at freed memory. The match points at its pattern too, so a compiled pattern outlives its matches.
+- The syntax is that of PCRE2, not of POSIX. You can use `\d` and `(?<name>...)`, and also `[[:digit:]]`.
+- The program compiles a literal once and never frees it. A pattern from `regex.compile` is freed with `delete`.
+- The `str` of a match points into the searched text. If you free that text, the match points to freed memory. A match also points to its pattern, so delete a compiled pattern after its matches.
 
 For a C++ programmer:
 
-- The grammar is that of PCRE2, not ECMAScript, and the engine backtracks. Nested repeats over the same text make it slow, and a search that reaches the match limit gives no match.
-- A `Match` owns no memory and holds no positions of its groups. Each group read runs the search again.
-- `re"..."` is raw, so `re"\d"` is the `R"(\d)"` of C++.
+- The syntax is that of PCRE2, not of ECMAScript, and the search uses backtracking. Repeats inside each other over the same text are slow. A search that reaches the match limit gives no match.
+- A `Match` owns no memory and does not store the positions of its groups. Each time you read a group, the search is done again.
+- In `re"..."` a backslash is an ordinary character. So `re"\d"` is the `R"(\d)"` of C++.
 
 ## Tuples
 
 ### In short
 
-A tuple groups two values or more without a name for the group. It is the short way for a function to give two results. `let (a, b) = ...` takes it apart.
+A tuple puts two or more values together, without a name for the group. It is a short way to return two results from a function. With `let (a, b) = ...` you store each part in a variable of its own.
 
 ```anti
 //! name: packing
@@ -2109,21 +2371,29 @@ fn main() -> int
 3 boxes and 2 loose eggs
 ```
 
-Use a struct when the parts need names, or when the group goes through more than a function or two. `score.points` says more than `score.1`.
+`pack` returns two numbers: how many boxes are full, and how many eggs are left. `main` stores them in `boxes` and `loose`.
 
-Cost: the bytes of its parts, as in a struct. A small tuple comes back in two registers, and none allocates.
+Use a struct when the parts need names, or when you pass the group through more than one or two functions. `score.points` is easier to understand than `score.1`.
 
-### What you know
+Cost: a tuple uses the bytes of its parts, like a struct. A function returns a small tuple in two registers, the storage places inside the processor. No tuple reserves memory on the heap.
 
-Java has no tuple, and a method that returns two values returns an object, such as a record. C returns a struct declared for the purpose, or writes through pointer parameters. C++ has `std::pair` and `std::tuple` with `std::get<0>` and structured bindings.
+### Compared with Java, C and C++
 
-### The feature
+Java has no tuples. A method that returns two values returns an object, such as a record. In C you declare a struct for it, or you pass pointers to which the function writes. C++ has `std::pair` and `std::tuple`, which you read with `std::get<0>` or structured bindings.
 
-A tuple type is two or more types in parentheses, `(int, str)`. A tuple value is two or more expressions in parentheses, `(1, "one")`. `t.0` and `t.1` name its elements, which can be read and assigned. A tuple is a value: an assignment or a call copies every element.
+### All the rules
 
-`let (a, b) = e;` takes a tuple apart into new variables, one per element. `for i, x in items` gives the index and the element of each turn. `for (k, v) in items` takes apart the tuple that each element of `items` is. Nothing else takes a tuple apart. A pattern inside a pattern is refused, as `let (a, (b, c)) = e;`, and so is an assignment to `(a, b)`.
+You write the type of a tuple as two or more types in parentheses, such as `(int, str)`. You write the value as two or more expressions in parentheses, such as `(1, "one")`. The parts are called elements. `t.0` is the first element and `t.1` the second, and you can read them and assign to them. If you assign a tuple to another variable or pass it to a function, every element is copied.
 
-Two tuples of one type compare with `==` when every element has `==`. A tuple has no `<`. A tuple may be an element of a tuple, a field, an array element, a constant and the key of a map.
+There are three ways to take a tuple apart:
+
+- `let (a, b) = e;` declares a new variable for each element.
+- `for (k, v) in items` does the same in each turn of a loop, if the elements of `items` are tuples.
+- `for i, x in items` gives you the index and the element in each turn, if `items` is an array or a slice.
+
+There is no other way. You cannot put one pattern inside another, as in `let (a, (b, c)) = e;`, and you cannot assign to `(a, b)`.
+
+You can compare two tuples of the same type with `==` if every element can be compared with `==`. There is no `<` for tuples. You can use a tuple in another tuple, in a field, in an array, as a constant and as the key of a map.
 
 ```anti
 //! name: pairs
@@ -2176,7 +2446,9 @@ equal true
 (i8, int, i8) 24, (int, i8, i8) 16
 ```
 
-The checker refuses each of the following.
+`min_max` returns the two numbers in order, and `main` stores them in `lo` and `hi`. `nested` is a tuple inside a tuple, so `nested.1.1` is the second element of the second element. The last two lines show the size of a few tuples in bytes. "How the compiler implements it" below explains these sizes.
+
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: `(int, str)` has 2 elements, and `2` is none of them
@@ -2202,13 +2474,15 @@ let u = (1, 3);
 let less = t < u;
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A tuple is an anonymous struct with the layout C gives a struct of the same members. The elements stand in order, each at the next offset that its alignment allows. The size is a multiple of the largest alignment. `(i8, int)` is therefore 16 bytes: one byte, seven of padding and eight.
+In memory a tuple is a struct without a name. It has the same layout that C gives to a struct with the same members. The elements are stored in order.
 
-Two tuple types with the same element types are one type. A tuple has no form in C, so an `export fn` takes none and gives none. An exported struct with named fields crosses instead.
+Each type has an alignment: its address must be a multiple of a certain number, which is 8 for an `int`. If an element cannot start directly after the one before it, some bytes stay unused. These bytes are called padding. The size of the whole tuple is a multiple of its largest alignment. `(i8, int)` is therefore 16 bytes: one byte for the `i8`, seven bytes of padding and eight bytes for the `int`.
 
-The calling convention treats a tuple as that struct. On the System V targets a tuple of up to 16 bytes travels in two registers.
+Two tuple types with the same element types are the same type. C has no tuples, so an `export fn` cannot have one as a parameter or a result. Use an exported struct with named fields there.
+
+A tuple is passed to a function and returned from it like the struct. On Linux and macOS for x86_64, which follow the System V convention, a tuple of up to 16 bytes is passed in two registers. This is `min_max` in a release build.
 
 ```llvm excerpt=pairs target=linux-x86_64 mode=release keep=functions
 define hidden { i64, i64 } @pairs.min_max(i64 noundef %p0, i64 noundef %p1) local_unnamed_addr #1 {
@@ -2221,7 +2495,7 @@ b0:
 }
 ```
 
-The result type `{ i64, i64 }` is the pair of registers. `opt` has turned the `if` into `smin` and `smax`, and the two `insertvalue` lines put the smaller value first.
+The result type `{ i64, i64 }` is the pair of registers. `opt` has replaced the `if` by `smin` and `smax`, which choose the smaller and the larger number. The two `insertvalue` lines build the result, with the smaller number first. `poison` is the start value, in which no element is filled in yet.
 
 ```asm excerpt=pairs target=linux-x86_64 mode=release keep=functions
 <pairs.min_max>:
@@ -2233,55 +2507,66 @@ cmovgq %rdi, %rdx
 retq
 ```
 
-The first element comes back in `rax` and the second in `rdx`. The function has no frame, no memory access and no branch.
+In the machine code, the first element is returned in `rax` and the second in `rdx`. The function stores nothing in memory, and it has no branch.
 
-A tuple above 16 bytes, such as `(int, str)`, is returned through a pointer that the caller passes. A function marked `may fail` returns its error in the register and writes its tuple through one out pointer, which [chapter 6]({{% relref "06-errors" %}}) describes.
+A tuple of more than 16 bytes, such as `(int, str)`, is returned through a pointer. The caller passes the address of the place for the result. A function that is marked `may fail` returns its error in the register and writes the tuple through a pointer. [Chapter 6]({{% relref "06-errors" %}}) explains this.
 
-In dev mode a tuple local is a slot of the frame, and `t.0` is a load at the offset of the element.
+In a dev build a tuple in a local variable has a place in the stack frame. `t.0` is a load from the offset of that element.
 
-Where it lives: `src/antic/types.c` makes one type per distinct tuple, and `src/antic/layout.c` lays it out. `src/antic/abi.c` classifies it for each convention. `src/antic/sema_stmt.c` checks a destructuring.
+In the source of the compiler: `src/antic/types.c` makes one type for each different tuple, and `src/antic/layout.c` calculates its layout. `src/antic/abi.c` decides for each calling convention how it is passed. `src/antic/sema_stmt.c` checks a `let (a, b)`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| Bytes | the C struct of the elements, padding included | the same |
-| Building one | one store per element | registers, when `opt` keeps it out of memory |
+| Bytes | the size of the C struct with these elements, with its padding | the same |
+| Making a tuple | one store for each element | registers, if `opt` can keep it out of memory |
 | `t.0` | one load | one register |
-| `let (a, b) = e;` | one load and one store per element | none beyond the values |
-| Passing and returning | up to 16 bytes in two registers on System V and AAPCS64, larger through a pointer. On windows-x86_64 a tuple of 1, 2, 4 or 8 bytes in one register, any other through a pointer | the same |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 | 0 |
+| `let (a, b) = e;` | one load and one store for each element | nothing more than the values |
+| Passing and returning | On System V and AAPCS64, the convention of arm64: up to 16 bytes in two registers, a larger one through a pointer. On windows-x86_64: 1, 2, 4 or 8 bytes in one register, any other size through a pointer | the same |
+| Memory reserved on the heap | 0 | 0 |
+| Calls to the runtime | 0 | 0 |
 | Checks | none | none |
 
-The order of the elements decides the padding. The last line of the program above prints 24 bytes for `(i8, int, i8)` and 16 for `(int, i8, i8)`.
+The order of the elements changes the amount of padding. The last line of output of the program above shows this: `(i8, int, i8)` uses 24 bytes and `(int, i8, i8)` uses 16.
 
-A tuple and a struct of the same members have one layout and one cost, so the choice between them is one of names. A tuple suits a result that the caller takes apart at once, as `min_max` gives. A struct suits a value that travels further, since its fields have names, it takes an `operator fn lt` for `<`, and a C header names it as written. Returning two values in a tuple of up to 16 bytes costs two registers. Returning them through a pointer parameter costs a store and a load of each.
+A tuple and a struct with the same members have the same layout and the same cost. So choose by what is easier to read:
 
-### Pitfalls
+- Use a tuple for a result that the caller takes apart immediately, as with `min_max`.
+- Use a struct for a value that is used in more places. Its fields have names, you can give it an `operator fn lt` for `<`, and a C header shows it as you wrote it.
+
+If you return two values in a tuple of up to 16 bytes, this takes two registers. If you return them through pointer parameters, each value takes a store and a load.
+
+### What to watch out for
 
 For a Java programmer:
 
-- A tuple is a value, not an object. It has no identity, cannot be `null`, and an assignment copies it.
-- Returning one allocates nothing.
+- A tuple is a value, not an object. It cannot be `null`, you cannot ask whether two tuples are the same object, and an assignment copies it.
+- Returning a tuple reserves no memory.
 
 For a C programmer:
 
 - The layout is that of a C struct, so the order of the elements changes the size.
-- `(x)` is a parenthesised expression, and a tuple has at least two elements.
-- The comma is no operator. `(a, b)` is a pair, never `b` alone.
+- `(x)` is an expression in parentheses. A tuple has at least two elements.
+- The comma is not an operator. `(a, b)` is always a pair, never only `b`.
 
 For a C++ programmer:
 
-- An element is `t.0`, not `std::get<0>(t)`.
-- `let (a, b) = e;` copies the elements. It binds no reference into the tuple.
-- A tuple has no `<`. Sorting by two keys needs a struct with `operator fn lt`.
+- You write `t.0`, not `std::get<0>(t)`.
+- `let (a, b) = e;` copies the elements. It does not make references to the parts of the tuple.
+- A tuple has no `<`. If you want to sort by two values, use a struct with an `operator fn lt`.
 
 ## Type inference
 
 ### In short
 
-You seldom write the type of a variable. The compiler takes it from the value, and it stays the type of that variable. You write a type where you want another one than the value gives, and at every parameter and result of a named function.
+You almost never have to write the type of a variable. The compiler takes the type from the first value, and the variable keeps that type. This is called type inference.
+
+You write a type for a variable when you want another type than the value would give. In a few places you must always write it:
+
+- the parameters and the result of a function with a name
+- a constant, and a variable of a module
+- a field of a struct or a class
 
 ```anti
 //! name: guessed
@@ -2309,19 +2594,19 @@ bytes: count 8, small 1, prices 24
 small wraps to 44
 ```
 
-`count` is an `int` and `prices` an array of three `f64`. `small` would be an `int` without its type, and then `small + 100` would be 300.
+`count` is an `int`, and `prices` is an array of three `f64`. `small` has a written type, `u8`. Without it, `small` would be an `int` and `small + 100` would be 300. A `u8` can contain at most 255, so the result wraps to 44.
 
-Cost: none. The program is the same as with every type written out.
+Cost: none. You get the same program as when you write every type.
 
-### What you know
+### Compared with Java, C and C++
 
-`var` of Java and `auto` of C++ take the type of a local from its initialiser. C++ also deduces template arguments from the arguments of a call. C had no inference before `auto` of C23.
+In Java, `var` takes the type of a local variable from its first value, and `auto` does this in C++. C++ also works out the type arguments of a template from the arguments of a call. C had nothing like this before the `auto` of C23.
 
-### The feature
+### All the rules
 
-Anti infers a type in the places that follow.
+The compiler works out a type in the places below.
 
-A `let` without a type takes the type of its initialiser.
+A `let` without a type gets the type of its first value.
 
 ```anti
 let n = 5;
@@ -2331,7 +2616,7 @@ let pair = (n, name);
 let bytes = [1, 2, 3];
 ```
 
-A literal takes its type from where it stands, wherever that place has a known type. Such a place is a typed variable or constant, a field, an argument or a result. The other operand of an operator and an element of a typed array give one too. Without such a context an integer literal is an `int` and a float literal an `f64`.
+A literal gets the type that is needed at the place where you use it. Such a place can be a variable or constant with a written type, a field, an argument or a result. It can also be the other side of an operator, or an element of an array with a known type. If none of these gives a type, an integer literal is an `int` and a float literal is an `f64`.
 
 ```anti
 fn half(x: f32) -> f32 { return x / 2.0; }
@@ -2341,7 +2626,7 @@ let c = half(3.0);
 let d: [3]i16 = [1, 2, 3];
 ```
 
-A call of a generic function takes its type arguments from its arguments. A number literal comes after the others, so it takes the type they fix. [Chapter 10]({{% relref "10-generics" %}}) covers generics.
+A generic function works with many types. When you call one, the compiler works out the type arguments from the arguments of the call. It looks at a number literal last, so the literal gets the type that the other arguments need. [Chapter 10]({{% relref "10-generics" %}}) explains generics.
 
 ```anti
 fn is_less<T: lt>(a: T, b: T) -> bool { return a < b; }
@@ -2351,9 +2636,11 @@ let y = is_less(small, 4) || is_less(4, small);
 let z = is_less<u8>(3, 4);
 ```
 
-The first call compares two `int`. The next two fix `T` as `u8` by `small`, and the literal `4` then becomes a `u8` before it as after it. The last names the type argument.
+The first call compares two `int`. In the next line, `small` makes `T` a `u8`, so the literal `4` becomes a `u8` as well. It does not matter whether the literal comes before or after `small`. The last call writes the type argument itself.
 
-A literal of a generic struct takes its type arguments from its field values, where neither the literal nor its context writes them. Each value whose field names a parameter is checked alone, with no type expected, and binds the parameter. `Pair { a: 1.5, b: 2.5 }` is a `Pair<f64>`. Two values that bind one parameter to two types are refused, and so is a literal whose fields settle nothing, as `none` does not. [Chapter 10]({{% relref "10-generics" %}}) covers generic structs.
+The same works for a value of a generic struct. You can leave out the type arguments, also if the place where you use the value does not give them. The compiler then looks at the values of the fields that use the type parameter. It works out the type of each of these values separately. So `Pair { a: 1.5, b: 2.5 }` is a `Pair<f64>`.
+
+It is an error if two values give different types for the same parameter. It is also an error if no value gives a type, for example because the only value is `none`. [Chapter 10]({{% relref "10-generics" %}}) explains generic structs.
 
 ```anti
 struct Pair<T>
@@ -2366,13 +2653,13 @@ let q = Pair { a: 3, b: 4 as u8 };
 let r: Pair<u8> = Pair { a: 3, b: 4 };
 ```
 
-A number literal takes the type the other fields fix, so in `q` the literal `3` is a `u8` as well. The context of `r` gives the type, and the literals then take it.
+A number literal also gets its type from the other fields. In `q`, the field `b` is a `u8`, so the literal `3` becomes a `u8` too. For `r`, the type is written in front of the `=`, and both literals get their type from it.
 
-An anonymous function takes the types of its parameters and its result from the parameter it is passed to. [Chapter 5]({{% relref "05-functions#anonymous-functions-and-closures" %}}) describes it. The names that a `for`, an `if let`, a `let (a, b)` or a `catch e` binds have no written type either, and take the one of their value.
+An anonymous function gets the types of its parameters and its result from the parameter that it is passed to. [Chapter 5]({{% relref "05-functions#anonymous-functions-and-closures" %}}) explains this. You also write no type for the names in a `for`, an `if let`, a `let (a, b)` or a `catch e`. They get the type of their value.
 
-Nothing else is inferred. A named function always names the types of its parameters and its result. An inferred type never depends on a later use of the variable, and it never changes.
+The compiler works out nothing else. A function with a name always has written types for its parameters and its result. The type of a variable never depends on how you use the variable later, and it never changes.
 
-The checker refuses each of the following.
+The compiler does not accept any of the following.
 
 ```anti refused
 //! error: `none` needs a type that may be `none` from its context
@@ -2417,11 +2704,11 @@ struct Box<T>
 let q = Box { v: none };
 ```
 
-In the third block `wide` comes first and is an `int`, so `T` is `int` and `small` does not fit.
+In the third example, `wide` is the first argument and it is an `int`. So `T` is `int`, and `small` does not fit.
 
-### How antic builds it
+### How the compiler implements it
 
-The checker fixes the type of every expression and writes it into the tree. `--dump-types` shows the result. This is `inferred` of the program below.
+The part of the compiler that checks your code is called the checker. It works out the type of every expression and stores it in the syntax tree, which is the compiler's own form of your source code. The option `--dump-types` prints this tree. The excerpt below shows the function `inferred` of this program.
 
 ```anti
 //! name: infer
@@ -2464,9 +2751,9 @@ export function inferred   fn(int) -> int
         int_lit 100        int
 ```
 
-`twice` is an `int` because `n * 2` is one, and the literal `2` is an `int` because `n` is one. `big` is a `bool` because a comparison gives one.
+`twice` is an `int` because `n * 2` is an `int`. The literal `2` is an `int` because `n` is one. `big` is a `bool` because the result of a comparison is a `bool`.
 
-Lowering reads the types from the tree, so the IR and the LLVM module carry no trace of how a type was found. `inferred` and `written` compile to the same code.
+The later steps of the compiler read the types from the tree. They cannot see whether you wrote a type or the compiler worked it out. `inferred` and `written` therefore become the same code.
 
 ```llvm excerpt=infer target=linux-x86_64 mode=release
   %v2 = shl i64 %p0, 1
@@ -2480,43 +2767,43 @@ Lowering reads the types from the tree, so the IR and the LLVM module carry no t
 }
 ```
 
-The first three lines are the body of `inferred` and the last three the body of `written`.
+The first three lines are the body of `inferred` and the last three are the body of `written`.
 
-Where it lives: `sema_stmt.c` of `src/antic/` gives a `let` its type. `sema_expr.c` and `sema_const.c` type a literal from its context, and `sema_generic.c` infers the type arguments of a call. `ast_dump_typed` of `src/antic/ast_dump.c` prints the checked tree.
+In the source of the compiler: `sema_stmt.c` of `src/antic/` gives a `let` its type. `sema_expr.c` and `sema_const.c` give a literal its type, and `sema_generic.c` works out the type arguments of a call. `ast_dump_typed` of `src/antic/ast_dump.c` prints the tree with its types.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| Cost | Dev build | Release build |
 |---|---|---|
-| Bytes, instructions, calls, checks | the same as with the type written | the same as with the type written |
+| Bytes, instructions, calls, checks | the same as when you write the type | the same as when you write the type |
 
-Inference runs in the checker and adds nothing to the program. Writing a type out is therefore a choice of reading, apart from the places where it changes the type: `let b: u8 = 200;` makes a `u8` where `let b = 200;` makes an `int`, and a type argument written on a generic literal or call settles what the values would not.
+The types are worked out while the program is compiled, so this adds nothing to the program itself. Write a type if it makes the code easier to read. In some places a written type also changes the type. `let b: u8 = 200;` makes a `u8`, but `let b = 200;` makes an `int`. For a generic function or struct, a written type argument decides what the values do not.
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- `let n = 5;` makes a 64-bit `int`, where `var n = 5;` of Java makes 32 bits.
-- `let x = 1.0;` makes a 64-bit `f64`.
+- `let n = 5;` makes an `int` of 64 bits. In Java, `var n = 5;` makes one of 32 bits.
+- `let x = 1.0;` makes an `f64`, which has 64 bits.
 
 For a C programmer:
 
-- A literal has no type of its own. Where a `u8` is expected, `300` is refused. `200 + 100` there is a sum of two `u8`, which wraps to 44.
-- An untyped integer literal is always `int`, never a narrower type that would fit it.
+- A literal has no type of its own. If a `u8` is needed, `300` is an error. `200 + 100` is then a sum of two `u8`, which wraps to 44.
+- If nothing else gives a type, an integer literal is always an `int`. It never becomes a smaller type because the number would fit.
 
 For a C++ programmer:
 
-- `let` never infers a reference. It declares a new variable.
-- A named function has no inferred result type. Its signature is written in full.
-- The type arguments of a generic call come from the arguments that have a type, from the left. A literal follows them wherever it stands.
+- `let` never makes a reference. It declares a new variable.
+- You always write the result type of a function with a name.
+- The type arguments of a generic call come from the arguments that have a type, starting from the left. A literal follows them, wherever it is in the call.
 
 ## Pointers, arrays and slices in short
 
-The chapters that follow use pointers, arrays and slices. This section says enough about them to read those chapters.
+The next chapters use pointers, arrays and slices. This section tells you enough about them to read those chapters.
 
-- A pointer says where a value is. `&x` gives the address of `x`. If `x` is an `int`, the address has the type `*int`. `*p` reads or changes the value at the address `p`.
-- An array holds a fixed number of values in a row. After `let a = [250, 120, 340];` the type of `a` is `[3]int`, so the number is part of the type. The first value is `a[0]` and the last one `a[2]`.
-- A slice says where a row of values starts and how many there are. Its type is `[]int`, without a number. `a[0..2]` is a slice of the first two values of `a`.
+- A pointer contains the address of a value, which is its place in memory. `&x` gives the address of `x`. If `x` is an `int`, this address has the type `*int`. If `p` is a pointer, you read or change the value at that address with `*p`.
+- An array contains a fixed number of values in a row. After `let a = [250, 120, 340];` the type of `a` is `[3]int`, so the number of values is part of the type. The first value is `a[0]` and the last one is `a[2]`.
+- A slice contains the address of the first value in a row, and how many values there are. Its type is `[]int`, without a number. `a[0..2]` is a slice of the first two values of `a`.
 
 ```anti
 //! name: prices
@@ -2551,12 +2838,14 @@ first 275
 all 735, first two 395
 ```
 
-`add_tax` gets the address of the first price, so it changes the price in the array itself. With a parameter `price: int` it would change a copy.
+`add_tax` gets the address of the first price, so it changes the price in the array itself: 250 becomes 275. With a parameter `price: int`, it would only change a copy.
 
-`total` takes a slice, so it works for any number of prices. An array is not a slice, and `total(prices)` is refused. `prices[0..prices.len]` makes a slice of the whole array, and there is no shorter form. The end is not part of the slice, so `0..2` gives the values at 0 and 1.
+`total` has a slice as its parameter, so it works for any number of prices. An array is not a slice, so `total(prices)` is an error. `prices[0..prices.len]` makes a slice of the whole array, and there is no shorter way to write it. The number after `..` is not included, so `0..2` gives the values at 0 and 1.
 
-A pointer and a slice hold no values of their own. They lead to values that belong to somebody else, and must not be used after those are gone. A struct behind a pointer needs no `*` for its fields: `p.name` reads the field through `p`.
+A pointer or a slice does not contain the values themselves. The values belong to something else, such as a local variable. Do not use the pointer or the slice after those values are gone.
 
-Cost: a pointer is 8 bytes and a slice 16. Making one copies no value. `let b = a;` of an array copies every value.
+If `p` is a pointer to a struct, you do not need a `*` to read a field. You write `p.name`.
 
-[Chapter 12]({{% relref "12-memory" %}}) has every rule of pointers, arrays and slices. [Chapter 11]({{% relref "11-ownership" %}}) says who ends the value that a pointer leads to.
+Cost: a pointer is 8 bytes and a slice is 16. Making one does not copy any value. If `a` is an array, `let b = a;` copies every value.
+
+[Chapter 12]({{% relref "12-memory" %}}) contains every rule for pointers, arrays and slices. [Chapter 11]({{% relref "11-ownership" %}}) explains when the value that a pointer refers to is destroyed.

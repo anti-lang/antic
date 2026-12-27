@@ -1,24 +1,26 @@
 ---
 title: "The Anti programmer's manual"
-description: "What Anti is, every feature of the language with an example and its cost, how to learn it, and the chapters of the manual."
-summary: "An introduction to Anti: what the language is, a tour of its features with examples that run, what each one costs, where to start learning, and the chapters that describe every feature in depth."
+description: "What Anti is, a tour of its features with examples, how to learn the language, and a list of the chapters."
+summary: "An introduction to Anti: what the language is, a tour of its features with examples you can run, how to start learning, and what each chapter is about."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 1
 tags: [compilers, programming-languages]
 keywords: [Anti language, introduction, manual, learn Anti, compiler, performance, Java, C, C++]
 ---
 
-Anti is a compiled language for programs whose cost you can read in the source. It has classes, interfaces, generics, closures and errors that the compiler makes you handle. It has no garbage collector and no virtual machine. A program is one native executable.
+Anti is a programming language for writing fast programs. The compiler turns your source code into a native executable, which runs directly on the computer. No virtual machine is needed.
 
-The manual describes every feature of the language. Each section says what the feature does, how the compiler builds it and what it costs in bytes, allocations and calls. The examples are programs that you can copy and run.
+Anti has classes, interfaces, generics and closures, much like Java and C++. It has no garbage collector. The code itself determines when memory is freed, and the compiler inserts most of that work for you. When a function can fail, the compiler makes you handle the error.
 
-This page introduces the language and shows its features in short. [Learn Anti]({{% relref "00-learning-anti" %}}) teaches it step by step.
+This manual describes every feature of the language. For each feature you read what it is for, how to use it and how the compiler implements it. You also read how much memory and work it takes when the program runs. The examples are complete programs that you can copy and run.
+
+This page gives a short overview. If you want to learn the language step by step, start with [Learn Anti]({{% relref "00-learning-anti" %}}).
 
 ## A first look
 
-The program keeps a list of scores and prints the best one.
+This program keeps a list of scores and prints the highest one.
 
 ```anti
 //! name: tour
@@ -60,46 +62,54 @@ fn main() -> int
 ann wins with 120
 ```
 
-Most of the language shows in these lines.
+This small program already uses many features of the language.
 
-- `import` names the modules a file uses. There are no header files and no preprocessor.
-- `Score` is a struct, a plain value with the layout of C.
-- `let` declares a variable, and its type comes from the value. `scores` is a `List<Score>`.
-- `?Score` is a `Score` or nothing. The compiler refuses to read it before the program has tested it.
-- `scores.get(0)` gives a `?Score`, since the list may be empty. `let ... else` takes the score out, or runs its block when there is none.
-- `&scores` hands the list to `best` by its address, so nothing is copied.
-- `f"{winner.name}"` puts values into a text. `io.println` writes the parts straight to the output, without building a text on the heap.
-- The list frees its memory at the end of `main`. No line has to say so.
+- `import` makes the functions and types of another module available. Anti has no header files and no preprocessor.
+- `Score` is a struct. It groups a name and its points into one value.
+- `let` declares a variable. You do not have to write its type, because the compiler sees it from the value. Here `scores` is a `List<Score>`.
+- `?Score` is the type of a value that is either a `Score` or nothing. You must check that there is a score before you can use it. Otherwise the program does not compile.
+- `scores.get(0)` returns the first score. Its type is `?Score`, because the list can be empty. With `let ... else` you say what happens in that case. Here the function returns `none`.
+- `&scores` passes the address of the list to `best`. The list itself is not copied.
+- `f"{winner.name}"` is a text with values filled in. `io.println` prints it.
+- The list uses memory. The compiler adds the code that frees it at the end of `main`, so you do not write anything for it.
 
 ## The ideas behind Anti
 
-### You see what a line costs
+### Little happens behind your back
 
-A heap allocation stands in the source as `alloc`, or in a library function whose documentation says so. A `fail` with a text allocates its error, and a pattern literal such as `re"[0-9]+"` takes its memory once, before `main` starts. An assignment and a call allocate nothing by themselves. A value that is copied is copied as its bytes, and an object of a class is never copied. [Chapter 21]({{% relref "21-performance" %}}) lists the cost of every feature in one table.
+Reserving memory takes time, so it helps to know where your program does it. In Anti you ask for memory with the word `alloc`. A library function that reserves memory says so in its documentation. An assignment such as `a = b` and the call of a function never reserve memory by themselves.
 
-### Memory has one owner
+There are two exceptions. A `fail` with a text reserves memory for the error. A pattern such as `re"[0-9]+"` reserves its memory once, before `main` starts.
 
-A variable, a field marked `own` or the program itself ends each thing. The compiler ends what a variable or an `own` field holds, at a place you can point to in the source. It counts no references and never pauses the program.
+[Chapter 21]({{% relref "21-performance" %}}) has a table with the cost of every feature.
 
-### Absent values and errors are in the types
+### Every object has one owner
 
-A plain pointer always points at something. A value that may be absent has a type with `?`, and a function that can fail says `may fail`. The compiler refuses a program that ignores either one.
+Memory that a program reserves must be freed at some point. In Java the garbage collector does this while the program runs. In Anti every object has one owner, and the object is destroyed together with its owner. The owner can be a variable or a field that is marked with `own`. The compiler adds the code that destroys the object.
 
-### Two builds, one for finding mistakes and one for speed
+You can also reserve memory without giving it an owner. Then you free it yourself with `delete`.
 
-A dev build stops at a mistake, such as an index past the end. It names the place in the source. A release build drops those checks and compiles the whole program at once. `anti run` and `anti test` also report memory that the program loses or uses after its end.
+### Missing values and errors cannot be ignored
 
-### C is a call away
+In many languages any reference can be `null`, and you find out when the program crashes. In Anti a normal pointer always points to something. If a value can be missing, its type starts with a `?`. If a function can fail, its declaration says `may fail`. The compiler gives an error when your code ignores one of these.
 
-Every function follows the calling convention of C, and every struct has the layout of C. A call into a C library is one call instruction, without a wrapper. A text needs a step before it: `text.to_c` makes a C string of a `str`.
+### One build for development and one for release
+
+While you work on a program, you use a dev build. It checks for mistakes while the program runs, such as reading past the end of an array. When it finds one, it stops and tells you the line. A release build leaves these checks out and is optimized for speed.
+
+`anti run` and `anti test` also find memory that you forgot to free, and memory that you use after it was freed.
+
+### You can use C libraries
+
+An Anti program can call functions of a C library directly. Functions are called in the same way as in C, and a struct has the same layout in memory. Text is the exception. C expects a text in another form, so you convert a `str` with `text.to_c` first.
 
 ## A tour of the features
 
-Each part shows one example, says what it costs and names the chapters that hold every rule.
+Each part below shows one feature with an example. It also says what the feature costs, and which chapter explains it in full.
 
 ### Values and text
 
-Numbers have a fixed size on every machine: `int` has 64 bits, `u8` has 8 and `f64` is a float of 64 bits. No number becomes another type without `as`. A `str` is a view of text in UTF-8, and a tuple such as `(3, "ann")` groups values without a name.
+A number type has the same size on every computer. An `int` has 64 bits, a `u8` has 8 bits, and an `f64` is a floating point number of 64 bits. Anti never converts one number type to another by itself. You write the conversion with `as`. The type `str` is for text, which is stored as UTF-8. A tuple such as `(3, "ann")` groups a few values without giving the group a name.
 
 ```anti
 //! name: sums
@@ -123,13 +133,13 @@ fn main() -> int
 ann has 150 points
 ```
 
-Cost: a local lives in a register or on the stack. A `str` is 16 bytes, an address and a length. Passing one copies those 16 bytes and never the text.
+Cost: a local variable is stored in a register of the processor or on the stack. A `str` is 16 bytes: the address of the text and its length. When you pass a `str` to a function, only these 16 bytes are copied. The text itself stays where it is.
 
 Read more: [Values]({{% relref "03-values" %}}).
 
 ### Flow
 
-`if`, `while`, `for` and `switch` take no parentheses. A `switch` on an enum names every value, unless it has an `else` for the rest. Without the `else`, a new value of the enum shows you each `switch` that must change. `defer` runs a statement at the end of its block, whichever way the block ends.
+`if`, `while`, `for` and `switch` work much as in Java and C, but you write no parentheses around the condition. A `switch` on an enum must handle every value of the enum, or have an `else`. If you later add a value to the enum, the compiler shows you every `switch` without an `else` that must be extended. A statement after `defer` runs at the end of the block, even if the block ends early with a `return`.
 
 ```anti
 //! name: lights
@@ -161,13 +171,13 @@ fn main() -> int
 one round takes 58 s
 ```
 
-Cost: tests and jumps, and no heap memory. A `switch` on a `str` compares texts.
+Cost: only comparisons and jumps. No memory is reserved. A `switch` on a `str` compares texts.
 
 Read more: [Flow]({{% relref "04-flow" %}}).
 
 ### Functions and closures
 
-A function takes parameters with types, and the last ones may have a default. A short function can stand where it is used, as `fn(a, b) { return a.points > b.points; }`. It may read and change the variables around it.
+You write the type of every parameter of a function. The last parameters can have a default value. You can also write a small function at the place where you need it, such as `fn(a, b) { return a.points > b.points; }`. Such a function can use and change the variables around it, and is then called a closure.
 
 ```anti
 //! name: sorted
@@ -200,15 +210,15 @@ ann    120
 cas     95
 ```
 
-The import of `List` also makes its module reachable, as `collection`. So `collection.sort_by` is a function of `anti.collection`.
+The program imports `List` from the module `anti.collection`. You can then also use the other functions of that module, with `collection.` in front of the name. `collection.sort_by` is one of them.
 
-Cost: a call is a C call. A closure is 16 bytes on the stack and 8 for each variable it uses, with no heap block.
+Cost: a function call is the same as a call in C. A closure takes 16 bytes on the stack, plus 8 bytes for each variable it uses. No heap memory is reserved for it.
 
 Read more: [Functions]({{% relref "05-functions" %}}).
 
 ### Optional values
 
-`?T` holds a `T` or `none`. `if let` tests and names the value, `??` gives a value for the absent case, and `let ... else` leaves the block, the loop or the function when there is no value.
+A value of type `?T` is either a `T` or `none`. There are three common ways to use one. `if let` runs a block only if there is a value, and gives the value a name. `??` gives a default for when there is no value. `let ... else` leaves the function, the loop or the block when there is no value.
 
 ```anti
 //! name: absent
@@ -249,7 +259,7 @@ ann has 120
 dee has 0
 ```
 
-The compiler refuses a read without a test.
+If you use the value without checking it first, the compiler gives an error.
 
 ```anti refused
 //! error: the value may be `none`, test it before reading it
@@ -269,13 +279,13 @@ fn after(names: []str, wanted: str) -> int
 }
 ```
 
-Cost: no heap memory. An optional pointer is as large as a plain one. Any other `?T` takes a few bytes more than the value.
+Cost: no heap memory is reserved. An optional pointer is as large as a normal pointer. Every other `?T` is a few bytes larger than the value.
 
 Read more: [Optionals]({{% relref "07-optionals" %}}).
 
 ### Errors
 
-A function marked `may fail` gives a result or an error. `try` hands the error to the caller, and `catch` handles it where it stands. A call with neither is refused.
+A function marked `may fail` returns either a result or an error. When you call it, you choose what happens with the error. `try` passes the error on to the function that called yours. `catch` handles it on the spot. The compiler does not accept a call without one of the two.
 
 ```anti
 //! name: shares
@@ -314,15 +324,17 @@ failed: nobody to share with
 0 people: 0
 ```
 
-Cost: a call that does not fail pays one compare and one branch. A new error takes two blocks on the heap, the object and its message. A dev build adds two for the stack trace. Nothing unwinds the stack.
+Cost: when nothing goes wrong, a call takes one extra comparison and one branch. When a function fails, the program reserves memory twice: for the error and for its message. A dev build does so two more times, for the stack trace.
 
 Read more: [Errors]({{% relref "06-errors" %}}).
 
 ### Structs, enums and classes
 
-A struct is a value: assigning it copies its bytes. A class is an object with an identity. It stays where it was made, it may have a base class, and other code reaches it through a pointer. `construct` and `destruct` run at its start and its end.
+A struct is a value, like a number. When you assign a struct to another variable, you get a copy.
 
-An interface is a list of functions. A class or a struct that has them says `implements`, and a function that takes a pointer to the interface works with all of them.
+An object of a class is never copied. It stays at the same place in memory, and other code uses it through a pointer. A class can extend another class. You can write a function `construct` that runs when an object is made, and a function `destruct` that runs when it is destroyed.
+
+An interface is a list of functions. A class or a struct that has these functions declares this with `implements`. A function that accepts the interface then works with all of them. In the example, `show` prints the area of any `Shape`.
 
 ```anti
 //! name: shapes
@@ -367,13 +379,13 @@ fn main() -> int
 12.57
 ```
 
-Cost: a struct has no hidden bytes. An object of a class starts with one pointer of 8 bytes. A call through an interface first looks up which function to run, in a table of the type. A release build calls the function directly wherever the program has only one that fits.
+Cost: a struct contains only its own fields. An object of a class has one extra pointer of 8 bytes at its start. When you call a function through an interface, the program first looks up in a table which function to run. A release build skips this step when only one function is possible.
 
 Read more: [Structs and enums]({{% relref "08-structs-enums" %}}) and [Classes]({{% relref "09-classes" %}}).
 
 ### Ownership and memory
 
-An object in a `let` ends with its block. An object behind an `own` field ends with the object that holds the field. What the program makes with `alloc` and gives to nobody ends at a `delete`.
+An object that you declare with `let` is destroyed at the end of its block. An object in an `own` field is destroyed together with the object that has the field. An object that you make with `alloc`, without giving it an owner, is destroyed when you call `delete`.
 
 ```anti
 //! name: books
@@ -407,7 +419,9 @@ page 2 is gone
 page 1 is gone
 ```
 
-The cover ends with its book, and the loose page ends at `delete`. The compiler refuses a pointer to a local that would outlive it.
+The cover belongs to the book, so it is destroyed together with the book at the end of `main`. The loose page has no owner, so the program calls `delete` itself.
+
+A function cannot return a pointer to its own local variable, because that variable no longer exists after the function returns. The compiler reports this mistake.
 
 ```anti refused
 //! error: `&c` refers to the local `c`
@@ -423,13 +437,13 @@ fn made() -> *Count
 }
 ```
 
-Cost: `alloc` is one `malloc` and `delete` one `free`. A pointer is one machine address, without a counter.
+Cost: `alloc` calls `malloc` once, and `delete` calls `free` once. A pointer is an address of 8 bytes. Anti does not count how many pointers refer to an object.
 
 Read more: [Ownership]({{% relref "11-ownership" %}}) and [Memory]({{% relref "12-memory" %}}).
 
 ### Generics
 
-A generic function or class works for many types. A constraint such as `T: lt` says what the type must offer, here the operator `<`. The compiler checks the body once, against the constraints.
+A generic function or class works with many types. You can say what a type must be able to do. In the example, `T: lt` means that values of the type `T` can be compared with `<`.
 
 ```anti
 //! name: larger
@@ -455,21 +469,23 @@ fn main() -> int
 8 bob
 ```
 
-Cost: one copy of the code for each set of types, as if you had written each by hand. A release build merges the copies whose code is equal.
+Cost: the compiler makes a separate copy of the function for each type you use it with. Such a copy is as fast as a function you write for that type by hand. A release build merges copies that turn out to be the same.
 
 Read more: [Generics]({{% relref "10-generics" %}}).
 
 ### Collections
 
-`List`, `Map` and `Set` hold their elements by value, in the order they came in. The `List` of the first program is one of them.
+The standard library has three collections. A `List` holds elements in a row, a `Map` finds a value by its key, and a `Set` holds each element once. All three remember the order in which you added the elements.
 
-Cost: an empty collection allocates nothing. A list doubles its room when it is full. Reading an element takes the same few steps for a list of any length. A `Map` and a `Set` find theirs by a hash, without a walk over the others.
+Cost: an empty collection reserves no memory. When a list is full, it reserves twice as much space. Reading an element takes the same time in a short list as in a long one. A `Map` and a `Set` use a hash table, so they do not search through all elements.
 
 Read more: [Collections]({{% relref "16-collections" %}}).
 
 ### Threads
 
-A `worker fn` runs on another thread. The compiler refuses a parameter that is not safe to hand to another thread, and a module variable in the body of the worker. It does not look into the functions that the worker calls. `thread.parallel` cuts a slice into parts and runs the worker over each.
+A program can do several things at the same time by using threads. A function that runs on another thread is declared with `worker fn`. Two threads that change the same data can damage it. The compiler therefore checks which parameters a worker takes, and it does not let the worker use variables of the module. It does not check the functions that the worker calls.
+
+In the example, `thread.parallel` splits six numbers into parts of three and adds up each part on its own.
 
 ```anti
 //! name: parts
@@ -499,13 +515,13 @@ fn main() -> int
 6 and 15
 ```
 
-Cost: one allocation for the results, and a lock taken at most twice per part. The first call also starts the threads.
+Cost: memory is reserved once, for the results. Each part takes a lock at most twice. The first call also starts the threads.
 
 Read more: [Threads]({{% relref "13-threads" %}}).
 
 ### C libraries
 
-`extern fn` declares a function of C. `anti bind` writes the declarations of a whole C header, and `antic --lib` makes a C library of Anti code.
+With `extern fn` you declare a function that is written in C, and then you can call it. For a larger library, `anti bind` reads the C header and writes these declarations for you. It also works the other way round: `antic --lib` makes a library from your Anti code that a C program can use.
 
 ```anti
 //! name: absolute
@@ -525,13 +541,17 @@ fn main() -> int
 5
 ```
 
-Cost: the call. A float that the program calculated takes two short instructions more.
+Cost: only the call itself. If you pass a floating point number that the program calculated, two short instructions are added.
 
 Read more: [C interop]({{% relref "17-c-interop" %}}).
 
 ### The library and the tool
 
-The standard library reads and writes [files]({{% relref "14-files-time-system" %}}) and saves objects as [JSON]({{% relref "24-json" %}}). It opens a window with [graphics]({{% relref "22-graphics" %}}) and plays [audio]({{% relref "23-audio" %}}). The one tool `anti` builds, runs and [tests]({{% relref "19-tests" %}}) a project, and formats and documents its source. A build for another operating system takes one option and no other installation. A macOS program with a window or sound is the exception on another system. It needs files of Apple, which `anti sdk` packs on a Mac.
+The standard library can read and write [files]({{% relref "14-files-time-system" %}}) and save objects as [JSON]({{% relref "24-json" %}}). It can also open a window for [graphics]({{% relref "22-graphics" %}}) and play [audio]({{% relref "23-audio" %}}).
+
+You use one tool for everything: `anti`. It builds, runs and [tests]({{% relref "19-tests" %}}) your project. It also formats your source code and makes documentation from it.
+
+You can build a program for another operating system without installing anything else. There is one exception. To build a macOS program with a window or sound on another system, you need files from Apple. You collect these on a Mac with `anti sdk`.
 
 Read more: [The standard library]({{% relref "/standard-library" %}}) and [the build tool]({{% relref "/build-tool" %}}).
 
@@ -539,92 +559,92 @@ Read more: [The standard library]({{% relref "/standard-library" %}}) and [the b
 
 | | Java | C | C++ | Anti |
 |---|---|---|---|---|
-| Runs as | bytecode on a virtual machine | native code | native code | native code |
-| Memory ends | when the collector finds it | at `free` | at the end of a scope or at `delete` | at the end of a block, with its owner or at `delete` |
-| A copy of an object | a second reference | its bytes | the copy constructor, which may allocate | refused for a class, the bytes for a struct |
-| An absent value | `null` in any reference | `NULL` in any pointer | `nullptr`, or `std::optional` | `none`, in a type with `?` alone |
-| An error | an exception | a code you may forget to test | an exception | a result you must handle |
-| Overflow of an `int` | wraps | undefined | undefined | stops a dev build, wraps in a release build |
-| A generic | one copy that works on references | macros | one copy per use, checked per use | one copy per use, checked once |
+| The program runs as | bytecode on a virtual machine | native code | native code | native code |
+| Memory is freed | by the garbage collector | when you call `free` | at the end of a block, or when you call `delete` | at the end of a block, together with its owner, or when you call `delete` |
+| Assigning an object | gives a second reference to the same object | copies the bytes | calls the copy constructor, which may reserve memory | copies a struct, and is not allowed for an object of a class |
+| A missing value | `null`, possible for every reference | `NULL`, possible for every pointer | `nullptr` or `std::optional` | `none`, only possible if the type starts with `?` |
+| An error | an exception | often a return value that you can forget to check | an exception | a result that you must handle |
+| An `int` that becomes too large | starts again at the lowest value | undefined behaviour | undefined behaviour | stops a dev build, starts again at the lowest value in a release build |
+| Generic code | one copy that works on references | macros | one copy for each type, checked for each type | one copy for each type, checked once |
 
 ## How to learn Anti
 
-[Learn Anti]({{% relref "00-learning-anti" %}}) is the place to start. It builds one program in nine steps, from a line of output to a tested program that saves its data. Each step adds one idea and names the chapter that holds the rest.
+Start with [Learn Anti]({{% relref "00-learning-anti" %}}). You build one program in nine steps. It starts with one line of output and ends as a tested program that saves its data. Every step introduces one new idea and tells you which chapter to read for more.
 
-Read the chapters in this order the first time, and of each section the part "In short". The numbers are for looking things up later.
+After that, read the chapters in the order below. Most sections start with a part called "In short". The first time, you only need to read those parts. You can look up the rest when you need it.
 
-| Read | For |
+| Read | To learn about |
 |---|---|
-| [Learn Anti]({{% relref "00-learning-anti" %}}) and [chapter 1]({{% relref "01-getting-started" %}}) | the main ideas of the language, and how to build and run |
+| [Learn Anti]({{% relref "00-learning-anti" %}}) and [chapter 1]({{% relref "01-getting-started" %}}) | the main ideas of the language, and how to build and run a program |
 | Chapters [3]({{% relref "03-values" %}}) to [9]({{% relref "09-classes" %}}) | values, flow, functions, errors, optional values, structs and classes |
-| Chapter [11]({{% relref "11-ownership" %}}), then [10]({{% relref "10-generics" %}}) and [12]({{% relref "12-memory" %}}) | who ends each object, then generics and memory |
-| What your program needs of [13]({{% relref "13-threads" %}}) to [24]({{% relref "24-json" %}}) | threads, files, collections, C, tests, graphics, sound and JSON |
-| Chapters [25]({{% relref "25-memory-model" %}}) to [29]({{% relref "29-a-whole-program" %}}) | how to write programs: where things live in memory, which form to take, how to design a program, and patterns |
-| Chapter [2]({{% relref "02-how-antic-works" %}}) | how the compiler works, when you want to know it |
+| Chapter [11]({{% relref "11-ownership" %}}), then [10]({{% relref "10-generics" %}}) and [12]({{% relref "12-memory" %}}) | when objects are destroyed, then generics and memory |
+| The chapters you need from [13]({{% relref "13-threads" %}}) to [24]({{% relref "24-json" %}}) | threads, files, collections, C, tests, graphics, sound and JSON |
+| Chapters [25]({{% relref "25-memory-model" %}}) to [29]({{% relref "29-a-whole-program" %}}) | how to design and write a whole program |
+| Chapter [2]({{% relref "02-how-antic-works" %}}) | how the compiler works, if you are curious |
 
-How fast you go depends on what you know.
+Where you start can also depend on the languages you know.
 
-| You come from | Read first | Then take care with |
+| You know | Read first | Pay attention to |
 |---|---|---|
-| Java, C#, Python or JavaScript | [Learn Anti]({{% relref "00-learning-anti" %}}), then [chapter 1]({{% relref "01-getting-started" %}}) and the order above | [Ownership]({{% relref "11-ownership" %}}), since no collector cleans up for you |
-| C | [Learn Anti]({{% relref "00-learning-anti" %}}), then chapters 6, 7 and 9 | [Errors]({{% relref "06-errors" %}}) and [Optionals]({{% relref "07-optionals" %}}), which the compiler makes you handle |
-| C++ | [chapter 1]({{% relref "01-getting-started" %}}), then chapters 7, 9 and 11 | [Ownership]({{% relref "11-ownership" %}}), since objects of a class are never copied or moved |
+| Java, C#, Python or JavaScript | [Learn Anti]({{% relref "00-learning-anti" %}}), then [chapter 1]({{% relref "01-getting-started" %}}) and the order above | [Ownership]({{% relref "11-ownership" %}}), because Anti has no garbage collector |
+| C | [Learn Anti]({{% relref "00-learning-anti" %}}), then chapters 6, 7 and 9 | [Errors]({{% relref "06-errors" %}}) and [Optionals]({{% relref "07-optionals" %}}), because the compiler makes you handle both |
+| C++ | [chapter 1]({{% relref "01-getting-started" %}}), then chapters 7, 9 and 11 | [Ownership]({{% relref "11-ownership" %}}), because an object of a class is never copied or moved |
 
-A reader who wants to draw goes from [chapter 1]({{% relref "01-getting-started" %}}) to chapters 3, 4, 5 and 7, and then to [chapter 22]({{% relref "22-graphics" %}}).
+If you want to draw on the screen, read [chapter 1]({{% relref "01-getting-started" %}}), then chapters 3, 4, 5 and 7, and then [chapter 22]({{% relref "22-graphics" %}}).
 
-Three habits help from the first day.
+Three tips for the first days:
 
-- Run with `anti run`, which has every check on. Build with `--release` when you measure or deliver.
-- Read the first error of the compiler and fix that one. It names the line and what it expected.
-- Look up a feature in its chapter when a program uses it, and read the part "What it costs" when speed matters.
+- Run your program with `anti run`, because it checks for the most mistakes. Use `--release` when you measure the speed or give the program to others.
+- When the compiler reports several errors, start with the first one. It shows the line and says what is wrong.
+- Read the part "What it costs" of a section only when speed matters to you.
 
 ## Chapters
 
-[Learn Anti]({{% relref "00-learning-anti" %}}) comes first. It builds one program in nine steps and names the chapter behind each.
+Start with [Learn Anti]({{% relref "00-learning-anti" %}}), which builds one program in nine steps.
 
-1. [Getting started]({{% relref "01-getting-started" %}}): Install the package, and write a first program. Programs that read their input and their arguments, and a first project with a test. `anti build` and `anti run`, dev and release, and where the files go.
-2. [How antic works]({{% relref "02-how-antic-works" %}}): The passes from source to executable with the files that run them. The source text, the IR of antic and the LLVM module. Dev and release builds, whole-program compilation and the LTO of the runtime. The runtime archive, the allocator and mimalloc on musl, and what an executable holds beside the program. Reading and making the excerpts with the `--dump-*` options and `--keep-llvm`.
-3. [Values]({{% relref "03-values" %}}): Types, literals, variables and constants, and the constants the checker refuses for their range. The operators and the order of evaluation. Integers that wrap by `+%` and the overflow checks. Floats, text and bytes and their layout, `f"..."` and its format specifications, pattern literals, tuples and type inference.
-4. [Flow]({{% relref "04-flow" %}}): `if`, `while`, `for` over ranges and collections, `switch` on values and on `str` and what they compile to. `break` and `continue`, `defer`, the paths that end a function and the checks of the paths.
-5. [Functions]({{% relref "05-functions" %}}): Declaration, parameters, defaults, `never`, the calling convention and inlining. Anonymous functions and closures with their captures, function values and their layout.
-6. [Errors]({{% relref "06-errors" %}}): `may fail`, `fail`, `try`, `catch`, `yield` and `catch fatal`, and how an error travels back. Error origins and stack traces and their cost, `assert` and the dev checks. Warnings with their names, `allow`, `--warnings-as-errors`.
-7. [Optionals]({{% relref "07-optionals" %}}): Nullable pointers, `?T` of a value and its layout, narrowing, `if let`, `let ... else`, `??` and the refusals of the checker.
-8. [Structs and enums]({{% relref "08-structs-enums" %}}): Structs and their layout, `packed` and `align`, unions and bitfields. Enums and the constant expressions of their values, the default `==` and hash.
-9. [Classes]({{% relref "09-classes" %}}): Classes and the object in memory, `construct` and `destruct`, fields, methods and dispatch through interfaces. Constants and their bare names, operators and the language hooks, and the descriptor of a class.
-10. [Generics]({{% relref "10-generics" %}}): Generic functions and classes, constraints, classes as type arguments, inference through the base classes, and one copy per use. Generics of library files, what can be generic, and the size of the code.
-11. [Ownership]({{% relref "11-ownership" %}}): `own`, values and class values, `alloc` and `delete`, teardown, the rules at a call, the safety check `escaping-local`, and what the checker refuses.
-12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `mem.Arena` for texts that end together, and `--memory-checks`.
-13. [Threads]({{% relref "13-threads" %}}): `worker fn` and `anti.thread`: a slice worked on in parts, jobs, atomics, locks and channels. What the checker refuses, and how to find mistakes between threads.
-14. [Files, time and the system]({{% relref "14-files-time-system" %}}): `anti.fs`, `anti.time`, `anti.random`, `anti.os` and `anti.args`. Files whole and in parts, clocks, random numbers, the environment, the options of a command line, and a whole tool that uses them.
-15. [Runtime options]({{% relref "15-runtime-options" %}}): The three options that the runtime of a program takes from its command line.
-16. [Collections]({{% relref "16-collections" %}}): `List`, `Map` and `Set`. Their layout, their growth and the cost of each operation in one table. Walking, the change check of dev mode, hashing and its seed, order and equality.
-17. [C interop]({{% relref "17-c-interop" %}}): `extern fn`, the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib`.
-18. [The tool]({{% relref "18-the-tool" %}}): Modules, imports and direct imports, visibility across modules, library files, `anti.toml`, dependencies and the lock file, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license`, `anti symbols`.
-19. [Tests]({{% relref "19-tests" %}}): `tests` blocks, `anti test`, expected output, and memory checks in tests.
-20. [Targets]({{% relref "20-targets" %}}): The six targets, `--target` and `--cpu` and the processor levels, and cross-building. `-g` and debugging, the build id, and what a release build does with LLVM.
-21. [Performance]({{% relref "21-performance" %}}): How to judge the cost of a line, and how to find what is slow. One table of the cost of every feature of the guide, with a link to its section. Four programs beside their twins in C, and how to measure your own. Which checks of dev mode a release build drops.
-22. [Graphics]({{% relref "22-graphics" %}}): `anti.graphics`. A window, the unit square, shapes and colours. Input and a game loop of fixed steps. A canvas that is moved, turned and scaled, images and fonts. Tests of a drawing without a window, and a complete game.
-23. [Audio]({{% relref "23-audio" %}}): `anti.audio`. Tones, sounds from files, volume, pitch and pan, music, tests of what a program plays, and a complete game with sound.
-24. [JSON]({{% relref "24-json" %}}): `anti.json`. Saving a value with all it owns and loading it back. What each kind of field becomes, texts of an older version, and a form of your own.
-25. [The memory model]({{% relref "25-memory-model" %}}): The places where a thing can lie, and what a copy copies. A program followed line by line, with drawings of its memory. Which lines allocate, when each thing ends, and what threads may share.
-26. [Choosing memory]({{% relref "26-choosing-memory" %}}): Every form of memory with when to take it, when not, and its cost. Common problems with their allocations counted, one object with several users, and a loop that allocates nothing.
-27. [Designing a program]({{% relref "27-designing-programs" %}}): From a problem to types, functions, errors and modules. Wrong states that cannot be written, logic that can be tested, and a bad program improved step by step.
-28. [Patterns]({{% relref "28-patterns" %}}): Answers to problems that return, such as a tree, a state machine, events, undo, a parser and a queue of work. Habits of other languages that do not fit.
-29. [A program from start to end]({{% relref "29-a-whole-program" %}}): A command line program of several modules, with its tests and its mistakes. It goes from the idea to the release build.
+1. [Getting started]({{% relref "01-getting-started" %}}): Install Anti, write your first program and set up a project with a test.
+2. [How antic works]({{% relref "02-how-antic-works" %}}): The steps the compiler takes from your source code to an executable. How to look at the result of each step.
+3. [Values]({{% relref "03-values" %}}): Numbers, text, bytes, variables, constants, operators and tuples. How to put values into a text with `f"..."`.
+4. [Flow]({{% relref "04-flow" %}}): `if`, `while`, `for`, `switch`, `break`, `continue` and `defer`.
+5. [Functions]({{% relref "05-functions" %}}): Parameters, default values, closures, and functions that you store in a variable.
+6. [Errors]({{% relref "06-errors" %}}): Functions that can fail, and how you handle or pass on an error. Stack traces, `assert`, and the warnings of the compiler.
+7. [Optionals]({{% relref "07-optionals" %}}): Values that can be missing, and how you check for them.
+8. [Structs and enums]({{% relref "08-structs-enums" %}}): How to group values, how a struct is stored in memory, and types with a fixed set of values.
+9. [Classes]({{% relref "09-classes" %}}): Objects with fields and methods, base classes, interfaces, and your own operators.
+10. [Generics]({{% relref "10-generics" %}}): Functions and classes that work with many types.
+11. [Ownership]({{% relref "11-ownership" %}}): Who destroys an object, and when. `alloc`, `delete`, `own`, and the mistakes that the compiler finds.
+12. [Memory]({{% relref "12-memory" %}}): Pointers, slices, and `mem.Arena` for many texts that you free at the same moment. How to find memory mistakes with `--memory-checks`.
+13. [Threads]({{% relref "13-threads" %}}): Doing several things at the same time, with workers, jobs, locks, atomics and channels.
+14. [Files, time and the system]({{% relref "14-files-time-system" %}}): Reading and writing files, clocks, random numbers, and the options of a command line.
+15. [Runtime options]({{% relref "15-runtime-options" %}}): Three options that every Anti program accepts on its command line.
+16. [Collections]({{% relref "16-collections" %}}): `List`, `Map` and `Set`, and the cost of each operation.
+17. [C interop]({{% relref "17-c-interop" %}}): Calling C from Anti, and making a library in Anti that C can use.
+18. [The tool]({{% relref "18-the-tool" %}}): Modules, projects, dependencies and every command of `anti`.
+19. [Tests]({{% relref "19-tests" %}}): How to write tests and run them.
+20. [Targets]({{% relref "20-targets" %}}): Building for another operating system or processor, and debugging.
+21. [Performance]({{% relref "21-performance" %}}): How to find out what is slow, and a table with the cost of every feature.
+22. [Graphics]({{% relref "22-graphics" %}}): Opening a window, drawing, images, fonts, input, and a complete game.
+23. [Audio]({{% relref "23-audio" %}}): Tones, sound files, music, and a complete game with sound.
+24. [JSON]({{% relref "24-json" %}}): Saving objects as JSON and loading them again.
+25. [The memory model]({{% relref "25-memory-model" %}}): Where your data is stored, what is copied and when memory is freed. One program is explained line by line, with drawings.
+26. [Choosing memory]({{% relref "26-choosing-memory" %}}): The different ways to store data, and how to choose between them.
+27. [Designing a program]({{% relref "27-designing-programs" %}}): How to get from a problem to types, functions and modules. A bad program is improved step by step.
+28. [Patterns]({{% relref "28-patterns" %}}): Solutions for common problems, such as a tree, a state machine, undo and a parser.
+29. [A program from start to end]({{% relref "29-a-whole-program" %}}): A complete command line program, from the idea to the release build.
 
 ## How a chapter is built
 
-A section about a feature of the language or the library has these parts, in this order. The first is for a reader who meets the feature, and the others hold the detail. The chapters about the tool, the tests and the targets keep the first part, and describe the rest under headings of their own.
+Most sections about a feature have the same parts, in the same order.
 
-- In short: what the feature is for in plain words, one small program with its output, and what it costs.
-- What you know: how Java, C and C++ handle the subject, as far as it bears on the difference.
-- The feature: every form, every rule the checker applies, the edge cases and the refusals, with examples that run and examples the checker refuses. A reader who has read it needs no other page to use the feature.
-- How antic builds it: what happens when the program runs, first as a model in plain words. Where the value lives: on the stack, in a register, inline in its owner or on the heap. What is copied and what is passed by address. Which indirections a use goes through, and which calls into the runtime it makes. Then the layout in memory, what dev mode adds and what a release build removes. An excerpt of the LLVM IR or the machine code antic produces for an example proves the model. The prose explains the excerpt line by line. A line "Where it lives:" names the source files and functions.
-- What it costs: in dev and in release, the bytes per value shown by `size_of`, the heap allocations and the calls into the runtime. The atomic operations and the locks. The checks inserted in each mode, and what a release build gives up without them. The copies of code a use makes. A time comes only from `tests/bench`, beside its C twin. The part closes with the choice: the other forms of Anti that do the same job, and when each is the better one.
-- Pitfalls: where the feature behaves other than a programmer of each of the three languages expects.
+- **In short**: what the feature is for, with a small program.
+- **Compared with Java, C and C++**: how Java, C and C++ do the same thing.
+- **All the rules**: every way to use it, every rule, and examples of code that the compiler does not accept.
+- **How the compiler implements it**: what the compiler makes of your code, and where the data is stored in memory. You can skip this part if you only want to use the feature.
+- **What it costs**: how much memory and extra work the feature takes, in a dev build and in a release build. It ends with advice on when to choose something else.
+- **What to watch out for**: where the feature may surprise you if you know Java, C or C++.
 
-A chapter about modules of the standard library has the part "How it works" in place of "How antic builds it". antic builds a library as it builds any code.
+Chapters about the standard library have a part "How it works" in place of "How the compiler implements it". The chapters about the tool, tests and targets have their own headings after "In short".
 
-[Chapter 2]({{% relref "02-how-antic-works" %}}) explains the passes of antic, the model that part builds on and how to read an excerpt.
+All examples in this manual are tested. Every program compiles and prints the output that is shown below it. In examples of mistakes, the first line shows the error message of the compiler.
 
-Every `anti` block of a page compiles, every program prints what its output block shows, and every excerpt stands in the code antic writes. The test `guide_examples` of the suite checks each page. The overview, `docs/anti-syntax-overview.md` of the repository, shows every form of the language on one page.
+If you want to see all the syntax of the language on one page, read `docs/anti-syntax-overview.md` in the repository.

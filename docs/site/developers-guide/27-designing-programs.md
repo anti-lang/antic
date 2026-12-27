@@ -1,43 +1,43 @@
 ---
 title: "Designing a program"
 description: "How to get from a problem to types, functions and modules in Anti, with a reason for each choice."
-summary: "From a problem to types, functions, errors and modules, and how to improve a badly shaped program."
+summary: "How to turn a problem into types, functions, errors and modules, and how to improve a program that is badly divided."
 date: 2026-12-26T12:00:00+01:00
-lastmod: 2026-12-26T12:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 270
 tags: [compilers, programming-languages]
 keywords: ["anti", "program design", "struct", "class", "enum", "interface", "modules", "tests"]
 ---
 
-Chapters 3 to 19 describe the parts of the language one by one. A program needs a choice between those parts at every step. Is this thing a struct or a class? Does the function fail or give `none`? Which file does it go in? This chapter answers such questions, in the order in which they come up.
+Chapters 3 to 19 describe the parts of the language one by one. When you write a program, you have to choose between those parts all the time. Should this be a struct or a class? Should the function fail or return `none`? Which file should it go in? This chapter answers such questions, in the order in which you meet them.
 
-Most of the examples come from one small problem. A shop rents out bikes. It wants to know which bikes are free, who has the others, and what a customer has to pay.
+Most examples are about one small problem. A shop rents out bikes. It wants to know which bikes are free, who has the other bikes, and how much a customer has to pay.
 
 | You want to | Section |
 |---|---|
 | turn a problem into types | [Start from the data](#start-from-the-data) |
 | choose between a struct, a class, an enum, a tuple, an interface and a generic | [Choosing the kind of type](#choosing-the-kind-of-type) |
-| let the compiler refuse a state that makes no sense | [Making a wrong state impossible](#making-a-wrong-state-impossible) |
-| decide what a function takes and gives back | [Functions](#functions) |
+| get a compiler error for data that makes no sense | [Making a wrong state impossible](#types-that-rule-out-mistakes) |
+| decide on the parameters and the result of a function | [Functions](#functions) |
 | decide what happens when something goes wrong | [Errors as a part of the design](#errors-as-a-part-of-the-design) |
-| split a program over files | [Modules](#modules) |
-| write logic that a test can reach | [Logic apart from the outside world](#logic-apart-from-the-outside-world) |
-| agree on names, comments and layout | [Style](#style) |
-| see a bad program become a better one | [A program improved in steps](#a-program-improved-in-steps) |
-| check a design before you write it | [Questions before you write](#questions-before-you-write) |
+| divide a program into files | [Modules](#modules) |
+| write code that you can test | [Logic apart from the outside world](#keep-calculations-apart-from-input-and-output) |
+| know the usual names, comments and layout | [Style](#style) |
+| see how a bad program becomes a better one | [A program improved in steps](#a-program-improved-in-steps) |
+| check a design before you write the code | [Questions before you write](#questions-before-you-write) |
 
 ## Start from the data
 
-It is tempting to begin with `main` and write what happens first. The better start is the data, because the functions follow from it. Ask three questions about the problem, on paper:
+Many people start with `main` and write what the program does first. It is better to start with the data. When you know what the data looks like, you also know which functions you need. Take a piece of paper and answer three questions about the problem:
 
-1. What are the things?
-2. What does each thing hold?
-3. Which thing holds which other thing?
+1. What are the things in this problem?
+2. What does the program have to know about each thing?
+3. Which things belong to which other things?
 
 ### The bike shop on paper
 
-The things are the shop, a bike and a hire. The shop holds bikes. A bike has a number and may be out on a hire. A hire has a customer and the hour at which it started.
+In the bike shop, the things are the shop, a bike and a hire. A hire is the fact that a customer has rented a bike. The shop has bikes. A bike has a number, and it may be rented to somebody. A hire has a customer and the hour at which it started.
 
 ```text
 Shop
@@ -47,21 +47,25 @@ Shop
  +-- Bike 3
 ```
 
-The lines of the drawing are the answer to the third question. A bike has no line to the shop, because no question so far needs one. "Which bikes are free?" goes from the shop to its bikes. "Who has bike 2?" goes from a bike to its hire. Draw a line only when a question walks along it. Each line is something the program has to keep right later.
+The lines in the drawing answer the third question. They show how you get from one thing to another. To answer "Which bikes are free?", you go from the shop to its bikes. To answer "Who has bike 2?", you go from a bike to its hire.
 
-Now give each line a word. The word picks the type of the field:
+There is no line from a bike back to the shop, because no question needs it so far. Draw a line only if a question needs it. Each line becomes data in your program, and the program has to keep that data correct.
+
+Now choose a word for each line. The word tells you the type of the field:
 
 | Word | Meaning | Type of the field |
 |---|---|---|
-| owns | when the shop is gone, so are its bikes | `own bikes: List<*Bike>` |
+| owns | if the shop is destroyed, its bikes are destroyed too | `own bikes: List<*Bike>` |
 | has, or has none | a bike has a hire, or it is free | `hire: ?Hire` (a struct), `own hire: ?*Hire` (a class) |
-| knows | somebody else owns the thing | `member: *Member`, or `member: int` for its number |
+| knows | it refers to a thing that something else owns | `member: *Member`, or `member: int` for its number |
 
-The shop needs the first two. The third comes as soon as the shop has members: a hire then knows its member. The shop owns its members as it owns its bikes. Nobody deletes through "knows". The owner must live longer than whoever knows the thing. Where that is hard to promise, store the number, as in [A number in place of a pointer]({{% relref "28-patterns#a-number-in-place-of-a-pointer" %}}).
+The bike shop needs the first two words. It would need the third word if customers could become members. Then each hire knows its member, and the shop owns its members in the same way as its bikes.
+
+If a thing only knows another thing, it never deletes it. The owner of that other thing must exist longer than everything that refers to it. If you cannot be sure of that, store a number instead of a pointer. [A number in place of a pointer]({{% relref "28-patterns#using-a-number-instead-of-a-pointer" %}}) shows how.
 
 ### The same in types
 
-Each thing becomes a type, and each line becomes a field.
+Now you can write the types. Each thing in the drawing becomes a type, and each line becomes a field.
 
 ```anti
 //! name: shop
@@ -145,34 +149,45 @@ ann has bike 2
 2 bikes are free
 ```
 
-- `own bikes: List<*Bike>` says "holds, and ends them". At the end of `main` the shop deletes each bike, and no line of the program does so by hand. [Chapter 11]({{% relref "11-ownership#own" %}}) has the rules of `own`.
-- `hire: ?Hire` says "has a hire or has none". There is no way to read the customer of a free bike by accident.
-- `find` gives a pointer to a bike and not a copy. A hire written into a copy would leave the shop as it was.
-- `customer: str` is a view of a text that lives elsewhere, and `keep` says that the shop stores it. Here the text is a literal, which is always there. A name that a user typed ends with the memory it was read into. Then something must own a copy, and a struct owns nothing. So make the hire a class with `own customer: str`, and fill it with `text.copy`, as the member in [An index by name]({{% relref "28-patterns#an-index-by-name" %}}) does. A `?T` holds no object of a class, so the field of the bike becomes `own hire: ?*Hire`, and `rent` makes the hire with `alloc`. The bike comes back with `delete(bike.hire); bike.hire = none;`.
+- `own bikes: List<*Bike>` means that the shop owns its bikes. At the end of `main`, the shop is destroyed and deletes each bike, so you write no `delete`. The rules of `own` are in [chapter 11]({{% relref "11-ownership#own-objects-that-belong-to-another-object" %}}).
+- `hire: ?Hire` means that a bike has a hire or has none. The compiler does not let you read the customer before you have checked that there is a hire.
+- `find` returns a pointer to a bike and not a copy. So `rent` changes the bike that is in the shop.
+- The first call of `rent` succeeds. The second fails, because ann already has bike 2, and `main` prints the message. After that, two of the three bikes are free.
 
-The functions came last, and each is short. That is the reward of starting from the data. When a function gets long and awkward, look at the types first. The cause is often a line that is missing from the drawing, or one too many.
+The field `customer: str` needs more explanation. A `str` contains only the address of the letters, which are stored somewhere else. The word `keep` tells the caller that the shop stores this address. In the example the text is a literal, and a literal exists for the whole run of the program. So the address stays valid.
 
-Where each of these objects lives in memory is a question of its own. [Chapter 25]({{% relref "25-memory-model" %}}) explains it, and [chapter 26]({{% relref "26-choosing-memory" %}}) helps you choose.
+A name that a user typed is different. Its memory is freed at some point, and then the address in the hire is wrong. So the hire needs its own copy of the name. A struct cannot own anything, so you have to change four things:
+
+- Make `Hire` a class with a field `own customer: str`, and fill that field with `text.copy`. The member in [An index by name]({{% relref "28-patterns#an-index-by-name" %}}) does the same.
+- Change the field of the bike to `own hire: ?*Hire`, because a `?T` cannot contain an object of a class.
+- Make the hire in `rent` with `alloc`.
+- When the bike comes back, write `delete(bike.hire); bike.hire = none;`.
+
+In this example the functions came last, and all of them are short. This is the advantage of starting with the data. If one of your functions becomes long and difficult, look at your types first. Often a line is missing in the drawing, or there is one too many.
+
+This chapter does not explain where these objects are stored in memory. You can read about that in [chapter 25]({{% relref "25-memory-model" %}}), and [chapter 26]({{% relref "26-choosing-memory" %}}) helps you choose.
 
 ## Choosing the kind of type
 
-Six forms can hold or describe data. Read the table from the top and take the first line that fits.
+Anti has six ways to describe data, and "class" appears twice in this table. Read the table from the top and stop at the first line that describes your data.
 
-| The thing | Form | Example |
+| The thing | Use | Example |
 |---|---|---|
-| is one of a few names, known now | [`enum`]({{% relref "08-structs-enums#enums" %}}) | the size of a bike |
-| is two or three values for a moment, between two functions | [tuple]({{% relref "03-values#tuples" %}}) | the lowest and the highest price |
-| owns something, or must be checked when it is made | [`class`]({{% relref "09-classes" %}}) | an open file, a list |
-| is a value: only its content counts, and nobody points to it | `struct` | a date, a sum of money, the record that ann has it since 9 |
-| has an identity: it changes, and others point to it | `class` | a bike, the shop |
-| is "anything that can do this" | [`interface`]({{% relref "09-classes#interfaces-and-dispatch" %}}) | anything with a price |
-| is the same code for every type | [generic]({{% relref "10-generics" %}}) | a list of anything |
+| is one of a few names that you know now | an [`enum`]({{% relref "08-structs-enums#enums" %}}) | the size of a bike |
+| is two or three values that one function passes to another | a [tuple]({{% relref "03-values#tuples" %}}) | the lowest and the highest price |
+| owns something, or must be checked when it is made | a [`class`]({{% relref "09-classes" %}}) | an open file, a list |
+| is a value: only its content matters, and nothing points to it | a `struct` | a date, an amount of money, the fact that ann has the bike since 9 |
+| is one particular object that changes, and other objects point to it | a `class` | a bike, the shop |
+| can be of any type that has certain functions | an [`interface`]({{% relref "09-classes#interfaces" %}}) | anything that has a price |
+| needs the same code for every type | a [generic]({{% relref "10-generics" %}}) | a list of anything |
 
 ### Struct or class
 
-Ask what a copy means. `let b = a;` copies a struct. Copy a date and you have the same date twice, which is fine. Copy a bike and you have two objects that both claim to be bike 2. A change of one does not reach the other. So a date is a struct, and a bike is a class.
+To choose between a struct and a class, ask what a copy would mean. The assignment `let b = a;` copies a struct. If you copy a date, you have the same date twice, and that is fine.
 
-The compiler takes the same view. It copies a struct freely, and it refuses a copy of a class object:
+If you could copy a bike, you would have two objects that are both bike 2. If you then changed one of them, the other would not change. That is wrong, because there is only one bike 2. So a date should be a struct, and a bike should be a class.
+
+The compiler follows the same idea. You can always copy a struct, but it gives an error when you copy an object of a class:
 
 ```anti refused
 //! error: a class value cannot be copied, pass `&x`
@@ -189,19 +204,19 @@ fn main() -> int
 }
 ```
 
-Three more facts push towards a class:
+There are three more reasons to choose a class:
 
-- Only a class has private fields. Every field of a struct is open to all.
-- Only a class has `construct` and `destruct`, functions that run at its start and at its end.
-- Only a class has `own` fields. A struct that holds a pointer ends nothing.
+- Only a class can have private fields. Every field of a struct can be read and changed by all code.
+- Only a class can have `construct` and `destruct`. These are functions that run when an object is made and when it is destroyed.
+- Only a class can have `own` fields. If a struct contains a pointer, nothing is deleted when the struct is gone.
 
-Take the struct when none of them matters. It can stand in a list by value, be compared field by field and be returned from a function. A class object cannot.
+If you need none of these, choose a struct. You can store structs directly in a list, compare them field by field and return them from a function. You cannot do that with an object of a class.
 
 ### Enum or interface
 
-Both answer "there are several kinds". The difference is who adds to them, and what.
+You can use both an enum and an interface when there are different kinds of something. The difference is how easy it is to add a new kind or a new function later.
 
-The shop has three tariffs. With an enum, the kinds stand in one place, and each question about them is a `switch`:
+The bike shop has three tariffs. A tariff is a rule for calculating the price. If you use an enum, all kinds are in one place. Each function that depends on the kind contains a `switch`:
 
 ```anti
 //! name: tariff_enum
@@ -233,7 +248,7 @@ Day: 1500
 Member: 1250
 ```
 
-With an interface, each kind is a class of its own that carries its own data:
+If you use an interface, each kind is a class of its own. Each class can have its own fields:
 
 ```anti
 //! name: tariff_interface
@@ -313,20 +328,22 @@ fn main() -> int
 5 hours: 1500
 ```
 
-Right of the `||` in `lowest`, the compiler knows that `best` is not `none`. So `cents < best` compares two numbers.
+The class `PriceList` has a list of tariffs, which can be of different classes. The function `lowest` calls `cents_for` on each of them and remembers the lowest price. For 2 hours the first tariff is cheaper. For 5 hours the second one is, because it never costs more than 1500.
 
-Compare what each form makes short work of:
+One detail in `lowest` may look strange. `best` has the type `?int`, and yet the code contains the comparison `cents < best`. This is allowed because the right side of `||` only runs if `best` is not `none`. The compiler knows this, so there it treats `best` as a number.
 
-| Change | With the enum | With the interface |
+This table compares the two ways:
+
+| What you want to change or know | With the enum | With the interface |
 |---|---|---|
-| a new question about every kind | one new function | a new function in every class |
-| a new kind | an arm in every `switch`, and the compiler lists them | one new class, no other line |
-| kinds that hold different data | awkward, see [below](#fields-that-depend-on-the-kind) | natural |
-| memory | 4 bytes for the value | a block on the heap per object, and a pointer of 16 bytes |
+| add a function that works on every kind | write one new function | write a new function in every class |
+| add a new kind | add a case to every `switch`, and the compiler shows you where | write one new class, and change nothing else |
+| give the kinds different data | difficult, see [below](#fields-that-depend-on-the-kind) | normal |
+| memory | 4 bytes for the value | a block on the heap for each object, and a pointer of 16 bytes |
 
-Start with the enum. It is shorter, and it needs no memory of its own. Move to the interface when the kinds carry different data, or when a module that you do not own adds kinds.
+Start with an enum, because it is shorter and needs no heap memory. Change to an interface if the kinds have different data. Also use an interface if another module, which is not yours, adds kinds.
 
-The compiler helps with the second row. A `switch` over an enum must name every value or have an `else`. Leave the `else` out where you can. The compiler then finds each `switch` that a new kind has to go into:
+With an enum, the compiler helps you when you add a kind. A `switch` over an enum must handle every value or have an `else`. So leave out the `else` where you can. If you then add a kind, you get an error for each `switch` that you have to extend:
 
 ```anti refused
 //! error: the `switch` misses `Tariff.Member`
@@ -343,25 +360,28 @@ fn cents_for(tariff: Tariff, hours: int) -> int
 
 ### Tuple or struct
 
-A tuple is a struct without names. Its parts are `.0` and `.1`. It suits a function that gives back two values, which the caller takes apart at once: `let (low, high) = range(prices);`.
+A tuple is like a struct whose fields have no names. You write its parts as `.0` and `.1`. A tuple is useful if a function returns two values and the caller uses them separately at once. An example is `let (low, high) = range(prices);`.
 
-The names are what you lose. In `trip.1 - trip.0` nobody sees what is subtracted from what. As soon as a tuple is stored or passed on, write a struct. It costs four lines and no memory.
+The disadvantage is that you lose the names. If you read `trip.1 - trip.0`, you cannot see what the two numbers are. So if you want to store a tuple or pass it on, write a struct instead. That takes four more lines and no extra memory.
 
 ### Generic or interface
 
-Both let one function work on more than one type. An interface decides while the program runs, so one list can hold objects of different types. A generic decides while the program is compiled. Each use has one type, the compiler knows it, and nothing is wrapped in a pointer.
+With both a generic and an interface, one function can work on more than one type. The difference is when the type is known.
 
-So ask whether different types ever stand next to each other. A `List<*Tariff>` with hourly and capped tariffs needs the interface. "The largest of these values", for numbers today and dates tomorrow, is a generic.
+- With an interface, the type is known only while the program runs. So one list can contain objects of different types.
+- With a generic, the type is known when the program is compiled. Each use of the generic has one type. No pointer is needed to reach the values.
 
-Most programs use generics often, through `List` and `Map`, and write few of their own. Write the function for one type first. Make it generic when the second type arrives and the copy would differ in the type alone.
+So ask whether you need different types together in one place. A `List<*Tariff>` that contains hourly and capped tariffs needs the interface. A function that finds the largest of some values, for numbers now and for dates later, should be a generic.
 
-## Making a wrong state impossible
+Most programs use generics all the time, because `List` and `Map` are generics. But you rarely have to write one yourself. First write the function for one type. Make it generic when you need it for a second type and only the type would be different.
 
-A check that you write in ten places will be missing in the eleventh. It is better when the wrong state has no spelling at all, so there is nothing to check.
+## Types that rule out mistakes
+
+If you have to write the same check in ten places, you will forget it in the eleventh. It is better to choose your types so that wrong data cannot be written down at all. Then you do not need the check.
 
 ### An enum in place of a text or a number
 
-Take the size of a bike. As a text, `"large"`, `"Large"` and `"lrage"` are all valid programs, and two of them never match anything. As a number, nobody knows what 3 is. With `enum Size { Small, Medium, Large }` a wrong name does not compile:
+As an example, take the size of a bike. If the size is a text, you can write `"large"`, `"Large"` or `"lrage"`. The compiler accepts all three, but a comparison with `"large"` fails for the last two. If the size is a number, nobody knows what 3 means. With `enum Size { Small, Medium, Large }`, a wrong name gives a compiler error:
 
 ```anti refused
 //! error: `Size` has no value `Lrage`
@@ -376,13 +396,13 @@ fn wheel_of(size: Size) -> int
 }
 ```
 
-The same holds for a `bool` as an argument. A reader of `open(path, true)` has to look up what is true. `fs.open(path, fs.Mode.Write)` tells it on the spot. A `bool` is good where the name of the function or the field asks the question, as in `is_free` or `paid: bool`.
+A `bool` as an argument has the same problem as a number. If you read `open(path, true)`, you have to look up what `true` means. In `fs.open(path, fs.Mode.Write)` you see it at once. Use a `bool` if the name of the function or of the field already says what it means, such as `is_free` or `paid: bool`.
 
 ### An optional in place of a special value
 
-Many programs use -1 for "not found" and an empty text for "no name". Each caller must know the convention, and forgetting it gives no message. The special value travels on, and something breaks far from the cause.
+Many programs use a special value when there is no result. For example, they use -1 for "not found" and an empty text for "no name". Every caller has to know this, and nothing warns you if you forget it. The program then calculates with the special value and goes wrong much later, at a place far from the mistake.
 
-An optional writes "or nothing" into the type. A `?int` is a number or `none`, and the compiler does not let you use it as a number before you looked:
+In Anti you can say in the type that a value may be missing. A `?int` is either a number or `none`. The compiler does not let you use it as a number until you have checked it:
 
 ```anti refused
 //! error: the value may be `none`, test it before reading it
@@ -400,15 +420,15 @@ fn main() -> int
 }
 ```
 
-`if let`, `let ... else` and `??` are the ways to look. [Chapter 7]({{% relref "07-optionals" %}}) has them all.
+You can check it with `if let`, `let ... else` or `??`. [Chapter 7]({{% relref "07-optionals" %}}) describes them all.
 
-Do not make a field optional when it is always there. If a `Bike` has a number from its first moment, write `number: int` without a default. Then a literal that leaves it out is refused, and no reader wonders what a bike without a number is.
+Do not make a field optional if its value is always there. A `Bike` has a number from the start, so write `number: int` without a default. If you then write a `Bike { }` without a number, the compiler gives an error. And nobody who reads the type has to wonder what a bike without a number is.
 
 ### Fields that depend on the kind
 
-An enum of Anti is a bare name. It carries no data, unlike an enum of Rust or a sealed type of Java. Suppose a payment is in cash, by card with the last four digits, or by voucher with a code. What holds the digits and the code?
+An enum value in Anti is only a name. It cannot contain data, as an enum in Rust or a sealed type in Java can. Suppose a customer pays in cash, by card or with a voucher. For a card you want to store the last four digits, and for a voucher you want to store a code. Where do you store them?
 
-For two or three small kinds, use one struct: the kind, and an optional field for each part that is not always there. Then give the struct a maker per kind, so that no caller fills in the fields by hand.
+If there are only two or three kinds with little data, use one struct. Give it a field for the kind, and an optional field for each part that is not always there. Then write one function for each kind that makes the struct. The callers use these functions, so they do not have to fill in the fields themselves.
 
 ```anti
 //! name: payment
@@ -470,15 +490,15 @@ fn main() -> int
 1000 with voucher GIFT-7
 ```
 
-A function without `self` belongs to the type and not to one value, so it is called with the name of the type: `Payment.cash(500)`.
+The functions `cash`, `card` and `voucher` have no parameter `self`. Such a function belongs to the type and not to one value. So you call it with the name of the type, as in `Payment.cash(500)`.
 
-The makers make the wrong payment unlikely and not impossible. A struct has no private fields, so somebody can still write a cash payment with a code. When that matters, or when the kinds hold more than a field or two, use an interface with a class per kind.
+A wrong payment is now unlikely, but still possible. A struct has no private fields, so somebody can still write a cash payment with a code. If that must not happen, use an interface with one class for each kind. Do the same if the kinds have more than one or two fields of their own.
 
 ### A class that checks its own values
 
-Some rules concern two fields together. A period of hire must not end before it starts. If every function that takes a period has to check that, one will forget.
+Some rules are about two fields together. For example, a period of hire must not end before it starts. If every function with a period as parameter has to check this, you will forget it in one of them.
 
-Put the check at the only door. `construct` runs when an object is made, so `Period(9, 12)` calls it with 9 and 12. A class that has one can be made in no other way, and its private fields have no other way to change.
+So check it once, when the period is made. The function `construct` of a class runs when an object is made. `Period(9, 12)` calls it with 9 and 12. If a class has a `construct`, you can make an object only in this way. And because the fields are private, other modules cannot change them later.
 
 ```anti
 //! name: period
@@ -531,46 +551,50 @@ fn main() -> int
 a hire cannot end at 9 when it starts at 12
 ```
 
-`hours` needs no check, and neither does any function that takes a `*Period`. If there is a period, it is a good one.
+The function `hours` needs no check, and neither does any other function that gets a `*Period`. If the period exists, `construct` has already checked it.
 
-The other doors are closed. These are the messages for a literal `Period { ... }` and for `period.end = 3`, both written in another module:
+Another module cannot avoid this check. Here somebody tried it with a literal `Period { ... }` and with `period.end = 3`, and got these errors:
 
 ```text
 ./src/com/example/rental.anti:5:10: error: `Period` has a `construct`, write `Period(...)`
 ./src/com/example/rental.anti:6:2: error: `end` is private to `com.example.rental.period`
 ```
 
-Private means private to the module, which is the file. So the promise holds only when the class stands in a file of its own. The code beside it in the same file can still write its fields. The price is that a `Period` is now a class, so it is passed as `*Period` and lies in no list by value. Do this for types with a rule. A `Hire` without one stays a struct.
+A private field is private to its module, and a module is one file. Other code in the same file can still change the field. So the check is only certain if the class is in a file of its own.
+
+There is also a disadvantage. `Period` is now a class, so you pass it as `*Period` and cannot store it directly in a list. So do this only for a type that has such a rule. A `Hire` has no rule of this kind and stays a struct.
 
 ## Functions
 
 ### One job
 
-A function has one job when its name says all of it. `parse_hire`, `cents_for` and `print_bill` pass. A function that needs "and" in its name, or a comment line that starts each part, is two functions.
+A function should do one job. You can test this with its name: the name should say everything the function does. `parse_hire`, `cents_for` and `print_bill` are good examples. If you need the word "and" in the name, you have two functions. The same is true if you want to write a comment above each part of the function.
 
-A useful split is between deciding and doing. `cents_for` decides: it takes values, gives a value and touches nothing else. `print_bill` does: it changes something outside. Functions that decide are the ones that tests reach without effort, so make them as large a share of the program as you can. [Logic apart from the outside world](#logic-apart-from-the-outside-world) comes back to this.
+It is useful to separate functions that calculate something from functions that change something. `cents_for` calculates: it gets values, returns a value and changes nothing else. `print_bill` changes something outside the function, because it prints.
 
-### What to take
+Functions that only calculate are the easiest to test. So try to put as much of your program as you can in such functions. The section [Logic apart from the outside world](#keep-calculations-apart-from-input-and-output) explains how.
 
-Take the least that the job needs. A function that needs a price takes an `int` and not the whole shop. The caller then needs no shop to use it, and neither does a test.
+### Choosing the parameters
 
-| The function | Takes |
+Give a function only the data it needs. If it needs a price, its parameter should be an `int` and not the whole shop. Then you can call it without having a shop, and so can a test.
+
+| The function | Type of the parameter |
 |---|---|
-| reads a number, a `bool`, an enum or a small struct | the value: `hours: int`, `hire: Hire` |
-| reads a text | `str`, which is 16 bytes that point to the letters, so no letters are copied |
-| reads many elements | a slice, `[]int`, which an array and a `List` both give |
+| reads a number, a `bool`, an enum or a small struct | the value itself: `hours: int`, `hire: Hire` |
+| reads a text | `str`. This is 16 bytes that refer to the letters, so no letters are copied |
+| reads many elements | a slice such as `[]int`, which you can get from an array and from a `List` |
 | changes a struct of the caller | a pointer: `hire: *Hire` |
-| reads or changes a class object | a pointer: `bike: *Bike` |
-| needs one ability of an object, whatever its type | an interface: `tariff: *Tariff` |
-| can do without the value | an optional, or a parameter with a default |
+| reads or changes an object of a class | a pointer: `bike: *Bike` |
+| needs one function of an object, whatever the type of the object is | an interface: `tariff: *Tariff` |
+| also works without the value | an optional, or a parameter with a default value |
 
-Three or more parameters of the same type are a trap. In `move(4, 7, 2)` nothing tells the reader, or the compiler, that two were swapped. Anti has no named arguments. Put the values in a struct, whose literal names each one. [Chapter 28]({{% relref "28-patterns" %}}) shows this for functions with many options.
+Be careful with three or more parameters of the same type. If you swap two numbers in `move(4, 7, 2)`, neither the reader nor the compiler notices it. Anti has no named arguments. Instead, put the values in a struct. When you write the struct, you write the name of each field. [Chapter 28]({{% relref "28-patterns" %}}) shows this for functions with many options.
 
 ### When to write keep
 
-A pointer or a text that a function takes is lent. The function uses it during the call, and afterwards it belongs to the caller as before. Most parameters are like that, and need no mark.
+When you pass a pointer or a text to a function, the function normally uses it only during the call. After the call it no longer has the pointer. Most parameters are like this, and you do not have to mark them.
 
-Some functions put the pointer away for later, such as `PriceList.add` above. The object must then outlive the call, and the caller has to know. The word `keep` tells it. When a function stores its parameter and says nothing, the compiler asks for the word:
+Some functions store the pointer to use it later. `PriceList.add` in the example above does that. Then the object must continue to exist after the call, and the caller has to know this. The word `keep` in front of the parameter says it. If your function stores a parameter that is not marked, the compiler gives an error:
 
 ```anti refused
 //! error: `tariff` is not marked `keep`, so `push` cannot store it
@@ -592,28 +616,30 @@ class PriceList
 }
 ```
 
-Read that message as a question about the design: should `add` store the object? If so, add `keep`. The compiler then refuses each caller that passes the address of a local variable. If not, you have found a mistake. [Chapter 11]({{% relref "11-ownership#the-rules-at-a-call" %}}) has the rules.
+Think about your design when you get this error. Should `add` really store the object? If so, write `keep`. From then on the compiler gives an error if a caller passes the address of a local variable. If `add` should not store it, you have found a mistake in your code. The rules are in [chapter 11]({{% relref "11-ownership#passing-pointers-to-a-function" %}}).
 
-`keep` says "stored" and does not say "deleted by me". `PriceList` deletes its tariffs, because its field is `own`. Another class may only point to them. The signature cannot tell the two apart, so a line of doc comment does: "Take over `tariff`, which must come from `alloc`."
+`keep` says that the function stores the pointer. It does not say who deletes the object. `PriceList` deletes its tariffs, because its field is marked with `own`. Another class could store the pointer without ever deleting the object. The caller cannot see this difference in the declaration. So write it in the doc comment, which is the comment with `///` above the function. The example has this one: "Take over `tariff`, which must come from `alloc`."
 
-### What to give back
+### Choosing the result
 
-| The result | Give back |
+| The result | What you return |
 |---|---|
 | is always there | the value: `-> int` |
-| may be absent, and that is normal | an optional: `find(number) -> ?*Bike` |
-| may be impossible, and the caller needs the reason | `-> Hire may fail` |
-| is a new class object | `-> *Shop`, from `alloc`, which the caller deletes |
-| is a new text | `-> str`, from `text.format`, which the caller deletes |
-| is two values that belong to the call alone | a tuple |
+| can be missing, and that is normal | an optional: `find(number) -> ?*Bike` |
+| can be impossible to make, and the caller needs to know why | `-> Hire may fail` |
+| is a new object of a class | `-> *Shop`, made with `alloc`. The caller deletes it |
+| is a new text | `-> str`, made with `text.format`. The caller deletes it |
+| is two values that are only used together right after the call | a tuple |
 
-The second and the third row are the hard choice. Ask what the caller would print. For "no bike has number 9" one word is enough, since the caller knows what it asked. That is `none`. For "the third field of line 12 is not a number" the caller needs a text. That is `may fail`.
+It can be difficult to choose between the second and the third line. Ask yourself what the caller would print. Suppose there is no bike with number 9. The caller already knows which number it asked for, so `none` tells it enough. But if the third field of line 12 is not a number, the caller needs a text that says so. Then use `may fail`.
 
-A pointer in the result has the same gap as `keep`. `find` gives a bike that stays the shop's, and `alloc`-making functions give one that the caller must delete. Both are `*Bike` in the signature. Say it in the doc comment, and name the makers for what they do: `make_`, `load_`, `copy_`.
+If a function returns a pointer, the declaration does not say who has to delete the object. The bike that `find` returns still belongs to the shop. But if a function makes a new object with `alloc`, the caller must delete it. Both have the type `*Bike`.
+
+So say in the doc comment which one it is. It also helps to start the name of a function that makes something new with `make_`, `load_` or `copy_`.
 
 ### Reading a signature
 
-With these habits, one line tells the caller almost everything:
+The signature of a function is the line with its name, its parameters and its result. If you follow the advice above, this line tells the caller almost everything:
 
 ```anti
 //! name: signatures
@@ -645,27 +671,29 @@ fn take_back(bike: *Bike) -> ?Hire
 }
 ```
 
-- `parse_hire` reads a text, stores nothing, and may refuse the text with a reason.
-- `cents_for` takes values and gives a value. It cannot change the hire of the caller.
-- `take_back` takes a pointer, so it changes the bike. It has a normal answer for a free one.
+- `parse_hire` reads a text. The parameter has no `keep`, so the function does not store the text for later. It can fail, and then it gives a reason.
+- `cents_for` gets values and returns a value. It has a copy of the hire, so it cannot change the hire of the caller.
+- `take_back` gets a pointer, because it changes the bike. The result `?Hire` shows that there may be no hire, and that this is normal.
 
-The doc comments add only what the types cannot say: that the customer is a view of the line, and what `none` stands for.
+The doc comments add only what the types cannot say. The first one says that the customer is a view of the line, so the line must exist as long as the hire. The last one says what `none` means.
 
 ## Errors as a part of the design
 
 ### An error or a bug
 
-Two different things are called an error in daily speech. Keep them apart, because they need opposite treatment.
+People use the word "error" for two different things. You have to handle them in opposite ways, so you need to know which of the two you have. In this chapter, an error is something that can go wrong in a correct program. A bug is a mistake in the program itself.
 
 | | An error | A bug |
 |---|---|---|
-| Example | the file is missing, the user typed `x` for a number | a function was called with a negative length |
-| Whose fault | nobody's, or the user's | the programmer's |
-| Will it happen in a finished program | yes | it should not |
-| Write | `fail` | `assert` |
-| Who deals with it | the caller, while the program runs | you, in the source |
+| Example | the file is missing, or the user typed `x` instead of a number | a function was called with a negative length |
+| Who caused it | nobody, or the user | the programmer |
+| Does it happen in a finished program | yes | it should not |
+| What you write | `fail` | `assert` |
+| Who handles it | the caller, while the program runs | you, by changing the source |
 
-`fail` gives the caller a choice. `assert` ends the program on the spot in a dev build, with the line, so you find the bug close to its cause. A release build has no asserts. So never use `assert` for something that a user can cause, because the check is gone in the program you ship.
+With `fail`, the caller can decide what to do. With `assert`, a dev build stops at once and shows the line. So you find the bug close to its cause.
+
+A release build contains no asserts. So never use `assert` for something that a user can cause. The check would be missing in the program that you give to the user.
 
 ```anti
 //! name: error_or_bug
@@ -716,20 +744,20 @@ a hire cannot take -2 hours
 a hire cannot take 9223372036854775807 hours
 ```
 
-The user's text is checked once, at the edge, by `parse_hours`. Behind that edge a negative number would be a bug, and `cents_for` asserts it.
+`parse_hours` checks the text of the user. This happens once, at the place where the text comes into the program. After that, a negative number can only be a bug, so `cents_for` uses an `assert` for it.
 
-The check has an upper end as well. Without `MOST_HOURS`, the last number would overflow in `cents_for`: the product does not fit into an `int`. A dev build stops there, and a release build goes on with a wrong price. So give each number that comes from outside a lowest and a highest value.
+`parse_hours` also checks that the number is not too large. Without `MOST_HOURS`, the last number of the example would cause an overflow in `cents_for`, because the result of the multiplication does not fit in an `int`. A dev build would stop there, and a release build would continue with a wrong price. So check both a lowest and a highest value for every number that comes from outside.
 
 ### Where to handle and where to pass on
 
-Handle an error in the function that can do something about it. Pass it on everywhere else. "Do something" means one of four things:
+Handle an error in the function that can do something about it. In all other functions, pass it on. There are four things a function can do about an error:
 
 - use another value, such as the default settings when there is no settings file
-- skip this part and go on, such as one bad line in a long file
-- try again, such as a file that another program holds
-- tell the user, which is the work of `main` or of the loop that reads the commands
+- skip this part and continue, such as one bad line in a long file
+- try again, such as with a file that another program is using
+- tell the user, which is the job of `main` or of the loop that reads the commands
 
-A function in the middle can do none of these. It writes `try` and has no more to say. It may add what it knows: the function that reads a number does not know the line, but its caller does.
+Most functions in the middle of a program can do none of these. They pass the error on with `try`. Such a function can add information to the message. For example, the function that reads a number does not know the number of the line, but the function that called it does.
 
 ```text
 parse_int      "the text is not an integer"
@@ -741,68 +769,68 @@ load_hires     "hires.txt, line 3: `x` is not an hour"
 main           prints it and ends with the status 1
 ```
 
-Each level adds one fact, and one level prints. A function that prints the error and also passes it on makes the user read it twice. A function that prints it and goes on as if nothing happened is worse, because its caller cannot know.
+Each function adds one fact, and only the last one prints the message. If a function prints the error and also passes it on, the user sees it twice. It is worse if a function prints the error and then continues as if nothing happened. Then its caller does not know that something went wrong.
 
-[Chapter 6]({{% relref "06-errors#try-and-handlers" %}}) has the forms of `try` and `catch`.
+[Chapter 6]({{% relref "06-errors#handling-an-error-with-try-and-catch" %}}) describes all forms of `try` and `catch`.
 
-### Texts that help
+### Helpful error messages
 
-The reader of an error text is a user who wants to go on with their work. A good text has up to three parts: where it is, what is there, and what would be right.
+The person who reads an error message wants to solve the problem and continue. So a good message has up to three parts: where the problem is, what the program found there, and what would be correct.
 
 | Instead of | Write |
 |---|---|
 | `invalid input` | `hires.txt, line 3: x is not an hour, write a number from 0 to 24` |
 | `error 2` | `hires.txt: No such file or directory` |
-| `parse_hire failed` | what the user can see, and no name of a function |
+| `parse_hire failed` | something the user can see, without the name of a function |
 
-Print it to the standard error with `io.eprintln`, and end with a status other than 0. A script that runs your program then sees that it failed, and its output holds no error text among the results.
+Print the message to the standard error with `io.eprintln`, and end the program with a status that is not 0. The status is the number that `main` returns to the system, and 0 means that everything went well. A script that runs your program can then see that it failed. The message also does not get mixed with the results of the program.
 
 ## Modules
 
 ### One file, one subject
 
-A module is one file. Its job is to hide something: how lines are parsed, how prices are computed, how the list of bikes is kept. A program of a hundred lines is fine in one file. Split it when you notice one of these:
+A module is one file. Other modules do not need to know how the code in it works. For example, one module knows how to read a line, another how to calculate a price, and a third how to store the bikes. A program of a hundred lines can be in one file. Split it when you notice one of these signs:
 
-- you scroll between two parts that never call each other
-- a class has private fields, and code in the same file writes them all the same
-- you want to test one part, and the file has only one `tests` block
+- You keep scrolling between two parts that never call each other.
+- A class has private fields, but other code in the same file changes them.
+- You want to test one part separately, but the file has only one `tests` block.
 
-Split by subject and not by kind. A file `types.anti`, a file `functions.anti` and a file `constants.anti` hide nothing, and each change touches all three. A file `prices.anti` holds the types, the constants and the functions of prices.
+Split a program by subject and not by the kind of code. Suppose you make the files `types.anti`, `functions.anti` and `constants.anti`. Then almost every change is a change in all three files. It is better to have a file `prices.anti` with the types, the constants and the functions for prices.
 
-### What is pub
+### What to make public with pub
 
-Everything is private to its module until you write `pub`. So begin with no `pub` at all, and add the word when another module needs the name. What is private can change without a look at the rest of the program. What is `pub` is a promise.
+Everything in a module is private until you write `pub` in front of it. So start without any `pub`, and add it when another module needs the name. You can change something private without looking at the rest of the program. When you change something that is `pub`, you may have to change every module that uses it.
 
-Fields deserve the same care. A `pub` field can be written by everybody. For a value that others only read, keep the field private and add a function that gives it.
+The same is true for fields. Every module can change a `pub` field. If others only need to read a value, keep the field private and write a function that returns it.
 
 ### Which way the imports go
 
-Two modules cannot import each other, and neither can three in a ring. The build refuses it and names the ring:
+Two modules cannot import each other. A longer circle, such as three modules that import each other in turn, is not allowed either. The build then stops with an error that names the modules:
 
 ```text
 anti: the imports form a cycle: com.example.rental.hires -> com.example.rental.shop -> com.example.rental.hires
 ```
 
-This is less of a limit than it seems, because it forces an order that helps. Put the modules in layers, and let each import only the layers below it:
+This rule also helps you, because it forces you to put your modules in an order. Think of them as layers. Each module imports only modules from the layers below it:
 
-| Layer | Module | Holds |
+| Layer | Module | What it contains |
 |---|---|---|
 | top | `rental.anti` | `main`: the arguments, the printing, the exit status |
-| | `hires.anti` | reads and writes the file of hires |
-| | `shop.anti` | `Shop` and `Bike`: who has what |
-| bottom | `prices.anti` | the tariffs, only numbers in and numbers out |
+| | `hires.anti` | the code that reads and writes the file with hires |
+| | `shop.anti` | `Shop` and `Bike`: who has which bike |
+| bottom | `prices.anti` | the tariffs, which are only calculations with numbers |
 
-The bottom layer knows nothing of the program around it. It is the part that changes least, and the part that another program can use.
+The module in the bottom layer does not depend on the rest of the program. It will probably change the least, and you can use it in another program too.
 
-When two modules do want each other, one of three moves resolves it:
+Sometimes two modules do seem to need each other. There are three solutions:
 
-- What both need goes into a third module below them.
-- The two are one subject, and belong in one file.
-- The lower one needs only an ability. It declares an interface, and the upper one implements it. [Chapter 28]({{% relref "28-patterns" %}}) does this for listeners.
+- Move the part that both need to a third module in a lower layer.
+- If the two modules are about the same subject, put them in one file.
+- If the lower module only needs to call a function of the upper one, let it declare an interface. The upper module then implements that interface. [Chapter 28]({{% relref "28-patterns" %}}) does this for listeners, which are objects that want to know when something changes.
 
 ### A layout for a project
 
-A project of some size looks like this. `anti new com.example.rental` writes the first two files, and you add the rest.
+This is how the files of a larger project can be arranged. `anti new com.example.rental` creates the first two files, and you add the others.
 
 ```text
 rental/
@@ -813,15 +841,15 @@ rental/
     src/com/example/rental/prices.anti   import com.example.rental.prices;
 ```
 
-The path of a file is the name of its module. The tests of a module stand at the end of its file, so there is no separate tree of tests. [Chapter 18]({{% relref "18-the-tool" %}}) describes the project file and the commands, and [chapter 29]({{% relref "29-a-whole-program" %}}) grows a project like this one from its first line.
+The path of a file determines the name of its module. The tests of a module are at the end of the same file, so you do not need a separate directory for tests. [Chapter 18]({{% relref "18-the-tool" %}}) describes the project file and the commands. In [chapter 29]({{% relref "29-a-whole-program" %}}) you build a project like this one from the first line.
 
-## Logic apart from the outside world
+## Keep calculations apart from input and output
 
-Four things make a function hard to test: input, output, the clock and random numbers. They give another answer on each run, or they put the answer where a test cannot see it.
+Four things make a function difficult to test: input, output, the clock and random numbers. With some of them the function gives a different result in each run. With others the result goes to a place where a test cannot read it.
 
 ### Before
 
-`warn_when_late` prints a warning for a bike that is out too long. It works, and yet nobody can test it.
+The function `warn_when_late` prints a warning if a bike is out for too long. It works, but you cannot test it.
 
 ```anti
 //! name: late_before
@@ -849,11 +877,11 @@ fn main() -> int
 bike 2 is 2 hours late
 ```
 
-Is a bike late after exactly eight hours? To find out, a test would have to wait, or change the clock of the computer, and then read the screen.
+Suppose you want to know whether a bike is late after exactly eight hours. A test would have to wait eight hours, or change the clock of the computer. Then it would have to read what is on the screen.
 
 ### After
 
-Cut the function where the outside comes in and where it goes out. The time comes in as a parameter. The answer goes out as a result. What is left between them is the logic.
+To solve this, remove the clock and the printing from the function. The time becomes a parameter, and the answer becomes the result. What is left is only the calculation.
 
 ```anti tested
 //! name: late_after
@@ -900,13 +928,17 @@ ok late_after.counts_the_hours_past_it
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-The caller reads the clock and prints: `let late = hours_late(from, time.wall());`. That line is so short that it needs no test. The question about eight hours is answered in the tests, and stays answered.
+The tests now call the function with any time they want. They show that a bike is not late after eight hours, and that it is one hour late after nine. If somebody changes this by accident, a test fails.
+
+The caller reads the clock with `let late = hours_late(from, time.wall());` and then prints the result. That line is so short that you do not need a test for it.
 
 ### The same for the other three
 
-- Input: let the logic take a `str` or a slice, and let `main` read the file. A test then writes its input as a literal. Chapter 29 does so.
-- Output: give back a value, as above. For a long text, take a `*text.Builder`, a text that grows. The program prints it at the end, and a test compares it. To write to the screen or to a file piece by piece, take a `*lang.Sink`, as [chapter 14]({{% relref "14-files-time-system" %}}) does.
-- Random numbers: take a `*random.Random`. The caller chooses the seed, the number that the row of random numbers grows from. The same seed gives the same row, so a test can count on it.
+You can do the same for input, output and random numbers:
+
+- Input: give the function a parameter of type `str` or a slice, and let `main` read the file. In a test you can then write the input as a literal. Chapter 29 does this.
+- Output: return a value, as in the example above. For a long text, use a parameter `*text.Builder`, which is a text that grows. The program prints the text at the end, and a test compares it. If you want to write to the screen or to a file piece by piece, use a parameter `*lang.Sink`, as in [chapter 14]({{% relref "14-files-time-system" %}}).
+- Random numbers: use a parameter `*random.Random`. The caller chooses the seed, which is the number that the random numbers are calculated from. The same seed always gives the same numbers, so a test knows what to expect.
 
 ```anti
 //! name: text_and_seed
@@ -939,40 +971,44 @@ fn main() -> int
 the same bikes: true
 ```
 
-`pick` touches neither the screen nor the clock. All it does stands in `first`, where a test can compare it with the text it expects.
+The function `pick` prints nothing and does not read the clock. It writes only to the text it was given, which is `first` or `second` here. The program calls `pick` twice with the same seed, 7, so both texts are equal. In the same way, a test can compare the text with the text it expects.
 
 ## Style
 
-Style is what lets another reader, or you in a year, read the program without decoding it.
+If all code is written in the same style, it is easier to read for other people. It is also easier for you when you read it again after a year.
 
 ### Layout
 
-Run `anti fmt`. It sets the tabs, the braces and the line breaks, so nobody discusses them. `anti check` tells whether a file is in form.
+Run `anti fmt`. It puts the tabs, the braces and the line breaks in the standard form, so you do not have to think about them. `anti check` tells you whether a file has that form.
 
 ### Names
 
-Types are written `LikeThis`, functions, variables and fields `like_this`, constants `LIKE_THIS`. The compiler does not check it, but the library and this guide keep to it.
+Write types `LikeThis`. Write functions, variables and fields `like_this`, and constants `LIKE_THIS`. The compiler does not check this, but the library and this manual follow it.
 
-- A function that does something is a verb: `add`, `print_bill`. One that gives a value may be the value: `free_count`, `hours_late`.
-- A function or variable of type `bool` is a claim: `is_free`, `has_hire`, `paid`.
-- A number has its unit in its name when the type does not say it: `cents`, `from_hour`, `timeout_ms`.
-- The further a name is from its use, the longer it is. `i` is fine in a loop of three lines, and not as a field.
+- For a function that does something, use a verb: `add`, `print_bill`. For a function that returns a value, you can use the name of the value: `free_count`, `hours_late`.
+- For a function or variable of type `bool`, use a name that is true or false: `is_free`, `has_hire`, `paid`.
+- For a number, put the unit in the name if the type does not show it: `cents`, `from_hour`, `timeout_ms`.
+- Use a longer name if it is used far from the place where it is declared. `i` is fine in a loop of three lines, but not as the name of a field.
 
 ### Constants
 
-Give a bare number a name when a reader would ask "why 8?". The name answers it, and a change happens in one place. `0`, `1` and `len / 2` need no name.
+If a reader would ask "why 8?", give the number a name. The name answers the question, and you can change the number in one place. `0`, `1` and `len / 2` need no name.
 
 ### Comments
 
-Write a doc comment, `///`, on what others use: what it gives, when it fails, who deletes the result. Inside a function, write why and not what. `// the shop closes at 18, so the last hour is not charged` helps. `// add one to count` does not. A comment that explains a confusing name is a request for a better name.
+Write a doc comment, which starts with `///`, for everything that others use. Say what it returns, when it fails, and who deletes the result.
+
+Inside a function, explain why the code does something. The code already shows what it does. So `// the shop closes at 18, so the last hour is not charged` helps the reader, and `// add one to count` does not. If you need a comment to explain an unclear name, choose a better name instead.
 
 ## A program improved in steps
 
-This section takes a program that works, more or less, and improves it. Its shape is common in a program that started as ten lines. A library charges for books and films that come back late. Each line of the input holds a member, what they borrowed and the number of days it is late.
+In this section you see a program that more or less works, and how to improve it in five steps. Many programs look like this one, because they started with ten lines and then grew.
 
-### The first shape
+A library asks for money when people bring back books and films too late. Each line of the input contains the name of the member, what they borrowed, and how many days it is late.
 
-The input is this text. In the program it stands as one literal, with `\n` for the end of each line:
+### The first version
+
+This is the input. In the program it is one literal, with `\n` for the end of each line:
 
 ```text
 ann;book;12
@@ -1038,17 +1074,17 @@ dan 2.0
 eve 0.0
 ```
 
-The program ran, so what is wrong? Three things are wrong in the output, and nobody was told:
+The program runs, but its output contains three mistakes, and nobody was told about them:
 
 - `cas 5.0` should be `5.00`.
-- `dan` borrowed a `flim`. Whatever is not a book is charged as a film.
-- `eve` pays nothing, because `x` counts as 0 days.
+- `dan` borrowed a `flim`, which is a typing mistake. The program treats everything that is not a book as a film, so dan has to pay.
+- `eve` pays nothing, because the program uses 0 days when it cannot read `x`.
 
-The shape is the reason they are hard to see. One function reads, decides, collects and prints. No piece of it can be tried alone.
+These mistakes are hard to find because of the way the program is written. One function reads the lines, calculates the fines, adds them up and prints them. You cannot try any of these parts separately.
 
-### Step 1: names for the things
+### Step 1: Give the values names
 
-The numbers 20, 50 and 500 and the texts `"book"` and `"film"` are knowledge of the library, hidden in the middle of a loop. Give them names, and give the decision a function.
+The numbers 20, 50 and 500 and the texts `"book"` and `"film"` are rules of the library. In the first program they are hidden in the middle of a loop. Give them names, and put the calculation in a function of its own.
 
 ```anti
 //! name: fines_names
@@ -1076,11 +1112,11 @@ fn fine(item: Item, days: int) -> int
 }
 ```
 
-The reason for the enum is `dan`. With a text, "everything else is a film" is one `else` away. With an enum there is no `flim`, so some function has to turn the text into an `Item`, and it has to decide what a bad text means. The mistake is now a question that the code must answer.
+The enum prevents the mistake with `dan`. With a text, one `else` was enough to treat everything else as a film. The enum has no value for `flim`. So you need a function that turns a text into an `Item`, and in that function you have to decide what happens with an unknown text.
 
-### Step 2: a type for a line, and errors
+### Step 2: Add a type for a line, and errors
 
-`p[0]`, `p[1]` and `p[2]` are the fields of a thing that has no name. Call it a `Loan`. Reading one can go wrong in three ways, so the function may fail.
+In the first program, `p[0]`, `p[1]` and `p[2]` are the three parts of a line. Together they describe one thing, but that thing has no name. Call it a `Loan`. Reading a loan can go wrong in three ways, so the function is marked with `may fail`.
 
 <!-- examples: context, docs-style:ignore
 ```anti
@@ -1125,13 +1161,15 @@ fn parse_loan(line: str) -> Loan may fail
 }
 ```
 
-The old program answered `x` with 0, because 0 was at hand. The new function does not know what to do about a bad line, and it says so. Its caller decides. A member should not be charged for a typing mistake of a colleague. So the program will report the line, skip it and go on.
+The first program turned `x` into 0 days and told nobody. The new function does not guess. If a line is wrong, it fails with a message, and its caller decides what to do.
 
-### Step 3: the right collection, and a result to give back
+In this program, a member should not have to pay because somebody at the library made a typing mistake. So the program will report the bad line, skip it and continue.
 
-Two lists that belong together, `names` and `sums`, can get out of step. Looking a name up walks over all of them. Both are the work of a `Map` from a member to a sum.
+### Step 3: Choose the right collection and return a result
 
-The loop then splits in two. `add_up` collects, the sums in the map and the complaints about bad lines in a text. `main` prints both. This is the whole program after the step:
+The first program has two lists, `names` and `sums`. The name at one place belongs to the sum at the same place. This goes wrong if you ever change one list and forget the other. And to find a name, the program has to search through the whole list. A `Map` from a member to a sum solves both problems.
+
+You can now also split the loop into two parts. `add_up` calculates: it puts the sums in the map and the messages about bad lines in a text. `main` prints both. This is the whole program after this step:
 
 ```anti
 //! name: fines_last
@@ -1242,15 +1280,17 @@ cas 5.00
 2 lines skipped
 ```
 
-The example prints everything to the standard output, so you can see it here. A real tool sends the complaints to the standard error with `io.eprint`, and gives 1 as its status when `skipped` is not 0.
+The output is now correct. The two bad lines are reported, and `cas` has `5.00`.
 
-`data` is marked `keep`, because the keys of the map are pieces of it. So the caller knows that `data` must stay as long as `sums`.
+The example prints everything to the standard output, so that you can see it here. A real program should print the messages about bad lines to the standard error with `io.eprint`. It should also end with status 1 if `skipped` is not 0.
 
-The program is more than twice as long as the first one. Count something else: the longest function has gone from 39 lines to 19, and each function can be read without the others. That is what you pay for and what you get.
+The parameter `data` is marked with `keep`, because the keys of the map are views of that text. So the caller knows that `data` must exist as long as `sums`.
 
-### Step 4: tests
+The program is now more than twice as long as the first one. But the longest function has 19 lines and no longer 39, and you can read each function without the others. You write more lines, and in return each part is easier to understand and to test.
 
-The rule about 500 cents is now one call away, and so is every bad line. Nothing has to be changed for the tests to reach them, which is the sign that the split was right.
+### Step 4: Add tests
+
+A test can now check the rule about 500 cents with one call. It can also check every kind of bad line. You do not have to change the program for that, which shows that it was split in the right places.
 
 <!-- examples: context, docs-style:ignore
 ```anti
@@ -1342,25 +1382,35 @@ ok fines_tested.bad_lines_are_refused
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-`refuses` stands beside the tests, since the block holds tests alone. It turns "it failed" into a `bool` that an `assert` can check. The call itself goes before the `assert`, because a release build drops an `assert` with all that stands in it. A call in a test that should not fail takes `catch fatal`: `let loan = parse_loan("ann;book;4") catch fatal;`.
+The function `refuses` is not a test, so it is outside the `tests` block, which can only contain tests. It returns `true` if `parse_loan` fails, and an `assert` can check that.
 
-Writing them raises a question that the first program never asked: what about `ann;book;-3`? `parse_loan` takes it, and the fine becomes -60 cents. A huge number of days is no better, because the product with 50 no longer fits into an `int`. One check of both ends answers the two. Decide what the library wants, write the test for it, watch it fail, and then add the check.
+The call of `refuses` is on a line of its own, before the `assert`. The reason is that a release build removes every `assert`, together with any call inside it. If a test calls a function that should not fail, use `catch fatal`: `let loan = parse_loan("ann;book;4") catch fatal;`.
 
-### Step 5: files
+Writing tests also makes you think of new questions. What should happen with `ann;book;-3`? At the moment `parse_loan` accepts it, and the fine becomes -60 cents. A huge count of days is also a problem, because the result of the multiplication by 50 does not fit in an `int`.
 
-At this size one file is fine. Suppose the program grows a command that sends letters. Then the subjects part: `loans.anti` with `Item`, `Loan` and the parsing, `fines.anti` with the amounts, and the main module with `add_up` and the printing. `fines.anti` imports `loans.anti`, the main module imports both, and nothing points back. Because the functions already are apart, the step is a move of text and a few times `pub`.
+You can solve both with one check for a lowest and a highest number. First decide what the library wants. Then write the test, run it and see it fail. After that, add the check.
 
-The order of the five steps is worth keeping for programs of your own. Name the numbers. Name the things. Let the errors speak. Give the data its right home. Then test, and split.
+### Step 5: Split it into files
+
+A program of this size can stay in one file. But suppose it also has to send letters. Then you can split it by subject:
+
+- `loans.anti` contains `Item`, `Loan` and the functions that read a line.
+- `fines.anti` contains the amounts, and it imports `loans.anti`.
+- The main module contains `add_up` and the printing, and it imports both.
+
+No module imports a module above it, so there is no circle. The functions are already separate, so you only have to move them and write `pub` in a few places.
+
+You can use these five steps in the same order for your own programs. First give names to the numbers. Then make types for the things. Report errors instead of guessing. Choose the right collection for the data. Finally write the tests and split the program into files.
 
 ## Questions before you write
 
-Ten minutes with these questions save an afternoon:
+Take ten minutes to answer these questions before you write a program. It can save you an afternoon.
 
-1. What are the things, and who owns each one?
-2. Which of them change and are pointed to? Those are classes. The rest are structs and enums.
-3. Which states make no sense, and which type rules them out?
-4. Which functions only decide? Can each be called with values that a test writes down?
-5. What can a user get wrong, and what does the program say then?
-6. Which file would another program want to use? It imports nothing from the rest.
+1. What are the things, and who owns each of them?
+2. Which things change while other things point to them? Make those classes. Make the rest structs and enums.
+3. Which data would make no sense, and which type can prevent it?
+4. Which functions only calculate something? Can a test call each of them with values that you write in the test?
+5. What can a user do wrong, and what does the program say then?
+6. Which file could another program use too? That file should not import anything from the rest of your program.
 
-[Chapter 28]({{% relref "28-patterns" %}}) continues with ready answers to problems that come back in many programs.
+[Chapter 28]({{% relref "28-patterns" %}}) continues with solutions for problems that you will meet in many programs.

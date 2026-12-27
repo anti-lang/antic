@@ -153,7 +153,7 @@ objects = ["lib/linux/blur.o"]
 - `objects` are compiled objects and archives, which the link takes as they stand. A thin archive is refused.
 - `[c.<target>]` replaces `compiler`, `flags` and `objects` for one target, key by key. The `compiler` and the `objects` of `[c]` serve the host alone, and its `flags` serve every target.
 
-Every path starts from the directory of the project. [Chapter 17]({{% relref "/developers-guide/17-c-interop" %}}#c-code-of-your-own-project) shows an example and the rules of the build.
+Every path starts from the directory of the project. [Chapter 17]({{% relref "/developers-guide/17-c-interop" %}}#c-code-in-your-own-project) shows an example and the rules of the build.
 
 A version constraint has one of three forms.
 

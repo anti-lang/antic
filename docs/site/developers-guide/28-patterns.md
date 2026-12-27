@@ -1,51 +1,57 @@
 ---
 title: "Patterns"
-description: "Ready answers to problems that come back in many programs, each a complete program with its cost."
-summary: "Nineteen small programs for returning problems: trees, graphs, state machines, listeners, a cache, undo, a parser, a table of commands, a queue of work and more. Then the habits of Java, Python, C and C++ that do not fit Anti."
+description: "Solutions for problems that you meet in many programs, each with a complete program and its cost."
+summary: "Nineteen solutions for common problems, each with a complete program: trees, graphs, state machines, listeners, a cache, undo, a parser, a table of commands, a queue of work and more. Then the habits from Java, Python, C and C++ that do not work well in Anti."
 date: 2026-12-26T12:00:00+01:00
-lastmod: 2026-12-26T12:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 280
 tags: [compilers, programming-languages]
 keywords: ["anti", "patterns", "tree", "graph", "state machine", "listener", "cache", "undo", "parser", "closure"]
 ---
 
-Some problems come back in every second program. A folder holds folders. A window wants to know when a value changes. A user wants to undo. This chapter has an answer for each, as a complete program that you can copy and change.
+Some problems come up in many programs. A folder contains other folders. A window must be told when a value changes. A user wants to undo a step. A pattern is a known solution for such a problem. This chapter shows nineteen patterns, each with a complete program that you can copy and change.
 
-Every pattern has the same parts: the problem, the program, how it works, and then three lines. "Take it" says when it fits. "Cost" says what it uses. "Avoid" names the mistake that people make with it.
+Every pattern has the same parts. You first read what the problem is, then you see the program, and then you read how it works. At the end there are three points:
+
+- **When to use it**: the situations that the pattern is meant for.
+- **Cost**: how much memory and work it takes.
+- **Avoid**: a common mistake with this pattern.
+
+The costs mention two kinds of memory. The heap contains the memory that you reserve with `alloc`, and that the program must free again. The stack contains the variables of the functions that are running, and it needs no such work.
 
 | You want to | Pattern |
 |---|---|
-| keep objects of different types in one list | [A list of several kinds](#a-list-of-several-kinds) |
-| store things inside things, such as folders | [A tree with parents](#a-tree-with-parents) |
-| store things that refer to each other in any way | [A graph by index](#a-graph-by-index) |
-| find an object by its name, and remove it again | [An index by name](#an-index-by-name) |
-| point to something that may be gone | [A number in place of a pointer](#a-number-in-place-of-a-pointer) |
+| keep objects of different types in one list | [A list of several kinds](#a-list-with-objects-of-different-types) |
+| store things inside other things, such as folders | [A tree with parents](#a-tree-with-parents) |
+| store things that can refer to each other in any way | [A graph by index](#a-graph-by-index) |
+| find an object by its name, and be able to remove it | [An index by name](#an-index-by-name) |
+| refer to an object that may be deleted in the meantime | [A number in place of a pointer](#using-a-number-instead-of-a-pointer) |
 | allow only certain steps, in a certain order | [A state machine](#a-state-machine) |
-| run the caller's code for each element | [A callback during the call](#a-callback-during-the-call) |
-| tell others that something happened | [Events as values](#events-as-values) and [Listeners](#listeners) |
-| not compute the same thing twice | [A cache](#a-cache) |
-| take a change back | [Undo and redo](#undo-and-redo) |
-| read a formula or a small language | [A parser by descent](#a-parser-by-descent) |
-| run a function by its name | [A table of commands](#a-table-of-commands) |
-| read settings that have defaults | [Settings of a user]({{% relref "14-files-time-system#settings-of-a-user" %}}) in chapter 14 |
+| run code of the caller for each element | [A callback during the call](#passing-a-function-to-a-function) |
+| tell other parts of the program that something happened | [Events as values](#events-as-values) and [Listeners](#listeners) |
+| avoid computing the same result twice | [A cache](#a-cache) |
+| let the user undo a change | [Undo and redo](#undo-and-redo) |
+| read a formula or a small language | [A parser by descent](#a-parser-for-formulas) |
+| run a function when the user types its name | [A table of commands](#a-table-of-commands) |
+| read settings that have default values | [Settings of a user]({{% relref "14-files-time-system#settings-of-a-user" %}}) in chapter 14 |
 | pass many options to a function | [Options in a struct](#options-in-a-struct) |
-| let several threads work through a pile | [A queue of work](#a-queue-of-work) |
-| close or free something, whatever happens | [A resource that always closes](#a-resource-that-always-closes) |
-| put a text together from parts | [Building a text](#building-a-text) |
-| total or list things per group | [Sort and group](#sort-and-group) |
-| use an object of a C library | [A handle of C](#a-handle-of-c) |
-| know which of your habits to drop | [Habits from other languages](#habits-from-other-languages) |
+| divide many tasks over several threads | [A queue of work](#a-queue-of-work) |
+| close or free something, even when an error occurs | [A resource that always closes](#a-resource-that-always-closes) |
+| build a text from parts | [Building a text](#building-a-text) |
+| calculate a total or make a list for each group | [Sort and group](#sort-and-group) |
+| use an object of a C library | [A handle of C](#an-object-of-a-c-library) |
+| know which of your habits do not work in Anti | [Habits from other languages](#habits-from-other-languages) |
 
-Two words come back often. An object **owns** another when it deletes it at its own end. It **borrows** another when it only points to it, and somebody else deletes it. [Chapter 25]({{% relref "25-memory-model" %}}) explains both from the start.
+This chapter often uses two words, own and borrow. An object owns a second object if it deletes that object when it is destroyed itself. An object borrows a second object if it only has a pointer to it, and other code deletes it. [Chapter 25]({{% relref "25-memory-model" %}}) explains both words from the beginning.
 
-If you come from Java or Python, read [Habits from other languages](#habits-from-other-languages) first. Those tables are short, and they save the most time.
+If you come from Java or Python, read [Habits from other languages](#habits-from-other-languages) first. It has short tables that show what you do differently in Anti.
 
 ## Structures of objects
 
-### A list of several kinds
+### A list with objects of different types
 
-A page consists of headings, bills, and later of other parts. One list has to hold them all, in order.
+A page consists of headings and bills, and later you may add other kinds of parts. You want one list that contains all these parts in the order of the page.
 
 ```anti
 //! name: blocks
@@ -117,17 +123,19 @@ soup       420
 tea        200
 ```
 
-An interface names what every part can do. The list holds pointers to the interface, so it does not care which class is behind each. `delete_all` deletes the parts at the end of `main`. In a class, a field `own parts: List<*Block>` does the same without a line.
+The interface `Block` says what every part of a page must be able to do: write itself. `Heading` and `Bill` both implement it. The list `page` contains pointers to `Block`, so it can contain objects of both classes. The loop in `main` calls `block.write`, and the program runs the function of the right class.
 
-- Take it when the kinds carry different data, or when new kinds will come.
-- Cost: one block of the heap per object, and 16 bytes per element of the list. A call goes through a table of functions.
-- Avoid asking a part for its type and acting on the answer. A new kind then needs a change in every such place. Add a function to the interface.
+The line with `delete_all` deletes all the parts at the end of `main`. If the list is a field of a class, you can write `own parts: List<*Block>` instead. The parts are then deleted together with the object, and you do not have to call `delete_all`.
 
-[Chapter 27]({{% relref "27-designing-programs#enum-or-interface" %}}) compares this with an enum.
+- When to use it: the kinds contain different data, or you expect to add new kinds later.
+- Cost: one block of heap memory for each object, and 16 bytes for each element of the list. For each call, the program looks up the function in a table.
+- Avoid asking a part for its type and then choosing what to do. If you add a new kind, you would have to change every place that does this. Add a function to the interface instead.
+
+[Chapter 27]({{% relref "27-designing-programs#enum-or-interface" %}}) compares this pattern with an enum.
 
 ### A tree with parents
 
-A folder holds folders, and each knows the folder it is in.
+A folder contains other folders. Each folder also knows in which folder it is, so that it can write its full path.
 
 ```anti
 //! name: folders
@@ -197,9 +205,11 @@ music ------> rock ---------> live
      parent           parent
 ```
 
-The two directions are not equal. The way down is `own`, so a folder ends its children. The way up is a plain pointer. If both owned, each would delete the other. The pointer up is safe, because a child never outlives the folder that owns it.
+The drawing shows that there are pointers in two directions, and they are different. The pointers down are in the `own` field `children`, so a folder deletes its children when it is destroyed. The pointer up, `parent`, is a normal pointer that owns nothing. If both directions were marked `own`, each folder would delete the other one. The pointer up is safe because a folder deletes its children, so a child is never there longer than its parent.
 
-`add` writes `keep self`, since the child stores the address of the folder. That has a result for the root. It must come from `alloc`, because a root in a local variable is refused:
+The function `add` is declared with `keep self`. The word `keep` says that a function stores the address it receives, so that the address is still used after the call. Here the new child stores the address of the folder in its field `parent`.
+
+This has a consequence for the first folder, the root. You must make it with `alloc`. A local variable no longer exists when its block ends, so the compiler does not let you store its address:
 
 ```anti refused
 //! error: `&root` refers to the local `root`, which ends at line
@@ -225,13 +235,15 @@ fn main() -> int
 }
 ```
 
-- Take it for anything that is inside one other thing: folders, menus, parts of a document.
-- Cost: one block per node, and one more for the list of a node that has children.
-- Avoid `own` on the way up. And leave the parent out when nothing asks for it, since it is one more pointer to keep right when a node moves.
+- When to use it: every thing is inside exactly one other thing. Examples are folders, menus and the parts of a document.
+- Cost: one block of heap memory for each node, where a node is one element of the tree. A node with children needs one more block for its list.
+- Avoid `own` on the pointer up. Also leave the pointer to the parent out if you do not need it, because you must update it each time a node moves.
 
 ### A graph by index
 
-Stations of a metro are joined in any direction, in rings too. No station is inside another, so there is no natural owner among them. The network owns them all, and a station names its neighbours by their index in that list. A station holds a `List`, so it is a class, and the network holds it by pointer.
+The stations of a metro can be connected in any way, also in a ring. Things that are connected like this are called a graph. No station is inside another station, so you cannot say that one station owns another. In this program the network owns all stations. A station refers to its neighbours by their index in the list of the network.
+
+`Station` contains a `List`, so it must be a class. The network therefore has a list of pointers to stations.
 
 ```anti
 //! name: metro
@@ -320,15 +332,17 @@ Airport: 2 stops
 Old Town: no way
 ```
 
-Because a station holds numbers and no pointers, a ring is no problem, and at the end each station is deleted once. `stops` walks outward from the start, one ring of neighbours after the other. This walk is called a breadth-first search.
+A station stores numbers and no pointers to other stations. A ring of stations is therefore no problem. When the network is destroyed, it deletes each station once.
 
-- Take it when things refer to each other and nobody can say who owns whom.
-- Cost: 8 bytes per direction of a connection, and a step through the list for each hop.
-- Avoid removing a station from the middle of the list. Every index behind it would then name another station. When things come and go, take the pattern [A number in place of a pointer](#a-number-in-place-of-a-pointer).
+The function `stops` counts the stops between two stations. It first visits the start, then all its neighbours, then the neighbours of those, and continues until it finds the destination. This way of searching is called a breadth-first search. The list `distance` remembers which stations were already visited. If a station cannot be reached, as `Old Town` here, the function returns `none`.
+
+- When to use it: things refer to each other, and you cannot say which one owns which.
+- Cost: 8 bytes for each direction of a connection. Each step to a neighbour reads the list of stations once.
+- Avoid removing a station from the middle of the list. All stations after it would get another index, so the stored numbers would refer to the wrong stations. If things are often added and removed, use the pattern [A number in place of a pointer](#using-a-number-instead-of-a-pointer).
 
 ### An index by name
 
-A club finds its members by name, adds them and removes them. The names come from input that does not live long.
+A club must be able to find its members by name, add them and remove them. The names come from input, such as a file, and the memory of that input is freed long before the club is.
 
 ```anti
 //! name: members
@@ -398,17 +412,19 @@ by_name:   key ---------+
              Member    name: "ann"     the member owns this text
 ```
 
-A map does not copy its keys. So the name needs an owner, and that is the member. The key is a view of the name in the member. When a member goes, first its entry leaves the map and then the member is deleted, name and all.
+A map does not copy its keys. It only stores the address and the length of the text, so other code must own that text. In this program the member owns it. `text.copy(name)` makes a copy of the name for the new member, and `self.by_name.set(member.name, member)` uses that same text as the key.
 
-The map is a plain field, and `destruct` deletes the members. An `own` map would delete its keys as well, and then each name would be deleted twice. The name is private, because a change of it would leave the map with a wrong key.
+To remove a member, the program first removes the entry from the map. Then it deletes the member, and its name is deleted with it.
 
-- Take it when objects are looked up by a text and also removed.
-- Cost: one block for the member and one for its name. A lookup takes the same time in a small and in a large club.
-- Avoid an `own` map with copied keys when entries are removed. `remove` gives back the value alone. The copy of the key is then out of reach, and its memory is lost. For a map that only grows, that form is shorter, as [chapter 16]({{% relref "16-collections" %}}) shows.
+The map is a normal field without `own`, and the function `destruct` deletes the members. If the map were marked `own`, it would also delete its keys. Each name would then be deleted twice, once by the map and once by its member. The field `name` is private for another reason. If other code changed the name, the map would still have the old key.
 
-### A number in place of a pointer
+- When to use it: you look objects up by a text, and you also remove them.
+- Cost: one block of heap memory for the member and one for its name. Finding a member takes about the same time in a small club as in a large one.
+- Avoid an `own` map with copied keys if you remove entries. The function `remove` returns only the value. Nothing points to the copy of the key any more, so its memory can never be freed. If you only add entries, an `own` map is shorter. [Chapter 16]({{% relref "16-collections" %}}) shows this.
 
-A tower aims at an enemy. Another tower removes that enemy. A pointer in the first tower would now lead to memory that belongs to nobody, and reading it is a grave mistake.
+### Using a number instead of a pointer
+
+In a game, two towers aim at the same enemy. The first tower destroys the enemy, and the enemy is deleted. If the second tower had a pointer to the enemy, that pointer would now refer to memory that was freed. Reading that memory is a serious mistake, because it can contain anything.
 
 ```anti
 //! name: tickets_by_id
@@ -478,17 +494,19 @@ hit the troll
 the target is gone, look for another
 ```
 
-The tower holds a number, the id. To use it, it asks the world, and the answer may be `none`. So the question "is it still there?" cannot be forgotten. The world hands out each number once. An old number therefore never names a new enemy.
+A tower stores only a number, the id of its target. Each time the tower needs the enemy, it asks the world with `world.find`. The result is an optional value, because the enemy may be gone. The compiler makes you check for `none`, so you cannot forget to ask whether the enemy still exists. In the output, the first tower hits the troll and the second one finds that its target is gone.
 
-- Take it when an object can go away while others still refer to it: enemies, open documents, sessions of users.
-- Cost: one block per enemy, and a lookup in the map for each use. When many come and go and nobody refers to them by number, a pool of [chapter 26]({{% relref "26-choosing-memory#things-that-come-and-go" %}}) is faster and allocates nothing.
-- Avoid storing the pointer that `find` gave. It is good until the next change of the world. Keep the number and ask again.
+The world never uses the same number twice. An old number can therefore never refer to a new enemy.
+
+- When to use it: an object can be deleted while others still refer to it. Examples are enemies, open documents and the sessions of users.
+- Cost: one block of heap memory for each enemy, and a search in the map each time you use the number. If many objects come and go and nothing refers to them by number, use a pool. A pool is faster and reserves no memory for each new object. [Chapter 26]({{% relref "26-choosing-memory#objects-that-are-made-and-destroyed-all-the-time" %}}) shows one.
+- Avoid storing the pointer that `find` returned. The next change of the world may delete the enemy, and then the pointer is no longer valid. Store the number and call `find` again.
 
 ## Behaviour
 
 ### A state machine
 
-A parcel is packed, then on the way, then delivered. Some events make sense in one state and not in another.
+A parcel is first packed, then it is on the way, and then it is delivered. At each moment only some events are possible. For example, a parcel that is not on the way cannot be delivered. A program that has a fixed set of states, with rules for going from one to the next, is called a state machine.
 
 ```anti
 //! name: parcel
@@ -541,17 +559,17 @@ OnTheWay -> Delivered
 Refused makes no sense when Delivered
 ```
 
-The two enums name all states and all events. One function, `next`, holds every rule. It changes nothing, so a test can call it for each pair. `none` means "not in this state", and the caller decides whether that is an error.
+The enum `State` lists all states and the enum `Event` lists all events. All the rules are in one function, `next`. It receives a state and an event and returns the new state. If the event is not possible in that state, it returns `none`, and the caller decides whether that is an error. The function changes nothing, so a test can call it with every combination of state and event.
 
-There is no `else` in the `switch`. A new state is then a compile error until `next` says what happens in it. The arm for `Delivered` and `Returned` is empty on purpose, and says that these are the ends.
+The `switch` has no `else`, and that is useful. If you add a state to the enum, the compiler gives an error until you handle the new state in `next`. The block for `Delivered` and `Returned` is empty on purpose. It shows that nothing can happen after these two states.
 
-- Take it when you find two or more `bool` fields such as `started` and `finished`. Four combinations exist, and only three make sense.
-- Cost: 4 bytes for the state, and no memory from the heap.
-- Avoid changing the state in more than one place. Everybody calls `next`.
+- When to use it: an object has two or more `bool` fields such as `started` and `finished`. Two such fields give four combinations, but only three of them make sense.
+- Cost: 4 bytes for the state. No heap memory is reserved.
+- Avoid changing the state in more than one place. All code must use `next`, so that the rules are always checked.
 
-### A callback during the call
+### Passing a function to a function
 
-A callback is a function that you hand to another one, which calls it. Here a hall calls the caller's code for each free seat.
+A callback is a function that you pass to another function, which then calls it. In this program, the function `each_free` of a hall calls a callback for each seat that is free.
 
 ```anti
 //! name: visit
@@ -606,9 +624,11 @@ row 2, seat 2 is free
 row 2, seat 3 is free
 ```
 
-`for seat in &self.seats` gives the address of each seat, because of the `&`. So a change through `seat` changes the hall and not a copy.
+The loop in `each_free` is written as `for seat in &self.seats`. Because of the `&`, `seat` is the address of the seat in the hall. A change through `seat` therefore changes the hall itself. Without the `&` you would get a copy.
 
-The function in the braces is written on the spot, and it uses `wanted` of `main` directly. Such a function is called a closure. It reads and changes the variables around it, and it does not copy them. That is safe because of one rule: a closure may stand only as an argument of a call. It cannot be stored or returned, so it never outlives those variables.
+In `main`, the callback is written directly in the call: `fn(seat) { ... }`. Such a function is called a closure. The first closure takes four seats, and it counts down with the variable `wanted` of `main`. A closure can read and change the variables around it. It does not copy them.
+
+This is safe because of one rule: you can write a closure only as an argument of a call. You cannot store it or return it, so it is never used after those variables are gone. The compiler refuses this program, which stores a closure in a field:
 
 ```anti refused
 //! error: a function literal stands as an argument
@@ -625,15 +645,20 @@ fn main() -> int
 }
 ```
 
-For code that is kept for later there are two forms. A field of a function type holds a named function, which has no variables around it. [A table of commands](#a-table-of-commands) uses that. When the kept code needs data, make it an object behind an interface, as [Listeners](#listeners) does. The fields of the object take the place of the variables around a closure.
+If you want to keep code and run it later, you have two possibilities:
 
-- Take it to walk, to sort, to filter: whenever the called function is done with your code at the end of the call.
-- Cost: nothing from the heap. The closure itself is 16 bytes in the frame, and 8 for each variable it uses.
-- Avoid it where a loop does the work. For one list that you can reach, `for` is shorter.
+- Use a field with a function type, and store a named function in it. A named function does not use variables of another function. [A table of commands](#a-table-of-commands) does this.
+- If the code also needs data, make an object that implements an interface, as [Listeners](#listeners) does. You put the data in the fields of the object, where a closure would use the variables around it.
+
+The three points of this pattern:
+
+- When to use it: visiting, sorting or filtering elements, and every other case where the function no longer needs your code after it returns.
+- Cost: no heap memory. A closure takes 16 bytes on the stack, and 8 bytes for each variable it uses.
+- Avoid it if a loop is enough. If you can reach the list directly, a `for` is shorter.
 
 ### Events as values
 
-A game changes its state, and three parts must hear of it: the sound, the screen and the log. The game should not know about any of them.
+In a game, a player scores a point. Three other parts of the program need to know this: the sound, the screen and the log. The code of the game itself should not have to know these three parts.
 
 ```anti
 //! name: events
@@ -725,15 +750,17 @@ screen: player 0 wins
 log: 1 0
 ```
 
-The match writes down what happened, as small values in a list. The loop takes each one out and hands it to every part. A fourth part is one more line there. Nobody holds a pointer to anybody, so nothing can be left pointing at an object that is gone. A test reads the events and needs neither sound nor screen.
+The class `Match` does not call the other parts. It only adds a small value to the list `events` that says what happened. The loop in `main` takes the events out of the list one by one, and passes each event to `sound`, `screen` and `log`. If you want a fourth part, you add one line to that loop.
 
-- Take this first, before listeners. Any program with a main loop can use it.
-- Cost: 16 bytes per event, in a list that keeps its room. `remove(0)` moves the events behind it, which is nothing for a handful. For thousands per turn, walk the list and `clear()` it.
-- Avoid putting pointers into the events, because that brings the problem back. Use a number that names the thing.
+None of the parts has a pointer to another part. It can therefore not happen that a part uses an object that was already deleted. It is also good for testing. A test can read the events without playing sound or drawing on the screen.
+
+- When to use it: try this pattern first, before you use listeners. It fits every program with a main loop.
+- Cost: 16 bytes for each event. The list keeps its memory and uses it again. `remove(0)` moves all the events after the first one, which costs almost nothing for a handful of events. If there are thousands in each round, go through the list with a `for` and call `clear()` afterwards.
+- Avoid pointers in the events, because an event can then refer to an object that was deleted. Use a number that identifies the object.
 
 ### Listeners
 
-Sometimes the others must hear of it at once, and there is no main loop to ask. Then an object keeps a list of who wants to know.
+Sometimes other objects must be told about a change immediately, and there is no main loop that can read events. In that case an object can keep a list of the objects that want to be told. These objects are called its listeners.
 
 ```anti
 //! name: listeners
@@ -817,26 +844,30 @@ alarm: 200 is over 180
 alarm: 230 is over 220
 ```
 
-`keep self` in the `construct` says that somebody stores the address of the new alarm: the oven does. So an alarm must stay at one address, and it comes from `alloc`. The `listen` stands last, when the fields have their values.
+The function `construct` of `Alarm` is declared with `keep self`, because the address of the new alarm is stored: the oven puts it in its list. The alarm must therefore stay at the same address, and you make it with `alloc`. The call of `oven.listen` is the last line of `construct`. At that point all fields of the alarm have a value.
 
-The danger is a listener that ends while the oven still points to it. If nobody told the oven, the next `set` calls a function of a deleted object. Neither the compiler nor the oven can see that. A run with the memory checks does, and this is the start of its report for a program without `unlisten`:
+In `main`, the first `oven.set(200)` is above the limit of `low` but not above the limit of `high`, so you see one message. Then `low` is deleted. The call `oven.set(230)` reaches only `high`, and that is the second message.
+
+The danger of this pattern is a listener that is deleted while the oven still has a pointer to it. The next call of `set` would then call a function of a deleted object. The compiler cannot detect this mistake, and neither can the oven. The memory checks find it when the program runs. This is the start of their report for a version of the program without `unlisten`:
 
 ```text
 ==56990==ERROR: AddressSanitizer: heap-use-after-free on address 0x602000000138
 READ of size 8 at 0x602000000138 thread T0
 ```
 
-So the pattern ties the two ends together. The alarm enters itself in its `construct` and removes itself in its `destruct`. No caller can forget either.
+The words `heap-use-after-free` say that the program used heap memory after it was freed.
 
-The oven must live longer than its alarms, because each alarm calls it at the end. `main` makes the oven first and deletes it last. A `defer` runs in the reverse order, which gives exactly that.
+The pattern prevents this mistake. The alarm adds itself to the list in `construct`, and it removes itself in `destruct`. Both happen automatically, so the code that uses an alarm cannot forget them.
 
-- Take it when the reaction cannot wait, or when the listeners come and go on their own.
-- Cost: 16 bytes per listener and one call through a table for each.
-- Avoid adding or removing a listener inside `warmed`. The list would change while `set` walks it, and a dev build stops the program there. Note the wish in a field and do it after the walk.
+The oven must exist longer than its alarms, because each alarm calls the oven when it is destroyed. For this reason `main` makes the oven first. A statement after `defer` runs at the end of the block, and several of them run in reverse order. The oven is therefore deleted last.
+
+- When to use it: the reaction cannot wait, or listeners are added and removed at any time.
+- Cost: 16 bytes for each listener, and for each listener one call through a table of functions.
+- Avoid adding or removing a listener inside `warmed`. This would change the list while the loop in `set` goes through it, and a dev build then stops the program. Store in a field what you want to do, and do it after the loop.
 
 ### A cache
 
-Some answers take long to get, and the same question comes again. Keep the answers. The simple case, with numbers, is in [chapter 26]({{% relref "26-choosing-memory#a-cache" %}}). Here the answers are texts, so somebody has to own them. A program reads small files again and again:
+Some results take a long time to get, and the program needs the same result more than once. You can then store the results and use them again. This is called a cache. [Chapter 26]({{% relref "26-choosing-memory#a-cache" %}}) shows a cache with numbers. In this program the results are the contents of files. They take up memory, so an object must own them. The program reads the same small files many times:
 
 ```anti
 //! name: cache
@@ -889,15 +920,19 @@ fn main() -> int
 35 bytes given, 1 file read
 ```
 
-`bytes_of` looks in the map first and reads only when it finds nothing. The `own` map deletes its keys and its values, so the key is a copy that the map may delete. The limit belongs to the pattern, since a map without one grows as long as the program runs. A full cache is emptied with `delete_all`, which frees what it holds. `clear()` would lose it.
+The function `bytes_of` first looks in the map. Only if it finds nothing there, it reads the file and stores the bytes. In the output you see that the program asked for the file five times, and that it was read once.
 
-- Take it after you have measured that getting the answer is what takes the time. [Chapter 21]({{% relref "21-performance#finding-what-is-slow" %}}) shows how.
-- Cost: a block for each key and each answer, and three blocks for the map.
-- Avoid caching an answer that depends on more than the question. When `page.txt` changes, this cache keeps giving the old text.
+The map is marked `own`, so it deletes its keys and its values. A key must therefore be a text that the map may delete. That is why the program stores `text.copy(path)`.
+
+A cache needs a limit, because otherwise it grows as long as the program runs. Here the limit is `MOST_FILES`. When the cache is full, `delete_all` empties the map and frees all the texts and bytes in it. The function `clear()` would only remove the entries. Their memory would then never be freed.
+
+- When to use it: you measured your program, and getting the result is the part that takes the time. [Chapter 21]({{% relref "21-performance#finding-what-is-slow" %}}) shows how to measure.
+- Cost: one block of heap memory for each key and one for each result, and three blocks for the map.
+- Avoid a cache for a result that can change while the question stays the same. If the content of `page.txt` changes, this cache still returns the old content.
 
 ### Undo and redo
 
-A user changes cells of a sheet and wants to go back, step by step.
+A user changes the cells of a sheet, and wants to undo these changes one by one.
 
 ```anti
 //! name: undo
@@ -970,13 +1005,15 @@ undo  5 0 0
 redo  5 7 0
 ```
 
-Each change is written down with the value before and the value after. `undo` moves the last change from one list to the other, and `redo` moves it back. A new change empties the second list, since what was undone no longer follows from what is there.
+For each change, the program stores the number of the cell, its value before the change and its value after it. `undo` takes the last change from the list `done`, puts the old value back, and moves the change to the list `undone`. `redo` does the opposite.
 
-- Take it when every change passes through one function. That is worth arranging even before you need undo.
-- Cost: 24 bytes per change, and nothing for the cells that did not change. The list grows with every change, so drop the oldest ones past a limit.
-- Avoid a copy of the whole document per step, unless the document is small. And write `before` down before you change the cell, or it holds the new value.
+When the user makes a new change, `set` empties the list `undone`. The changes in that list were made on an older content of the sheet, so it no longer makes sense to repeat them.
 
-A drawing has changes of several kinds: a shape is added, or one is moved. Then each kind is a class behind an interface, and it holds what it needs to go both ways:
+- When to use it: every change goes through one function, as `set` here. It is a good idea to write your program like that even before you need undo.
+- Cost: 24 bytes for each change. Cells that do not change cost nothing. The list grows with every change, so set a limit and remove the oldest changes when you reach it.
+- Avoid a copy of the whole document for each step, unless the document is small. Also store the value `before` first and change the cell after that. Otherwise `before` contains the new value.
+
+In a drawing program there are different kinds of changes. The user can add a shape, or move one. You then make a class for each kind of change, and all classes implement the same interface. An object of such a class contains the data it needs to do the change and to undo it:
 
 ```anti
 //! name: drawing
@@ -1067,15 +1104,17 @@ back at 1
 again at 6
 ```
 
-`run` does a new step and keeps it, and the two lists own their steps. A step that was undone and can no longer be redone is deleted by `delete_all`. For "delete a shape", write a third class that keeps the shape and its place. Nothing else changes.
+`Drawing.run` does a new step and adds it to the list `done`. Both lists are marked `own`, so the drawing deletes the steps in them. After a new step, the steps in `undone` can no longer be repeated, and `delete_all` deletes them.
+
+If you also want a step that deletes a shape, write a third class. It stores the shape and its place in the list, so that it can put the shape back. The rest of the program stays the same.
 
 ## Text and commands
 
-### A parser by descent
+### A parser for formulas
 
-A user types `2 * (3 + 4) - 5`, and the program must compute it. The `*` binds stronger than the `+`, and brackets change the order.
+A user types the formula `2 * (3 + 4) - 5`, and the program must calculate the result. The program must do `*` before `+` and `-`, and it must do the part in brackets first. Code that finds the structure in a text is called a parser. The parser in this section works by descent. The function for a large part, such as a sum, calls the functions for the smaller parts in it.
 
-First write the rules down. A sum is products with `+` or `-` between them. A product is atoms with `*` between them. An atom is a number, or a sum in brackets.
+First you write down the rules of the formulas. A sum consists of products with `+` or `-` between them. A product consists of atoms with `*` between them. An atom is a number, or a sum in brackets.
 
 ```text
 sum     = product { ("+" | "-") product }
@@ -1083,7 +1122,9 @@ product = atom { "*" atom }
 atom    = number | "(" sum ")"
 ```
 
-`{ }` means "any number of times" and `|` means "or". Then each rule becomes one function, which reads its part and steps over it. `b"+"` is the text `+` as bytes, so `b"+"[0]` is the one byte of it:
+In this notation, `{ }` means that the part can occur any number of times, also zero times. The sign `|` means "or".
+
+Then you write one function for each rule. Each function reads its own part of the text and moves the position `at` past it. The program compares single bytes of the text. `b"+"` is the text `+` as bytes, so `b"+"[0]` is the byte for the plus sign.
 
 ```anti
 //! name: calculator
@@ -1205,13 +1246,13 @@ fn main() -> int
 4 + * 2: expected a number at position 5
 ```
 
-The order of the operators comes out by itself. `sum` calls `product`, so the `*` is done before the `+` sees the result. An atom in brackets calls `sum` again, and that is how brackets work to any depth.
+The order of the operators follows from the way the functions call each other. `sum` calls `product` to get each of its numbers, so every `*` is calculated before the `+` or `-` around it. When `atom` finds an opening bracket, it calls `sum` again. In this way, brackets can contain other brackets.
 
-The position in each error counts from 1, as a person does.
+The last three lines of the output are errors. Each message says at which position the mistake is. The first character has position 1, because that is how people count.
 
-- Take it for formulas, filters, and small files with a structure of their own. For a line such as `name = value`, `text.find` and `text.split` are enough.
-- Cost: nothing from the heap when the text is right. Each open bracket adds three calls to the stack, so an input of a million brackets would use up the stack. Count the depth and fail when strangers write the input.
-- Avoid skipping the check for the end. Without it, `7 seven` gives 7. A result past the range of `int` stops a dev build and is a wrong number in a release build. Check the size of the numbers when strangers write the input.
+- When to use it: formulas, filters, and small files with their own structure. For a line such as `name = value` you do not need a parser. The functions `text.find` and `text.split` are enough.
+- Cost: no heap memory if the text has no mistakes. Each opening bracket adds three function calls to the stack. A text with a million brackets would use up the stack. If you do not trust the people who write the text, count how deep the brackets go and fail at a limit.
+- Avoid leaving out the check at the end of `calculate`. Without it, `7 seven` would give the result 7. Also think of results that are too large for an `int`. They stop a dev build, and in a release build they give a wrong number. If you do not trust the text, check the size of the numbers.
 
 ### A table of commands
 
@@ -1314,19 +1355,19 @@ in -900: type a number from 1 to 100000000
 dance: `dance` is no command
 ```
 
-The table holds the name, the help text and the function of each command, side by side. A new command is one line, and it shows up in the help by itself. Every function in the table has the same type: `fn(*Account, str) may fail`.
+The array `table` contains a `Command` for each command, with its name, its help text and its function. If you want to add a command, you add one line to the table. The command then also appears in the help, because `main` prints the help texts from the table. All functions in the table must have the same type, which is `fn(*Account, str) may fail`.
 
-`parse_cents` stands between the user and the account. Without its limits, `in -900` would take money out, and a huge number would overflow the sum.
+The function `parse_cents` checks the number that the user typed before the account is changed. Without this check, `in -900` would take money out of the account. Without the upper limit, the total could become too large for an `int`.
 
-The table is a local of `main`. A `const` holds numbers, texts and structs or arrays of them, and never a function. So `run_line` takes the table as a parameter.
+The table is a local variable of `main`, and `run_line` receives it as a parameter, the slice `commands`. You cannot make the table a `const`. A `const` can contain numbers, texts, and structs or arrays of them, but never a function.
 
-- Take it from the fourth command on. For three, an `if` for each is shorter.
-- Cost: 40 bytes per command, and a comparison of the name with each entry.
-- Avoid a `Map` for a table of this size. It costs heap memory and gains nothing for ten names.
+- When to use it: you have four commands or more. For three commands, an `if` for each command is shorter.
+- Cost: 40 bytes for each command. To find a command, the program compares the name with the entries one after the other.
+- Avoid a `Map` for a table of this size. It needs heap memory, and with ten names you gain nothing.
 
 ### Options in a struct
 
-A function has six options, and most callers want to set one of them. Anti has default values for parameters. It has no named arguments, so to set the last option a caller would have to write all the others.
+A function has six options, and most callers want to change only one of them. In Anti a parameter can have a default value, but you cannot name the parameter in the call. To set the last option, a caller would therefore have to write all the options before it.
 
 ```anti
 //! name: options
@@ -1363,15 +1404,15 @@ fn main() -> int
 + Prices ==========+
 ```
 
-Put the options in a struct whose fields have defaults. The literal names what it sets and leaves the rest out. A new option is a new field with a default, and no caller changes.
+The solution is a struct with a field for each option, and each field has a default value. The caller writes only the fields that must be different. In the second call of `draw` these are `title` and `line`. If you add an option later, you add a field with a default value, and the existing calls do not change.
 
-- Take it from the third optional parameter on.
-- Cost: a copy of the struct per call, here 56 bytes in the frame.
-- Avoid a default for something the caller has to decide. A field without a default must be named, and the compiler checks that.
+- When to use it: a function has three optional parameters or more.
+- Cost: each call copies the struct. Here that is 56 bytes on the stack.
+- Avoid a default value for something that the caller must decide. If a field has no default, the caller must give it a value, and the compiler checks this.
 
 ### Building a text
 
-A program makes a table of many lines. Anti has no `+` for texts, because each `+` would make a new text and leave the old one behind.
+A program makes a table with many lines and wants the whole table as one text. In Anti you cannot join two texts with `+`. Each `+` would have to reserve memory for a new text, and the old text would still be in memory.
 
 ```anti
 //! name: table_text
@@ -1411,15 +1452,15 @@ ann         1200
 bob           85
 ```
 
-A `text.Builder` is a buffer that grows. `add` writes at its end. `text()` shows what is there, as a view of the buffer. The view ends with the builder, so a text that leaves the function is a copy.
+A `text.Builder` contains a buffer, which is a block of memory that grows when needed. `add` writes at the end of this buffer. `text()` returns the text that is in it so far. This does not make a copy: the result refers to the memory of the builder. That memory is freed when the builder is destroyed, at the end of `table`. The function therefore returns a copy, and the caller must delete it.
 
-- Take it for three or more parts, or for any loop. For one line, `text.format(f"...")` is enough. To print, `io.println(f"...")` needs no text at all.
-- Cost: the buffer, which grows by doubling, and one block for the copy.
-- Avoid the copy when you can. Let the function take a `*text.Builder` and write into it, as `write` in [the first pattern](#a-list-of-several-kinds) does.
+- When to use it: the text has three or more parts, or you add parts in a loop. For one line, `text.format(f"...")` is enough. If you only want to print, use `io.println(f"...")`, which does not build a text at all.
+- Cost: the buffer, which doubles its size when it is full, and one block of heap memory for the copy.
+- Avoid the copy if you can. Give the function a parameter of the type `*text.Builder` and let it write into that builder. The function `write` in [the first pattern](#a-list-with-objects-of-different-types) does this.
 
 ### Sort and group
 
-Sales come in any order. The report wants them per city, with a total for each.
+A list of sales is in no particular order. For a report you want the sales of each city together, with a total for each city.
 
 ```anti
 //! name: grouped
@@ -1475,19 +1516,19 @@ Oslo: 3 sales, 1500 cents
       100
 ```
 
-After the sort, all sales of one city stand next to each other. One walk is then enough. The inner loop runs to the end of the group, and `first..end` is the group itself, as a slice.
+The program first sorts the sales by city. After that, all sales of one city are next to each other, so it is enough to go through the array once. The inner `while` starts at the first sale of a city and stops at the first sale of another city. The slice `sales[first..end]` then contains exactly the sales of one city.
 
-The function given to `sort_by` answers one question: does `a` come before `b`? Sorting by two things means asking about the first, and about the second only when the first is equal.
+The function that you pass to `sort_by` answers one question: must `a` come before `b`? Here the program sorts by two things. The function first compares the cities. Only if they are equal, it compares the amounts.
 
-- Take it when you need the members of each group, or the groups in order.
-- Cost: nothing is copied into groups. The sort allocates nothing and moves the elements in place.
-- Avoid it for totals alone. A `Map<str, int>` with `set(city, (get(city) ?? 0) + cents)` gives them in one walk without a sort.
+- When to use it: you need the elements of each group, or you need the groups in a certain order.
+- Cost: `sort_by` moves the elements inside the array and reserves no memory. The groups are not copied.
+- Avoid it if you only need the totals. A `Map<str, int>` with `set(city, (get(city) ?? 0) + cents)` calculates them in one loop, without sorting.
 
 ## Work and resources
 
 ### A queue of work
 
-A pile of tasks takes unequal time, and the computer has more than one processor. Several threads should take tasks until the pile is gone.
+You have many tasks, and some take longer than others. The computer has more than one processor. You want several threads to work on the tasks until all of them are done.
 
 ```anti
 //! name: work_queue
@@ -1559,17 +1600,19 @@ fn main() -> int
 1229 primes below 10000
 ```
 
-The channel is the pile. Each worker takes the next range as soon as it is done with the last one, so a slow range holds up one worker and not the others. `close` says that nothing more comes, and `recv` then gives `none`. Each worker returns what it found, and `join` waits for it and gives the number.
+The program counts the prime numbers below 10000. It divides the numbers into ranges of 500, and each range is a task. The program starts three threads that run the function `count`. They are called workers. `main` sends the ranges into a channel, which is a queue that several threads can use safely. Each worker takes a range out of the channel, and takes the next one when it is done. A range that takes long therefore keeps only one worker busy, and the others continue.
 
-The workers share nothing but the channel. That is why there is no lock in the program. The channel comes from `alloc`, because the threads hold its address.
+`ranges.close()` says that no more ranges will come. When the channel is closed and empty, `recv` returns `none`, and the worker leaves its loop and returns its count. `job.join()` waits until a worker is done and returns that count.
 
-- Take it when tasks arrive over time, or when each takes a different time. For one operation on every element of an array, [`thread.parallel`]({{% relref "13-threads#workers" %}}) is shorter.
-- Cost: a thread per worker, and a lock and a copy per task. A task should be much more work than that, so send ranges and not single numbers.
-- Avoid a second channel that brings results back, unless somebody empties it all the time. When both channels are full, everybody waits for everybody.
+The channel is the only thing that the workers share, so you do not need a lock in your own code. A lock makes sure that only one thread at a time uses some memory. The channel is made with `alloc`, because the threads store its address.
+
+- When to use it: the tasks come in one after the other, or some take much longer than others. If you do the same operation on every element of an array, [`thread.parallel`]({{% relref "13-threads#workers" %}}) is shorter.
+- Cost: one thread for each worker. For each task, the program takes a lock and makes a copy. The work of a task should be much more than that. So send ranges, and not single numbers.
+- Avoid a second channel that sends results back, unless other code reads it all the time. If both channels are full, every thread waits for another one and the program never continues.
 
 ### A resource that always closes
 
-A file must be closed on every way out of a function, and there are many: the end, a `return`, and each `try`.
+You must close a file whenever you leave the function that uses it. A function can end in many places: at its last line, at a `return`, and at each `try`.
 
 ```anti
 //! name: closed
@@ -1640,30 +1683,30 @@ name 2 is empty
 8 bytes in the file
 ```
 
-`self.file = try fs.open(...)` works because an `fs.File` is a struct, a small handle, so `=` copies it. An object of a class could not be put into the field like that.
+Look first at the line `self.file = try fs.open(path, fs.Mode.Write);`. It copies the opened file into the field. This is possible because `fs.File` is a small struct. An object of a class cannot be copied into a field like this.
 
-`write_all` never mentions closing. A class object ends when its block ends, whichever way that happens, and its `destruct` closes the file. Even the `fail` in the middle of the loop goes through it.
+The function `write_all` contains no code that closes the file. The variable `log` is an object of a class, so it is destroyed at the end of its block, however the block ends. Its function `destruct` then closes the file. This also happens when the `fail` in the middle of the loop ends the function.
 
-A call may stand alone on its line when its function is not marked `may fail`. `write` of a file is such a function, although a disk can be full. The file remembers the first write that went wrong, and `flush` fails with it. A `destruct` cannot fail, so it cannot report that. So `finish` does, and `write_all` calls it as its last step.
+The next point is about errors while writing. The function `write` of a file is not marked `may fail`, so you can call it without `try` or `catch`. Writing can still go wrong, for example because the disk is full. The file remembers the first write that failed, and `flush` then fails with that error. A `destruct` cannot fail, so it cannot report such an error to you. That is why the class has the function `finish`, and `write_all` calls it as its last step.
 
-For a resource that you use in one function only, write no class. Put a `defer` on the line after the opening:
+If you use a resource in only one function, you do not need a class. Write a `defer` on the line after the one that opens the resource:
 
 ```text
 let file = try fs.open(path, fs.Mode.Write);
 defer file.close();
 ```
 
-- Take the class when the resource is used in more than one place, or when it is a field of something.
-- Cost: nothing that you would not pay by hand.
-- Avoid `defer` far from the opening. Between the two lines, a `try` would leave the resource open.
+- When to use the class: you use the resource in more than one place, or it is a field of another object.
+- Cost: only the calls that you would also write without the class.
+- Avoid other lines between the opening and the `defer`. If a `try` there leaves the function, the resource stays open.
 
-### A handle of C
+### An object of a C library
 
-Skip this pattern unless you call C. It builds on [chapter 17]({{% relref "17-c-interop" %}}).
+You only need this pattern if you call C code. It uses what you learn in [chapter 17]({{% relref "17-c-interop" %}}).
 
-A C library gives a pointer from an `open` function and wants it back in a `close` function. C programmers have to remember both. Wrap the pair in a class once.
+Many C libraries have an `open` function that returns a pointer, and a `close` function to which you must pass that pointer. Such a pointer is called a handle. In C you must remember to call `close` yourself. In Anti you write one class that calls both functions, and then you use the class.
 
-The example takes the files of the C library itself, since every computer has them. Your library has other names and the same shape.
+The example uses the file functions of the standard C library, because every computer has them. In your library the functions have other names, but you can use them in the same way.
 
 ```anti
 //! name: c_handle
@@ -1732,44 +1775,46 @@ fn main() -> int
 C cannot open `no-such-dir/patterns-c.txt`
 ```
 
-- The field is a `*byte` and not a `?*byte`. C may give a null pointer, and `construct` checks that in one place. After it, no function has to ask.
-- `text.to_c` makes the text that C wants, which ends in a zero byte. C reads it during the call, so it is deleted right after.
-- No `extern fn` is `pub`. The rest of the program sees `CFile` and never the pointer.
+Three parts of the class need an explanation:
 
-The three lines:
+- The field `handle` has the type `*byte`, so it always contains a valid address. C may return a null pointer, an address that refers to nothing. For this reason the result of `fopen` has the type `?*byte`, and the null pointer is `none`. `construct` checks this once, so the other functions do not have to check it again.
+- `text.to_c` makes a text in the form that C expects, with a zero byte at the end. C reads this text only during the call, so the program deletes it at the end of the function.
+- None of the `extern fn` declarations is `pub`. The rest of the program can only use `CFile` and never the C pointer.
 
-- Take it for every handle of C that lives longer than one function.
-- Cost: 8 bytes for the pointer and 8 for the class, and the calls that you would write anyway.
-- Avoid guessing the types. Nothing compares your `extern fn` with the header of C. For more than a few functions, let [`anti bind`]({{% relref "17-c-interop#anti-bind" %}}) write them.
+The three points of this pattern:
+
+- When to use it: every handle of C that you use in more than one function.
+- Cost: 8 bytes for the pointer and 8 bytes that every object of a class has. The calls are the same as without the class.
+- Avoid guessing the types. The compiler does not compare your `extern fn` with the C header. If you need more than a few functions, let [`anti bind`]({{% relref "17-c-interop#anti-bind" %}}) write the declarations.
 
 ## Habits from other languages
 
-Each language teaches habits that are good there. These are the ones that work against you in Anti.
+Every language has habits that work well in that language. The tables below show habits that cause problems in Anti, and what to do instead.
 
 ### From Java
 
-| Habit | In Anti |
+| Habit | What you do in Anti |
 |---|---|
-| `new` for every object | A `let` of a struct or a class needs no heap. Take `alloc` when the object must outlive the function or be shared. See [chapter 26]({{% relref "26-choosing-memory" %}}). |
-| getters and setters for every field | A `pub` field, when anybody may read and write it. A function, when there is a rule or when others may only read. |
-| an interface for each class, in case | An interface when the second class exists. |
-| `throw` through many levels, a `catch (Exception e)` somewhere | `may fail` in each signature on the way. The reader sees what can fail. |
-| `null` for "nothing" | `?T`. A plain `*Bike` is never `none`. |
-| a class of static functions | Functions of a module. A module is a file, and needs no class around it. |
+| `new` for every object | You can declare a struct or an object of a class with `let`, without heap memory. Use `alloc` when the object must exist after the function returns, or when it is shared. See [chapter 26]({{% relref "26-choosing-memory" %}}). |
+| getters and setters for every field | Use a `pub` field if all code may read and write it. Write a function if there is a rule to check, or if other code may only read the value. |
+| an interface for each class, in case you need it later | Write the interface when you write the second class. |
+| `throw`, passed on through many functions, with a `catch (Exception e)` somewhere | Every function on the way is marked `may fail`, so you see in the declaration that it can fail. |
+| `null` for "nothing" | Use `?T`. A normal `*Bike` is never `none`. |
+| a class with only static functions | Write functions in a module. A module is a file, and it needs no class around the functions. |
 
-The first habit costs the most. In Java each object lies on the heap, and the collector finds the dead ones. In Anti each `alloc` is a block that somebody has to end.
+The first habit costs the most. In Java every object is on the heap, and the garbage collector finds the objects that are no longer used. In Anti, every `alloc` reserves a block that your program must also free.
 
 ### From Python
 
-| Habit | In Anti |
+| Habit | What you do in Anti |
 |---|---|
-| a `dict` as a record, `bike["hire"]` | A struct. The compiler finds a wrong name, and a field costs no lookup. |
-| a function that gives back a number or `None` or a text | One type, `?int`, or `may fail`. |
-| `a + b` for texts | `text.format` or a `Builder`. |
-| `except: pass` | `catch e { }` with a decision in it. A failing call that nobody handles does not compile. |
-| changing a list while walking it | Collect what has to change, and change it after the walk. |
+| a `dict` as a record, `bike["hire"]` | Use a struct. The compiler reports a wrong field name, and reading a field needs no search. |
+| a function that returns a number, `None` or a text | A function returns one type. Use `?int`, or mark the function `may fail`. |
+| `a + b` for texts | Use `text.format` or a `Builder`. |
+| `except: pass` | Write `catch e { }`, and decide in the block what must happen. A call that can fail does not compile if you do not handle the error. |
+| changing a list while a loop goes through it | Store what must change, and change the list after the loop. |
 
-The third and the fourth are refused by the compiler:
+The compiler refuses `a + b` for texts:
 
 ```anti refused
 //! error: `+` needs numeric operands, found `str`
@@ -1778,6 +1823,8 @@ fn greet(name: str)
 	let words = "hello " + name;
 }
 ```
+
+It also refuses a call that can fail if you do not handle the error:
 
 ```anti refused
 //! error: `remove` may fail and its error is not handled
@@ -1789,7 +1836,7 @@ fn forget(path: str)
 }
 ```
 
-The last one compiles, and a dev build stops at it. The message names the line of the change and the line of the walk:
+The compiler does accept a program that adds or removes elements of a list inside a loop over that list. A dev build stops when this happens. The message shows two lines: first the line that changed the list, then the line of the loop.
 
 ```text
 trap: `l` was changed while `for` walked it: changed at com/example/walkbad.anti:12 at com/example/walkbad.anti:11:2
@@ -1797,26 +1844,28 @@ trap: `l` was changed while `for` walked it: changed at com/example/walkbad.anti
 
 ### From C
 
-| Habit | In Anti |
+| Habit | What you do in Anti |
 |---|---|
-| a result through a pointer, `int read(int *out)` | Give the value back. Two values are a tuple or a struct. |
-| -1 or `errno` for an error | `may fail`, which a caller cannot overlook. |
-| `goto cleanup` | `defer`, or a class with `destruct`. |
-| a pointer and a length as two parameters | A slice, which is both. |
-| `char name[64]` for any text | `str` to read a text, `text.copy` to keep one. |
-| global variables for the state of the program | An object that `main` makes and passes on. Tests then make their own. |
+| a result through a pointer, `int read(int *out)` | Return the value. For two values, return a tuple or a struct. |
+| -1 or `errno` for an error | Mark the function `may fail`. The caller then cannot forget to handle the error. |
+| `goto cleanup` | Use `defer`, or a class with a `destruct`. |
+| a pointer and a length as two parameters | Use a slice, which contains both. |
+| `char name[64]` for any text | Use `str` to read a text. Use `text.copy` if you want to keep it. |
+| global variables for the state of the program | Make an object in `main` and pass it to the functions. Each test can then make its own object. |
 | `#define MAX 100` | `const MAX: int = 100;` |
 
 ### From C++
 
-| Habit | In Anti |
+| Habit | What you do in Anti |
 |---|---|
-| returning an object by value | A class object is never copied or moved. Give a pointer from `alloc`, or let the caller pass the object to fill in. |
-| `unique_ptr` | `own` on a field, `defer delete(x)` in a function. |
-| `shared_ptr` when the owner is unclear | Decide on an owner, and let the others borrow or hold a number. |
-| copy constructors and `operator=` | A struct is copied whole. For a class write a function `copy` that says what a copy is. |
-| two constructors | One `construct`, and static functions with names for the other ways. |
-| templates that do work at compile time | Generics are for "the same code for another type" alone. |
+| returning an object by value | An object of a class is never copied or moved. Return a pointer that you got from `alloc`, or let the caller pass an object that you fill. |
+| `unique_ptr` | Use `own` for a field, and `defer delete(x)` in a function. |
+| `shared_ptr` when it is not clear who owns the object | Choose one owner. The other objects store a pointer or a number. |
+| copy constructors and `operator=` | A struct is always copied as a whole. For a class, write a function `copy` that makes the copy you want. |
+| two constructors | Write one `construct`. For the other ways to make an object, write static functions with names. |
+| templates that do work at compile time | Generics are only for using the same code with another type. |
+
+The compiler refuses a function that returns an object of a class by value:
 
 ```anti refused
 //! error: a class value cannot be copied, pass `&x`
@@ -1831,6 +1880,6 @@ fn make(number: int) -> Bike
 }
 ```
 
-Anti has no counted pointer like `shared_ptr` in its library. It is seldom missed once each object has one owner. In the pattern [A graph by index](#a-graph-by-index) the network is the owner, and in [A number in place of a pointer](#a-number-in-place-of-a-pointer) the world is.
+The standard library of Anti has nothing like `shared_ptr`, which counts how many pointers refer to an object. You will rarely need it if every object has one owner. In the pattern [A graph by index](#a-graph-by-index) the network is the owner. In [A number in place of a pointer](#using-a-number-instead-of-a-pointer) the world is the owner.
 
-[Chapter 29]({{% relref "29-a-whole-program" %}}) puts several of these patterns into one program.
+[Chapter 29]({{% relref "29-a-whole-program" %}}) uses several of these patterns in one program.

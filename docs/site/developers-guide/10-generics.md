@@ -1,39 +1,41 @@
 ---
 title: "Generics"
-description: "Generic functions and classes, constraints, one copy per use, what can be generic, classes as type arguments, generics of library files and the size of the code."
-summary: "Generic functions and classes with their type parameters, constraints checked where the generic is written and at each use, one compiled copy per use, what can be generic, generics of library files, and the size of the code, each with how antic builds it and what it costs."
+description: "How to write one function or type that works with many types, how to say what a type must be able to do, and how much code this adds to a program."
+summary: "Generic functions and types with their type parameters. Constraints, which say what a type must be able to do. How the compiler makes a copy for each type, which types you can use, generics in libraries, and the size of the code. Each section explains how antic builds the feature and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 100
 tags: [compilers, programming-languages]
 keywords: [generics, type parameters, constraints, monomorphization, templates, library files, code size]
 ---
 
-The code that finds the largest of two numbers is the same as the code that finds the later of two dates. Only the type differs. A generic lets you write such code once and use it for many types. This chapter describes generic functions and types, and how to say what they need from a type.
+The code that finds the larger of two numbers looks the same as the code that finds the later of two dates. Only the type is different. With a generic you write such code once and use it for many types. This chapter explains how to write generic functions and types. It also explains how to say what a type must be able to do.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. If you are learning the language, read the parts of [Generic functions and classes](#generic-functions-and-classes) and [Constraints](#constraints) first. The other four matter once you write generics of your own. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+Each section starts with a part called "In short". It explains what the feature is for, shows a small program and tells you what the feature costs. If you are learning the language, first read those parts of [Generic functions and classes](#generic-functions-and-classes) and [Constraints](#constraints). You need the other four sections when you write your own generics. The other parts of a section contain all the rules, explain what the compiler makes of the feature, and give the exact cost.
 
 | You want to | Section |
 |---|---|
 | write a function or a type once for many types | [Generic functions and classes](#generic-functions-and-classes) |
-| compare, add or print a value of a type that you do not know | [Constraints](#constraints) |
-| hold an object of a class inside a generic | [Classes as type arguments](#classes-as-type-arguments) |
-| know how much code a generic adds | [Copies per use](#copies-per-use) |
-| combine a generic with functions as values, errors or operators | [Generic declaration forms](#generic-declaration-forms) |
-| offer a generic to other modules | [Generics of library files](#generics-of-library-files) |
+| compare, add or print a value whose type you do not know | [Constraints](#constraints) |
+| store an object of a class inside a generic | [Classes as type arguments](#classes-as-type-arguments) |
+| know how much code a generic adds to your program | [Copies per use](#how-many-copies-the-compiler-makes) |
+| combine a generic with function values, errors or operators | [Generic declaration forms](#generics-with-other-features) |
+| write a generic that other modules can use | [Generics of library files](#generics-in-libraries) |
 
-Three rules hold in the whole chapter.
+Three rules are true for the whole chapter.
 
-- A generic is checked once, where it is written, against the constraints of its type parameters.
-- Each use with other types compiles a copy of its own, the code that you would have written by hand for those types. A copy has no boxing, no table of types and no test at run time.
-- A release build merges copies whose code is identical.
+- The compiler checks the code of a generic once, at the place where you write it. It checks that the code only does what the constraints allow.
+- For each type you use a generic with, the compiler makes a separate copy of the code. It is the code that you would have written by hand for that type. While the program runs, a copy does not have to find out which type it works with. Values are not wrapped in extra objects either.
+- A release build merges copies whose code is the same.
 
 ## Generic functions and classes
 
 ### In short
 
-A generic leaves a type open and gives it a name, usually `T`. `Undo<T>` below remembers the value before the last change, and it does not care what the value is. `Undo<int>` is that class for numbers and `Undo<str>` the one for texts.
+In a generic you do not write a specific type. You write a name in its place, usually `T`. This name is called a type parameter. When you use the generic, you or the compiler fill in a real type.
+
+In this example, `Undo<T>` remembers a value and the value that it had before the last change. It works for every kind of value. `Undo<int>` does this for numbers, and `Undo<str>` for texts.
 
 ```anti
 //! name: undo
@@ -79,47 +81,60 @@ fn main() -> int
 volume 5, title final
 ```
 
-`undo_from(5)` does not name the type, since the compiler reads it from the 5. After that, `volume.set("loud")` is refused, because `volume` is an `Undo<int>`.
+In `undo_from(5)` you do not write the type. The compiler sees that 5 is an `int`, so `volume` points to an `Undo<int>`. After that, `volume.set("loud")` is a compiler error, because this object only accepts an `int`.
 
-Two rules of [chapter 9]({{% relref "09-classes" %}}) show here. An object is never copied, so a function that makes one gives a pointer from `alloc`, and the caller deletes the object. `T` may be a pointer or a text, so a function that stores a `T` marks it with `keep`, also when you use it for numbers.
+You see two rules of other chapters in this program.
 
-Write a generic when the code is the same for each type. Write two functions when it is not. A list or a map of your own type needs no new code, since [`List` and `Map`]({{% relref "16-collections" %}}) are generics already.
+- An object of a class is never copied, as [chapter 9]({{% relref "09-classes" %}}) explains. A function that makes one therefore returns a pointer from `alloc`. The caller deletes the object, here with `defer delete(volume)`.
+- `keep` marks a parameter that a function stores for later use. It is needed for pointers and texts. `T` can be such a type, so you must write `keep` when a function stores a `T`. This is also true if you only use the generic with numbers.
 
-Cost: one copy of the code for each set of types. A call is a direct call of that copy, and a value lies in a generic as it lies in a type written by hand.
+Write a generic when the code is the same for every type. If the code is different, write two functions. You do not have to write a list or a map for your own types, because [`List` and `Map`]({{% relref "16-collections" %}}) are already generic.
 
-### What you know
+Cost: the program contains one copy of the code for each set of types. A call goes directly to that copy. A value is stored in a generic in the same way as in a type that you write by hand.
 
-Java checks a generic against its bounds and erases the type parameters. One class serves every use, values are boxed, and a cast stands where a value is read. C++ compiles a template per set of arguments and checks its body at each use, so one template gives many functions. C writes the function once per type, or once with `void *` and a size, or as a macro.
+### Compared with Java, C and C++
 
-### The feature
+In Java the compiler checks a generic and then removes the type parameters. One class is used for all types. A number must be put into an object first, which is called boxing, and a cast is needed when you read a value.
 
-A function, a struct, a class and an interface take type parameters between `<` and `>` after the name.
+In C++ the compiler makes a separate copy of a template for each set of types. It checks the code of the template again for each copy.
 
-- `fn largest<T: lt>(a: T, b: T) -> T` has one type parameter with a constraint, which the next section covers.
-- `struct Pair<A, B> { first: A, second: B }` has two.
-- `struct Ring<T> { items: [4]T, head: int }` holds an array of its parameter. The length is a constant of the program, since a type parameter takes a type alone.
-- `class Cell<T>` and `interface Source<T>` follow the same form, and a class implements a generic interface as `class Countdown implements Source<int>`.
+In C you write the function once for each type. You can also write one function with `void *` and a size, or a macro.
 
-A use names its arguments, or the compiler infers them.
+### All the rules
 
-- A call infers the type arguments from its arguments: `largest(3, 7)` is `largest<int>`.
-- A class argument gives them through its bases. With `class Countdown inherits Steps<int>`, `drain(&c)` for a parameter `*Steps<T>` is `drain<int>`. The walk follows `inherits` up the chain, which has one path, and the first copy of `Steps` decides. A class that names an interface `Source<int>` after `implements` gives no type argument, and the call writes it out, `total<int>(&c)`.
-- A call writes them out where nothing gives them, `largest<f64>(2.5, 1.5)`.
-- A literal number among the arguments takes the type that the others fix. `math.clamp(x, 0.1, 0.9)` with an `x: f32` is `clamp<f32>`.
-- A type always writes them: `Pair<int, str>`, `Cell<f64> { value: 2.5 }`.
-- A literal takes them from the type the context expects: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`. After `alloc` the literal of a class writes them, `alloc Cell<int> { value: 1 }`.
-- A literal of a generic struct infers them from its field values where the context gives none, as a call infers them from its arguments. `Pair { first: 1, second: "one" }` is a `Pair<int, str>`. Where the fields do not settle every argument, the literal writes them out. A field given `none` settles nothing.
-- A literal of a generic class never infers them from its fields. `Cell { value: 3 }` is refused where the context gives no type, and `Cell<int> { value: 3 }` writes them out.
+Functions, structs, classes and interfaces can have type parameters. You write them between `<` and `>` after the name.
 
-In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows it. The token after that `>` must be `(`, `.` or `{`. So `m < 9 && 2 > 1` stays two comparisons. `>>` closes two lists.
+- `fn largest<T: lt>(a: T, b: T) -> T` has one type parameter. The `lt` is a constraint, which the next section explains.
+- `struct Pair<A, B> { first: A, second: B }` has two type parameters.
+- `struct Ring<T> { items: [4]T, head: int }` contains an array of `T`. The length of the array must be a constant, because a type parameter can only stand for a type and not for a number.
+- `class Cell<T>` and `interface Source<T>` are written in the same way. A class implements a generic interface for a specific type, as in `class Countdown implements Source<int>`.
 
-A literal names each field without a default, as chapters 8 and 9 say. A field of type `T` in a generic class is the exception. It starts at the default of the type argument, so `Cell<int> { }` holds a 0. Where the argument has no default, as `*int` has none, the literal must name the field. A literal of a generic struct always names it.
+The types that you fill in are called type arguments. Sometimes you write them, and sometimes the compiler finds them.
 
-Two uses with the same arguments are one type, in every module. A generic that nothing uses compiles to nothing.
+For a call, these rules apply:
 
-A union takes no type parameters. A struct holds the generic field where a union would.
+- The compiler finds the type arguments from the arguments of the call. `largest(3, 7)` means `largest<int>(3, 7)`.
+- For an object of a class, the compiler also looks at its base classes. Suppose `class Countdown inherits Steps<int>`, and `drain` has a parameter `*Steps<T>`. Then `drain(&c)` means `drain<int>(&c)`. The compiler follows `inherits` upwards and uses the first `Steps` it finds.
+- The compiler does not look at interfaces. If a class implements `Source<int>`, you must write the type yourself, as in `total<int>(&c)`.
+- You must also write the types when no argument contains them. You may write them at every other call, as in `largest<f64>(2.5, 1.5)`.
+- A number that you write in the call gets the type that the other arguments decide. If `x` is an `f32`, then `math.clamp(x, 0.1, 0.9)` calls `clamp<f32>`.
 
-A value of a type parameter copies as its bytes, on `let`, `=`, `return` and at a call, as any value does. A class value never copies, by [chapter 11]({{% relref "11-ownership" %}}), so a generic over objects takes a pointer: `Pair<*Node, int>`. The section on classes as type arguments shows the generics that take the class itself.
+For a type and for a literal, these rules apply:
+
+- When you write a generic type, you always write its type arguments: `Pair<int, str>` or `Cell<f64> { value: 2.5 }`.
+- A literal can take them from the type that is expected at that place: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`. After `alloc`, the literal of a class must have them: `alloc Cell<int> { value: 1 }`.
+- For a generic struct, the compiler can also find them from the values of the fields. `Pair { first: 1, second: "one" }` is a `Pair<int, str>`. If the fields do not decide every type, you must write the types. A field with the value `none`, for example, does not decide a type.
+- For a generic class, the compiler never uses the values of the fields. If no type is expected, `Cell { value: 3 }` is a compiler error. Write `Cell<int> { value: 3 }`.
+
+The characters `<` and `>` are also used for comparisons. The compiler reads `<` after a name as the start of type arguments only if two things are true. A list of types must follow that is closed by `>`, and after the `>` must come `(`, `.` or `{`. `m < 9 && 2 > 1` is therefore still two comparisons. `>>` can close two lists of type arguments.
+
+A literal must name every field that has no default value, as chapters 8 and 9 explain. There is one exception. In a generic class, a field of type `T` starts with the default value of the type that you fill in. `Cell<int> { }` therefore contains a 0. Some types have no default value, for example `*int`. Then you must name the field in the literal. In a literal of a generic struct you must always name it.
+
+If you use a generic twice with the same type arguments, you get the same type. This is true even in two different modules. If you never use a generic, it adds no code to the program.
+
+A union cannot have type parameters. If a field must have a type `T`, use a generic struct instead.
+
+A value of type `T` is copied byte by byte, like every other value. This happens with `let`, `=`, `return` and when you pass it to a function. An object of a class is never copied, as [chapter 11]({{% relref "11-ownership" %}}) explains. For objects you therefore normally use a pointer as the type argument, as in `Pair<*Node, int>`. The section [Classes as type arguments](#classes-as-type-arguments) shows generics that can contain the object itself.
 
 ```anti
 //! name: gen
@@ -213,9 +228,9 @@ largest 7 2.5 7, first 1, pair 1 one 3 5, cell 2.5, drain 3, less true
 sizes: Pair<int, str> 24, Pair<f32, f32> 8, Pair<u8, bool> 2, Ring<u8> 16, Ring<int> 40, Cell<f64> 24, Cell<u8> 24
 ```
 
-Each copy of a type has the layout of its arguments. `Pair<u8, bool>` is 2 bytes and `Pair<int, str>` is 24. `Ring<u8>` holds four bytes inline, and `Ring<int>` holds 32.
+Each copy of a type has the size that its type arguments need. A `Pair<u8, bool>` takes 2 bytes, and a `Pair<int, str>` takes 24. The array in a `Ring<u8>` takes 4 bytes, and the array in a `Ring<int>` takes 32.
 
-Inference through the base classes follows `inherits` up the chain. `Longer` below inherits `Countdown`, which inherits `Steps<int>`, so `sum(&l, 0)` finds `T = int` two levels up. `Letters` implements `Source<char>`, which gives no type argument, and its call writes `count<char>(&w)`.
+The next example shows how the compiler finds `T` from the base classes. `Longer` inherits from `Countdown`, and `Countdown` inherits from `Steps<int>`. For `sum(&l, 0)` the compiler goes up two levels and finds that `T` is `int`. `Letters` implements the interface `Source<char>`. The compiler does not use interfaces for this, so the call must be written as `count<char>(&w)`.
 
 ```anti
 //! name: bases
@@ -295,6 +310,8 @@ fn main() -> int
 sum 3 6, count 2
 ```
 
+This is a part of the IR of the program. IR is the form between source code and machine code that the compiler works with.
+
 ```ir excerpt=bases target=linux-x86_64 mode=release
 fn bases.sum<int>(%0: ptr nonnull deref(size_of bases.Steps<int>), %1: i64) -> i64 {
 ...
@@ -310,9 +327,11 @@ fn bases.main.0(%0: agg interface pointer, %1: ptr) {
     %26 = call i64 @bases.count<char>(%24)
 ```
 
-The two calls of `sum` reach one copy, `sum<int>`, with the address of each object. They stand in `main.0`, the function that writes the parts of the `f"..."`. A class that inherits `Steps<int>` holds it at offset 0, so the address needs no change. The call of `count` makes a pointer to the interface first: the object, and the table for `Source<char>` that the table of `Letters` names.
+Both calls of `sum` go to the same copy, `sum<int>`. Each passes the address of its object. The calls are in `main.0`, a function that the compiler makes to write the parts of the `f"..."`. An object that inherits from `Steps<int>` starts with the part for `Steps<int>`, so the address does not change.
 
-The checker refuses each of the following.
+Before the call of `count`, the program makes a pointer to an interface. It consists of the address of the object and the address of a table with the functions of `Source<char>`. The program reads the second address from the table of the class `Letters`.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `s` of `count` takes `*Source<T>`, found `*Letters`
@@ -422,9 +441,11 @@ fn make() -> int
 struct Ring<T, N: int> { items: [4]T, head: int }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-At run time a generic does not exist. Each use with concrete arguments is a function or a type of its own, as if the program had written it out for those types. A call reaches it directly. No value carries a type at run time, nothing is boxed, and no table of types is passed. The checker makes each copy from the checked syntax tree of the generic, with the arguments in every type, and checks it as written code. The IR of antic and the LLVM module hold the copies alone, with no type parameter left.
+When the program runs, generics no longer exist. For each set of type arguments the compiler has made a separate function or type, as if you had written it yourself. A call goes directly to the right function. Values do not contain information about their type, and no such information is passed to the function.
+
+The compiler first checks your code and stores it as a tree, the syntax tree. To make a copy, it takes the tree of the generic and fills in the type arguments. It then checks the copy like ordinary code. The IR and the LLVM code contain only the copies, without type parameters.
 
 ```ir excerpt=gen target=linux-x86_64 mode=release
 type gen.Cell<f64> = struct { super: anti.lang.Object, value: f64, reads: i64 }
@@ -448,12 +469,12 @@ b0:
     %2 = flt i8 %0, %1
 ```
 
-- A copy is named after its generic and its arguments, `gen.Pair<int, str>`. The name spells an argument by its plain name, so `i64` reads `int` and `u8` reads `byte`.
-- Each copy of a type is an ordinary struct or class of the IR. `Cell<f64>` has a table pointer and its own table, as any class has.
-- `largest_int` is the function written by hand, and `largest<int>` is the copy. Their bodies are the same two instructions: `slt`, a signed compare of two `i64`, and the branch.
-- `largest<f64>` is a second function. Its compare is `flt`, on two `f64` that travel in float registers.
+- The name of a copy consists of the name of the generic and its type arguments, as in `gen.Pair<int, str>`. Inside such a name, `i64` is written as `int`, and `u8` as `byte`.
+- Each copy of a type is an ordinary struct or class in the IR. `Cell<f64>` has a table pointer and its own table, like every other class.
+- `largest_int` is the function that was written by hand, and `largest<int>` is the copy of the generic. Both have the same two instructions. `slt` compares two signed `i64` values, and `branch` jumps to one of two blocks.
+- `largest<f64>` is a separate function. Its comparison is `flt`, for two `f64` values. These are passed in floating point registers. A register is a small storage place inside the processor.
 
-The LLVM text writes the brackets of a name as escapes, since a symbol of an object file takes neither `<` nor `>`.
+The names in an object file, called symbols, cannot contain `<` or `>`. The LLVM text therefore writes these characters in another way.
 
 ```llvm excerpt=gen target=linux-x86_64 mode=dev
   %v42 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
@@ -461,57 +482,59 @@ The LLVM text writes the brackets of a name as escapes, since a symbol of an obj
 define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 noundef %p1) #0 {
 ```
 
-`$3c` is `<` and `$3e` is `>`, each byte outside letters, digits, `_` and `.` as `$` and two hex digits. The symbol ends in a mark that the excerpts of this guide leave out, `$$` and 8 hex digits, as in `gen.largest$3cint$3e$$1f2e3d4c`. The digits come from the generic, so copies of two versions of it are two symbols. A debugger and a stack trace show the name as the program writes it, `gen.largest<int>`. The call is direct, to the one copy the arguments chose. `weak_odr` is the linkage of a copy in a dev object, which the section on copies explains.
+`$3c` stands for `<` and `$3e` for `>`. Every byte that is not a letter, a digit, `_` or `.` is written as `$` and two hexadecimal digits. The complete symbol has 8 more hexadecimal digits at the end, after `$$`, as in `gen.largest$3cint$3e$$1f2e3d4c`. The excerpts in this manual leave them out. The digits are calculated from the code of the generic. Copies of two different versions of a generic therefore have different symbols.
 
-A library file stores a `pub` generic as its checked syntax tree with the parameters open. A module that uses it makes its copies from that tree, under the path of the module that declares the generic. The section on library files at the end of this chapter shows it.
+A debugger and a stack trace show the name as you write it, `gen.largest<int>`. The call goes directly to the copy for these type arguments. `weak_odr` is a mark for the linker, the program that combines the compiled modules into an executable. It says that more than one module may contain this copy. The section [Copies per use](#how-many-copies-the-compiler-makes) explains this.
 
-Where it lives: `sema_generic_call` and `sema_subst` of `src/antic/sema_generic.c` infer and substitute. `sema_compile_copies` of `src/antic/sema_copies.c` clones the tree of each copy. `types_symbol_name` of `src/antic/types.c` writes the name, and `target_mangle` of `src/antic/target.c` the escapes. `docs/notes/generics.md` holds the choices of the passes.
+A library file contains the checked syntax tree of each `pub` generic, with the type parameters still open. A module that uses the generic makes its copies from that tree. The name of the copy starts with the module that declares the generic. The [last section](#generics-in-libraries) of this chapter shows this.
+
+In the source of the compiler: `sema_generic_call` and `sema_subst` of `src/antic/sema_generic.c` find the type arguments and fill them in. `sema_compile_copies` of `src/antic/sema_copies.c` copies the tree. `types_symbol_name` of `src/antic/types.c` writes the name, and `target_mangle` of `src/antic/target.c` replaces the special characters. `docs/notes/generics.md` explains the choices.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| Bytes of a copy of a type | the layout of its arguments: `Pair<u8, bool>` 2, `Pair<int, str>` 24 | the same |
-| A call of a generic function | one direct call of its copy | the same, or inlined |
-| The body of a copy | the instructions of the same function written by hand | the same |
-| Boxing, casts, type tests | none | none |
-| Heap allocations | 0 beyond what the body allocates | the same |
-| Calls into the runtime | 0 beyond those of the body | the same |
-| Code | one function per distinct set of arguments that the program uses | the same, less the merged copies |
-| Read-only data per copy of a class | one table, one descriptor, and 48 bytes per type argument | the same |
+| Size of a copy of a type | what its type arguments need: `Pair<u8, bool>` 2 bytes, `Pair<int, str>` 24 bytes | the same |
+| Calling a generic function | one direct call of its copy | the same, or the call is replaced by the code of the function |
+| The code of a copy | the same instructions as in a function written by hand | the same |
+| Boxing, casts and checks of the type | none | none |
+| Heap memory | 0, apart from what the code itself reserves | the same |
+| Calls of the runtime | 0, apart from those in the code itself | the same |
+| Size of the code | one function for each different set of type arguments that the program uses | the same, minus the copies that are merged |
+| Read-only data for each copy of a class | one table, one descriptor, and 48 bytes for each type argument | the same |
 
-The cost of a generic is its code size and nothing at run time. The section on copies counts the functions of a program.
+A generic makes the program larger, but it costs nothing extra while the program runs. The section about copies counts the functions of a program.
 
-The choice among the forms that serve more than one type:
+There are four ways to write code for more than one type.
 
-- A generic makes one copy per distinct set of arguments, and each copy runs as the hand-written function: `largest<int>` is the two instructions of `largest_int`. Its cost is code, and a release build merges copies whose IR is the same.
-- A function over an interface pointer, `*Source<int>` or `*Shape`, has one body for every class, and each call through it is an indirect call. It suits code that holds objects of more than one class at once, and code whose size matters more than the call.
-- A function written once per type is what a generic writes for the program, with the same code. It is the form when the bodies differ, since a generic has one body and no specialisation.
-- A `*byte` with a size in the style of C loses the type, and the checker no longer checks the body. No form of Anti needs it for a container.
+- A generic has one copy for each different set of type arguments. Each copy is as fast as code written by hand: `largest<int>` has the same two instructions as `largest_int`. The cost is the extra code. A release build merges copies whose IR is the same.
+- A function with a pointer to an interface, such as `*Source<int>` or `*Shape`, exists only once. Each call through the pointer first reads the address of the function from a table. Use this when your code works with objects of different classes at once. Use it also when a small program matters more than the speed of the call.
+- You can write one function for each type yourself. The result is the same code as that of a generic. Do this when the functions are different, because a generic has the same code for all types.
+- In C you would pass a `*byte` and a size. The type is then lost, and the compiler can no longer check the code. In Anti you do not need this for a container.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `Cell<u8>` and `Cell<f64>` are two classes with two layouts and two tables. A `Cell<f64>` holds its `f64` inline, where `Cell<Double>` holds a reference to a box.
-- A type argument is any type but a function type, `int` and a struct included. A class goes where the body copies no `T`.
-- No raw type exists. `Pair` without arguments is refused wherever nothing gives them.
+- `Cell<u8>` and `Cell<f64>` are two different classes. Their objects are stored in different ways, and each class has its own table. A `Cell<f64>` contains the number itself. In Java a `Cell<Double>` contains a reference to another object.
+- You can use every type as a type argument except a function type. This includes `int` and structs. You can use a class if the code does not copy a `T`.
+- There are no raw types. If the compiler cannot find the type arguments, `Pair` without them is an error.
 
-For a C programmer:
+If you know C:
 
-- The copy is typed. Nothing passes a `void *` and a size, and the checker knows the type of every value in the body.
+- The compiler knows the type of every value in a copy. You never pass a `void *` and a size.
 
-For a C++ programmer:
+If you know C++:
 
-- The body is checked where the generic is written, against its constraints. An error in it does not wait for an instantiation.
-- No specialisation and no overloading by type argument exist. One generic has one body.
-- A `T` is copied as its bytes. No copy constructor of a type argument runs, and none is moved.
+- The compiler checks the code of a generic at the place where you write it, using its constraints. You see an error in the code at once, even if nobody uses the generic yet.
+- You cannot write a special version for one type, and you cannot overload by type argument. A generic has the same code for all types.
+- A `T` is copied byte by byte. There are no copy constructors or move constructors, so none is called.
 
 ## Constraints
 
 ### In short
 
-Inside a generic nothing is known about `T`, so `a < b` on two values of type `T` is refused at first. A constraint after the name says what the type must offer. `T: lt` asks for `<`, and `T: add` asks for `+`.
+Inside a generic the compiler knows nothing about `T`. It therefore does not accept `a < b` for two values of type `T`. With a constraint you say what the type must be able to do. You write it after the name of the type parameter. `T: lt` means that the values can be compared with `<`. `T: add` means that they can be added with `+`.
 
 ```anti
 //! name: over
@@ -543,41 +566,52 @@ fn main() -> int
 1 with a fever
 ```
 
-A type of your own meets `lt` when it declares `operator fn lt`. The compiler refuses a type without one at the call, and the message names the type and the constraint.
+The same function counts numbers of type `int` and of type `f64`, because both can be compared with `<`.
 
-An interface is a constraint as well. `S: Shape` takes every type that implements `Shape`. Ask for no more than the body uses, so that more types fit.
+You can also use your own type here if it declares `operator fn lt`. If it does not, the compiler gives an error at the call. The message names the type and the constraint.
 
-Cost: nothing at run time. The `<` above is one compare for an `int` and one for an `f64`. For a type of your own it is a direct call of its `lt`.
+An interface can also be a constraint. `S: Shape` accepts every type that implements `Shape`. Only write the constraints that your code needs, so that you can use it with more types.
 
-### What you know
+Cost: nothing while the program runs. In the example, `<` is one comparison for an `int` and one for an `f64`. For your own struct it is a direct call of its function `lt`.
 
-Java bounds a type parameter with `T extends Comparable<T>`, and the body may call what the bound declares. C++ checked nothing about a template parameter before concepts: the body compiled or failed at each instantiation, with the error inside the template. C++20 concepts state the requirement in the signature. A C macro checks nothing.
+### Compared with Java, C and C++
 
-### The feature
+In Java you write `T extends Comparable<T>`. The code can then call the methods of that interface.
 
-A constraint after `:` states what the generic needs from a type argument. The body may use exactly what the constraints give.
+In C++ before C++20, a template said nothing about the types it needs. An error only appeared when you used the template, and the message pointed to code inside it. Since C++20 you can write the requirements as concepts. In C, a macro checks nothing.
 
-| Constraint | What the body may write | Met by |
+### All the rules
+
+You write a constraint after `:`. It says what the type argument must be able to do. Inside the generic you can use only what the constraints give you.
+
+| Constraint | What you can write in the generic | Which types you can use |
 |---|---|---|
-| none | store, copy, pass on, `size_of(T)` | every type but a function type. A class where the body copies no `T` |
-| `lt`, `eq` | `a < b` and its derived comparisons, `a == b` | a type with that operator, built in or by `operator fn` |
-| `add`, `sub`, `mul`, `div`, `neg` | the operator | the same |
+| none | store, copy and pass on a value, `size_of(T)` | every type except a function type. A class only if the code does not copy a `T` |
+| `lt`, `eq` | `a < b` and the comparisons derived from it, `a == b` | a type that has this operator, either built in or with `operator fn` |
+| `add`, `sub`, `mul`, `div`, `neg` | the operator | a type that has this operator, either built in or with `operator fn` |
 | `hash` | `x.hash()` | every type with a hash |
-| `iter`, `next` | `for x in c` | a type with that hook |
-| `index`, `set_index` | `c[i]`, `c[i] = v` | the same |
-| an interface, `S: Shape` | the functions of the interface on an `S` | a class or a struct that implements it, and a pointer to one. A class itself goes where the body copies no `S`, see [Classes as type arguments](#classes-as-type-arguments) |
-| `Float` | `+`, `-`, `*`, `/` and the sign `-a`, `a < b`, `a == b`, and `as` between a `T` and any number | `f32` and `f64` alone |
-| `Text` | `f"{x}"`, without a format specification such as `{x:5}` | numbers, `bool`, `char`, `str`, enums, every `*C` of a class, and a struct that implements `Text` of `anti.lang` or a pointer to one |
-| `Default` | `alloc [n]T`, `alloc T { }` and `alloc T()` | every type with a default value, which chapter 12 names |
-| `A + B` | what both give | a type that meets both |
+| `iter`, `next` | `for x in c` | a type that declares it with `operator fn` |
+| `index`, `set_index` | `c[i]`, `c[i] = v` | a type that declares it with `operator fn` |
+| an interface, `S: Shape` | call the functions of the interface on an `S` | a class or a struct that implements the interface, and a pointer to one. The class itself only if the code does not copy an `S`, see [Classes as type arguments](#classes-as-type-arguments) |
+| `Float` | `+`, `-`, `*`, `/`, the sign `-a`, `a < b`, `a == b`, and `as` between a `T` and any number | only `f32` and `f64` |
+| `Text` | `f"{x}"`, but not with a format such as `{x:5}` | numbers, `bool`, `char`, `str`, enums, every class and a pointer `*C` to one, and a struct that implements `Text` of `anti.lang` or a pointer to one. A class itself only if the code does not copy a `T`, and `f"{x}"` does copy it |
+| `Default` | `alloc [n]T`, `alloc T { }` and `alloc T()` | every type with a default value. Chapter 12 lists them |
+| `A + B` | what `A` and `B` allow | a type that fits both |
 
-A set of constraints has no name. The parameter writes the sum, `T: add + lt`.
+Because `f"{x}"` copies the value, a generic that prints a `T` accepts a pointer to an object, such as `*Meter`. It does not accept the class `Meter` itself.
 
-A number in the body is no `T` by itself. Over `T: Float` you write `a * (2.0 as T)`, and `a * 2.0` is refused.
+You cannot give a name to a combination of constraints. Write the combination at the type parameter: `T: add + lt`.
 
-A pointer to the interface, `*Shape`, does not meet the constraint `S: Shape`, since the copy would not know the type of the object. A function for a list of mixed shapes takes a `*Shape` and needs no generic.
+A number that you write in a generic does not have the type `T`. If `a` is a `T` with `T: Float`, then `a * 2.0` is a compiler error. Write `a * (2.0 as T)`.
 
-The checker checks twice. The body is checked against the constraints where the generic is written. Each use is checked where it stands: the type argument must meet every constraint. So an error that a constraint catches names the code that made it, the body or the call. A few rules hold for one copy alone, as the refusals of the next sections show. Their message stands at the line of the generic that the copy breaks.
+You cannot use a pointer to an interface, `*Shape`, as the type for the constraint `S: Shape`. The copy would not know the type of the object. If your function works with a list of different shapes, use the parameter type `*Shape`. You do not need a generic for that.
+
+The compiler checks a generic at two moments.
+
+1. At the place where you write the generic, it checks the code. The code may only do what the constraints allow.
+2. At each use, it checks the type argument. The type must fit every constraint.
+
+If a constraint is broken, the error therefore points to the code with the mistake: the generic or the call. A few rules can only be checked for one specific copy, as the next sections show. For these, the error points to the line in the generic that is wrong for that copy.
 
 ```anti
 //! name: cons
@@ -677,7 +711,9 @@ largest 7 9, capped 9 100, mean 3.5 4, same true false, area 9, bytes 1 8 16
 started 3 8 0
 ```
 
-The checker refuses each of the following.
+`Money` declares `lt` and `add`, so you can use it with `largest` and `capped`. `Square` implements `Shape`, so you can use a pointer to it with `area_of`. `started` reserves memory for three numbers and sets the first one to 8. The others have the default value of an `int`, which is 0.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `largest` uses `<` on `T`, which its constraints do not give. Add `lt` to them
@@ -778,9 +814,9 @@ struct Pair<T>
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A constraint is a rule of the checker and leaves no code. In a copy, an operator on a value of the type argument is checked again with the concrete type. It becomes what that type gives it.
+A constraint is only a rule for the compiler, so it adds no code. When the compiler makes a copy, it checks each operator again, now for the real type. The operator then becomes the instruction or the function call that belongs to that type.
 
 ```ir excerpt=cons target=linux-x86_64 mode=release
 fn cons.largest<cons.Money>(%0: agg cons.Money, %1: agg cons.Money) -> agg cons.Money {
@@ -802,55 +838,55 @@ b0:
     %5 = call i64 %4 via @cons.fn.0(%0) table @cons.Square.descriptor:written 4
 ```
 
-- In `largest<cons.Money>` the `<` of the body is a direct call of `cons.Money.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.
-- In `largest<int>` the same `<` is the instruction `slt`.
-- In `area_of<*cons.Square>` the constraint is an interface. The copy calls `area` of the type itself. A `*Square` may point at an object of a class below `Square`, so the call goes through the table of the class, as every call on a `*Square` does. A release build binds the call when no class below replaces the function. For a struct the call is direct.
+- In `largest<cons.Money>`, the operator `<` is a direct call of `cons.Money.lt`. This is the `operator fn` of the struct. Nothing is looked up while the program runs.
+- In `largest<int>`, the same `<` is the instruction `slt`.
+- In `area_of<*cons.Square>`, the constraint is an interface. The copy calls the function `area` of `Square`. A `*Square` can point to an object of a class below `Square`. The program therefore looks up the function in the table of the object, as for every call on a `*Square`. The two `load` lines do this. A release build makes the call direct if no class below `Square` replaces the function. For a struct the call is always direct.
 
-The three constraint forms therefore cost a direct call, an instruction, or a dispatch, and the form of the type argument decides which.
+What the constraint costs therefore depends on the type argument. It is one instruction, a direct call, or a call through the table.
 
-Where it lives: `check_meets` of `src/antic/sema_generic.c` tests a type against each constraint. The copy checks an operator again through `sema_check_expr`, as `docs/notes/generics.md` describes.
+In the source of the compiler: `check_meets` of `src/antic/sema_generic.c` checks a type against each constraint. The compiler checks an operator in a copy again with `sema_check_expr`. `docs/notes/generics.md` describes this.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| A constraint | nothing at run time | nothing |
-| An operator on a built-in type argument | one instruction, with its dev check where the operator has one | one instruction |
-| An operator on a struct or class argument | one direct call of its `operator fn` | the same, or inlined |
-| A function of an interface constraint | a direct call on a struct, one dispatch through the table of a class | the same, or a direct call when no class below replaces it |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Work of the checker | the body once, and each use once | the same |
+| A constraint | nothing while the program runs | nothing |
+| An operator, if the type is built in | one instruction, with the check of the dev build if the operator has one | one instruction |
+| An operator, if the type is a struct or a class | one direct call of its `operator fn`. For an object of a class behind a `*T`, the call goes through the table | the same, or a direct call if no class below replaces the function. The call can also be replaced by the code of the function |
+| A function of an interface | a direct call for a struct, a call through the table for a class | the same, or a direct call if no class below replaces the function |
+| Heap memory and calls of the runtime | 0 | 0 |
+| Work for the compiler | it checks the code once, and each use once | the same |
 
-The choice among the constraints:
+This list helps you choose a constraint.
 
-- An operator constraint, `T: lt` or `T: add`, costs an instruction for a built-in type. For a struct or a class it costs a direct call of the `operator fn`, with no dispatch. It is the form for arithmetic and comparison over many types.
-- An interface constraint, `S: Shape`, makes a copy per type that calls the function of that type, as `area_of<*cons.Square>` shows. A result or a second parameter of type `S` keeps the type as well, which a plain `*Shape` loses.
-- No constraint at all gives a container that stores, copies and measures its values. Every collection of [chapter 16]({{% relref "16-collections" %}}) starts there and adds `eq`, `hash` or `lt` where an operation needs it.
+- Use an operator, such as `T: lt` or `T: add`, for calculations and comparisons with many types. It costs one instruction for a built-in type. For a struct it costs a direct call, without a lookup in a table. For a class this is also true, unless the generic reaches the object through a `*T`.
+- Use an interface, such as `S: Shape`, when you need the functions of that interface. There is one copy for each type, and it calls the function of that type, as `area_of<*cons.Square>` shows. If the result or a second parameter also has the type `S`, the compiler still knows its exact type. With a plain `*Shape` it does not.
+- Use no constraint for a container that only stores and copies values. The collections of [chapter 16]({{% relref "16-collections" %}}) start like this. They add `eq`, `hash` or `lt` where an operation needs it.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- A constraint names an operator, `T: lt`, where Java names an interface with a method. `a < b` is then written on values of `T`.
-- An interface constraint, `S: Shape`, takes the type or a pointer to it as its type argument, `area_of<*Square>`. The class itself, `Box<Square>`, goes where the body copies no value. The copy calls the functions of that type, and makes no pointer to the interface.
+- A constraint can name an operator, as in `T: lt`. Java names an interface with a method. In Anti you then write `a < b` for values of type `T`.
+- For the constraint `S: Shape`, the type argument is a type that implements the interface or a pointer to it, as in `area_of<*Square>`. You can use the class itself, as in `Box<Square>`, if the code does not copy a value. The copy calls the functions of that type and makes no pointer to the interface.
 
-For a C programmer:
+If you know C:
 
-- A missing operator is an error at the call that passes the type, with the name of the generic and of the type.
+- If a type does not have the operator, the compiler gives an error at the call. The message names the generic and the type.
 
-For a C++ programmer:
+If you know C++:
 
-- A body may use only what its constraints give. A use that happens to work for today's arguments, without a constraint, is refused.
-- A constraint is checked at each use by name. No substitution failure silently removes a candidate.
-- A struct has no `<` unless its body declares `operator fn lt`, so a struct does not meet `eq + lt` by default.
+- You can use only what the constraints allow. Code without the right constraint is an error, even if it would work for all the types you use today.
+- The compiler checks the constraints of a generic at each use. In C++ an unsuitable template can silently drop out of the choice. This does not happen in Anti.
+- A struct has no `<` unless it declares `operator fn lt`. Without it, a struct does not fit the constraint `eq + lt`.
 
 ## Classes as type arguments
 
 ### In short
 
-An object of a class is never copied. A generic that copies its values, such as a `List`, therefore takes a pointer to the object and not the object itself. A generic that leaves the value where it is can hold the object inside.
+An object of a class is never copied. A `List` copies the values that you put into it. You therefore cannot make a list of objects, but you can make a list of pointers to objects. Some generics do not copy their values. They can contain the object itself.
 
-`Tracked<T>` remembers whether the thing inside it was changed, so a program saves it only when it has to.
+In this example, `Tracked<T>` remembers whether the object inside it was changed. The program then saves the object only when that is necessary.
 
 ```anti
 //! name: tracked
@@ -897,28 +933,30 @@ saving 2 tasks
 nothing to save
 ```
 
-The list lies inside `tasks` and ends with it. `read` and `edit` give its address, `*T`, and never the list itself. A result of type `T` would be a copy, and then `Tracked<List<str>>` would be refused.
+The `List<str>` is stored inside `tasks` and is destroyed together with it. `read` and `edit` return the address of the list, `*T`. They do not return the list itself, because a result of type `T` would be a copy. If you wrote such a function, the compiler would not accept `Tracked<List<str>>`.
 
-Hold the object inside when it lives as long as the thing around it. Use a pointer, `List<*Page>`, when objects come and go or when their classes differ.
+The first call of `save` prints the number of tasks and sets `changed` to `false`. The second call has nothing to save.
 
-Cost: the bytes of the object, inside the one around it. That saves a heap block and a pointer for each object.
+Store the object inside when it exists as long as the object around it. Use a pointer, as in `List<*Page>`, when objects are made and destroyed at different times, or when they have different classes.
 
-### What you know
+Cost: the bytes of the object, inside the object around it. Compared with a pointer, you save one block of heap memory and the 8 bytes of the pointer for each object.
 
-Java stores a reference in every container, so an object is never inside one. A container of C++ holds objects by value. Its body copies or moves them, and a type without a copy or a move fails inside the template.
+### Compared with Java, C and C++
 
-### The feature
+In Java every container stores references, so an object is never stored inside a container. In C++ a container can store the objects themselves. It copies or moves them. If a type cannot be copied or moved, you get an error inside the template.
 
-A generic takes a class as its argument when no value of `T` is copied in its body. Such a body holds a `T` in these ways:
+### All the rules
 
-| Way | Example |
+You can use a class as a type argument if the generic never copies a value of type `T`. The generic can use `T` in these ways:
+
+| How `T` is used | Example |
 |---|---|
-| An inline field of a class. An abstract class is no argument there | `value: T` in `class Slot<T>` |
-| A value behind a pointer | `*T`, `?*T`, `return &self.value;` |
-| An object on the heap | `alloc T { }`, `alloc T()`, `delete(p)` |
-| The argument of another generic that uses its own `T` in these ways | `spare: Slot<T>` |
+| As a field that contains the object, in a class. The type argument cannot be an abstract class | `value: T` in `class Slot<T>` |
+| Behind a pointer | `*T`, `?*T`, `return &self.value;` |
+| As an object on the heap | `alloc T { }`, `alloc T()`, `delete(p)` |
+| As the type argument of another generic that only uses it in these ways | `spare: Slot<T>` |
 
-It may use the value where it stands, which copies nothing: `&x`, a call `x.f()`, an operator such as `x == y`, `x.hash()` and a walk `for e in x`. `size_of(T)` reads no value.
+The generic can also use the value at the place where it is stored, because that copies nothing. Examples are `&x`, a call `x.f()`, an operator such as `x == y`, `x.hash()` and a loop `for e in x`. `size_of(T)` does not read a value at all.
 
 ```anti
 //! name: in_place
@@ -978,9 +1016,17 @@ fn main() -> int
 area 4, same false
 ```
 
-`Box<Square>` holds the square itself and calls its `area` there. `Two<Square>` compares its two squares by the `operator fn eq` of the class, which takes the addresses.
+`Box<Square>` contains the square itself and calls its function `area`. `Two<Square>` contains two squares and compares them with the `operator fn eq` of the class. That function receives the address of the other square, so nothing is copied.
 
-These uses copy: a parameter, a result, a local, an `=`, a `[]T`, and a `T` inside a struct, a tuple, an array or a `?T`. A view of its address as another pointer, such as `&self.value as *byte`, counts as a copy too. The two forms on the heap ask for the constraint `Default`. `alloc T { }` makes a struct or a class without a `construct`, and `alloc T()` a class whose `construct` takes nothing.
+The following uses do copy a `T`:
+
+- a parameter, a result or a local variable of type `T`
+- an assignment with `=`
+- a slice `[]T`
+- a `T` inside a struct, a tuple, an array or a `?T`
+- using the address of a `T` as another pointer type, such as `&self.value as *byte`. The compiler treats this as a copy too
+
+To make a `T` on the heap, you need the constraint `Default`. `alloc T { }` works for a struct, and for a class without a `construct`. `alloc T()` works for a class whose `construct` has no parameters and cannot fail. For a type such as `int` neither of the two is allowed.
 
 ```anti
 //! name: place
@@ -1041,9 +1087,11 @@ meter 9 gone
 meter 4 gone
 ```
 
-The generic stays open to every other type, as `Slot<int>` shows. The objects end with the object that holds them: the `destruct` of `Station` deletes the spare meter, and the meter inside `front` ends after it.
+`Slot<Meter>` contains a `Meter`, and `Slot<int>` contains a number. The same generic works for a class and for a number.
 
-`thread.Locked<T>` of [chapter 13]({{% relref "13-threads" %}}) is such a generic, so a `Locked<List<int>>` holds the list itself. A `List<T>` copies what `push` takes, and refuses a class.
+At the end of `main`, the objects are destroyed. First the `destruct` of `Station` runs and deletes the spare meter, which has the number 9. After that, the meter inside `front` is destroyed, which has the number 4.
+
+`thread.Locked<T>` of [chapter 13]({{% relref "13-threads" %}}) is also such a generic. A `Locked<List<int>>` contains the list itself. A `List<T>`, however, copies the value that you pass to `push`. It therefore does not accept a class.
 
 ```anti refused
 //! error: `List<T>` copies `T` in `push`, so `Meter` is no type argument of it
@@ -1097,49 +1145,51 @@ fn ship() -> *Ship
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-The checker reads the body of each generic once and marks every type parameter whose value some use copies. A mark spreads: a generic that hands its `T` to one that copies it gets the mark as well. A use with a class argument is checked against the marks.
+The compiler reads the code of each generic once. It marks every type parameter whose value is copied somewhere. If a generic passes its `T` to another generic that copies it, the first one gets the mark too. When you use a class as a type argument, the compiler looks at these marks.
 
 ```ir excerpt=place target=linux-x86_64 mode=release
 type place.Slot<place.Meter> = struct { super: anti.lang.Object, value: place.Meter }
 ```
 
-The object stands inside the copy of the class, as an inline field of a class written by hand does. A library file carries the marks, and they are part of the digest of the generic. A change that makes a generic copy its `T` therefore compiles the modules that import it again, and each use with a class is refused there.
+This is the copy `Slot<Meter>` in the IR. The `Meter` is stored inside it, as in a class that you write by hand.
 
-Where it lives: `sema_find_uses` of `src/antic/sema_place.c` finds the uses and spreads the marks.
+A library file contains the marks. They are also part of the digest of the generic, a short number calculated from its content. Suppose you change a generic so that it now copies its `T`. Then the digest changes, and the modules that import it are compiled again. The compiler gives an error for each use with a class.
+
+In the source of the compiler: `sema_find_uses` of `src/antic/sema_place.c` finds the uses and sets the marks.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| The check | nothing at run time | nothing |
-| A `Slot<Meter>` | the table pointer and the 16 bytes of the `Meter` inside | the same |
-| Heap allocations | one per `alloc T { }` or `alloc T()` | the same |
-| The end of an inline object | the call of its `destruct` that a field written by hand has | the same |
+| The check of the marks | nothing while the program runs | nothing |
+| A `Slot<Meter>` | the table pointer and the 16 bytes of the `Meter` inside it | the same |
+| Heap memory | one block for each `alloc T { }` or `alloc T()` | the same |
+| Destroying the object inside | a call of its `destruct`, as for a field that you write by hand | the same |
 
-A class in place saves the allocation and the pointer that a `Slot<*Meter>` needs. A `*Meter` stays the form for an object of a class below `Meter`, since an inline field holds a `Meter` alone.
+With `Slot<Meter>` you save the heap block and the pointer that a `Slot<*Meter>` needs. You still need a `*Meter` if the object can have a class below `Meter`. A field of type `Meter` can only contain a `Meter`.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `Slot<Meter>` holds the object and not a reference. `slot.value = other` is refused, and `slot.at().n = 4` changes the object inside.
+- `Slot<Meter>` contains the object and not a reference to it. `slot.value = other` is not allowed. `slot.at().n = 4` changes the object inside.
 
-For a C programmer:
+If you know C:
 
-- The refusal names the function that copies. A container of a library that refuses a class takes a pointer to it.
+- The error message names the function that copies the value. If a container of a library does not accept a class, use a pointer to the class.
 
-For a C++ programmer:
+If you know C++:
 
-- No copy and no move of an object runs, so a container that would need one refuses the class. No type argument supplies it.
-- One new use of `T` in a public generic, such as a parameter `v: T`, takes classes away from every caller.
+- Objects are never copied or moved. A container that needs to copy does not accept a class, and you cannot add a copy function to change that.
+- Be careful when you change a public generic. If you add one use that copies a `T`, such as a parameter `v: T`, nobody can use the generic with a class any more.
 
-## Copies per use
+## How many copies the compiler makes
 
 ### In short
 
-The compiler makes one copy of a generic for each set of types that a program uses. Two uses with the same types share a copy. Each new type makes the program larger, and each copy runs as code written by hand for that type.
+The compiler makes one copy of a generic for each different set of types that your program uses. If you use the generic twice with the same types, there is still one copy. Each new type makes the program larger. Each copy is as fast as code that you write by hand for that type.
 
 ```anti
 //! name: two_copies
@@ -1168,27 +1218,29 @@ fn main() -> int
 19000 steps, 20 floors, 14 km
 ```
 
-The program holds two copies, `sum<int>` and `sum<f64>`. The second use with an `int` adds nothing.
+The program calls `sum` three times but contains two copies: `sum<int>` and `sum<f64>`. The steps and the floors are both of type `int`, so they use the same copy.
 
-You need not think about this for a small function. For a large one that serves many types, keep the part that does not depend on `T` in an ordinary function and call it.
+For a small function you do not have to think about this. A large generic function that you use with many types is different. Move the part that does not depend on `T` to an ordinary function and call it from the generic. That part then exists only once.
 
-Cost: the code of one function per set of types. A class adds two small records to each copy, the list of its functions and its descriptor. A release build merges copies with the same code, such as those for two pointer types.
+Cost: the code of one function for each set of types. A copy of a class also needs two small records: the table with its functions and its descriptor, which contains its name and base classes. A release build merges copies with the same code, for example the copies for two pointer types.
 
-### What you know
+### Compared with Java, C and C++
 
-A Java generic has one compiled body for every use, and its cost is the boxing and the casts. A C++ template is instantiated per set of arguments in every translation unit that uses it. The linker keeps one of the duplicates, and may fold functions whose machine code is identical. The size of the program grows with the number of distinct uses.
+In Java a generic is compiled once for all types. You pay for that with boxing and casts.
 
-### The feature
+In C++ each source file that uses a template compiles its own copies. The linker, which combines the compiled files into a program, keeps one of each. It may also merge functions whose machine code is the same. The program becomes larger with each different use.
 
-Every use of a generic with concrete arguments has a compiled copy, and two uses with the same arguments share one.
+### All the rules
 
-- A copy of a function is one function, `pick<int>`.
-- A copy of a class is its functions, the functions the compiler writes for every class, its table and its descriptor.
-- A dev build compiles one module at a time. Each object carries the copies its module uses, and the linker keeps one of each name.
-- A release build compiles the whole program, so each copy exists once. It then merges the copies whose code is identical and keeps the first.
-- C sees no generic and no copy of one. `export` before a generic function, struct or class is refused.
-- Every build checks every copy, `antic --front-end` and `anti check` included. An error that a copy alone shows stands in their output as in a build.
-- A generic whose copies name ever deeper copies of it, as `deep<T>` calling `deep<Tag<T>>` or a field `?*G<(T, T)>` of `G<T>`, would make copies without end, and the checker refuses it.
+Each use of a generic with specific types has a compiled copy. Two uses with the same types share a copy.
+
+- A copy of a function is one function, such as `pick<int>`.
+- A copy of a class consists of its functions, its table and its descriptor. It also contains the functions that the compiler writes for every class.
+- A dev build compiles one module at a time. The result is an object file, which contains the copies that the module uses. If more than one object file contains the same copy, the linker keeps one.
+- A release build compiles the whole program at once, so each copy exists only once. It then merges the copies whose code is the same, and keeps the first of them.
+- C cannot use a generic or a copy of one. You can therefore not write `export` in front of a generic function, struct or class.
+- Every build checks every copy. `antic --front-end` and `anti check` do that too. If an error is only visible in a copy, they report it in the same way as a build.
+- A generic can use itself with a type that becomes larger each time. An example is `deep<T>` that calls `deep<Tag<T>>`. Another is a field `?*G<(T, T)>` in `G<T>`. The compiler would have to make copies without end, so it gives an error.
 
 ```anti
 //! name: copies
@@ -1257,9 +1309,9 @@ fn main() -> int
 picked 30 12 5 7, slots 30 12 9
 ```
 
-The program uses `pick` with four type arguments and `Slot` with three.
+The program uses `pick` with four types: `*Person`, `*Order`, `int` and `u8`. It uses `Slot` with three: `*Person`, `*Order` and `int`.
 
-The checker refuses each of the following.
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `export` takes a function, a struct, a union, an enum or a constant, and `id` is generic
@@ -1287,9 +1339,9 @@ fn main() -> int
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A dev build keeps every copy. The dump of the IR after antic's own optimizer shows each call with the copy it reaches.
+A dev build keeps every copy. The following excerpt is the IR of the program, after the first optimizations that antic does itself. You see which copy each call uses.
 
 ```opt excerpt=copies target=linux-x86_64 mode=dev
 fn copies.oldest(%0: agg []*copies.Person) -> i64 {
@@ -1313,7 +1365,9 @@ fn copies.pick<*copies.Order>(%0: agg []*copies.Order, %1: i64) -> ptr {
 fn copies.pick<int>(%0: agg []int, %1: i64) -> i64 {
 ```
 
-`pick<*copies.Person>` and `pick<*copies.Order>` are two functions with the same instructions: both index a slice of pointers and load one pointer. `pick<int>` loads an `i64` and differs from them in the IR, and `pick<byte>` loads one byte.
+`oldest` calls `pick<*copies.Person>`, and `largest` calls `pick<*copies.Order>`. These are two functions with the same instructions. Both load one pointer from a slice of pointers. `pick<int>` loads an `i64`, so its IR is different. `pick<byte>` loads one byte.
+
+This is how the same four copies start in the LLVM code of the dev build.
 
 ```llvm excerpt=copies target=linux-x86_64 mode=dev
 define weak_odr hidden noundef ptr @copies.pick$3c$2acopies.Person$3e(i64 %p0.0, i64 %p0.1, i64 noundef %p1) #0 {
@@ -1325,9 +1379,17 @@ define weak_odr hidden noundef i64 @copies.pick$3cint$3e(i64 %p0.0, i64 %p0.1, i
 define weak_odr hidden noundef zeroext i8 @copies.pick$3cbyte$3e(i64 %p0.0, i64 %p0.1, i64 noundef %p1) #0 {
 ```
 
-Each copy is `weak_odr` in a dev object. Two modules that both use `pick<int>` each compile it. The linker keeps one definition of the name, as it does for an inline function of C++. `$2a` is the `*` of the pointer type. The dev object of this program holds 15 functions with a type argument in their name. They are 4 copies of `pick` and 3 of `Slot.get`. For each of the 3 copies of `Slot` the compiler adds `destroy`, its teardown, and `init`, which sets the defaults. The last 2 are `drop` of the two copies over a pointer, whose `value` has no default. `anti.json` calls it for an object that it could not finish.
+Each copy is marked `weak_odr`. If two modules both use `pick<int>`, each of them compiles it. The mark tells the linker to keep one of the two, as it does for an inline function in C++. `$2a` stands for the `*` of the pointer type.
 
-A release build runs `merge_copies` in the whole-program pass. It compares every pair of copies, instruction by instruction, and lets the earlier one serve the calls of the later one. It repeats until nothing changes, since a merge can make two callers identical.
+The dev build of this program contains 15 functions with a type argument in their name:
+
+- 4 copies of `pick`.
+- 3 copies of `Slot.get`.
+- 3 functions `destroy`, one for each copy of `Slot`. They do the teardown, the work that is done when an object is destroyed.
+- 3 functions `init`, one for each copy of `Slot`. They set the default values of the fields.
+- 2 functions `drop`, for the two copies of `Slot` with a pointer type. In these copies the field `value` has no default value. `anti.json` calls `drop` for an object that it could not finish.
+
+A release build has an extra step called `merge_copies`. It compares every pair of copies, instruction by instruction. If two are the same, all calls go to the first one. After a merge, two functions that call the merged copies can become the same too. The step therefore repeats until nothing changes.
 
 ```opt excerpt=copies target=linux-x86_64 mode=release
 fn copies.oldest(%0: agg []*copies.Person) -> i64 {
@@ -1349,9 +1411,9 @@ fn copies.pick<int>(%0: agg []int, %1: i64) -> i64 {
     %60 = call i64 @copies.Slot<int>.get(%59)
 ```
 
-- `largest` now calls `pick<*copies.Person>` with its slice of `*Order`. The copy over `*Order` is gone from the module.
-- `so.get()` on a `Slot<*Order>` calls `Slot<*copies.Person>.get`. The table of `Slot<*Order>` points at the functions of `Slot<*Person>` as well.
-- The copies over `int` and `byte` stay, because their IR differs in the type of the load.
+- `largest` now calls `pick<*copies.Person>`, although its slice contains `*Order`. The copy for `*Order` is gone.
+- `so.get()` on a `Slot<*Order>` calls `Slot<*copies.Person>.get`. The table of `Slot<*Order>` also contains the addresses of the functions of `Slot<*Person>`.
+- The copies for `int` and `byte` stay, because they load a value of another type.
 
 ```asm excerpt=copies target=linux-x86_64 mode=release
 <copies.Slot$3c$2acopies.Person$3e.get>:
@@ -1363,50 +1425,50 @@ movq 0x8(%rdi), %rax
 retq
 ```
 
-The release object holds 3 functions with a type argument in their name, against 15 in the dev object. No copy of `pick` is among them: after the merge, `opt` inlined the three that were left into their callers. The functions of `Slot` stay, because the tables hold their addresses.
+The release build contains 3 functions with a type argument in their name, and the dev build contains 15. There is no copy of `pick` left. After the merge there were three, and the optimizer of LLVM, `opt`, put their code in the place of the calls. This is called inlining. The functions of `Slot` stay, because the tables contain their addresses.
 
-`Slot<*Person>.get` and `Slot<int>.get` are the same two machine instructions and stay two functions. The merge works on the IR of antic, where a pointer and an `i64` are two types. The link of lld runs with `--icf=safe`, or `/OPT:SAFEICF` for a Windows target, which folds identical machine code of functions whose address nothing compares. A link with `--linker platform` folds nothing.
+`Slot<*Person>.get` and `Slot<int>.get` have the same two machine instructions, but they are still two functions. `merge_copies` works on the IR of antic, where a pointer and an `i64` are different types. The linker does a second merge, on the machine code. antic runs the linker lld with the option `--icf=safe`, or `/OPT:SAFEICF` for Windows. It merges functions with the same machine code if no code compares their addresses. If you link with `--linker platform`, this second merge does not happen.
 
-Where it lives: `llvm_emit_linkage` of `src/antic/llvm_emit_call.c` writes `weak_odr`. `merge_copies` and `same_function` of `src/antic/whole.c` merge. `src/antic/linker.c` passes `--icf=safe` and `/OPT:SAFEICF`. `tests/dump/copies_merge.anti` pins the merge with the goldens `copies_merge.opt` and `copies_merge.dev.opt`.
+In the source of the compiler: `llvm_emit_linkage` of `src/antic/llvm_emit_call.c` writes `weak_odr`. `merge_copies` and `same_function` of `src/antic/whole.c` merge the copies. `src/antic/linker.c` passes `--icf=safe` and `/OPT:SAFEICF`. The test `tests/dump/copies_merge.anti` checks the merge. It compares the IR with the files `copies_merge.opt` and `copies_merge.dev.opt`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| Copies of a generic function | one per distinct set of arguments, in every object that uses it | one per set in the program, less the merged ones |
-| Functions per copy of a class | its own, `destroy` and `init`, and `drop` where a field has no default | the same, less what is merged or never reached |
-| Read-only data per copy of a class | one table, one descriptor, and 48 bytes per type argument | the same |
+| Copies of a generic function | one for each different set of types, in every object file that uses it | one for each set in the program, minus the merged ones |
+| Functions for each copy of a class | its own functions, `destroy` and `init`, and `drop` if a field has no default value | the same, minus what is merged or never used |
+| Read-only data for each copy of a class | one table, one descriptor, and 48 bytes for each type argument | the same |
 | Copies in this program | 15 functions | 3 functions |
-| Copies over two pointer types | two | one |
-| Run-time cost of a merged copy | none | none, the calls are direct |
-| Work of the build | every copy is checked and compiled | the same, and the pass over all pairs of copies |
+| Copies for two pointer types | two | one |
+| Extra time of a merged copy when the program runs | none | none, because the calls are direct |
+| Work for the compiler | it checks and compiles every copy | the same, and it compares all pairs of copies |
 
-A generic used with many value types of different layouts grows the program by one body per type. A generic used with many pointer types costs one body in a release build.
+If you use a generic with many value types that are stored differently, the program gets one function for each type. If you use it with many pointer types, a release build contains one function for all of them.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- Each distinct type argument adds code. A collection of 20 struct types is 20 sets of functions, where Java has one.
-- `Slot<*Person>` and `Slot<*Order>` stay two types to the checker, although a release build runs one body for both.
+- Each new type argument adds code. A collection that you use with 20 struct types gives 20 sets of functions. In Java there is one.
+- `Slot<*Person>` and `Slot<*Order>` are still two different types for the compiler. This is true even though a release build uses the same code for both.
 
-For a C programmer:
+If you know C:
 
-- The symbol of a copy escapes its brackets, as in `copies.pick$3cint$3e`. `anti symbols resolve` and a stack trace print `copies.pick<int>`.
+- The symbol of a copy contains escapes for the brackets, as in `copies.pick$3cint$3e`. `anti symbols resolve` and a stack trace show it as `copies.pick<int>`.
 
-For a C++ programmer:
+If you know C++:
 
-- A dev build compiles a copy in every module that uses it, as C++ instantiates per translation unit. A release build compiles each once.
-- No `extern template` and no explicit instantiation exist.
-- The merge is by antic's IR. Two copies that differ only in a type of the same size, `i64` against a pointer, stay apart until the linker folds them.
+- A dev build compiles a copy in each module that uses it, as C++ does for each source file. A release build compiles each copy once.
+- There is no `extern template`, and you cannot ask for a copy explicitly.
+- The merge compares the IR of antic. If two copies differ only in types of the same size, such as `i64` and a pointer, antic does not merge them. The linker may do that later.
 
-## Generic declaration forms
+## Generics with other features
 
 ### In short
 
-Generics combine with the rest of the language. A generic function takes a function as an argument, it may fail, and a generic class has a `construct`, operators and an `iter` as any class has.
+You can combine generics with the other features of the language. A generic function can have a function as a parameter, and it can fail. A generic class can have a `construct`, operators and an `iter`, like every other class.
 
-`first_where` finds the first value that passes a test of the caller.
+In this example, `first_where` finds the first value that passes a test. The caller decides what the test is.
 
 ```anti
 //! name: first_where
@@ -1447,25 +1509,25 @@ above 1000: order 2
 above 5000: nothing matches
 ```
 
-`T` is `Order`, which the compiler reads from `orders[0..2]`. So the parameter `o` of the short function is an `Order` too.
+The compiler sees from `orders[0..2]` that `T` is `Order`. The parameter `o` of the small function is therefore an `Order` too, and you do not have to write its type. For the limit 5000 no order passes the test, so `first_where` fails and `catch` prints the message.
 
-A function inside a class takes no type parameters of its own. Write a function of the module that takes the object first.
+A function inside a class cannot have its own type parameters. Write a function of the module instead, and make the object its first parameter.
 
-Cost: the same as for the forms without a type parameter. The call of `test` goes through the address of the function, and a failure allocates its error.
+Cost: the same as without a type parameter. `test` is called through its address. If `first_where` fails, it reserves memory for the error.
 
-### What you know
+### Compared with Java, C and C++
 
-Java and C++ allow a generic method inside a generic class. A C++ member template cannot be virtual. Java erases the parameters of a method as it erases those of a class.
+Java and C++ accept a generic method inside a generic class. In C++ such a member template cannot be virtual. Java removes the type parameters of a method, as it does for a class.
 
-### The feature
+### All the rules
 
-The generic forms combine with the other features of the language.
+These rules apply when you combine generics with other features.
 
-- A function of a generic class uses the parameters of the class, `pub fn top(self, fallback: T, f: fn(T) -> f64) -> f64`. It takes no type parameters of its own. A function of the module that takes the object first does, as `sort_by` of `anti.collection` shows.
-- A `worker fn` takes no type parameters, by [chapter 13]({{% relref "13-threads" %}}). A generic function takes a worker as an argument, as `thread.parallel` does.
-- A generic function may be `may fail`.
-- A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
-- A function type is no type argument. A list of functions is a list of a struct that holds one, as `List<Step>` with `struct Step { run: fn(int) -> int }`.
+- A function of a generic class can use the type parameters of the class, as in `pub fn top(self, fallback: T, f: fn(T) -> f64) -> f64`. It cannot have type parameters of its own. A function of the module can have them. `sort_by` of `anti.collection` is an example.
+- A `worker fn`, which [chapter 13]({{% relref "13-threads" %}}) describes, cannot have type parameters. A generic function can have a worker as a parameter. `thread.parallel` does this.
+- A generic function can be marked `may fail`.
+- A generic type can declare operators and the other `operator fn` functions. If a list declares `operator fn iter`, then `for x in list` works for a list of any type.
+- A function type cannot be a type argument. If you need a list of functions, put the function in a struct: `List<Step>` with `struct Step { run: fn(int) -> int }`.
 
 ```anti
 //! name: forms
@@ -1568,7 +1630,9 @@ fn main() -> int
 count 2, top 4.5 -1, tally 11, halves 10 26, checked 3 -1
 ```
 
-The checker refuses each of the following.
+`Stack<T>` stores its values in a chain of `Node<T>`. `s.top(0, half)` calls `half` for the last value 9 and returns 4.5. The second stack is empty, so its `top` uses the fallback value -2 and returns -1. `Tally<int>(0)` calls a `construct`. `checked` can fail, so each call has a `catch`.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: a function of a class takes no type parameters of its own
@@ -1602,9 +1666,9 @@ fn read() -> int
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-Each form is a copy as the earlier sections describe, named by every argument that settles it.
+All of these are copies, as in the earlier sections. The name of each copy contains its type arguments.
 
 ```ir excerpt=forms target=linux-x86_64 mode=release
 type forms.Stack<int> = struct { super: anti.lang.Object, head: ptr, count: i64 }
@@ -1622,40 +1686,40 @@ fn forms.checked<f64>(%0: f64, %1: f64, %2: ptr nonnull deref(size_of f64)) -> p
     %30 = call f64 @forms.Stack<int>.top(%2, 0, %27, %29)
 ```
 
-- `forms.Node<int>` is the copy of `Node` that `Stack<int>` names, with `value` an `i64`. A `Stack<str>` would name a `Node<str>` with a `str`.
-- `top` is a function of the one copy of its class, `Stack<int>.top`. The call is direct.
-- A `may fail` copy has the signature of any failing function: the result goes through the out pointer `%2`, and the function returns the error or null.
+- `Stack<int>` uses `Node<int>`, where `value` is an `i64`. A `Stack<str>` would use a `Node<str>`, where `value` is a `str`.
+- `top` belongs to a copy of the class, so its name is `Stack<int>.top`. The call in the last line is direct.
+- `checked<int>` and `checked<f64>` work like every function that can fail. The function returns the address of the error, or null if there is none. It stores the result at an address that the caller passes as the parameter `%2`.
 
-Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies. `src/antic/antl_tree.c` writes the tree of a generic into the library file.
+In the source of the compiler: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies. `src/antic/antl_tree.c` writes the tree of a generic to the library file.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| A function of a generic class | one per copy of the class | the same, less merged copies |
-| A generic `may fail` function | the out pointer and the error result of [chapter 6]({{% relref "06-errors" %}}) | the same |
-| Table entries | one per function with `self` of the class in each copy, private ones included | the same, for the copies something reaches |
+| A function of a generic class | one for each copy of the class | the same, minus the merged copies |
+| A generic function that may fail | the address for the result and the returned error, as in [chapter 6]({{% relref "06-errors" %}}) | the same |
+| Entries in the tables | one for each function with `self`, in each copy of the class, also for private functions | the same, for the copies that the program uses |
 
-The choice among the forms that add a type to a member:
+You can choose between two kinds of functions for a class.
 
-- A generic function of the module that takes the object first is a direct call. It has one copy per set of arguments and no entry of a table. It suits a helper whose result type each caller chooses. A derived class cannot replace it.
-- A `pub` function of the class with fixed types has one body and an entry of the table. A derived class replaces it, and a call may dispatch.
+- A generic function of the module, with the object as its first parameter. It is called directly and has no entry in a table. There is one copy for each set of types. Use it for a helper function if each caller chooses the type of the result. A derived class cannot replace it.
+- A `pub` function of the class, with fixed types. It exists once and has an entry in the table. A derived class can replace it, so a call may have to look up the function in the table.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- A function of a class takes no type parameters of its own, as `<U> U map(...)` of Java does. A generic function of the module takes the object first, and no derived class replaces it.
+- A function of a class cannot have its own type parameters, as `<U> U map(...)` has in Java. Write a generic function of the module that has the object as its first parameter. A derived class cannot replace that function.
 
-For a C++ programmer:
+If you know C++:
 
-- No member template exists. A generic function of the module takes the object first.
+- There are no member templates. Write a generic function of the module that has the object as its first parameter.
 
-## Generics of library files
+## Generics in libraries
 
 ### In short
 
-A `pub` generic of a library works for the types of every program that imports the library. The library does not have to know them. `List`, `Map` and `math.clamp` of the standard library are such generics.
+A program that imports a library can use each `pub` generic of the library with its own types. The library does not have to know these types. `List`, `Map` and `math.clamp` of the standard library are examples.
 
 ```anti
 //! name: sliders
@@ -1686,26 +1750,26 @@ bass 1
 treble 0.5
 ```
 
-`List` was compiled long before `Slider` existed. The compiler makes `List<Slider>` while it builds this program, from the checked form of `List` in the library file.
+The library with `List` was compiled long before you wrote `Slider`. The library file contains `List` in a form that the compiler has already checked. When you build this program, the compiler makes `List<Slider>` from it.
 
-To offer a generic of your own, write `pub` before it. The compiler checks its body when you build the library, so a wrong operator shows there and not at the user.
+To offer your own generic to other modules, write `pub` in front of it. The compiler checks its code when you build the library. You therefore see a mistake such as a wrong operator yourself, and not the people who use your library.
 
-Cost: the copies count in the program that uses them, and building them takes part of its build. At run time a generic of a library costs the same as one of your own.
+Cost: the copies are part of the program that uses them, and compiling them takes some of its build time. While the program runs, a generic of a library costs the same as one that you write yourself.
 
-### What you know
+### Compared with Java, C and C++
 
-A C++ template ships as source in a header, and every translation unit that includes it compiles its instantiations. A Java generic ships in a `.class` file as one erased body. C ships a macro in a header, or a function over `void *` in a library.
+In C++ a template is delivered as source code in a header. Each source file that includes it compiles its own copies. In Java a generic is delivered in a `.class` file, compiled once without the type parameters. In C you deliver a macro in a header, or a library function that uses `void *`.
 
-### The feature
+### All the rules
 
-`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, it carries the checked syntax tree with the type parameters open. That holds for functions, structs, classes and interfaces, and for the private generics that they use. It carries no source text.
+`antic -c` writes the library file of a module, `<module>.antl`. [Chapter 18]({{% relref "18-the-tool" %}}) describes it. For each `pub` generic of the module, the file contains the checked syntax tree. This is the form in which the compiler stores your code. The type parameters in it are still open. The file contains functions, structs, classes and interfaces in this form, and also the private generics that they use. It does not contain source text.
 
-- A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
-- A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.
-- The library file carries every constant of a generic class that another module may name. Its type and its value keep the type parameters open, and a copy computes the constant with its own arguments. `shelf.Slot<u8>.BYTES` is 1 and `shelf.Slot<i32>.BYTES` is 4.
-- A library file records each generic of another module that it copied, with a digest of its tree. When that generic has changed since, the two versions do not mix. The build of the program is refused, and the message names the module to compile again.
+- A module that imports the library makes its copies from this tree, with its own types. The name of a copy starts with the module that declares the generic, as in `com.example.shelf.largest<int>`. If two modules make the same copy, the result is one type and one symbol.
+- A copy can use everything that the generic uses, including private functions and constants of the library. In the example below, `counted` calls the private function `clamp`.
+- The library file contains each constant of a generic class that another module may use. The type and the value of the constant may depend on the type parameters. Each copy then calculates its own value: `shelf.Slot<u8>.BYTES` is 1 and `shelf.Slot<i32>.BYTES` is 4.
+- A library can itself use generics of other modules. Its file then records which ones it copied. For each it stores a digest, a short number calculated from the tree of the generic. Suppose such a generic has changed since then. Two versions of it could then end up in one program. The compiler gives an error instead, and the message names the module that you must compile again.
 
-The library `com/example/shelf.anti`:
+This is a library, in the file `com/example/shelf.anti`:
 
 ```anti
 //! name: shelf
@@ -1746,7 +1810,7 @@ pub class Slot<T>
 }
 ```
 
-A program `client.anti` beside it, which needs the library file to compile and so stands in a `text` block:
+This program, `client.anti`, uses the library. It is in the directory that contains `com`.
 
 ```text
 import anti.io;
@@ -1763,7 +1827,7 @@ fn main() -> int
 }
 ```
 
-The library file goes under `out/`, and the program finds it there with `-I`:
+The first command writes the library file to the directory `out/`. The second command builds the program. With `-I out` you tell the compiler where to find the library file.
 
 ```sh
 antic -c -I . -o out/com/example/shelf.antl com/example/shelf.anti
@@ -1775,13 +1839,17 @@ out/client
 largest 7 2.5, counted 3, get 7 9, constants 3 1 4
 ```
 
-The tests `modules_generics_release`, `modules_generics_dev`, `modules_generic_constant_release` and `modules_generic_constant_dev` build the same forms in both modes.
+The program uses `Slot` for `u8` and for `i32`. The constant `COUNT` is 3 for every type. `BYTES` depends on the type, so it is 1 for `u8` and 4 for `i32`.
 
-### How antic builds it
+The program needs the library file, so you cannot compile it on its own. The tests `modules_generics_release`, `modules_generics_dev`, `modules_generic_constant_release` and `modules_generic_constant_dev` build the same kind of code, as a dev build and as a release build.
 
-A library file holds two kinds of code. Ordinary code is IR, ready to compile. A generic is its checked tree, since no single IR stands for an open body. `a < b` is a signed compare for an `int`, a float compare for an `f64` and a call for a struct. The module that uses a generic compiles its copy from the tree, as if the generic stood in its own source. It names the copy after the module of the generic.
+### How the compiler implements it
 
-`antic --dump-ir` of the release build of `client.anti`, cut to the lines that matter:
+A library file contains two kinds of code. Ordinary functions are stored as IR, ready to be compiled. A generic is stored as its checked tree, because the IR depends on the type. `a < b`, for example, is a signed comparison for an `int`, a floating point comparison for an `f64`, and a function call for a struct.
+
+The module that uses the generic makes its copy from the tree, as if the generic was written in the module itself. The copy gets the name of the module that declares the generic.
+
+These lines are from the output of `antic --dump-ir` for a release build of `client.anti`. Three dots mean that lines were left out.
 
 ```text
 type com.example.shelf.Slot<byte> = struct { super: anti.lang.Object, value: i8 }
@@ -1802,43 +1870,43 @@ b0:
     %3 = call i64 @com.example.shelf.clamp(%2)
 ```
 
-- The two copies of `Slot` are classes of the program under the path of the library, each with the layout of its argument.
-- `clamp` is the IR of the library file. A release build compiles the whole program in one call, so the library's own code joins the module of the program.
-- `shelf.Slot<u8>.BYTES` is `size_of i8`, the constant `size_of(T)` with `u8` in place. The back end folds it to 1, and `Slot<i32>.BYTES` to 4. `COUNT` is the number 3.
-- `counted<f64>` is the copy that the program made. Its call of the private `clamp` is a direct call of the library's function.
+- The two copies of `Slot` belong to the program, but their names start with the name of the library. The field `value` is an `i8` in one and an `i32` in the other.
+- `clamp` is an ordinary function, so its IR comes from the library file. A release build compiles the whole program at once, including the functions of the library.
+- `size_of i8` is the value of `shelf.Slot<u8>.BYTES`. It is the constant `size_of(T)` with `u8` in the place of `T`. A later step of the compiler replaces it by 1, and `Slot<i32>.BYTES` by 4. `COUNT` is the number 3.
+- `counted<f64>` is a copy that the program made. It calls the private function `clamp` of the library directly.
 
-A dev build compiles each module to an object of its own. The object of the library defines `com.example.shelf.clamp` and no copy. The object of the program defines each copy as a weak symbol, `.weak com.example.shelf.largest$3cint$3e`, and calls `clamp` by its symbol. The link keeps one definition of each copy that more than one module made.
+A dev build compiles each module to its own object file. The object file of the library contains `com.example.shelf.clamp`, but no copies. The object file of the program contains the copies. It marks each as a weak symbol, for example `.weak com.example.shelf.largest$3cint$3e`, and it calls `clamp` by its symbol. If more than one module made the same copy, the linker keeps one.
 
-Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, and `antl_carried_value` of `src/antic/antl_write.c` picks the constants of a generic class. `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a module. `sema_strip_generics` of `src/antic/sema_generic.c` takes the generics out of a module before lowering, so its IR holds copies alone.
+In the source of the compiler: `src/antic/antl_tree.c` writes and reads the tree of a generic. `antl_carried_value` of `src/antic/antl_write.c` chooses which constants of a generic class are stored. `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a module. `sema_strip_generics` of `src/antic/sema_generic.c` removes the generics before the IR is made, so the IR contains only copies.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| Bytes of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2,644 bytes | the same |
-| Code of a copy | one copy per module that uses it, kept once by the link | one copy per program |
-| Code of the library's own functions | once, in the object of the library | once, in the program |
-| A constant of a generic class | a number in place | a number in place |
-| A call from a copy into the library | a direct call | a direct call, or inlined |
-| Work of the build | each module checks and compiles the copies it uses | the same, once for the program |
-| Run-time cost | none beyond that of the code | none |
+| Size of a library file | the IR of the module and the trees of its generics: `shelf.antl` is 2,672 bytes | the same |
+| Code of a copy | each module that uses it compiles one, and the linker keeps one of them | one copy in the program |
+| Code of the ordinary functions of the library | once, in the object file of the library | once, in the program |
+| A constant of a generic class | a number in the code | a number in the code |
+| A call from a copy to a function of the library | a direct call | a direct call, or it is replaced by the code of the function |
+| Work for the compiler | each module checks and compiles the copies that it uses | the same, once for the program |
+| Extra time when the program runs | none, apart from the code itself | none |
 
-The choice among the forms of a library that serves many types:
+A library can offer code for many types in three ways.
 
-- A generic in a library costs each user a copy and nothing at run time. It suits containers and algorithms whose speed depends on the type.
-- A function of the library over an interface pointer is compiled once, into the library, and every user calls the same code through the table. It suits behaviour whose cost lies in the work and not in the call.
-- A library for C exports functions over the types it chose, since C sees no generic.
+- A generic adds a copy to each program that uses it and costs nothing extra while the program runs. Use it for containers and algorithms whose speed depends on the type.
+- A function with a pointer to an interface is compiled once, in the library. All programs use the same code, and each call to the interface goes through a table. Use it when the work inside the function takes much more time than the call.
+- A library for C must export functions for specific types that you choose, because C cannot use a generic.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- A library file holds no compiled body for a generic. Each user compiles its copies, so the generic of a library adds to the build time of its users.
+- A library file contains no compiled code for a generic. Each program that uses the generic compiles its own copies, which adds to its build time.
 
-For a C programmer:
+If you know C:
 
-- A library ships its generics without a header and without source. The tree in the library file is checked and holds no text.
+- You can deliver a library with generics without a header and without source code. The library file contains the checked tree and no source text.
 
-For a C++ programmer:
+If you know C++:
 
-- An error in the body of a library generic was reported when the library was built. A user sees an argument that lacks a constraint at its own use.
+- The compiler reports an error in the code of a library generic when the library is built. The users of the library only see errors about their own calls, for example when a type does not fit a constraint.

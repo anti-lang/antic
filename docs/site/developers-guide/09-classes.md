@@ -1,41 +1,45 @@
 ---
 title: "Classes"
-description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, operators and descriptors."
-summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as pointers of two words and the dispatch through them, operators, and the descriptors, each with how antic builds it and what it costs."
+description: "How to make objects with fields and functions, base classes, interfaces, your own operators, and how to ask an object for its class."
+summary: "Classes and how an object is stored in memory. `construct` and `destruct`, which run when an object is made and destroyed. Fields, methods, base classes, interfaces, operators and descriptors. Each section explains how antic builds the feature and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 90
 tags: [compilers, programming-languages]
 keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, operators, descriptors]
 ---
 
-Some things in a program are more than data. An account has a balance that only its own functions should change. A connection has to be closed, and a shape is drawn in a way of its own. This chapter describes classes, which hold such things together with their behaviour, and interfaces, which let code work with many types at once.
+Some parts of a program are more than data. The balance of an account should only be changed by the functions of the account. A connection must be closed when you are done with it. Every kind of shape is drawn in a different way.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. Read those six parts first if you are learning the language. The parts after them hold every rule, what the compiler makes of the feature and its exact cost.
+For such cases you write a class. A class combines data with the functions that work on it. This chapter also describes interfaces. With an interface, you write one function that works with many types.
+
+Each section starts with a part called "In short". It explains what the feature is for, shows a small program and tells you what the feature costs. If you are learning the language, read those six parts first. The other parts of a section contain all the rules, explain what the compiler makes of the feature, and give the exact cost.
 
 | You want to | Section |
 |---|---|
 | make an object with fields and functions | [Classes and the object in memory](#classes-and-the-object-in-memory) |
-| run code when an object starts and when it ends | [construct and destruct](#construct-and-destruct) |
-| write the functions of a class, or replace one of its base | [Fields and methods](#fields-and-methods) |
-| let one function work with many types | [Interfaces and dispatch](#interfaces-and-dispatch) |
-| use `+`, `==`, `<` or `[ ]` on a type of your own | [Operators](#operators) |
-| ask an object for its class | [Descriptors](#descriptors) |
+| run code when an object is made and when it is destroyed | [construct and destruct](#construct-and-destruct) |
+| write the functions of a class, or replace a function of its base class | [Fields and methods](#fields-and-methods) |
+| write one function that works with many types | [Interfaces and dispatch](#interfaces) |
+| use `+`, `==`, `<` or `[ ]` on your own type | [Operators](#operators) |
+| find out which class an object has | [Descriptors](#asking-an-object-for-its-class) |
 
-Three rules hold in the whole chapter.
+Three rules are true for the whole chapter.
 
-- An object is never copied. It stays where it was made, and other code reaches it through a pointer.
-- Every object knows its class. One hidden field of 8 bytes in front of the others says which class it is.
-- A class has at most one base class and any number of interfaces.
+- An object is never copied. It stays at the place in memory where it was made. Other code uses it through a pointer, which contains the address of the object.
+- Every object knows its class. It starts with a hidden field of 8 bytes, which tells the program which class the object has.
+- A class has at most one base class. It can implement any number of interfaces.
 
-A type that is only data is a struct of [chapter 8]({{% relref "08-structs-enums" %}}). [Chapter 11]({{% relref "11-ownership" %}}) tells which object ends another.
+If a type is only data, use a struct, which [chapter 8]({{% relref "08-structs-enums" %}}) describes. [Chapter 11]({{% relref "11-ownership" %}}) explains which object destroys which other object.
 
 ## Classes and the object in memory
 
 ### In short
 
-A class describes a kind of object: its fields and the functions that work on them. You make an object with `Account { ... }`. In a `let` it lives until the end of the block. `alloc Account { ... }` makes one on the heap, the memory that a program asks for while it runs. That one lives until you `delete` it.
+A class describes a kind of object. It lists the fields of the object and the functions that work on them. You make an object with `Account { ... }`. Such an expression is called a literal.
+
+If you store the object in a variable with `let`, it is destroyed at the end of the block. If you write `alloc Account { ... }`, the object is made on the heap. The heap is the part of memory from which a program reserves pieces while it runs. An object on the heap exists until you call `delete` for it.
 
 ```anti
 //! name: account
@@ -76,45 +80,54 @@ fn main() -> int
 ann has 20600 cents
 ```
 
-`cents` has no `pub`, so only the file that declares `Account` can touch it. Other modules go through `deposit` and `balance`. `&savings` hands over the address, so `pay_interest` changes the one account that exists.
+The field `owner` is marked `pub`, so every module can read it. The field `cents` has no `pub`, so only code in the file that declares `Account` can use it. Other modules must call `deposit` and `balance`.
 
-To make an object in a function, return a pointer to it. `return l;` for a local object `l` is refused, since that would be a copy. `return &l;` is refused too, because `l` ends with the function. Write `-> *Account` as the result and `return alloc Account { owner: "ann" };`. The caller then deletes the object.
+`&savings` is the address of the object. `pay_interest` receives this address and not a copy, so it changes the balance of `savings` itself.
 
-Use a class for a thing that has an identity, such as an account, a window or a player. Use a struct for values that you copy freely, such as a date or a point.
+You may want a function that makes an object and returns it. You cannot write `return l;` for a local object `l`, because that would copy the object. You cannot write `return &l;` either, because `l` is destroyed when the function returns. Instead, make the object on the heap. Give the function the result type `*Account` and write `return alloc Account { owner: "ann" };`. The caller must then delete the object.
 
-Cost: the fields and 8 bytes for the hidden field that says the class. An object in a `let` takes nothing from the heap. `alloc` asks the heap for memory once, and `delete` gives it back once.
+Use a class for something that has its own identity, such as an account, a window or a player. Use a struct for values that you want to copy, such as a date or a point.
 
-### What you know
+Cost: an object takes the bytes of its fields, plus 8 bytes for the hidden field with the class. An object in a `let` uses no heap memory. `alloc` reserves heap memory once, and `delete` frees it once.
 
-A Java object lives on the heap behind a reference. It starts with a header of 12 or 16 bytes that holds its class and its lock and hash state, and the garbage collector frees it. A C++ object with a virtual function starts with a vtable pointer and lives wherever its variable does. `delete` or the end of its scope frees it. C writes the same thing by hand: a struct whose first member points at a struct of function pointers.
+### Compared with Java, C and C++
 
-### The feature
+In Java every object is on the heap, and you use it through a reference. The object starts with a header of 12 or 16 bytes. The header contains the class of the object, its lock and its hash. The garbage collector frees the object.
 
-An object is a struct whose first field is a pointer to a table, the list of the functions of its class. The fields of the base class come next and those of the class after them, in C layout.
+In C++ an object with a virtual function starts with a pointer to a vtable, a table with the addresses of its virtual functions. The object is stored where its variable is. It is freed by `delete`, or when its scope ends, which is the block in which it is declared.
 
-`class Name { }` declares a class. Its body holds fields, constants and functions.
+In C you write the same thing by hand. You make a struct whose first member points to a struct of function pointers.
 
-- `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
-- `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base.
-- A field is private to its module unless it is `pub`, which makes it visible everywhere. Every function of the module reaches a private field, and a function of another module is refused: "`hp` is private to `game.units`".
-- A derived class adds fields after those of its base. It redeclares no field and no function of its chain, apart from a `concrete fn`.
+### All the rules
 
-A class is used as a value or behind a pointer, and the program chooses.
+In memory, an object is a struct. Its first field is a pointer to a table with the functions of its class. After that pointer come the fields of the base class, and then the fields of the class itself. The fields are laid out as in a C struct.
 
-- `Circle { r: 2.0 }` makes a class value where it stands. In a `let` it lives in the frame, as a field of a class it lies inline in its owner, and as an element it lies in its array. It stays there: it is never copied, passed or returned, and `&c` hands it on. The literal names fields of the whole chain in any order, and defaults fill the rest. Outside the class it names `pub` fields only.
-- Those three places and `alloc` are the only ones. `Circle { }` as an argument, before a dot or in an assignment such as `c = Circle { };` is refused, since the object would have no place to stay.
-- `alloc Circle { r: 2.0 }` makes the object on the heap and gives a `*Circle`. `delete(p)` tears it down and frees it. Nothing frees a heap object but `delete`.
-- `&c` is a `*Circle`. It converts to `*Shape` and to `*Object` without a cast and without a change of the address, since the base lies at offset 0.
-- A value never converts. A `Circle` is no `Shape`, and `&c.super` points at its base part.
+You declare a class with `class Name { }`. Between the braces you write fields, constants and functions.
 
-A pointer to a class says what the object is at run time.
+- `class Circle inherits Shape` says that `Shape` is the base class of `Circle`. A class without `inherits` has the base class `anti.lang.Object`. If the base class is in another module, you write the module in front of it, as in `shapes.Shape`.
+- `abstract class` declares a class that has a function without a body. You cannot make an object of such a class. The literal, `alloc` and a variable of its type are therefore not allowed. You use it as the base of other classes. A pointer such as `*Shape` can then point to an object of one of those classes.
+- A field is private to its module, unless you mark it with `pub`. Then every module can use it. All functions in the same module can use a private field. If code in another module uses it, the compiler gives an error such as "`hp` is private to `game.units`".
+- A class that inherits from another class can add fields. They come after the fields of the base class. It cannot declare a field or a function again that one of its base classes already has. The exception is `concrete fn`, which replaces a function.
 
-- `p as? *Box` gives a `?*Box`: the object when its class is `Box` or below it, and `none` otherwise. `if let b = p as? *Box { }` binds it.
-- A pointer to an interface takes `as?` as well. A struct behind it gives `none`.
-- `as` goes to a base and never down. `p as *Box` on a `*Shape` is refused, and the message names `as? *Box`.
-- `as?` goes to a class alone. A target that is an interface or a struct is refused. So is a class that the object cannot be, as one that stands neither above nor below `Shape`.
-- `==` on two class pointers compares the identity of the objects.
-- `p.type_name()` gives the name of the class with its module path, such as `app.Circle`. A copy of a generic class carries the paths of its arguments, as `anti.collection.List<app.Spot>`. Every class has the three functions of `Object`: `type_name`, `to_text` and `destruct`.
+You decide for each object where it is stored: directly in a variable, field or array, or on the heap.
+
+- `Circle { r: 2.0 }` makes an object directly in the place where you write it. In a `let` this is the stack, the memory for the local variables of a function. In a field of a class, the object is stored inside the outer object. In an array, it is stored as an element of the array.
+- Such an object stays where it is. It is never copied, passed to a function or returned. To let other code use it, you pass its address `&c`.
+- In the literal you can set the fields of the class and of all its base classes, in any order. Fields that you leave out get their default value. Outside the module that declares the class, you can set only `pub` fields.
+- You can make an object only in these three places and with `alloc`. `Circle { }` is not allowed as an argument, in front of a dot, or in an assignment such as `c = Circle { };`. The object would have no place where it could stay.
+- `alloc Circle { r: 2.0 }` makes the object on the heap and returns a `*Circle`. `delete(p)` destroys the object and frees its memory. Only `delete` frees a heap object.
+- `&c` has the type `*Circle`. You can use it where a `*Shape` or an `*Object` is expected, without a cast. The address stays the same, because the base class is stored at the start of the object.
+- An object itself is never converted. You cannot use a `Circle` as a `Shape`. With `&c.super` you get a pointer to the part of the object that belongs to its base class.
+
+A `*Shape` can point to an object of `Shape` or of any class that inherits from it. This chapter calls those the classes below `Shape`. The base classes of `Shape` are the classes above it. While the program runs, you can ask which class the object has.
+
+- `p as? *Box` checks whether the object is a `Box` or an object of a class below `Box`. The result has the type `?*Box`, a pointer that can also be `none`. It is the pointer to the object if the check succeeds, and `none` if it does not. With `if let b = p as? *Box { }` you give the pointer a name.
+- `as?` also works on a pointer to an interface. If that pointer points to a struct, the result is `none`.
+- `as` converts a pointer to a base class, and never the other way round. For a `*Shape`, `p as *Box` is a compiler error. The message tells you to use `as? *Box`.
+- After `as?` you write a pointer to a class. An interface or a struct is not allowed there. A class that the object can never have is not allowed either. For a `*Shape` that is a class which is neither a base class of `Shape` nor below it.
+- `==` on two pointers to objects checks whether they point to the same object.
+- `p.type_name()` returns the name of the class with its module, such as `app.Circle`. For a generic class, the name also contains the types it was made for, as in `anti.collection.List<app.Spot>`.
+- Every class has three functions from `Object`: `type_name`, `to_text` and `destruct`. The next section explains `destruct`, and the [last section](#asking-an-object-for-its-class) explains `to_text`.
 
 ```anti
 //! name: objects
@@ -200,9 +213,11 @@ area 12 3 48, x 2, r 4, same true, is_box false true, maybe true, name objects.C
 sizes: Dot 8, Circle 40, Box 32, *Circle 8
 ```
 
-`Dot` has no field and is 8 bytes, its table pointer. `Shape` is the pointer, two `f32` and one `u8`, padded to 24 bytes. `Circle` nests the whole `Shape`, padding included, so `r` stands at offset 24 and `hits` at 32.
+The first line of output shows how the pointers behave. `s` and `p` point to the same `Circle`, so `s as? *Circle` returns that object and `same` is true. `s as? *Box` returns `none`.
 
-The checker refuses each of the following.
+The second line shows the sizes. `Dot` has no fields, so it only contains the table pointer of 8 bytes. `Shape` contains the pointer, two `f32` and one `u8`. That is 17 bytes, and the compiler adds unused bytes, called padding, to make it 24. A `Circle` contains the whole `Shape` with its padding. Its field `r` therefore starts at byte 24, and `hits` at byte 32.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `Shape` is abstract and has no complete value, and a literal needs one
@@ -291,9 +306,9 @@ class Shape { pub x: int = 0, }
 class Circle { pub r: int = 0, inherits Shape, }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A class is a struct in the IR. Its first field is `super`, the base, and the root is one pointer named `table`.
+The compiler first translates your program into IR, an intermediate form between source code and machine code. In the IR a class is a struct. Its first field is called `super` and contains the base class. The class at the top, `Object`, contains only one pointer, which is called `table`.
 
 ```ir excerpt=objects target=linux-x86_64 mode=release
 type anti.lang.Object = struct { table: ptr }
@@ -316,12 +331,13 @@ b2:
     store f32 %0, %4
 ```
 
-- The three `type` lines are the whole layout: the table pointer, then the fields of each class down the chain.
-- `alloc Circle { r: r }` is a call of `malloc` with the size of the class. A null result ends the program in `anti_rt_out_of_memory`, which is why `alloc` gives a `*Circle` and no `?*Circle`.
-- `store ptr %3, %1 !table` writes the address of the table of `Circle` into the first 8 bytes. That store is what makes the memory an object.
-- The stores that follow write the named field and then every default of the chain.
+- The three lines that start with `type` show the layout of the classes. First comes the table pointer, then the fields of `Shape`, then the fields of `Circle`.
+- `fn objects.fresh` is the function `fresh` of the program. For `alloc Circle { r: r }` it calls `malloc` with the size of the class. `malloc` is the C function that reserves heap memory.
+- The lines with `eq` and `branch` check whether `malloc` returned null. If it did, no memory was left, and `anti_rt_out_of_memory` stops the program. The result is therefore never `none`, and `alloc` returns a `*Circle` and not a `?*Circle`.
+- `store ptr %3, %1 !table` writes the address of the table of `Circle` into the first 8 bytes. From then on the memory is a `Circle`.
+- The next instructions store the field that you named, `r`, and then the default values of all other fields. The base classes are included.
 
-The table is one read-only global per class. Its entries are pointers.
+Each class has one table, which is stored in the read-only data of the program. Every entry of the table is a pointer.
 
 ```llvm excerpt=objects target=linux-x86_64 mode=dev
 define hidden noundef i64 @objects.main() noinline #0 {
@@ -333,13 +349,15 @@ define hidden noundef i64 @objects.main() noinline #0 {
 <{ ptr @objects.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @objects.Circle.destroy,
 ```
 
-The last line is cut from the global `@objects.Circle.table$3awritten`, the table `objects.Circle.table:written` with its `:` escaped, which holds 6 pointers.
+The line with `alloca` belongs to the local variable `c` in `main`, which is called `%s0` here. It reserves 40 bytes on the stack, which is the size of a `Circle`. The `store` below it writes the table pointer into the object. An object in a variable therefore needs no heap memory, and it has nothing in front of its own bytes.
 
-- Entry 0 points at the descriptor of the class, which the section on descriptors describes.
-- Entries 1 to 3 are the three functions of `Object`. `destroy` is the teardown that the compiler writes for each class. `type_name` and `to_text` are the root's, in the runtime.
-- Entries 4 and 5, at the end of the line, are `Circle.area` and `Shape.move`, the functions with `self` of the chain in the order of their declaration.
+The last line is a part of the table of `Circle`. In the IR this table is called `objects.Circle.table:written`. The LLVM text writes the `:` as `$3a`. The table contains 6 pointers.
 
-`%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it.
+- Entry 0 points to the descriptor of the class. This is a small record with the name and the base classes, which the [last section](#asking-an-object-for-its-class) explains.
+- Entries 1 to 3 are the three functions of `Object`. `type_name` and `to_text` come from the runtime, the small library that is part of every Anti program. The compiler writes a function `destroy` for each class. It does the teardown, which is the work that is done when an object is destroyed.
+- Entries 4 and 5 come at the end of the line, which the excerpt leaves out. They are `Circle.area` and `Shape.move`. These are the functions with `self` of the class and its bases, in the order in which they are declared.
+
+This is the machine code of a release build.
 
 ```asm excerpt=objects target=linux-x86_64 mode=release keep=functions
 <objects.fresh>:
@@ -364,29 +382,39 @@ jle 0x20 <objects.is_box+0x20>
 movq 0x28(%rax), %rax
 ```
 
-`fresh` asks `malloc` for `0x28` bytes, 40, and tests the result. It stores the address of the table at offset 0 and `r` at offset `0x18`, which is 24. The heap is memory a view reaches, so `vcmpunordss` and `vblendvps` give a NaN in `r` the canonical bits before the store. The stores of the defaults follow.
+`fresh` calls `malloc` for `0x28` bytes, which is 40, and checks the result. Then it stores the address of the table at offset 0 and the field `r` at offset `0x18`, which is 24. An offset is the distance in bytes from the start of the object.
 
-`is_box` is `s as? *Box != none` on a `*Shape`. It loads the table, then entry 0, the descriptor. The descriptor holds the depth of the class in its chain at offset `0x20` and an array of its ancestors at `0x28`. `Box` has depth 2, so the test reads ancestor 2 of the object's class and compares it with the descriptor of `Box`. The cost is the same for a chain of any length.
+The instructions `vcmpunordss` and `vblendvps` are there for NaN, the floating point value that means "not a number". A NaN can have different bits on different processors. The compiler gives it the same bits everywhere before storing it, because other code may read the bytes of heap memory. After the shown instructions, `fresh` stores the default values.
 
-A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_check_failed` with the class name and the place. Both builds test the pointer before the teardown of an object and end the program in `anti_rt_table_unset`. Memory that came from C may have such a pointer. So has an object that C code cleared: an `extern fn` can take or give a `?*Circle`.
+`is_box` contains `s as? *Box != none` for a `*Shape`. It works in these steps.
 
-Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete` and `checked_object` of `src/rt/object.c`.
+1. It loads the table of the object, and from entry 0 of the table the descriptor.
+2. At offset `0x20` the descriptor contains the depth of the class: how many classes are above it. At offset `0x28` it contains the address of a list of those classes, the ancestors.
+3. `Box` has depth 2. `is_box` therefore reads ancestor 2 of the class of the object, and compares it with the descriptor of `Box`.
+
+This takes the same time for a class with many base classes as for a class with few.
+
+A dev build adds a check before `as?` and before a dispatch, which is a call that looks up the function in the table. If the table pointer is zero, `anti_rt_table_check_failed` stops the program. The message contains the name of the class and the place in the source.
+
+Before an object is destroyed, both dev builds and release builds check the table pointer. If it is zero, `anti_rt_table_unset` stops the program. The table pointer can be zero when the memory came from C, or when C code cleared the object. This is possible because an `extern fn` can take or return a `?*Circle`.
+
+In the source of the compiler: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the instructions that fill a new object. In the runtime, `anti_rt_delete` and `checked_object` are in `src/rt/object.c`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| Bytes of an object | 8 for the table pointer, then the fields of the chain in C layout: `Dot` 8, `Circle` 40 | the same |
-| Bytes per class in read-only data | a table of 8 bytes per entry, 4 entries before the first function of the program, and a descriptor of 80 | the same |
-| A class value as a local or a field | no allocation, one store of the table pointer, one store per field, one direct call per field that holds an object | the same, or inlined |
-| `alloc T { }` | one `malloc`, one test, the same stores | the same |
+| Size of an object | 8 bytes for the table pointer, then the fields of all base classes and of the class, laid out as in C: `Dot` 8, `Circle` 40 | the same |
+| Read-only data for each class | a table of 8 bytes per entry, with 4 entries before the first function of the program, and a descriptor of 80 bytes | the same |
+| An object in a local variable or a field | no heap memory, one store of the table pointer, one store per field, and one direct call per field that contains an object | the same, or the calls are replaced by their code |
+| `alloc T { }` | one `malloc`, one check of its result, and the same stores | the same |
 | `delete(p)` | one call of `anti_rt_delete` | the same |
-| `&d` to a base pointer | nothing | nothing |
-| `p as? *T` | six loads and two compares, and the test of the table | five loads and two compares |
-| Locks, atomic operations | 0 | 0 |
-| Checks inserted | the zero table before `as?`, a dispatch and a teardown | the zero table before a teardown |
+| Using `&d` as a pointer to a base class | nothing | nothing |
+| `p as? *T` | six loads, two comparisons and the check of the table pointer | five loads and two comparisons |
+| Locks and atomic operations, which are needed between threads | 0 | 0 |
+| Checks that the compiler adds | whether the table pointer is zero, before `as?`, a dispatch and a teardown | the same check, only before a teardown |
 
-Two fields as a struct and as a class value show what the class adds to a local. Each function below makes one and reads a field.
+The next program compares a struct with a class. Both have two fields. Each function makes one local object and reads a field.
 
 ```anti
 //! name: valuecost
@@ -417,41 +445,41 @@ movq %rdi, %rax
 retq
 ```
 
-Both functions are the move of the argument into the result. Nothing takes the address of the object in `make_class`, so opt drops the stores of the table pointer and of the fields.
+The two functions have the same machine code. They move the argument into the register for the result and return. A register is a small storage place inside the processor. Nothing in `make_class` uses the address of the object. The optimizer of LLVM, which is called `opt`, therefore removes the stores of the table pointer and the fields.
 
-The choice between a class and the other forms:
+This list helps you choose between a struct and a class.
 
-- A struct of [chapter 8]({{% relref "08-structs-enums" %}}) costs its fields. A function that makes one and reads it is free of memory traffic, as `make_struct` shows.
-- A class value adds 8 bytes and the store of its table pointer. It brings private fields, a base class, `construct`, `destruct`, dispatch and the descriptor that `as?` and `type_name` read.
-- A class on the heap adds a `malloc` and a `delete` to that. It is the form for an object whose life does not follow a block, or whose class the code that holds it does not know.
-- Many small values of one kind in a loop are a struct. A thing with identity, behaviour and a life of its own is a class.
+- A struct of [chapter 8]({{% relref "08-structs-enums" %}}) takes only the bytes of its fields. A function that makes one and reads it may not use memory at all, as `make_struct` shows.
+- An object of a class that you do not put on the heap takes 8 bytes more. Making it takes one more store, for the table pointer. In return you can use private fields, a base class, `construct`, `destruct`, dispatch, `as?` and `type_name`.
+- An object on the heap also needs a `malloc` and a `delete`. Choose this when the object must exist longer than one block, or when the code that keeps it does not know its exact class.
+- For many small values of one kind in a loop, use a struct. For something with its own identity and behaviour that exists for a longer time, use a class.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `let c = Circle { };` is a value in the frame. `let d = c;` is refused, and `let d = &c;` names the same object. `alloc` gives the object that a Java reference would name.
-- Nothing collects a heap object. Each `alloc` has one `delete`.
-- An object has 8 bytes before its fields, the table pointer, and no lock word and no hash.
+- `let c = Circle { };` stores the object itself in the variable, on the stack. `let d = c;` is not allowed. `let d = &c;` gives you a pointer to the same object. `alloc` makes an object on the heap, as Java does.
+- There is no garbage collector for heap objects. You need one `delete` for each `alloc`.
+- An object has 8 bytes in front of its fields, for the table pointer. It has no lock and no hash there.
 
-For a C programmer:
+If you know C:
 
-- The table pointer is the first field of every class, and a `memset` over an object clears it. No class goes into the header of a library. C code can receive the address of an object and has no declaration of its fields.
-- `as` on a class pointer goes to a base alone, at no cost. `as?` goes down and tests the class of the object.
+- The table pointer is the first field of every object, so a `memset` over an object erases it. A class is never part of the C header of a library. C code can receive the address of an object, but it has no declaration of the fields.
+- `as` converts a class pointer only to a base class, and costs nothing. `as?` converts to a class below it, and checks the class of the object.
 
-For a C++ programmer:
+If you know C++:
 
-- A class value is never passed or copied, so nothing slices.
-- Every class has a table, also one with no function. A type without behaviour is a struct.
-- `==` on two class pointers compares the objects by identity, and no class changes that.
+- An object of a class is never passed or copied by value. It can therefore not lose the fields of the derived class, which C++ calls slicing.
+- Every class has a table, also a class without functions. Use a struct for a type without behaviour.
+- `==` on two class pointers checks whether they point to the same object. A class cannot change that.
 
 ## construct and destruct
 
 ### In short
 
-`construct` runs when an object is made, and `destruct` when it ends. Together they pair two actions that belong together, such as open and close or take and give back. The compiler calls `destruct` for you on every way out of the block.
+`construct` is a function that runs when an object is made. `destruct` runs when it is destroyed. Use them for two actions that belong together, such as opening and closing a file. The compiler calls `destruct` for you, in whatever way the program leaves the block.
 
-A booking takes a seat in a hall and gives it back at its end.
+In this example, a booking takes a seat in a hall. When the booking is destroyed, the seat is free again.
 
 ```anti
 //! name: booking
@@ -501,43 +529,60 @@ sorry, the hall is full
 afterwards 1 free
 ```
 
-A class with a `construct` is made with parentheses, `Booking(hall)`. This one may fail, so each call has a `try`. When the second booking fails, `visit` ends early, and the first booking still gives its seat back.
+If a class has a `construct`, you make an object with parentheses: `Booking(hall)`. This `construct` is marked `may fail`, so you must write `try` or handle the error at every call.
 
-`keep` marks a pointer that a function stores for later, as `construct` does here. A pointer that you hand to a `keep` parameter leads to something that lives on. That is most often an object from `alloc`, as `hall` is. The address of a local is refused there, also when both would end together.
+The hall has one free seat. The first booking takes it. The second booking fails, and `try` makes `visit` return early with the error. The first booking is still destroyed at that moment, so its seat is free again. The last line of the output shows this.
 
-Leave `construct` out when defaults and a literal do the job. Use `defer` of [chapter 4]({{% relref "04-flow" %}}) for a cleanup that belongs to one place and not to a type.
+The word `keep` marks a pointer that a function stores for later use. Here `construct` stores the pointer in `self.hall`. The object behind such a pointer must still exist when it is used later. You therefore usually pass an object that you made with `alloc`, as `main` does with `hall`. The compiler does not accept the address of a local variable for a `keep` parameter. That is so even when both objects would be destroyed at the same time.
 
-Cost: one direct call for each `construct` and each `destruct` of the class and its bases. A class without a `destruct` that owns nothing costs nothing at the end of a block.
+You do not need a `construct` when default values and a literal are enough. If you need a cleanup in one place only, and not for every object of a type, use `defer` of [chapter 4]({{% relref "04-flow" %}}).
 
-### What you know
+Cost: one direct call for each `construct` and each `destruct` of the class and its base classes. If a class has no `destruct` and owns nothing, destroying the object at the end of a block costs nothing.
 
-A constructor of C++ runs the constructors of the bases and members first. A destructor runs in the reverse order, also during the unwinding of an exception. A constructor of Java calls `super(...)` as its first statement, and Java has no destructor: `close` is called by hand or by `try` with resources. C writes `init` and `free` functions and calls them by hand.
+### Compared with Java, C and C++
 
-### The feature
+In C++ a constructor first runs the constructors of the base classes and the members. A destructor runs in the reverse order, also when an exception leaves the block.
 
-A class with a `construct` is made by `Circle(...)` alone, and one without a `construct` by the literal `Circle { ... }` alone. `alloc` stands before either form. The defaults fill the fields first, then `construct` runs.
+In Java a constructor calls `super(...)` as its first statement. Java has no destructor. You call `close` yourself, or you use `try` with resources.
 
-- A `construct` without parameters runs for `Circle()`, and for the literal of a class below that has no `construct` of its own. Such a literal still names each field of the base that has no default. When the `construct` of the base takes parameters or may fail, the class below needs a `construct` of its own.
-- `fn construct(self, args)` takes arguments, and the class is then made with `Circle(args)` as a value or `alloc Circle(args)` on the heap.
-- A `construct` without `pub` is private to its module, so functions of that module alone make the class, and a class of another module that runs or calls it is refused: "`construct` is private to `game.units`". A module keeps it private to hand its objects out through functions of its own.
-- A `construct` that can fail is written `may fail`. It leaves with `fail` and succeeds at its end. The call takes a handler like any failing call. A failure tears down what was built before it, and a failed `alloc` frees the object.
-- A `construct` that stores the address of its object somewhere is written `construct(keep self)`. `alloc` alone makes such an object, since the object has to outlive the block.
-- A class has one `construct`. Another way to make an object is a static function with a name.
-- A `construct` runs the one of its base where its first statement is `self.super.construct(args)`. `try` forwards a failure of the base, and no handler goes on after it.
-- A class whose base has a `construct` with parameters has one that makes this call. A `construct` over any other base may leave the call out. The fields of the base then keep their defaults, and it sets each field without one itself.
-- Every path that succeeds assigns each field that has no default. An inline class field and an array of a class take `T { }` or `T()` for each value where the class allows it, so a `construct` leaves them alone.
+In C you write functions for this, such as `init` and `free`, and call them yourself.
 
-`fn destruct(self)` is the destructor. It cannot fail, and it never calls the one of its base, since the compiler chains them.
+### All the rules
 
-`delete(p)` tears a heap object down in this order:
+If a class has a `construct`, you can only make an object with `Circle(...)`. If it has none, you can only use the literal `Circle { ... }`. You can write `alloc` in front of both. First the fields get their default values. Then `construct` runs.
 
-1. `destruct` of the class,
-2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}), in reverse order of declaration, each with its own teardown,
-3. the inline class fields, in reverse order of declaration,
-4. the same three steps for each base, up the chain,
-5. the memory of the object.
+- A `construct` without parameters runs when you write `Circle()`. It also runs for the literal of a class that inherits from `Circle` and has no `construct` itself. That literal must still name every field of the base class that has no default value.
+- If the `construct` of the base class has parameters or may fail, the class that inherits needs its own `construct`.
+- `fn construct(self, args)` has parameters. You then write `Circle(args)` for an object in a variable, or `alloc Circle(args)` for an object on the heap.
+- A `construct` without `pub` is private to its module, so only functions in that module can make an object. A class in another module cannot run or call it either. The compiler then gives the error "`construct` is private to `game.units`". This is useful when a module wants to give out its objects through its own functions.
+- If a `construct` can fail, you mark it with `may fail`. It fails with a `fail` statement. It succeeds when it reaches its end or a `return`. You handle the error at the call, as for every function that can fail. When it fails, everything that was already built is destroyed. If you used `alloc`, the memory of the object is freed too.
+- If a `construct` stores the address of its own object somewhere, you write `construct(keep self)`. You can make such an object only with `alloc`, because it must still exist after the block ends.
+- A class has at most one `construct`. If you want a second way to make an object, write a static function with a name. A static function is a function of the class without `self`.
+- A `construct` calls the `construct` of its base class with `self.super.construct(args)`. This must be its first statement. If the base can fail, write `try` in front of the call to pass the error on. You cannot handle the error there and continue.
+- If the `construct` of the base class has parameters, your class needs a `construct` that makes this call. In all other cases you may leave out the call. The fields of the base class then keep their default values. Your `construct` must set the base fields that have no default.
+- When a `construct` succeeds, every field without a default value must have been set. Fields and arrays that contain objects of a class are an exception. The compiler fills them with `T { }` or `T()` if the class allows that, so you do not have to set them.
 
-A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first four. The `destruct` of a base runs after the fields of the class below it are gone, so a call there reaches the functions of the base. `as?` and `type_name()` see the base as well. An interface pointer that the program made before the `delete` still leads to the functions of the class below, so a `destruct` calls nothing through a kept one. A call that reaches an abstract function of the base ends the program with the name of the function. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
+You write the destructor as `fn destruct(self)`. It cannot fail. You never call the destructor of the base class in it, because the compiler does that for you.
+
+`delete(p)` destroys a heap object in this order:
+
+1. It runs `destruct` of the class.
+2. It destroys the `own` fields, which [chapter 11]({{% relref "11-ownership" %}}) describes. It starts with the field that is declared last.
+3. It destroys the objects that are stored directly in fields. It again starts with the last one.
+4. It repeats these three steps for each base class, from the nearest to the farthest.
+5. It frees the memory of the object.
+
+A local object is destroyed at the end of its block, however the program leaves the block. This happens if the class or one of its base classes has a `destruct` or an `own` field. It also happens if a field contains an object that must be destroyed. The first four steps are the same. The fifth is not needed.
+
+When the `destruct` of a base class runs, the fields of the derived class are already destroyed. This has some consequences.
+
+- If the `destruct` of the base class calls a function of the object, the function of the base class runs. `as?` and `type_name()` also treat the object as an object of the base class.
+- If the function is abstract in the base class, there is nothing to run. The program stops and names the function.
+- A pointer to an interface that you made before the `delete` still leads to the functions of the derived class. Do not call a function through a stored interface pointer in a `destruct`.
+
+You cannot call `destruct` by its name. Call `delete`, which runs it.
+
+If a `construct` fails, the `destruct` of that class does not run for the object. Only the parts that were built before the failure are destroyed. These are the fields that were already set, and each base class whose `construct` finished. For those base classes, `destruct` does run.
 
 ```anti
 //! name: build
@@ -661,9 +706,17 @@ destruct Base
 failed: a name is not empty
 ```
 
-The third run constructs `Base` and fails in `Named`. The `destruct` of `Named` does not run, since its `construct` did not finish. What was built before it is torn down in reverse order: the fields of `Named` first, of which `part` holds a `Part` and `buffer` holds `none`, and then the base, whose `construct` finished, so `destruct Base` runs. A field of `self` that the `construct` set before its `fail` goes the same way. What a `construct` holds in a local at its `fail` is released by a `defer` with a flag, as [chapter 4]({{% relref "04-flow" %}}) shows.
+The output has three parts, separated by `--`.
 
-The checker refuses each of the following.
+In the first part, `delete(p)` destroys a heap object. `destruct Named` runs first. Then `buffer` is destroyed, which is `Part 2`, because it is an `own` field. Then comes `part`, which is `Part 1`, and at the end the base class.
+
+In the second part, `scoped` makes a local object. It is destroyed in the same order at the end of the block.
+
+In the third part, the `construct` of `Base` finishes, and the `construct` of `Named` fails because the name is empty. `destruct Named` does not run, because that `construct` did not finish. The fields of `Named` are destroyed first. `part` contains a `Part` with the tag 0, and `buffer` contains `none`. Then `destruct Base` runs, because the `construct` of `Base` did finish.
+
+A field that a `construct` sets before its `fail` is destroyed in the same way. A local variable of the `construct` is not a field. If it contains something that you must free when the function fails, use a `defer` with a flag. [Chapter 4]({{% relref "04-flow" %}}) shows how.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `Size` has one `construct`, and every other maker is a static function
@@ -802,9 +855,9 @@ class Size
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-`alloc Meter(start)` is the allocation and the stores of the last section, with a direct call of `construct` at the end.
+For `alloc Meter(start)`, the compiler writes the same instructions as in the previous section: it reserves memory and stores the fields. After that it adds a direct call of `construct`. A direct call jumps to a fixed address, without looking up the function in a table.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
 fn build.meter(%0: i64) -> ptr {
@@ -824,9 +877,9 @@ b0:
     call void @anti_rt_delete(%0, %1)
 ```
 
-`construct` is an ordinary function with `self` as its first parameter. It is called directly: the class of a new object is known where it is made. The default 0 of `total` is stored before the call, although this `construct` overwrites it.
+In `build.meter` you see the `malloc`, the store of the table pointer and the store of the default value 0 into `total`. Then comes the call of `construct`. The 0 is stored even though this `construct` overwrites it. `construct` is an ordinary function whose first parameter is `self`. The call can be direct, because the compiler knows the class of a new object.
 
-`delete(m)` is one call, `anti_rt_delete` with the object and the descriptor of its static class. The runtime reads the table of the object, which may belong to a derived class, and calls entry 3. That entry holds a function the compiler writes for every class, here `Named.destroy` of the same program.
+In `build.end`, `delete(m)` is one call of `anti_rt_delete`. Its arguments are the object and the descriptor of `Meter`, the class in the type of the pointer. The object itself may have a class that inherits from `Meter`. The runtime therefore reads the table of the object and calls entry 3. Entry 3 is the function `destroy`, which the compiler writes for every class. This is the one for `Named` in the same program.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
 fn build.Named.destroy(%0: ptr) {
@@ -846,63 +899,65 @@ b0:
     call void @build.Base.destruct(%8)
 ```
 
-- The two `destruct` calls are the chain, both direct. The one of the class comes first, and the one of the base after the fields of the class are gone.
-- The `own` field `buffer` goes through `anti_rt_delete`, which tears the `Part` down and frees its memory.
-- The inline field `part` is torn down in place by the `destroy` function of its class.
-- Before the `destruct` of the base the object gets the table of `Base`, so a call there reaches the functions of `Base`. A base without a `destruct` gets no such store.
+- The function first calls `Named.destruct`. At the end it calls `Base.destruct`, after the fields of `Named` are destroyed. Both are direct calls.
+- `buffer` is an `own` field. `anti_rt_delete` destroys the `Part` it points to and frees its memory.
+- `part` is stored inside the object. The function `destroy` of its class destroys it, and no memory is freed.
+- Before `Base.destruct` runs, the object gets the table of `Base`. A function call in that `destruct` therefore reaches the functions of `Base`. If a base class has no `destruct`, the table is not changed.
 
-The same function serves a local. At the end of the block of `scoped`, the compiler calls the teardown of `n` with no free at the end.
+The compiler uses the same function for a local object. At the end of the block of `scoped`, the program calls the teardown of `n` without freeing memory.
 
-Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_level`, `level_tables` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of locals. `anti_rt_delete` and `anti_rt_destroy` of `src/rt/object.c`.
+In the source of the compiler: `lower_run_construct` of `src/antic/lower_class.c` writes the calls of `construct`. `teardown_level`, `level_tables` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of local variables. In the runtime, `anti_rt_delete` and `anti_rt_destroy` are in `src/rt/object.c`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| A `construct` | one direct call per class of the chain that declares one | the same, or inlined |
-| `alloc T(args)` | one `malloc`, the stores, the calls of `construct` | the same |
-| A failed `alloc T(args)` | one `free` and the path of the error | the same |
-| `delete(p)` | one `anti_rt_delete`, one indirect call of the class teardown, one direct call per `destruct` of the chain, one `free` | the same |
-| Each `own` pointer field | one `anti_rt_delete` | the same |
-| Each inline class field | one direct call of its teardown | the same |
-| Each base with a `destruct` | one store of a table | the same |
-| The end of a block with a class local that owns something | the teardown without the `free` | the same |
-| Heap allocations of a class value | 0 | 0 |
-| Checks inserted | a test of the table pointer before each teardown, in `anti_rt_delete` or in place. Zero ends the program with the name of the class | the same |
+| A `construct` | one direct call for the class and for each base class that has one | the same, or the call is replaced by its code |
+| `alloc T(args)` | one `malloc`, the stores and the calls of `construct` | the same |
+| `alloc T(args)` that fails | one `free`, and the work for the error | the same |
+| `delete(p)` | one call of `anti_rt_delete`, one call through the table for the teardown, one direct call per `destruct`, and one `free` | the same |
+| Each `own` pointer field | one call of `anti_rt_delete` | the same |
+| Each field that contains an object | one direct call of its teardown | the same |
+| Each base class with a `destruct` | one store of a table pointer | the same |
+| The end of a block with a local object that owns something | the teardown without the `free` | the same |
+| Heap memory for an object in a variable | 0 | 0 |
+| Checks that the compiler adds | whether the table pointer is zero, before each teardown. The check is in `anti_rt_delete` or at the place itself. If it is zero, the program stops and names the class | the same |
 
-A class whose chain declares no `destruct` and owns nothing has no teardown at the end of a block. Its local costs nothing there.
+If a class and its base classes have no `destruct` and own nothing, there is nothing to do at the end of a block. A local object of such a class costs nothing there.
 
-The choice among the forms that make and end an object:
+This list helps you choose how to make an object and how to end its use.
 
-- A literal with defaults runs no function of the class. It costs the stores of the fields.
-- A `construct` without parameters runs for every `Circle()` and for every literal of a class below without one, as one direct call. It suits an invariant that every object needs.
-- `Circle(args)` with a `construct` that takes them is the one constructor of the class. A second way to make an object is a static function with a name, which returns the pointer of an `alloc`.
-- `destruct` runs for every value of the class, at `delete` or at the end of a block. A cleanup that belongs to one place in one function, and not to every value, is a `defer` of [chapter 4]({{% relref "04-flow" %}}).
+- A literal with default values calls no function of the class. It only costs the stores of the fields.
+- A `construct` without parameters runs for every `Circle()`. It also runs for every literal of a class below it that has no `construct`. It costs one direct call. Use it when something must be true for every object of the class.
+- A class can have only one `construct`, with or without parameters. If you need a second way to make an object, write a static function that makes it with `alloc` and returns the pointer.
+- `destruct` runs for every object of the class, at `delete` or at the end of a block. If you need the cleanup in only one place of one function, use `defer` of [chapter 4]({{% relref "04-flow" %}}).
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `destruct` runs at a known point: at `delete`, or at the end of the block of a value. No finalizer runs later.
-- A `construct` with arguments is called as `Circle(2.0)`, without `new`. `alloc Circle(2.0)` is the heap form.
-- A base `construct` with parameters is called by the derived one as its first statement, and the compiler refuses a class that leaves the call out.
+- You know when `destruct` runs: at `delete`, or at the end of the block of a local object. It is not a finalizer that runs at some later time.
+- You make an object with `Circle(2.0)`, without `new`. To make it on the heap, write `alloc Circle(2.0)`.
+- If the `construct` of the base class has parameters, the derived class must call it as its first statement. If you forget the call, the compiler gives an error.
 
-For a C programmer:
+If you know C:
 
-- `delete(p)` frees what the object owns through its `own` fields. A second `delete` of such a field is a double free.
-- `alloc T { }` never gives null, so no test follows it.
+- `delete(p)` also frees everything that the object owns through its `own` fields. If you call `delete` for such a field too, the memory is freed twice.
+- `alloc T { }` never returns null, so you do not have to check the result.
 
-For a C++ programmer:
+If you know C++:
 
-- A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. A `defer` with a flag releases what the failing path holds in a local.
-- The teardown runs `destruct` of the class, then its fields, then its base, as C++ does. All `own` fields go before the inline ones, each group in reverse order of declaration. C++ takes all members in one reverse order.
-- No copy constructor and no move constructor exist. A class value is never copied. A thing that is copied is a struct.
+- When a `construct` fails, the destructor runs for each base class whose `construct` finished, and the fields that were already set are destroyed. The destructor of the class itself does not run. This is the same as in C++. For something in a local variable, use a `defer` with a flag.
+- An object is destroyed as in C++: first `destruct` of the class, then its fields, then its base class. The order of the fields is different. Anti destroys all `own` fields first, and then the objects that are stored inside. In each group it starts with the last one. C++ destroys all members in one reverse order.
+- There is no copy constructor and no move constructor, because an object of a class is never copied. If you want to copy something, make it a struct.
 
 ## Fields and methods
 
 ### In short
 
-A function in the body of a class takes `self`, the object it works on, and reaches the fields as `self.name`. A class can build on another one with `inherits`. It then has the fields and functions of its base, and it replaces a function by writing `concrete fn`. `concrete` is what Java writes as `@Override`, and here it is required. It needs no `pub`, since the function stays as visible as the one it replaces.
+A function in the body of a class has a first parameter `self`. This is a pointer to the object that the function works on. You reach the fields of the object with `self.name`.
+
+A class can inherit from another class. It then has all fields and functions of that base class. To replace a function of the base class, write `concrete fn`. In Java you mark such a function with `@Override`, but in Anti the word is required. You do not write `pub` in front of it, because the function stays as visible as the one it replaces.
 
 ```anti
 //! name: payroll
@@ -949,34 +1004,51 @@ ann gets 3000
 bob gets 4500
 ```
 
-`print_pay` knows only `Employee`, and still the call reaches the `pay` of `Manager` for `bob`. `self.super.pay()` calls the function of the base.
+`Manager` inherits from `Employee` and replaces `pay`. In the new `pay`, `self.super.pay()` calls the function of the base class, and then the bonus is added.
 
-Use a base class when the new class is a special case of the old one and shares its fields. For types that share only what they can do, use an interface.
+`print_pay` accepts a `*Employee` and does not know the class `Manager`. For `bob`, the call `who.pay()` still runs the `pay` of `Manager`, because the object is a `Manager`.
 
-Cost: reading a field is one read of memory. A call through a pointer such as `who` first looks up the function in the class of the object, which takes two reads of memory. A call on the variable itself, `bob.pay()`, goes straight to the function.
+Use a base class when the new class is a special case of the old one and needs the same fields. If types have only their behaviour in common, use an interface.
 
-### What you know
+Cost: reading a field is one read of memory. For a call through a pointer, such as `who.pay()`, the program first looks up the function in the table of the object. That takes two reads of memory. A call on the variable itself, `bob.pay()`, goes directly to the function.
 
-A method of Java is virtual unless it is `private`, `static` or `final`, and the virtual machine removes the dispatch where it sees one target. A member function of C++ is direct unless it is declared `virtual`. In both, `this` is implicit, and a field is named without it. C passes the struct as an explicit first argument.
+### Compared with Java, C and C++
 
-### The feature
+In Java a method is virtual, unless it is `private`, `static` or `final`. Virtual means that the class of the object decides which function runs. The virtual machine skips the lookup when it sees only one possible function. In C++ a member function is only virtual if you declare it with `virtual`. In both languages you can use a field without writing `this`. In C you pass the struct to the function as an ordinary first argument.
 
-A function of a class body takes `self`, a `*Class`, as its first parameter. A field is always written `self.x`: a bare `x` in a body is a local, a parameter, a constant of the class or an item of the module.
+### All the rules
 
-- `pub fn` has an entry in the table of the class and is visible everywhere.
-- `fn` without a marker is private to the module. It has an entry in the table as well, so a class of the same module replaces it with `concrete fn`, which stays private. A class of another module may use its name for a function of its own, and the two stand apart.
-- `abstract fn f(self) -> R;` has no body and an entry in the table at either level. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`. A private one is filled in its own module alone, so a class of another module that leaves it open is not inherited there.
-- `concrete fn f(self)` replaces an inherited entry and keeps the level of the function it replaces. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
-- A function without `self` is static and is called as `Circle.unit()`.
-- `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.
-- `self.super.f(args)` calls the body of the base, directly.
-- `let f = c.scaled;` is refused: a function of a value is no function value, since it would outlive its statement. `c.scaled()` calls it, and a closure that calls it is the value.
+A function of a class has `self` as its first parameter. The type of `self` is `*Class`, and you do not write it. You always write `self.x` for a field. A name without `self`, such as `x`, means a local variable, a parameter, a constant of the class or something that the module declares.
 
-A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field that holds an object of a class starts as `Part { }` or `Part()` when it has no default of its own. Its default may be a literal, `part: Part = Part { tag: 3 }`. Where the `construct` of `Part` takes parameters, the literal of the outer class gives the field, as `Car { part: Part(3) }`. An outer class with a `construct` of its own has no literal, so it cannot hold such a `Part`. No class can where the `construct` of `Part` may fail. An `own` pointer holds the part in both cases. `own` is a marker of [chapter 11]({{% relref "11-ownership" %}}). Every object has its own fields. What one module shares stands in a module variable of [chapter 3]({{% relref "03-values" %}}).
+You can write these kinds of functions and constants in a class:
 
-`v.f(args)` looks in the class, then up its chain. A free function of the module is called as `f(&v)`.
+- `pub fn` declares a function that every module can call. It gets an entry in the table of the class.
+- `fn` without `pub` declares a function that is private to the module. It also gets an entry in the table. A class in the same module can replace it with `concrete fn`, and the new function is private too. A class in another module can use the same name for a function of its own. The two functions then have nothing to do with each other.
+- `abstract fn f(self) -> R;` declares a function without a body. It can be `pub` or private, and it always gets an entry in the table. It must have `self`, because it can only be called through the table of an object. A class with an abstract function must be an `abstract class`.
+- Only a class in the same module can write the body of a private abstract function. If a class still has such a function without a body, you cannot inherit from that class in another module.
+- `concrete fn f(self)` replaces a function of a base class. It is `pub` or private, like the function that it replaces. The word is required in both directions. The compiler gives an error if you replace a function without `concrete`, and also if a `concrete fn` replaces nothing.
+- A function without `self` is static. You call it with the name of the class, as in `Circle.unit()`.
+- `const NAME: T = e;` declares a constant of the class, such as `UNIT`. Inside the class you write only `UNIT`. You can use it in other constants, in the type and the default value of a field, and in every function. Outside the class you write `Shape.UNIT`. A class that inherits from `Shape` must write that too. `self.UNIT` is not allowed.
+- If a local variable or a parameter has the same name as the constant, the name means the variable or parameter. If something in the module has the same name, the name means the constant.
+- `self.super.f(args)` calls the function of the base class directly.
+- `let f = c.scaled;` is not allowed. A function of an object cannot be stored as a value, because the value could still be used after the statement that made it. Call it with `c.scaled()`. If you need a function value, write a closure that calls `c.scaled()`.
 
-The form `Ticket.price(p)` names the class and passes the object by hand. It is a direct call of the function that `Ticket` has, also when `p` points at an object of a class below that replaces it. `p.price()` reaches the function of the object's own class.
+A field can have a default value, as in `pub r: f32 = 1.0`. The default must be a constant expression. Every literal that does not name the field uses it.
+
+A field can also contain an object of another class, such as `part: Part`. These rules apply to it:
+
+- If the field has no default value, it starts as `Part { }` or `Part()`.
+- The default can be a literal, as in `part: Part = Part { tag: 3 }`.
+- If the `construct` of `Part` has parameters, the literal of the outer class must give the field a value: `Car { part: Part(3) }`.
+- If the outer class has a `construct`, you cannot make it with a literal. It can therefore not contain a `Part` whose `construct` has parameters.
+- If the `construct` of `Part` may fail, no class can contain a `Part` directly.
+- In the last two cases, use a pointer marked with `own`, which [chapter 11]({{% relref "11-ownership" %}}) describes.
+
+Every object has its own fields. If you need one value for a whole module, use a module variable of [chapter 3]({{% relref "03-values" %}}).
+
+For `v.f(args)` the compiler searches for `f` in the class, and then in the base classes, starting with the nearest. A function of the module that is not in the class is called as `f(&v)`.
+
+You can also name the class and pass the object yourself, as in `Ticket.price(p)`. This always calls the function of `Ticket`. That is so even when `p` points to an object of a derived class that replaces the function. `p.price()` calls the function of the class that the object has.
 
 ```anti
 //! name: tickets
@@ -1014,11 +1086,13 @@ to pay 1000, full price 1000
 to pay 500, full price 1000
 ```
 
-Write `p.price()` unless you mean the function of one class and no other. An abstract function has no body, so a call such as `Shape.area(p)` is refused.
+For the child ticket, `ticket.price()` runs the function of `ChildTicket` and returns 500. `Ticket.price(ticket)` runs the function of `Ticket` for the same object and returns 1000.
 
-The members of a field are reached through the field, as in `car.engine.start()`. `use` is no form of a field and is refused.
+You should normally write `p.price()`. Use the other form only when you need the function of one specific class. An abstract function has no body, so a call such as `Shape.area(p)` is not allowed.
 
-A type is declared at module level. A type that one class alone uses is a private item of its module.
+If a field contains an object, you reach its members through the field, as in `car.engine.start()`. You cannot leave out the name of the field. Some languages can add the members of a field to the outer class, but Anti cannot. The word `use` in front of a field is a compiler error.
+
+You declare every type at the level of the module, and never inside a class. If only one class needs a type, declare it in the same module without `pub`.
 
 ```anti
 class Engine
@@ -1052,7 +1126,9 @@ fn drive(c: *Car) -> int
 }
 ```
 
-`Car` reaches `start` and `power` through its field `engine`. `Wheel` is private to the module. `self.super.describe()` calls the body of `Base`.
+`Car` contains an `Engine` in its field `engine`. The function `drive` reaches `start` and `power` through that field. `Wheel` has no `pub`, so it is private to the module. `self.super.describe()` calls the function of `Base`.
+
+The next program uses all these kinds of functions together. The part "How the compiler implements it" below shows how the compiler translates it.
 
 ```anti
 //! name: calls
@@ -1160,7 +1236,9 @@ fn main() -> int
 area 12 12 12, scaled 6 6, twice 2, step 1 2
 ```
 
-The checker refuses each of the following.
+`any_area` returns the area of a `Circle` and of a `Box`, because both classes write a body for the abstract function `area`. `scaled` is a function of `Shape`. For the circle it calls the `area` of `Circle`, multiplies 12 by the scale 0.5 and returns 6. `Circle.unit()` is a static function, so it is called without an object.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: unknown name `r`
@@ -1213,7 +1291,9 @@ class Car
 }
 ```
 
-A private function of a class of a library is reported as private to the module that declares it, in the module that calls it.
+A library can contain a class with a private function. If you call that function from another module, the compiler says that it is private and names the module that declares it.
+
+The next program contains a different mistake. A `Car` contains an `Engine`, but it does not inherit from it. A `*Car` is therefore not a `*Engine`. The function would have to return `&c.engine`.
 
 ```anti refused
 //! error: expected `*Engine`, found `*Car`
@@ -1230,9 +1310,11 @@ fn engine_of(c: *Car) -> *Engine
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A field is an offset in the struct of the class, read as a struct field is. A call takes one of two forms.
+A field has a fixed offset in the struct of its class: its distance in bytes from the start of the object. Reading a field of an object is therefore the same as reading a field of a struct.
+
+A function call has one of two forms: a direct call, or a call through the table. This excerpt shows calls through the table in a dev build.
 
 ```ir excerpt=calls target=linux-x86_64 mode=dev
 fn calls.any_area(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
@@ -1256,16 +1338,16 @@ fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
     %4 = mul i64 6, size_of ptr
 ```
 
-`any_area` calls `s.area()` on a `*Shape`. A function with `self` stands in the table, so the call goes through it.
+`any_area` calls `s.area()` for a `*Shape`. The compiler does not know the class of the object, so the program has to look up the function.
 
 - `load ptr %0 !table` reads the table pointer from the object.
-- The compare with 0 and the block `b1` are the dev check of the last section.
-- `4 * size_of ptr` is the offset of the entry. `area` is the first function with `self` that the chain declares. The descriptor and the three functions of the root come before it.
-- `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
+- The comparison with 0 and the block `b1` are the check of a dev build. They stop the program if the table pointer is zero.
+- `mul i64 4, size_of ptr` calculates the position of the entry in the table: 4 times the size of a pointer. `area` is entry 4, because it is the first function with `self` that these classes declare. The descriptor and the three functions of `Object` come before it.
+- `load ptr %5 !entry` reads the address of the function. The next line calls it, with the object as `self`. The words after the arguments name the class and the entry. A later step of the compiler uses them.
 
-`twice` calls the private function `doubled`, which stands in the table as well. The call takes the same form, at entry 6.
+`twice` calls the private function `doubled`. Private functions are in the table too, so the call has the same form. It uses entry 6.
 
-A release build runs the whole-program pass over the IR of every module. A call through a table becomes direct when every table that can stand behind the static class holds one function at that slot.
+A release build has an extra step, the whole-program pass. It looks at the IR of all modules together. For each call through a table, it checks which functions the call can reach. If there is only one, the pass replaces the call by a direct call.
 
 ```asm excerpt=calls target=linux-x86_64 mode=release keep=functions
 <calls.any_area>:
@@ -1290,57 +1372,57 @@ movq %rax, 0x8(%rdi)
 retq
 ```
 
-- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x20`, which is 4 times 8. The call is the last thing the function does, so it is a jump.
-- `twice` has the body of `doubled` in place, since no class replaces it.
-- `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions.
-- `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
+- `any_area` still looks up the function, because both `Circle` and `Box` have their own `area`. It loads the table and jumps to the function at `0x20`, which is 4 times 8. It uses a jump and not a call, because nothing is left to do afterwards.
+- `twice` contains the code of `doubled` itself, because no class replaces that function. Putting the code of a function in the place of a call is called inlining.
+- `circle_area` calls `area` for a `*Circle`. No class below `Circle` replaces the function, so the call is direct. The optimizer `opt` then inlines `area` and the private function `square`. Three instructions and a return remain.
+- `advance` calls `step` for a `*Counter`, which is an abstract class. `Up` is the only class in the program that writes a body for `step`. The pass therefore calls `Up.step` directly, and `opt` inlines it.
 
-This step of the pass runs in release mode alone, by `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time and keeps every call through a table.
+Only a release build does this, in `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time, so it keeps every call through a table.
 
-Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table and writes the dev check. `devirtualise` of `src/antic/whole.c`. `docs/notes/whole-program.md` holds the choices of the pass.
+In the source of the compiler: `lower_load_table` of `src/antic/lower_expr.c` loads the table and writes the check of the dev build. `devirtualise` of `src/antic/whole.c` makes calls direct. `docs/notes/whole-program.md` explains the choices of this pass.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| A field read or write | one load or store at a constant offset | one instruction |
-| A call of a static function | one direct call | one direct call, or inlined |
-| A call of a function with `self` through a pointer | two loads, one test of the table, one indirect call | two loads and one indirect call, or a direct call when one function fills the slot |
-| A call of a function with `self` on a value | one direct call, since the class of a value is known | the same, or inlined |
-| Bytes per function with `self` | 8 in the table of every class of the chain below | the same |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Checks inserted | the zero table before a dispatch | none |
+| Reading or writing a field | one load or store at a fixed offset | one instruction |
+| Calling a static function | one direct call | one direct call, or the function is inlined |
+| Calling a function with `self` through a pointer | two loads, one check of the table pointer, and one call to the address that was loaded | two loads and that call, or a direct call if only one function is possible |
+| Calling a function with `self` on the object itself | one direct call, because the compiler knows the class | the same, or the function is inlined |
+| Memory for each function with `self` | 8 bytes in the table of the class and of every class below it | the same |
+| Heap memory and calls of the runtime | 0 | 0 |
+| Checks that the compiler adds | whether the table pointer is zero, before a call through the table | none |
 
-The choice among the forms of a function:
+This list helps you choose what kind of function to write.
 
-- A static function is a direct call in every build, and `opt` may inline it.
-- A function with `self`, private or `pub`, is an entry of the table. Through a pointer it is two loads and an indirect call in dev mode. A release build keeps that wherever more than one class fills the entry. It is the form for behaviour that a derived class changes.
-- A free function of the module with the object as its first parameter is a direct call and reaches every member, the private ones included. It suits an operation that the class does not need to own.
-- A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` is a function value with a context of its own.
+- A static function is called directly in every build, and `opt` may inline it.
+- A function with `self` has an entry in the table, whether it is private or `pub`. Called through a pointer, it costs two loads and an indirect call in a dev build. A release build keeps this cost only when more than one class provides the function. Use such a function for behaviour that a derived class can change.
+- A function of the module that has the object as its first parameter is always called directly. It can use all members of the class, also the private ones. Use it for an operation that does not need to be a part of the class.
+- A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` is a function value. It also stores which variables it uses.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `self` is written, in the parameter list and before every field.
-- A function is private unless it says `pub`. Java's default is visible in the package.
-- Replacing a function takes `concrete`. A function with the name of an inherited one and no `concrete` is an error, where Java overrides without a word.
-- A constant of the base is `Shape.UNIT` in a derived class. Java reaches an inherited `static final` field by its bare name.
+- You must write `self` in the parameter list and in front of every field.
+- A function is private unless you write `pub`. In Java a method without a modifier is visible in the whole package.
+- To replace a function you must write `concrete`. If a function has the same name as an inherited one and no `concrete`, the compiler gives an error. In Java it would replace the method without a message.
+- In a derived class you write `Shape.UNIT` for a constant of the base class. In Java you can use an inherited `static final` field by its name only.
 
-For a C programmer:
+If you know C:
 
-- The first parameter `self` is the struct pointer a C function would take. `Ticket.price(&t)` passes it by hand, as a C call does. It calls the function of `Ticket` directly, where `p.price()` on a pointer goes through the table.
+- `self` is the pointer to the struct that you would pass to a C function. With `Ticket.price(&t)` you pass it yourself, as in C. This calls the function of `Ticket` directly. `p.price()` on a pointer looks up the function in the table.
 
-For a C++ programmer:
+If you know C++:
 
-- Every function with `self` is virtual, also a private one, though only a `pub` one can be replaced outside its module. No word marks it. A release build finds the direct calls itself.
-- A release build may bind a call through an abstract class to its one implementation. Adding a second implementation brings the dispatch back.
+- Every function with `self` is virtual, also a private one, and you do not mark it. Outside the module, only a `pub` function can be replaced. A release build finds out itself which calls can be direct.
+- A release build may call the function of an abstract class directly, if only one class provides it. If you add a second class that provides it, the calls go through the table again.
 
-## Interfaces and dispatch
+## Interfaces
 
 ### In short
 
-An interface lists functions that a type must have, and nothing else. A class or a struct says `implements` and gives each of them. A function that takes a pointer to the interface then works with every such type, also with one that is written later.
+An interface is a list of functions that a type must have. It contains nothing else. A class or a struct declares with `implements` that it has these functions, and then you must write all of them. A function that accepts a pointer to the interface works with every such type. This includes types that somebody writes later.
 
 ```anti
 //! name: checkout
@@ -1390,31 +1472,39 @@ first order 3100
 second order 3600
 ```
 
-`to_pay` names neither `Percent` nor `Voucher`. `&sale` becomes a `*Discount` by itself, because `Percent` implements it. The voucher counts once, since `apply` empties it.
+`to_pay` accepts any two discounts. It does not know the types `Percent` and `Voucher`. `&sale` has the type `*Percent`. The compiler converts it to a `*Discount`, because `Percent` implements that interface.
 
-Use an interface when the types are mixed at run time. When each call works with one known type, a generic with a constraint of [chapter 10]({{% relref "10-generics" %}}) calls the function directly.
+In the first order, the price of 4000 becomes 3600 after 10 percent, and 3100 after the voucher of 500. `apply` sets the value of the voucher to 0. The second order therefore only gets the 10 percent.
 
-Cost: an interface adds nothing to an object. A pointer to one is 16 bytes: the address of the object, and the address of a list with the functions of its type. A call reads the function from that list. With a single implementing type in the program, a release build calls it directly.
+Use an interface when you only know the type while the program runs, for example when one list contains objects of different types. If the compiler knows the type at each call, you can use a generic with a constraint of [chapter 10]({{% relref "10-generics" %}}). It calls the function directly.
 
-### What you know
+Cost: an interface does not make an object larger. A pointer to an interface is 16 bytes. It contains the address of the object and the address of a table with the functions for its type. A call reads the function from that table. This lookup is called dispatch. If only one type in the program implements the interface, a release build calls the function directly.
 
-A Java class implements any number of interfaces, and a call through an interface reference searches the class for the method, with caches in front. A C++ class inherits more than one base, each with its own vtable pointer inside the object. A pointer to a second base points into the middle of the object, and a thunk adjusts `this` on a virtual call. C has no interfaces, and a struct of function pointers with a context pointer stands in.
+### Compared with Java, C and C++
 
-### The feature
+In Java a class can implement any number of interfaces. When you call a method through an interface, the virtual machine searches for it in the class of the object. It remembers earlier results to make this faster.
 
-An interface is a list of functions. Each takes `self` and has no body, and an interface holds nothing else: no field, no constant and no function with a body.
+In C++ a class can inherit from more than one base class. The object then contains a vtable pointer for each of them. A pointer to the second base class points into the middle of the object. A virtual call through it needs a small extra function, a thunk, that corrects `this`.
 
-`implements Drawable, Named` in the header of a class or a struct names its interfaces, after `inherits` when the class has a base. The type gives each function of them as a `pub fn` of the same name and signature.
+C has no interfaces. You use a struct with function pointers and a pointer to your data.
 
-- The functions of an interface are public. None of them takes `pub`, and a private function of the type fills no entry.
-- A class implements what its base implements. A class below replaces such a function with `concrete fn`, as any other.
-- Two interfaces that declare one function with one signature share it. Two signatures of one name are refused.
-- A pointer to an interface is two words: the object, and a table of the functions of the interface for the type of that object.
-- `&c` converts to `*Drawable` where one is expected, or with `as`. A pointer to one interface does not convert to a pointer to another.
-- `?*Drawable` holds `none` in the same two words. `delete(d)` runs the teardown of the object and frees it, whatever its type is.
-- `==` on two pointers to one interface compares the objects.
+### All the rules
 
-A pointer to an interface has no element: `*d` and `d[i]` are refused. C has no interface, so an `export fn` takes none.
+An interface contains only functions. Each function has `self` as its first parameter and has no body. Fields, constants and functions with a body are not allowed.
+
+You name the interfaces in the header of a class or a struct, as in `implements Drawable, Named`. If the class has a base class, `implements` comes after `inherits`. The type must have each function of these interfaces as a `pub fn`, with the same name, parameters and result.
+
+- The functions of an interface are always public. You do not write `pub` in the interface. In the type you must write it, because a private function does not count.
+- A class also implements the interfaces of its base class. A derived class replaces such a function with `concrete fn`, like every other function.
+- If two interfaces declare the same function with the same parameters and result, you write the function once for both. If the name is the same but the parameters or the result differ, one type cannot implement both.
+- A pointer to an interface consists of two addresses. The first is the address of the object. The second is the address of a table with the functions of the interface for the type of that object.
+- `&c` becomes a `*Drawable` when that type is expected, or when you write `as`. A pointer to one interface cannot be converted to a pointer to another interface.
+- `?*Drawable` can also be `none`, and is still two addresses large. `delete(d)` destroys the object and frees its memory, whatever type it has.
+- `==` on two pointers to the same interface checks whether they point to the same object.
+
+`*d` and `d[i]` are not allowed for a pointer to an interface. They would read a value of type `Drawable`, and no such value exists. An interface only lists functions. The object itself always has the type of a class or a struct.
+
+C has no interfaces. An `export fn`, which C code can call, can therefore not have an interface as a parameter.
 
 ```anti
 //! name: faces
@@ -1507,9 +1597,11 @@ render 10 12, rank 105, direct 10, above true false, same true
 sizes: pointer 16, Circle 24, Square 8
 ```
 
-`Circle` is its table pointer and its two fields, and `Square` is its one field. An interface adds nothing to an object.
+`render` works with a `Circle` and with a `Square`, although one is a class and the other a struct. `d` and `e` point to the same object, so `same` is true.
 
-The checker refuses each of the following.
+The second line shows that an interface does not make an object larger. A `Circle` contains its table pointer and two fields, which is 24 bytes. A `Square` contains only its field of 8 bytes.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `Circle` implements `Drawable` and gives no `pub fn draw` of the signature `fn() -> int`
@@ -1562,9 +1654,9 @@ class Both implements Step, Flag
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A pointer to an interface is a struct of two pointers, whatever the interface is.
+In the IR, a pointer to an interface is a struct of two pointers. It is the same struct for every interface.
 
 ```ir excerpt=faces target=linux-x86_64 mode=release
 type interface pointer = struct { object: ptr, table: ptr }
@@ -1589,11 +1681,19 @@ b0:
     store ptr %0, %5
 ```
 
-- `render` loads the object and the table, and calls entry 2 of the table with the object. The function that it reaches is `Circle.draw` itself. No code stands between the two.
-- `rank_of_circle` makes a pointer to an interface from a `*Circle`. The object may be of a class below `Circle`, so its own table names the table for `Named`, at entry 8 here.
-- For a struct the table is a constant, since a struct has no type below it.
+The first line shows this struct. `object` is the address of the object, and `table` is the address of the table with its functions.
 
-Each type has one table per interface it implements.
+The function `render` calls `d.draw()`. It works in these steps.
+
+1. `%1` is the address of the object, and `%3` is the address of the table.
+2. `%6` is entry 2 of that table, which contains the address of `draw`.
+3. The line with `call` calls `draw` and passes the object to it. For a `Circle` the function is `Circle.draw` itself, with no extra function in between.
+
+The last five lines are from `rank_of_circle`. It has a `*Circle` and needs a `*Named`, so it must find the table for `Named`. The object may have a class below `Circle`, with other functions. Only the object itself knows which table is the right one. The program therefore first loads the table of the class from the object. Entry 8 of that table contains the address of the table for `Named`.
+
+For a struct the compiler knows the table already, because no type can inherit from a struct.
+
+Each type has one table for each interface that it implements. In the LLVM text, `Circle` has the table of the class and a separate table for `Drawable`. `Square` is a struct, so it only has the table for `Drawable`.
 
 ```llvm excerpt=faces target=linux-x86_64 mode=dev
 @faces.Circle.table$3awritten = hidden constant
@@ -1603,7 +1703,13 @@ Each type has one table per interface it implements.
 @faces.Square.faces.Drawable.table$3awritten = hidden constant
 ```
 
-Entry 0 of such a table is the teardown of the class, which `delete` calls. It is null for a struct, which has no teardown. Entry 1 is the descriptor of the type. The functions of the interface follow, in the order of its declaration. The table of the class ends with one entry per interface, which points at that table.
+Such a table has this content:
+
+- Entry 0 is the teardown of the class, which `delete` calls. For a struct it is null, because a struct has no teardown.
+- Entry 1 is the address of the descriptor of the type.
+- Then come the functions of the interface, in the order in which the interface declares them.
+
+The table of the class itself ends with one entry for each interface. That entry contains the address of the table for the interface.
 
 ```asm excerpt=faces target=linux-x86_64 mode=release keep=functions
 <faces.either>:
@@ -1622,27 +1728,27 @@ addq $0x64, %rax
 retq
 ```
 
-- `render` is inlined into `either`, which jumps through entry 2 at `0x10` of the table. The `Circle` gives its table for `Drawable` through its own, and the `Square` by its address.
-- `Circle` is the only type that implements `Named`, so the whole-program pass binds `n.rank()` in `rank_of` to `Circle.rank`. `opt` then inlines it into one load and one add.
+- `render` is inlined into `either`. The code jumps to the function in entry 2, at offset `0x10` of the table. For the `Circle`, it first reads that table from the table of the object. For the `Square`, the address of the table is a constant.
+- `Circle` is the only type that implements `Named`. The whole-program pass therefore replaces `n.rank()` in `rank_of` by a direct call of `Circle.rank`. After inlining, one load and one addition remain.
 
-Where it lives: `src/antic/lower_interface.c` writes the tables, the conversion and the call. `devirtualise` of `src/antic/whole.c` binds the calls.
+In the source of the compiler: `src/antic/lower_interface.c` writes the tables, the conversion and the call. `devirtualise` of `src/antic/whole.c` makes the calls direct.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| Bytes per implemented interface, per object | 0 | 0 |
-| Bytes per implemented interface, per type | 16 and 8 per function, and 8 in the table of a class | the same, less what nothing reaches |
-| A pointer to an interface | 16 bytes, passed in two registers. On windows-x86_64 it passes as a pointer to a copy | the same |
-| `&c` to a pointer to an interface | two loads for a class, an address for a struct | the same, or folded |
-| A call through a pointer to an interface | one load, one indirect call | the same, in registers |
-| The same call with one implementing type in the program | the same as above | a direct call, or inlined |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Checks inserted | the zero table, at the conversion of a class pointer | none |
+| Extra bytes in each object, for each interface | 0 | 0 |
+| Bytes for each type, for each interface | 16, plus 8 for each function, plus 8 in the table of a class | the same, without the parts that the program never uses |
+| A pointer to an interface | 16 bytes, passed to a function in two registers. On windows-x86_64 it is passed as a pointer to a copy | the same |
+| Converting `&c` to a pointer to an interface | two loads for a class, one address for a struct | the same, or calculated by the compiler |
+| A call through a pointer to an interface | one load and one call to the address that was loaded | the same, from registers |
+| The same call when only one type in the program implements the interface | the same as above | a direct call, or the function is inlined |
+| Heap memory and calls of the runtime | 0 | 0 |
+| Checks that the compiler adds | whether the table pointer is zero, when a class pointer is converted | none |
 
-A call through a pointer to an interface loads one word less than a call through a class pointer. The pointer holds the table already, and the conversion paid for it.
+A call through a pointer to an interface needs one load less than a call through a class pointer. The pointer already contains the address of the table. The conversion to the interface did that load earlier.
 
-Three routes to one function show where the dispatch stays. `Square` and `Disc` both implement `Shape`, so the whole-program pass cannot bind a call through `Shape`.
+The next program calls the same function in three ways. `Square` and `Disc` both implement `Shape`, so the whole-program pass cannot make a call through `Shape` direct.
 
 ```anti
 //! name: routes
@@ -1715,38 +1821,38 @@ imulq %rax, %rax
 retq
 ```
 
-- `by_face` is the interface call: the load of the table and the jump through entry 2. Before it stands the conversion, which loads the table of the class and its entry for `Shape`.
-- `by_copy` calls the copy `area_of<*Square>`, which `opt` inlined. The copy knows its type and calls `Square.area` as `by_class` does.
-- `by_class` calls `area` on a `*Square`. No class below `Square` replaces it, so the call is direct and the body stands in place.
+- `by_face` calls the function through the interface. The compiler first converts the class pointer. It loads the table of the class, and from it the address of the table for `Shape`. The last instruction jumps to the function in entry 2 of that table.
+- `by_copy` calls `area_of<*Square>`. This is the copy of the generic function `area_of` that the compiler made for `*Square`. The copy knows its type, so it calls `Square.area` directly, and `opt` inlined it.
+- `by_class` calls `area` for a `*Square`. No class below `Square` replaces the function, so the call is direct and the function is inlined.
 
-The choice among the forms that call one of a set of implementations:
+This list helps you choose between the three.
 
-- A pointer to the interface, `*Shape`, is an indirect call per use. Code that holds objects of more than one type in one list takes this form. A release build binds the call when one type of the program fills the entry.
-- A generic with an interface constraint, `area_of<S: Shape>`, makes one copy per type and calls the function of that type. It costs the code of each copy.
-- A call on the class itself is direct and may be inlined. Code that knows the class takes this form.
+- With a pointer to the interface, `*Shape`, each call goes through the table. Use it when one list contains objects of more than one type. A release build makes the call direct if only one type in the program provides the function.
+- A generic with an interface as its constraint, such as `area_of<S: Shape>`, gets one copy for each type. Each copy calls the function of its own type. The cost is the code of each copy.
+- A call on the class itself is direct and may be inlined. Use it when your code knows the class.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- An interface has no default methods, no constants and no base interface. A function that many types share is a function of the module that takes the interface.
-- `==` compares two pointers to one interface, and not a pointer to an interface with one to the object.
+- An interface has no default methods and no constants, and it cannot extend another interface. If many types need the same function, write a function in the module that accepts the interface.
+- `==` compares two pointers to the same interface. You cannot compare a pointer to an interface with a pointer to the object.
 
-For a C programmer:
+If you know C:
 
-- A `*Drawable` is two words. A cast to `*byte` is refused. `delete(d)` ends the object.
+- A `*Drawable` consists of two addresses, so you cannot cast it to `*byte`. `delete(d)` destroys the object and frees its memory.
 
-For a C++ programmer:
+If you know C++:
 
-- No vtable pointer of the interface stands in the object, and no `this` is adjusted. The pointer carries the table instead.
-- Implementing one interface twice, directly or through the chain, is refused.
-- A release build of a whole program devirtualises across modules.
+- The object contains no vtable pointer for an interface, and `this` is never corrected. The pointer to the interface contains the address of the table.
+- A type cannot implement the same interface twice, neither directly nor through its base classes.
+- A release build makes virtual calls direct across all modules of the program.
 
 ## Operators
 
 ### In short
 
-`operator fn` lets your own type work with `+`, `==`, `<` and a few more. The function has a fixed name for each: `add` for `+`, `eq` for `==`, `lt` for `<`. `index` gives a type the brackets, as in `board[i]`.
+With `operator fn` you make `+`, `==`, `<` and a few other operators work with your own type. Each operator belongs to a function with a fixed name: `add` for `+`, `eq` for `==` and `lt` for `<`. With `index` you can use brackets, as in `board[i]`.
 
 ```anti
 //! name: films
@@ -1787,36 +1893,42 @@ fn main() -> int
 5 h 33 min in all, longest 128 min
 ```
 
-`film > longest` works because `lt` gives all four comparisons of order. A `Duration` and an `int` do not add up by mistake, since `add` takes a `Duration`.
+`total + film` calls the function `add` and returns a new `Duration`. `film > longest` works although the struct only declares `lt`. The compiler derives `>`, `<=` and `>=` from `lt`. You cannot add a `Duration` and an `int` by mistake, because `add` only accepts a `Duration`.
 
-A struct has `==` without any of this, which compares its fields. Give an operator to a type only where a reader expects it, as for an amount or a vector. A named function is clearer for the rest.
+A struct has `==` without any extra code. It compares the fields. Declare an operator only when its meaning is obvious, as for an amount of money or a vector. In all other cases a function with a name is easier to understand.
 
-Cost: one direct call, the same as for a function with a name. A release build often puts the body in place of the call.
+Cost: one call, the same as for a function with a name. For a struct the call is always direct. A release build often puts the code of the function in the place of the call.
 
-### What you know
+### Compared with Java, C and C++
 
-C++ overloads nearly every operator, as a member or as a free function, and finds the function by the types of both operands. Java overloads none: `a.add(b)` and `a.equals(b)` are the forms, and `==` on two references compares identity. C has no operators on structs beside `=`.
+In C++ you can overload almost every operator, as a member or as a separate function. The compiler chooses the function by the types of both operands, the values on the left and right of the operator. Java has no operator overloading. You write `a.add(b)` and `a.equals(b)`, and `==` checks whether two references point to the same object. In C the only operator for whole structs is the assignment `=`.
 
-### The feature
+### All the rules
 
-`operator fn` in the body of a struct or a class maps an operator to a function with a fixed name, a hook. It is `pub`.
+You write `operator fn` in the body of a struct or a class. Each operator has a function with a fixed name. This manual calls such a function a hook. A hook is always public, even without the word `pub`.
 
-| Operator | Hook in a struct `T` | Note |
+| Operator | Function in a struct `T` | Remark |
 |---|---|---|
 | `a + b`, `a - b`, `a * b`, `a / b` | `add`, `sub`, `mul`, `div`, each `(self, o: T) -> T` | |
-| `-a` | `neg(self) -> T` | one operand |
-| `a == b` | `eq(self, o: T) -> bool` | `!=` is its negation |
-| `a < b` | `lt(self, o: T) -> bool` | `>` swaps the operands, `<=` and `>=` negate |
+| `-a` | `neg(self) -> T` | works on one value |
+| `a == b` | `eq(self, o: T) -> bool` | `!=` gives the opposite result |
+| `a < b` | `lt(self, o: T) -> bool` | `>` swaps the two values, `<=` and `>=` give the opposite result of `>` and `<` |
 
-Only the type of the left operand is looked up. `a + b` is `a.add(b)`, and the hook is also an ordinary function under that name. No other operator has a hook: `%`, the operators on bits, `!`, `=`, `&&`, `||`, `.`, a call and `as` keep the one meaning they have.
+Only the type of the left value decides which function is called. `a + b` means `a.add(b)`, and you can also call the function by that name. You cannot change the other operators. `%`, the operators on bits, `!`, `=`, `&&`, `||`, `.`, a call and `as` always have their normal meaning.
 
-A class takes `eq` and `lt` with `o: *T`, since an object is passed by its address. It takes none of `add sub mul div neg`, since a class value is never returned.
+In a class, `eq` and `lt` have a parameter `o: *T`, because an object is passed by its address. A class cannot have `add`, `sub`, `mul`, `div` or `neg`. These functions would have to return an object, and an object of a class is never returned.
 
-The same word declares the language hooks `hash`, `index`, `set_index`, `iter` and `next`, which makes twelve names in all. `index` and `set_index` give a type the brackets, as the end of this part shows. "Walking a collection" and "Hashing and its seed" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) cover the other three.
+There are five more hooks that you declare with `operator fn`: `hash`, `index`, `set_index`, `iter` and `next`. Together that makes twelve names. `index` and `set_index` are for the brackets, and the end of this part explains them. For the other three, see "Walking a collection" and "Hashing and its seed" of [chapter 16]({{% relref "16-collections#going-through-a-collection" %}}).
 
-A struct without `eq` has a default `==` that compares the fields in order, and one without `hash` a default hash over the same fields. Both need every field to have the same. A class has neither: `==` on two objects without an `eq` is their identity, and an object without a `hash` has none. No type has a default `<`, so a type that a constraint asks to be ordered declares `lt`. `==` on two class pointers is always the identity of the objects and calls nothing.
+Some of these functions exist without your doing anything.
 
-Equal values hash alike. A struct that gives `eq` alone has no default hash, so the two never disagree, and it gives `hash` beside it when it needs one.
+- A struct without `eq` has a default `==`, which compares the fields in order. This works only if every field can be compared.
+- A struct without `eq` and `hash` has a default `hash` over the same fields. A hash is a number calculated from a value, which a `Map` uses to find a key. Every field must have a hash.
+- A class has neither default. If it has no `eq`, `==` on two objects checks whether they are the same object. If it has no `hash`, its objects have no hash.
+- A struct or a class has no default `<`. If a generic requires a type that can be ordered, declare `lt`.
+- `==` on two pointers to objects always checks whether they point to the same object. It never calls `eq`.
+
+Two values that are equal must have the same hash. Otherwise a `Map` could not find a key. For this reason a struct that declares `eq` loses the default hash. If you need a hash, declare `hash` too.
 
 ```anti
 //! name: ops
@@ -1925,9 +2037,13 @@ fn main() -> int
 c 5 8, d -1 -2, sum 10, same false true, order true false true, names true false true, pointers false, tokens true false, money 425 9
 ```
 
-`n == m` calls the `eq` of `Name`, which compares the texts and ignores `uses`. `&n == &m` compares two addresses. `Token` gives no `eq`, so `t == u` is false for two objects with the same `id`.
+These parts of the output need some explanation.
 
-The checker refuses each of the following.
+- `n == m` calls the `eq` of `Name`. It compares only the texts and ignores `uses`, so the result is true.
+- `&n == &m` compares two addresses. `n` and `m` are different objects, so the result is false.
+- `Token` has no `eq`. `t == u` is therefore false, although both objects have the same `id`.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `operator fn` takes one of `eq lt hash add sub mul div neg index set_index iter next`
@@ -2006,13 +2122,13 @@ struct Money { cents: i64 }
 operator fn eq(a: Money, b: Money) -> bool { return a.cents == b.cents; }
 ```
 
-`e[i]` on a type with `operator fn index` is the call `e.index(i)`. The brackets take one index, and a grid takes a tuple, `e[(x, y)]`. `e[i] = v` on a type with `operator fn set_index` is the call `e.set_index(i, v)`. The checker holds the two hooks to these rules.
+If a type declares `operator fn index`, the brackets in `e[i]` call `e.index(i)`. You can only write one index between the brackets. For a grid, use a tuple: `e[(x, y)]`. If a type declares `operator fn set_index`, the assignment `e[i] = v` calls `e.set_index(i, v)`. These rules apply to the two functions:
 
-- `operator fn index(self, i: I) -> V` takes one index of any type and gives a value. It cannot fail, since the brackets have no place for a handler.
-- `operator fn set_index(self, i: I, v: V)` takes the index of `index` and then the element that `index` gives, and returns nothing. So `e[i] = e[i]` holds for every type that has both.
-- A type with `index` alone is read-only through the brackets.
-- A compound assignment, `e[i] += v`, is refused, since it would compute `e` and `i` once for the read and once for the write. `e[i] = e[i] + v` is the form that says what runs.
-- The brackets reach the hook of a class through a pointer to it as well, as `b[(2, 2)]` on a `*Board` below.
+- `operator fn index(self, i: I) -> V` has one index, of any type, and returns a value. It cannot fail, because you could not handle an error inside the brackets.
+- `operator fn set_index(self, i: I, v: V)` returns nothing. The types of its parameters must match those of `index`: first the index, then the value. If a type has both functions, you can therefore always write `e[i] = e[i]`.
+- If a type has only `index`, you can read with brackets but not write.
+- `e[i] += v` is not allowed. It would calculate `e` and `i` twice, once to read and once to write, and you would not see that in the code. Write `e[i] = e[i] + v` instead, which shows both steps.
+- The brackets also work on a pointer to an object of a class. In the example below, `b` is a `*Board` in `b[(2, 2)]`.
 
 ```anti
 //! name: cells
@@ -2073,7 +2189,9 @@ fn main() -> int
 centre 5, corner 6, low left 9, pair 7 8
 ```
 
-The checker refuses each of the following.
+The `Board` stores its nine cells in one array. `index` calculates the position in the array from the two numbers of the tuple. `put` and `corner` use the brackets on a `*Board`. `Pair` is a struct with only `index`, so you can read `p[0]` but not assign to it.
+
+The compiler gives an error for each of the following programs.
 
 ```anti refused
 //! error: `+=` takes no `operator fn set_index`, and `e[i] = e[i] + v` writes it
@@ -2131,9 +2249,11 @@ class Board
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-An operator on a type with the hook runs as a call of its function, the same call that `a.add(b)` makes. Nothing is looked up at run time: the type of the left operand chose the function at compile time, and the call is direct.
+The compiler translates an operator into a call of its function. This is the same call as `a.add(b)`. The compiler knows the type of the left value, so it finds the function when the program is compiled.
+
+For a struct this is always a direct call. A variable that contains an object also has a known class, so there the call is direct too. If you compare two objects through pointers, as in `*p == *q`, the object can have a class below it that replaces `eq`. The program then looks up `eq` in the table of the left object.
 
 ```ir excerpt=ops target=linux-x86_64 mode=release
 export fn ops.sum(%0: ptr nonnull deref(size_of ops.Vec2), %1: ptr nonnull deref(size_of ops.Vec2)) -> i64 {
@@ -2156,11 +2276,11 @@ b0:
     %2 = call agg @ops.Money.add(%0, %1)
 ```
 
-- `*a + *b` in `sum` is a direct call of `Vec2.add` with the two addresses. `memcopy` puts the result into the local `c`.
-- `*a == *b` in `same` calls nothing. `Vec2` gives no `eq`, so the default stands in place: it compares `x`, leaves when the two differ, and then compares `y`.
-- `a + b` on two `Money` in `pay` is a call of `Money.add`.
+- In `sum`, `*a + *b` is a direct call of `Vec2.add` with the two addresses. `memcopy` stores the result in the local variable `c`.
+- In `same`, `*a == *b` calls nothing. `Vec2` has no `eq`, so the compiler writes the default comparison at this place. It compares the two fields `x`. If they are equal, it compares the fields `y`.
+- In `pay`, `a + b` for two `Money` values is a call of `Money.add`.
 
-`==` on two objects of a class without `eq`, as `t == u` in `main`, is one compare of the two addresses. The default `hash` mixes the fields of a struct in the order in which `==` compares them.
+`t == u` in `main` compares two objects of a class without `eq`. That is one comparison of two addresses. The default `hash` of a struct uses the fields in the same order as the default `==`.
 
 ```asm excerpt=ops target=linux-x86_64 mode=release
 <sum>:
@@ -2175,9 +2295,9 @@ leaq (%rdi,%rsi), %rax
 retq
 ```
 
-`pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too. It reads the four fields and adds them, and no `Vec2` is left.
+In the machine code of a release build, `pay` is one instruction and a return. The call of `add` is inlined, which means that its code replaces the call. The two values are passed in registers. In `sum`, the function `Vec2.add` is inlined too. The code adds the four fields, and no `Vec2` is stored anywhere.
 
-The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body has `self`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class. It is entry 4, the first function of `Board`.
+The brackets are calls as well. In `corner`, `b` is a `*Board`, so the object could have a class below `Board`. `b[(2, 2)]` is therefore a call through the table of the object. `index` is entry 4, because it is the first function of `Board`.
 
 ```ir excerpt=cells target=linux-x86_64 mode=release
 fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
@@ -2193,7 +2313,7 @@ b0:
     %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 4
 ```
 
-The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 5, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
+The first four instructions reserve a place on the stack and store the tuple `(2, 2)` there. The next four read the address of the function from the table. The last line calls it with the object and the tuple. In `put`, `b[(0, 2)] = v` calls entry 5, which is `set_index`, with the tuple and the value. `Board` is the only class in the program that provides these functions. A release build therefore makes both calls direct and inlines them.
 
 ```llvm excerpt=cells target=linux-x86_64 mode=release keep=functions
 define hidden noundef i64 @cells.corner(
@@ -2208,55 +2328,57 @@ b0:
   store i64 %p1, ptr %v19.i, align 8
 ```
 
-- `corner` is one load. Cell `(2, 2)` is element 8 of the array, at 8 bytes after the table pointer and 64 into the cells, offset 72.
-- `put` is one store at offset 56, element 6, cell `(0, 2)`.
-- A dev build keeps the dispatch with its test of the table and the bounds check of `self.cells[at.1 * 3 + at.0]` inside the hook.
+- `corner` is one load. The cell `(2, 2)` is element 8 of the array. The array starts after the table pointer of 8 bytes, and element 8 is 64 bytes further. Together that is offset 72.
+- `put` is one store at offset 56. That is element 6, the cell `(0, 2)`.
+- A dev build still calls through the table and checks the table pointer. Inside the function it checks that the index in `self.cells[at.1 * 3 + at.0]` is not outside the array.
 
-`p[0]` on a `Pair` is a direct call of `Pair.index`, as `a + b` on a `Money` is one of `Money.add`.
+`p[0]` on a `Pair` is a direct call of `Pair.index`, because `Pair` is a struct.
 
-Where it lives: `src/antic/sema_operator.c` finds the function of an operator. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the defaults, and `sema_has_default` of `src/antic/sema_hash.c` decides which types have one.
+In the source of the compiler: `src/antic/sema_operator.c` finds the function of an operator. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the default functions. `sema_has_default` of `src/antic/sema_hash.c` decides which types have them.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| An operator on a struct | one direct call | inlined where `opt` chooses, one instruction in `pay` |
-| `eq` or `lt` on an object | one direct call | inlined where `opt` chooses |
-| Default `==` of a struct | one compare per number, a loop over an array, one call of the runtime for a `str` | the same |
-| `==` on two class pointers, and on two objects without `eq` | a compare of two addresses | the same |
-| `e[i]` and `e[i] = v` through the hooks | one call of `index` or `set_index`, through the table for a hook of a class behind a pointer | the same, or one load or store where the call is bound and inlined, as in `corner` |
-| Heap allocations | 0 | 0 |
-| Checks inserted | those of the arithmetic inside the function | none |
+| An operator on a struct | one direct call | inlined if `opt` decides so, and then one instruction in `pay` |
+| `eq` or `lt` on an object | one direct call. For an object behind a pointer, the call goes through the table | the same, or a direct call if no class below replaces the function. It is inlined if `opt` decides so |
+| The default `==` of a struct | one comparison for each number, a loop for an array, one call of the runtime for a `str` | the same |
+| `==` on two class pointers, or on two objects without `eq` | one comparison of two addresses | the same |
+| `e[i]` and `e[i] = v` on your own type | one call of `index` or `set_index`. For a class behind a pointer, the call goes through the table | the same, or one load or store if the call is direct and inlined, as in `corner` |
+| Heap memory | 0 | 0 |
+| Checks that the compiler adds | the checks of the calculations inside the function | none |
 
-The choice among the forms of an operator:
+This list helps you decide when to use an operator.
 
-- A type that is added is a struct, since a class takes no `add`. A struct result has no table pointer, and `pay` is one instruction.
-- A named function, `a.plus(b)`, costs the same call as the operator. It suits an operation that no operator symbol names, or a second form beside the operator.
-- Brackets on a type of the program cost the call of its hook, the same call that a function of another name costs. They suit a type whose reader expects them, as a grid of cells, and a function with a name suits every other access.
-- The default `==` and hash cost nothing to write and compare every field. A type whose equality leaves a field out, as `Name` leaves `uses`, declares both `eq` and `hash`.
+- If you want to add values of a type, make it a struct, because a class cannot have `add`. A struct has no table pointer, and `pay` shows that an addition can be one instruction.
+- A function with a name, such as `a.plus(b)`, costs the same as an operator. Use it when no operator fits the operation, or when you need a second variant of it.
+- Brackets on your own type cost a call, the same as a function with a name. Use them where a reader expects them, as for the cells of a grid. In other cases, write a function with a name.
+- The default `==` and the default hash need no code, and they use every field. If one field should not count, as `uses` in `Name`, declare both `eq` and `hash`.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- `==` on two objects is their identity, as in Java, until the class gives `eq`. `==` on two pointers is always the identity.
-- `Object` has no `equals` and no `hashCode`. A class that needs them gives the hooks `eq` and `hash`, and a class without `hash` is no key of a map.
+- `==` on two objects checks whether they are the same object, as in Java, unless the class declares `eq`. On two pointers it always checks this.
+- `Object` has no `equals` and no `hashCode`. Declare `eq` and `hash` when you need them. A class without `hash` cannot be the key of a map.
 
-For a C programmer:
+If you know C:
 
-- `a + b` on a struct compiles only when the module of the struct declares `operator fn add` for it.
+- `a + b` on a struct only compiles if the struct declares `operator fn add`.
 
-For a C++ programmer:
+If you know C++:
 
-- The right operand does not choose the function. `1 + v` is refused where `v + 1` may compile.
-- A compound assignment does not follow from the binary operator. `a = a + b` is the form.
-- `<=`, `>`, `>=` and `!=` are derived from `lt` and `eq`, and no `operator fn` declares them.
+- The type of the right value does not play a role in choosing the function. `1 + v` is not allowed, even where `v + 1` compiles.
+- If you declare `+`, you do not get `+=`. Write `a = a + b`.
+- The compiler derives `<=`, `>`, `>=` and `!=` from `lt` and `eq`. You cannot declare them yourself.
 
-## Descriptors
+## Asking an object for its class
 
 ### In short
 
-This section is about asking an object for its class. A pointer to a base class may point at an object of any class below it. Each class has a descriptor, a small record with its name and its base classes, and every object leads to the one of its class. `v as? *Truck` gives the object as a `*Truck` when it is one, and `none` when it is not. `type_name()` gives the name of the class for a message.
+A pointer to a base class can point to an object of any class below it. Sometimes you need to know which class the object has. This section explains how to ask.
+
+Every class has a descriptor. This is a small record with the name of the class and its base classes. The program can find the descriptor of every object. `v as? *Truck` uses it. The result is a `*Truck` if the object is a truck, and `none` if it is not. `type_name()` returns the name of the class, which is useful in messages.
 
 ```anti
 //! name: toll
@@ -2297,19 +2419,19 @@ AB-12 pays 250 as toll.Vehicle
 XY-99 pays 1700 as toll.Truck
 ```
 
-Inside the `if let`, `truck` is a `*Truck`, so its field `tonnes` is in reach.
+The array `passing` contains pointers to a car and a truck. Inside the `if let`, `truck` has the type `*Truck`, so you can use its field `tonnes`. For the car, `as?` returns `none`, and `toll` returns 250.
 
-Ask for the class when one case is special. When every class has an answer of its own, give the base a function that each class replaces, and no caller has to ask.
+Use `as?` when one class is a special case. If every class needs its own answer, write a function in the base class and replace it in each derived class. Then no caller has to ask for the class.
 
-Cost: an object carries nothing extra for this. The descriptor stands once in the program for each class. It takes 80 bytes, the name, and 8 bytes for the class itself and for each class above it. `as?` takes a few reads of memory and two comparisons, however many classes stand above.
+Cost: an object does not become larger. The program contains one descriptor for each class. It takes 80 bytes, plus the name, plus 8 bytes for the class itself and for each class above it. `as?` needs a few reads of memory and two comparisons, however many base classes there are.
 
-### What you know
+### Compared with Java, C and C++
 
-Java keeps the name, the fields and the methods of every class at run time. C++ keeps `type_info` and what `dynamic_cast` needs, and no list of members. C keeps nothing.
+A Java program contains the name, the fields and the methods of every class while it runs. A C++ program contains `type_info` and the data for `dynamic_cast`, but no list of members. A C program contains nothing of this kind.
 
-### The feature
+### All the rules
 
-Every class has a descriptor, a read-only record with its name, its size and its chain of bases. Two things of the language read it. `as?` asks whether an object is of a class, and `type_name` of `Object` gives the name with the module path. The default `to_text` writes that name.
+The descriptor of a class is a read-only record. It contains the name of the class, its size and its base classes. Two parts of the language use it. `as?` checks whether an object belongs to a class. The function `type_name` of `Object` returns the name, with the module in front. The default `to_text` also writes this name.
 
 ```anti
 //! name: kinds
@@ -2351,7 +2473,11 @@ kinds.Circle with radius 2
 kinds.Ring with radius 5
 ```
 
-An object of a class may stand in a text, as in `f"{room}"`. That calls `to_text`, and the one of `Object` writes the name of the class. A class with something better to say replaces it with a `concrete fn to_text(self, out: *Sink)`. A `Sink` is the place the text goes to, such as the screen or a file. An `f"..."` stands as an argument alone, so the small function `put` takes one and writes it to the sink.
+`describe` receives each object as a `*Shape`. `type_name` still returns the class that the object was made with. The `Ring` also prints a radius, because `Ring` inherits from `Circle`, so `as? *Circle` succeeds.
+
+You can put an object into a text, as in `f"{room}"`. The program then calls the function `to_text` of the object. The `to_text` of `Object` writes the name of the class. If you want another text, replace it with `concrete fn to_text(self, out: *Sink)`. A `Sink` is the destination of the text, such as the screen or a file.
+
+You can write an `f"..."` only as an argument of a function. The next program therefore has a small function `put`, which receives the text and writes it to the sink.
 
 ```anti
 //! name: rooms
@@ -2394,51 +2520,51 @@ free: rooms.Room
 free: suite 9 with 2 beds
 ```
 
-The loop holds each room as a `*Room`, and `to_text` still reaches the class of the object, as any call through a pointer does.
+`Room` has no `to_text` of its own, so the first line shows the name of the class. `Suite` replaces `to_text`. In the loop both objects are a `*Room`, but the call still reaches the function of the class that the object has.
 
-The name of a class serves a log or a message. A program that acts on the class of an object asks with `as?`, or gives the base a function that each class fills.
+Use the name of a class only for a message or a log. If your program must do something different for one class, use `as?`. You can also declare a function in the base class that each class replaces.
 
-The descriptor of a class does not list its fields. `anti.json` saves and loads an object by its fields, through a record of its own that only a program with JSON carries. [Chapter 24]({{% relref "24-json" %}}) describes both.
+The descriptor of a class does not contain a list of its fields. `anti.json` can save and load an object field by field. For this it uses a separate record, which is only part of programs that use JSON. [Chapter 24]({{% relref "24-json" %}}) describes both.
 
-### How antic builds it
+### How the compiler implements it
 
-The descriptor is a constant of the module that declares the class.
+The descriptor is a constant in the module that declares the class. This is its type in the IR.
 
 ```ir excerpt=kinds target=linux-x86_64 mode=release
 type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, type_arg_count: i64, type_args: ptr }
 ```
 
-- It has 10 words, 80 bytes. Entry 0 of the table of the class points at it.
-- `name` and `name_length` are the text that `type_name` gives.
-- `depth` and `ancestors` serve `as?`. The array of ancestors starts at `Object` and ends with the class itself.
-- `field_count` is 0 for a class. A struct has a descriptor too, whose fields `to_text` of a collection reads. [Chapter 8]({{% relref "08-structs-enums" %}}) counts it.
+- It has 10 fields of 8 bytes, so 80 bytes. Entry 0 of the table of the class contains its address.
+- `name` and `name_length` are the text that `type_name` returns.
+- `as?` uses `depth` and `ancestors`. `ancestors` points to a list that starts with `Object` and ends with the class itself.
+- `field_count` is 0 for a class. A struct has a descriptor too, with a list of its fields. The `to_text` of a collection reads that list. [Chapter 8]({{% relref "08-structs-enums" %}}) tells how large it is.
 
-Where it lives: `src/antic/lower_desc.c` writes the descriptors, and `struct anti_descriptor` of `src/rt/object.h` declares one for the C code of the runtime. `src/rt/object.c` reads the name.
+In the source of the compiler: `src/antic/lower_desc.c` writes the descriptors. In the runtime, `struct anti_descriptor` of `src/rt/object.h` declares the same record for the C code, and `src/rt/object.c` reads the name.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | Dev build | Release build |
 |---|---|---|
-| Read-only bytes per class | a descriptor of 80, the name, and 8 per class of the chain | the same for a class that is reached |
-| Bytes per object | 0 | 0 |
-| `type_name()` | one call through the table | the same, or direct |
+| Read-only data for each class | a descriptor of 80 bytes, the name, and 8 bytes for the class and for each class above it | the same, for the classes that the program uses |
+| Extra bytes in each object | 0 | 0 |
+| `type_name()` | one call through the table | the same, or a direct call |
 
-The choice among the forms that act on a class the code does not name:
+There are three ways to write code that depends on the class or the type of a value.
 
-- A function of the base or of an interface is two loads and an indirect call. A new class brings its own function, and no caller changes. Code that knows what it calls takes this form.
-- `as?` names each class at the place that asks. It suits one case that a single class has.
-- A generic copy of [chapter 10]({{% relref "10-generics" %}}) knows the type at compile time and reads its fields as any code does, at a constant offset.
+- Declare a function in the base class or in an interface. A call through a class pointer costs two loads and a call to the address that was loaded. Through a pointer to an interface it costs one load less. If you add a new class, it brings its own function, and the callers stay the same. Choose this when every class has its own answer.
+- Use `as?`. You name the class at the place where you ask. This fits when only one class needs special treatment.
+- Use a generic of [chapter 10]({{% relref "10-generics" %}}). Each copy of the generic knows its type when the program is compiled. It reads the fields at a fixed offset, like all other code.
 
-### Pitfalls
+### What to watch out for
 
-For a Java programmer:
+If you know Java:
 
-- A program cannot list the fields or the functions of a class. Code names the field that it reads.
+- A program cannot ask for a list of the fields or functions of a class. You must name the field that you want to read in your code.
 
-For a C programmer:
+If you know C:
 
-- The descriptor is ordinary read-only data of the program. The header of a library declares neither a class nor its descriptor.
+- The descriptor is ordinary read-only data in the program. The C header of a library contains neither a class nor its descriptor.
 
-For a C++ programmer:
+If you know C++:
 
-- `as?` does not search. It compares one entry of the ancestor array, at a cost that does not grow with the hierarchy.
+- `as?` does not search through the base classes. It compares one entry of the list of ancestors, so it takes the same time for every hierarchy.

@@ -1,39 +1,39 @@
 ---
 title: "Structs and enums"
-description: "Structs and their layout, packed and align, unions and bitfields, and enums."
-summary: "Structs with C layout, `packed` and `align`, unions and bitfields and enums, each with how antic builds it and what it costs."
+description: "How to group values with a struct, how a struct is stored in memory, how to control its bytes, and how to name a fixed set of choices with an enum."
+summary: "How to group values with a struct, and how a struct is stored in memory. How to control the bytes with `packed`, `align`, unions and bitfields. How to name a fixed set of choices with an enum. Each section shows how the compiler does it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 80
 tags: [compilers, programming-languages]
 keywords: [structs, memory layout, packed, alignment, unions, bitfields, enums]
 ---
 
-Most programs need types of their own: an order, a point on a map, the state of a machine. This chapter describes how to group values under one name with a struct, and how to name a fixed set of choices with an enum. It also shows how to control the bytes of a struct for a file format or a C library.
+Most programs need types of their own, such as an order, a point on a map, or the state of a machine. With a struct you group values that belong together. With an enum you give names to a fixed set of choices. This chapter describes both. It also shows how to control the exact bytes of a struct, which you need for a file format or a C library.
 
-Each section opens with "In short": what the feature is for, a small program and its cost. If you are learning the language, read the parts of [Structs](#structs) and [Enums](#enums) first. The two sections between them are for programs that care about every byte. The other parts hold every rule, what the compiler makes of the feature and its exact cost.
+Each section starts with a part called "In short". It says what the feature is for, shows a small program and tells what the feature costs. If you are learning the language, read this part of [Structs](#structs) and [Enums](#enums) first. The two sections between them are for programs that need control over every byte. The other parts contain every rule, what the compiler makes of your code, and the exact cost.
 
 | You want to | Section |
 |---|---|
 | group values that belong together | [Structs](#structs) |
-| match a file format byte for byte, or place data on a fixed alignment | [packed and align](#packed-and-align) |
-| read the same bytes in two ways, or store fields of a few bits | [Unions and bitfields](#unions-and-bitfields) |
+| follow a file format byte for byte, or store data at an address that is a multiple of some number | [packed and align](#controlling-the-layout-with-packed-and-align) |
+| read the same bytes as two different types, or store fields of a few bits | [Unions and bitfields](#unions-and-bitfields) |
 | name a fixed set of choices | [Enums](#enums) |
 
-Three rules hold in the whole chapter.
+Three rules apply to the whole chapter.
 
-- A struct is the bytes that C declares, in the order you write the fields, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C.
-- An enum is one integer.
-- None of these types has a header, a table pointer or a hidden field. An assignment copies their bytes.
+- On every target, a struct is stored in memory in the same way as in C. The fields come in the order in which you write them. `packed`, `align(N)`, unions and bitfields change this layout as they do in C.
+- An enum is stored as one integer.
+- These types contain no hidden data. When you assign one, its bytes are copied.
 
-[Chapter 9]({{% relref "09-classes" %}}) describes classes, for things that must not be copied or that need code at their start and their end.
+Use a class for something that must not be copied, or that needs code when it is made or destroyed. [Chapter 9]({{% relref "09-classes" %}}) describes classes.
 
 ## Structs
 
 ### In short
 
-A struct groups values under one name and gives each a name of its own. It is a plain value, as a number is: an assignment copies it, and so does passing it to a function. A struct may have functions, which you call with a dot.
+A struct groups values under one name. Each value in it is called a field, and has its own name. A struct is a plain value, like a number: if you assign it or pass it to a function, you get a copy. A struct can also have functions, which you call with a dot.
 
 ```anti
 //! name: receipt
@@ -75,33 +75,45 @@ fn main() -> int
 together 550, still 6 apples
 ```
 
-`count` has a default, so the first literal leaves it out. `more` is a copy, so a change of `more` leaves the array alone. A function that should change your struct takes a pointer, `*Item`. The functions in the body get such a pointer as `self`, so a line such as `self.count += 1;` changes the item itself.
+The program calculates the price of each item and the total. The first item does not mention `count`, so it gets the default value 1. `item.total()` calls the function `total` for that item.
 
-Take a struct for data. Take a class for a thing with a life of its own, such as an open file or an object with a base class. Take a tuple for two results that need no names. A struct holds no object of a class, and a `List` or a `Map` is one. A type with a list in it is therefore a class.
+`more` is a copy of the second item. The program changes `more.count` to 10, but the item in the array still has 6.
 
-Cost: the bytes of the fields, plus the padding that C puts between them. An `Item` is 32 bytes. A copy moves those bytes, and nothing uses the heap.
+If a function must change your struct, give it a pointer of type `*Item`. The functions inside the struct get such a pointer as `self`. A line such as `self.count += 1;` in one of them therefore changes the item itself, and not a copy.
 
-### What you know
+Which type should you use to group values?
 
-A `struct` of C is its fields in order, with padding where a field needs its alignment, and `=` copies its bytes. C++ adds functions, constructors and access levels to the same layout. A class of Java is always an object on the heap behind a reference, with a header before its fields. The virtual machine chooses the order of the fields. Neither C nor C++ compares two structs with `==` unless the program writes the operator.
+- Use a struct for data.
+- Use a class for something that is more than its data, such as an open file, or an object that extends another class. You also need a class if one of the fields is an object of a class, because a struct cannot contain one. `List` and `Map` are classes, so a type with a list in it must be a class.
+- Use a tuple for two results that need no names.
 
-### The feature
+Cost: a struct takes the bytes of its fields. There can also be unused bytes between them, called padding, in the same places as in C. An `Item` is 32 bytes. A copy copies those bytes. No heap memory is reserved.
 
-A struct declares fields, then functions and constants. Each field is a name and a type, the fields are separated by commas, and a trailing comma is allowed.
+### Compared with Java, C and C++
 
-- Every field is readable and writable wherever the struct is visible, and takes no `pub`. A function or a constant of the body is private to its module unless it is `pub`.
-- A field takes a constant default, `w: int = 1`. A literal names every field without a default, in any order, and a field it leaves out takes its default.
-- The body declares functions and constants after the fields. A function with `self` takes a pointer to the value, and a function without `self` is called as `Rect.unit()`. A struct takes no `construct`, `destruct` or `inherits`, which belong to a class of [chapter 9]({{% relref "09-classes" %}}).
-- A struct may name interfaces after `implements` and give their functions, as [chapter 9]({{% relref "09-classes#interfaces-and-dispatch" %}}) shows.
-- Structs are nominal. Two declarations with the same fields are two types, and neither converts to the other.
-- A struct holds another struct inline. A struct that holds itself is refused, and a pointer to itself is an ordinary field, as `next: ?*Node` is.
-- A struct of another module is named with its module, `geo.Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }`.
+In C, a `struct` contains its fields in order, with padding where a field needs it, and `=` copies the bytes. C++ uses the same layout, and adds functions, constructors and access levels such as `private`. In C you cannot compare two structs with `==`. In C++ you can only do so after the program has declared the operator.
 
-A struct is a value. `let copy = r;` copies every byte, an argument of struct type is a copy, and a result is a copy. A function that changes the struct of its caller takes a `*Rect`. A struct holds no class value, so none holds a collection. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule.
+In Java, an object of a class is always on the heap, and you use it through a reference. It has a header before its fields, and the virtual machine chooses the order of the fields.
 
-`r.area()` calls a function of the body of `Rect` with `&r`. A free function of the module is called as `area(&r)`, never as `r.area()`.
+### All the rules
 
-`c.step(5)` on a field of function type calls the field. The free function `step` below is reached by its plain call.
+A struct contains fields first, and then functions and constants. A field is a name and a type. You separate the fields with commas, and you may write a comma after the last one.
+
+To make a struct, you write a literal: the name of the type and the values of its fields, such as `Point { x: 3, y: 4 }`.
+
+- **Access**: Code that can use the struct can read and write all its fields, so you never write `pub` before a field. A function or a constant in the struct can only be used inside its module, unless you write `pub` before it.
+- **Default values**: A field can have a default value, as in `w: int = 1`. It must be a constant. In a literal you must name every field without a default value, in any order. A field that you leave out gets its default value.
+- **Functions**: A function with the parameter `self` gets a pointer to the struct. A function without `self` belongs to the type, and you call it as `Rect.unit()`. A struct cannot have `construct`, `destruct` or `inherits`. These are for classes, see [chapter 9]({{% relref "09-classes" %}}).
+- **Interfaces**: A struct can name interfaces after `implements`, and must then contain their functions. [Chapter 9]({{% relref "09-classes#interfaces" %}}) shows how.
+- **Names**: Two structs with the same fields but different names are two different types. The compiler does not convert one to the other.
+- **Structs in structs**: If a field is another struct, its bytes are stored inside the outer struct. A struct cannot contain itself, because its size would then have no limit. It can contain a pointer to its own type, as in `next: ?*Node`.
+- **Other modules**: If a struct comes from another module, write the module before its name: `geo.Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }`.
+
+A struct is copied when you write `let copy = r;`, when you pass it to a function, and when a function returns it. A function that must change the struct of its caller takes a pointer, such as `*Rect`. A struct cannot contain an object of a class, so it cannot contain a collection either. [Chapter 11]({{% relref "11-ownership" %}}) explains this rule.
+
+`r.area()` calls the function `area` that is written inside `Rect`, with `&r` as `self`. If `area` is written outside the struct, you call it as `area(&r)`. The form `r.area()` does not work then.
+
+A field can also contain a function. `c.step(5)` then calls the function that is stored in the field. The next program has such a field, and also an ordinary function with the same name.
 
 ```anti
 //! name: callfield
@@ -131,13 +143,28 @@ fn main() -> int
 field 10, function 501
 ```
 
-`==` and `!=` compare two structs field by field, each field by its kind. A number compares by its value, a `str` by its bytes, a pointer by its address and an inline struct by these rules again. `x.hash()` gives a `u64` over the same fields in the same order, so two structs that are equal hash alike. A union has no `==`, so a struct that holds one has no default `==`. "Order and equality" of [chapter 16]({{% relref "16-collections" %}}) gives the rule for every kind of part.
+`c.step(5)` calls `twice`, which is stored in the field, and returns 10. `step(&c, 5)` calls the function `step`, which returns 1 + 5 * 100.
 
-A struct has no default `<`. An `operator fn` in its body replaces a default or adds an operator, as the section on operators of [chapter 9]({{% relref "09-classes" %}}) shows. With `operator fn lt` declared, `>`, `<=` and `>=` follow from it. A struct that gives `eq` and no `hash` has no hash, since a hash of every field could tell two equal values apart. `p.hash()` through a pointer calls the `hash` of a struct that gives one. It hashes the address of any other struct, and `(*p).hash()` its fields.
+`==` and `!=` compare two structs field by field. How a field is compared depends on its type:
 
-`size_of(T)` is the size of a type in bytes on the target, padding included.
+- a number by its value
+- a `str` by the bytes of its text
+- a pointer by its address
+- a struct inside the struct by its own fields, with these same rules
 
-`export struct` writes the struct into the C header of a library. A `pub` function of its body goes into the header as well, under the name of the struct and its own. `pub fn area(self)` of an exported `Rect` becomes `Rect_area(Rect *self)`. An `export fn` names only exported types in its signature.
+A union cannot be compared with `==`, so a struct that contains a union cannot either, unless you write the comparison yourself. The part "Order and equality" of [chapter 16]({{% relref "16-collections" %}}) gives the rule for every type.
+
+`x.hash()` calculates a value of type `u64` from the same fields, in the same order. This value is called a hash, and a hash table uses it to find a value quickly. Two structs that are equal have the same hash.
+
+`<` does not work for a struct by default. You can declare it, or replace a default operator, with an `operator fn` inside the struct. The section on operators of [chapter 9]({{% relref "09-classes" %}}) shows how. If you declare `operator fn lt`, then `>`, `<=` and `>=` work as well.
+
+If you declare `eq` but not `hash`, the struct has no hash. The default hash uses every field, so it could be different for two values that your `eq` calls equal.
+
+Be careful when you call `hash` on a pointer. If the struct declares its own `hash`, `p.hash()` calls it. For any other struct, `p.hash()` calculates the hash of the address. Write `(*p).hash()` for the hash of the fields.
+
+`size_of(T)` is the number of bytes of a type on the target, including padding.
+
+`export struct` writes the struct into the C header of a library. A function in the struct is written there too if it is `pub`. Its name in C consists of the name of the struct and its own name. For example, `pub fn area(self)` of an exported `Rect` becomes `Rect_area(Rect *self)`. An `export fn` can only use exported types for its parameters and its result.
 
 ```anti
 //! name: rects
@@ -206,9 +233,15 @@ area 32 40 4, same true true, hash true, total 3, to 5
 sizes: Rect 16, Mixed 32, Point 16, Line 48, Node 16
 ```
 
-`Mixed` holds 16 bytes of fields in 32 bytes. Three bytes of padding follow `tag`, seven follow `flag` and six follow `last`. `count` therefore starts at 4 and `total` at 16, and the size is a multiple of 8.
+The first three areas are 8 * 4, 10 * 4 and 1 * 4. `widen` gets a copy of `r` and returns a new struct, so `r` does not change. `a` and `b` are equal although their literals name the fields in a different order. Two values that are equal have the same hash, so the comparison of the hashes gives `true` too. `put` copies `m` to `n`, so `total` is 3. The last value, 5, is the field `x` of the `Point` inside `l`.
 
-The checker refuses each of the following.
+The fields of `Mixed` need 16 bytes, but the struct has 32. The reason is alignment. A processor reads a number best at an address that is a multiple of its size. This size is called the alignment of the number: 4 for a `u32` and 8 for an `i64`. The compiler therefore leaves unused bytes between some fields:
+
+- 3 bytes after `tag`, so that `count` starts at byte 4
+- 7 bytes after `flag`, so that `total` starts at byte 16
+- 6 bytes after `last`, so that the size is a multiple of 8
+
+The compiler does not accept the following programs. The first line of each shows the message.
 
 ```anti refused
 //! error: a field of a union has no default, since its literal names one field
@@ -283,9 +316,11 @@ export fn width(s: *Size) -> int
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-The IR of antic names a struct and its fields and holds no size. An access is the address of the struct plus `offset_of` a field, a symbol that the back end fills in for the target.
+The next excerpts show what the compiler makes of the program `rects`. The first is the IR of antic. IR stands for intermediate representation: the form in which the compiler keeps your program between the source code and the machine code. `i64` is an integer of 64 bits, and `ptr` is an address. Values have names such as `%1`. Lines with `...` are places where the excerpt leaves something out.
+
+This IR contains no sizes of structs, because they can depend on the target. To read a field, the program needs the address of the struct plus the distance of the field from the start of the struct. That distance is called the offset. The IR contains the name `offset_of` for it, and the number is filled in later.
 
 ```ir excerpt=rects target=linux-x86_64 mode=release
 type rects.Mixed = struct { tag: i8, count: i32, flag: i8, total: i64, last: i16 }
@@ -296,9 +331,15 @@ b0:
     %2 = load i64 %1 !type rects.Mixed.total
 ```
 
-The first line is the struct as lowering leaves it: the fields with their IR types, and `bool` as an `i8`. `size_of rects.Mixed` in the signature and `offset_of rects.Mixed.total` in the body are symbols. `ptradd` adds the offset to the pointer, and `load` reads the field.
+The first line describes the struct `Mixed`, with a type for each field. A `bool` is an `i8`, an integer of 8 bits. In the function `total`, `%0` is the pointer to the struct. `ptradd` adds the offset of the field `total` to it, and `load` reads the field. `size_of rects.Mixed` and `offset_of rects.Mixed.total` are the names that stand for numbers.
 
-The back end lays the struct out by the C rules of the target. Each field goes to the next multiple of its alignment. The struct takes the largest alignment of its fields, and its size is rounded up to it. The LLVM module then holds numbers and no struct type.
+The back end, the last part of the compiler, then calculates these numbers with the rules of C for the target:
+
+- Each field starts at the next address that is a multiple of its alignment.
+- The alignment of the struct is the largest alignment of its fields.
+- The size of the struct is rounded up to a multiple of its alignment.
+
+The result is LLVM IR. That is the input of LLVM, the set of tools that antic uses to make machine code. It contains the numbers, and no struct types.
 
 ```llvm excerpt=rects target=linux-x86_64 mode=dev
 define internal noundef i64 @total(ptr noundef nonnull dereferenceable(32) %p0) #0 {
@@ -308,11 +349,11 @@ define internal noundef i64 @total(ptr noundef nonnull dereferenceable(32) %p0) 
   %v3 = load i64, ptr %v2, align 8
 ```
 
-- `dereferenceable(32)` is `size_of(Mixed)`: the `*Mixed` points at 32 readable bytes.
-- `getelementptr inbounds i8, ptr %v0, i64 16` is the address of `total`, 16 bytes into the struct. The element type is `i8`, so the index counts bytes.
-- `load i64 ... align 8` reads the field with the alignment of its type.
+- `dereferenceable(32)` says that the pointer refers to 32 bytes that can be read. This is `size_of(Mixed)`.
+- `getelementptr inbounds i8, ptr %v0, i64 16` calculates the address of `total`, which is 16 bytes after the start of the struct. The `i8` says that the 16 counts bytes.
+- `load i64 ... align 8` reads the field. The alignment 8 comes from its type.
 
-A local struct is a slot of bytes in the frame, and a literal fills it field by field.
+A local struct is a block of bytes in the stack frame, the part of the stack that a function uses for its local data. A literal fills these bytes field by field.
 
 ```llvm excerpt=rects target=linux-x86_64 mode=dev
 define hidden noundef i64 @rects.main() noinline #0 {
@@ -325,15 +366,17 @@ define hidden noundef i64 @rects.main() noinline #0 {
   store float 0x4020000000000000, ptr %v6, align 4
 ```
 
-`%s0` is `r`, a `Rect`: 16 bytes aligned to 4, since an `f32` aligns to 4. `%s5` is the `Line` and `%s6` a `Mixed`, both aligned to 8. This `[N x i8]` with its alignment is the only type the LLVM module gives a struct. The `store` writes `8.0` into the field `w` of the literal.
+Each `alloca` reserves such a block. `%s0` is `r`, a `Rect` of 16 bytes. Its alignment is 4, because an `f32` has alignment 4. `%s5` is the `Line` and `%s6` is a `Mixed`, and both have alignment 8. For LLVM a struct is only such a row of bytes, `[N x i8]`, with an alignment. The `store` writes `8.0` into the field `w`. LLVM writes this number as its bits, `0x4020000000000000`.
 
-A copy of a struct is one `memcpy` of its size. The code generator turns a small one into moves and leaves a call for a large one.
+To copy a struct, the compiler writes one `memcpy` with the size of the struct. For a small struct, LLVM turns this into a few instructions that move the bytes. For a large one it calls a function.
 
 ```llvm excerpt=rects target=linux-x86_64 mode=dev
 define internal void @put(ptr noundef nonnull dereferenceable(32) %p0, ptr noundef nonnull dereferenceable(32) %p1) #0 {
 ...
   call void @llvm.memcpy.p0.p0.i64(ptr %v0, ptr %v1, i64 32, i1 false)
 ```
+
+The next excerpt shows three functions in machine code for an x86-64 processor, from a release build. Names with `%`, such as `%rax`, are registers, the small storage places inside the processor.
 
 ```asm excerpt=rects target=linux-x86_64 mode=release
 <total>:
@@ -357,71 +400,81 @@ vmovups (%rsi), %ymm0
 vmovups %ymm0, (%rdi)
 ```
 
-`total` is one load at offset `0x10`. `same` is the default `==` of `Point`. It compares `x`, leaves with `false` at the first difference, and compares `y`. The compiler writes that code where the `==` stands and calls no function for a number. A `str` field is one call of `anti_rt_same_bytes` in the runtime, which compares the bytes, and an array field is a loop. `put` copies the 32 bytes of a `Mixed` through one `ymm` register, which the default level x86-64-v3 has. On arm64 the copy is one `ldp` and one `stp` of two 16-byte registers, and `total` is `ldr x0, [x0, #0x10]`.
+- `total` reads the field with one instruction, at the offset `0x10`, which is 16.
+- `same` is the default `==` of `Point`. It compares `x` first. If the two are different, it returns `false` at once. Otherwise it compares `y`.
+- `put` copies the 32 bytes of a `Mixed` through one register, `ymm0`. Processors of the level x86-64-v3, which is the default, have these registers.
 
-The default hash is written in place as well. `key` runs the finalizer of MurmurHash3 over each field and again over the running value, four multiplications per field. It reads no seed. A number takes no call. A `str` field takes one, of `anti_rt_hash_bytes`, which runs over the bytes of the text. An array field is a loop over its elements.
+On arm64 the copy is one `ldp` and one `stp`, with two registers of 16 bytes. `total` is `ldr x0, [x0, #0x10]`.
 
-A value of struct type passes as the C convention of the target passes that struct, which [chapter 5]({{% relref "05-functions" %}}) covers. On linux-x86_64 a `Rect` travels in two `xmm` registers and comes back in two.
+The compiler writes the comparison directly at the place of the `==`. For numbers it calls no function. For a `str` field the program calls `anti_rt_same_bytes` of the runtime, which compares the bytes. For an array it runs a loop.
+
+The code of the default hash is also written directly at the place of the call. `key` uses the last step of the hash function MurmurHash3, the finalizer, which mixes the bits of a number. It does this for each field, and then again for the result so far. That is four multiplications for each field. The hash uses no random start value. A number needs no function call. A `str` field needs one call of `anti_rt_hash_bytes`, which goes through the bytes of the text. An array needs a loop over its elements.
+
+When you pass a struct to a function, it is passed in the way that C uses on the target, see [chapter 5]({{% relref "05-functions" %}}). On linux-x86_64, a `Rect` is passed and returned in two `xmm` registers. In LLVM IR this looks as follows: each `<2 x float>` contains two of the four fields.
 
 ```llvm excerpt=rects target=linux-x86_64 mode=dev
 define hidden { <2 x float>, <2 x float> } @rects.widen(<2 x float> %p0.0, <2 x float> %p0.1, float noundef %p1) #0 {
 ```
 
-Lowering writes a descriptor for every struct of a module. It holds the name, the size and a record per field with the name, the offset and a type id. The descriptor is 80 bytes and a field record 48. A struct never points at its descriptor. The text of a collection reads it: a `List` of a struct with the fields `x` and `y` writes `[{"x": 1, "y": 2}]`. [Chapter 9]({{% relref "09-classes#descriptors" %}}) describes the record. The release module of `rects` holds none of the five, because nothing refers to them.
+The compiler also writes a descriptor for every struct of a module. A descriptor is a table with information about a type. It contains the name and the size, and a record for each field. That record contains the name, the offset and an id for the type. The descriptor has 80 bytes and the record of a field 48.
 
-Where it lives: `compute` of `src/antic/layout.c` lays out every aggregate, and `layout_resolve` replaces `size_of` and `offset_of`. `lower_field_at`, `lower_field_offset` and `lower_literal_address` of `src/antic/lower.c`. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the defaults. `lower_struct_descriptor` of `src/antic/lower_desc.c`.
+A struct does not contain a pointer to its descriptor. The descriptor is used, for example, to write the text of a collection. A `List` of a struct with the fields `x` and `y` is written as `[{"x": 1, "y": 2}]`. [Chapter 9]({{% relref "09-classes#asking-an-object-for-its-class" %}}) shows the descriptor in detail. A release build of `rects` contains none of the five descriptors, because nothing uses them.
+
+In the source of the compiler: `compute` of `src/antic/layout.c` calculates the layout of every struct and union, and `layout_resolve` fills in `size_of` and `offset_of`. `lower_field_at`, `lower_field_offset` and `lower_literal_address` of `src/antic/lower.c` write the access to a field and the code of a literal. `lower_equals` of `src/antic/lower_eq.c` and `lower_hash` of `src/antic/lower_hash.c` write the default `==` and `hash`. `lower_struct_descriptor` of `src/antic/lower_desc.c` writes the descriptor.
 
 ### What it costs
 
-| Cost | Dev | Release |
+In this table and the ones after it, `opt` is the optimizer of LLVM, which runs in a release build.
+
+| What | In a dev build | In a release build |
 |---|---|---|
 | Bytes of a struct | the fields and the padding of C: `Rect` 16, `Mixed` 32, `Line` 48 | the same |
-| Bytes beside the fields | 0 | 0 |
-| A field read or write | one load or store at a constant offset | the same, one instruction |
-| A literal | one store per field | the same, or fewer after folding |
-| A copy | moves through registers for a small struct, still so at 128 bytes. A call of `memcpy` for a large one, as at 320 bytes | the same |
-| `a == b` | one compare and one branch per number, and a loop over an array. For a `str`, one call of the runtime | the same |
-| `a.hash()` | four multiplications per number, and a loop over an array. For a `str`, two multiplications and one call of the runtime | the same, eight `imulq` in `key` for the two fields of `Point` |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0, and one per `str` field in `==` and in `hash` | the same |
-| Checks inserted | none for a struct, the checks of the operators on its fields remain | none |
-| Read-only data per struct | in the object file: a descriptor of 80 bytes, a record of 168 for `anti.json`, and 48 bytes per field in each. In the program: only what something refers to | in the program: only what something refers to |
+| Extra bytes besides those | 0 | 0 |
+| Reading or writing a field | one load or store at a fixed offset | the same, one instruction |
+| A literal | one store for each field | the same, or fewer if the compiler can combine them |
+| A copy | the bytes are moved through registers if the struct is small, for example at 128 bytes. A call of `memcpy` if it is large, for example at 320 bytes | the same |
+| `a == b` | one comparison and one branch for each number, a loop for an array, one call of the runtime for a `str` | the same |
+| `a.hash()` | four multiplications for each number, a loop for an array. For a `str`, two multiplications and one call of the runtime | the same, so `key` has eight `imulq` for the two fields of `Point` |
+| Heap memory | 0 | 0 |
+| Calls into the runtime | 0, but one for each `str` field in `==` and in `hash` | the same |
+| Checks added by the compiler | none for the struct. The operators on its fields still have their checks | none |
+| Read-only data for each struct | in the object file: a descriptor of 80 bytes, a record of 168 bytes for `anti.json`, and 48 bytes for each field in both. In the program: only what is used | in the program: only what is used |
 
-The padding is part of the cost. Reordering the fields of `Mixed` as `total`, `count`, `last`, `tag`, `flag` gives 16 bytes. The compiler never reorders, because the layout is the C layout.
+The padding is part of the cost, and you can make it smaller by changing the order of the fields. If you write the fields of `Mixed` in the order `total`, `count`, `last`, `tag`, `flag`, it has 16 bytes. The compiler never changes the order for you, because the layout must be the same as in C.
 
-The choice among the forms that group values:
+There are three ways to group values:
 
-- A struct costs its fields and nothing else. It is the form for data that a function computes on, that an array holds by the thousand, and that crosses to C.
-- A class value costs 8 more bytes for its table pointer, and every value made runs one store of that pointer. In return it has private fields, a base class, `construct` and `destruct`, and functions that dispatch. [Chapter 9]({{% relref "09-classes" %}}) counts each. A type without behaviour is a struct.
-- A tuple of [chapter 3]({{% relref "03-values" %}}) has the layout of a struct with the same fields and no name. It suits a result of two or three values that no other function names.
+- A **struct** costs only the bytes of its fields and the padding. Use it for data that your program calculates with, for thousands of values in an array, and for data that you pass to C.
+- An object of a **class** has 8 more bytes, for a pointer to a table. Making an object therefore needs one extra store. In return a class can have private fields, a base class, `construct` and `destruct`, and functions that an extending class can replace. [Chapter 9]({{% relref "09-classes" %}}) gives the cost of each. If your type needs none of these, use a struct.
+- A **tuple** has the same layout as a struct with the same fields, but it has no name. Use it when a function returns two or three values and no other function needs a name for them. See [chapter 3]({{% relref "03-values" %}}).
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- A struct is a value. `let copy = r;` makes a second struct, and a change of `copy` leaves `r` alone.
-- A struct has no identity. `==` compares the fields, and two structs with equal fields are equal.
-- A function of a struct body takes `self` as a pointer, and no class below replaces it. `r.area()` never dispatches.
+- A struct is a value. `let copy = r;` makes a second struct. If you change `copy`, `r` stays the same.
+- `==` compares the fields, and not whether both are the same object. Two structs with equal fields are equal.
+- A function in a struct gets `self` as a pointer. No other type can replace that function, so `r.area()` always calls the function of `Rect`.
 
 For a C programmer:
 
-- A literal names every field without a default. No field is left zero by leaving it out.
-- `==` on two structs compiles and compares field by field. The padding is never read.
-- Two structs with the same fields are two types, and `as` between their values is refused. A pointer converts, `&a as *Extent`, and [chapter 12]({{% relref "12-memory" %}}) says which reads through such a view are allowed.
+- A literal must name every field that has no default value. A field that you forget is not set to zero, but gives a compiler error.
+- `==` works on two structs and compares field by field. It never looks at the padding.
+- Two structs with the same fields are two types, and you cannot convert the values with `as`. You can convert a pointer, as in `&a as *Extent`. [Chapter 12]({{% relref "12-memory" %}}) says what you may read through such a pointer.
 
 For a C++ programmer:
 
-- A struct has no constructor and no destructor. A type that needs one is a class.
-- A field default is a constant, as a default member initializer of C++ may be.
-- The default `==` exists without a declaration, and `<` never does.
+- A struct has no constructor and no destructor. If your type needs one, make it a class.
+- The default value of a field must be a constant. In C++ a default member initializer can be a constant too, but it does not have to be.
+- You get `==` without declaring it. You never get `<` without declaring it.
 
-## packed and align
+## Controlling the layout with packed and align
 
 ### In short
 
-A processor reads a number best at an address that is a multiple of its size. The compiler therefore leaves unused bytes between some fields, which are called padding. `packed` removes them, for a file or a network message whose bytes are fixed by a format. `align(N)` does the opposite and places the whole value at a multiple of `N`.
+A processor reads a number best at an address that is a multiple of its size. The compiler therefore leaves unused bytes between some fields, called padding. `packed` removes the padding. You need this when a file format or a network message says exactly which byte is where. `align(N)` does the opposite: it adds bytes, so that the whole value starts at an address that is a multiple of `N`.
 
-The program prints the bytes of a message header as they would go over a wire.
+The next program prints the bytes of a message header as they would be sent over a network.
 
 ```anti
 //! name: message
@@ -450,27 +503,27 @@ bytes 07 e8 03 00 00 ef be
 packed 7 bytes, padded 12
 ```
 
-The line with `[]byte { ... }` makes a slice of the bytes of `h`: the address of the first one and their number. `&h as *byte` reads the address of `h` as that of bytes. [Chapter 12]({{% relref "12-memory" %}}) describes it.
+The line with `[]byte { ... }` makes a slice, a view of the bytes of `h`. It consists of the address of the first byte and the number of bytes. `&h as *byte` is the address of `h`, used as a pointer to bytes. [Chapter 12]({{% relref "12-memory" %}}) describes this.
 
-`length` starts right after `kind`, at byte 1. The lowest byte of a number comes first on all six targets, so 1000 shows as `e8 03 00 00`.
+The first byte is `kind`. `length` starts directly after it, at byte 1. On all six targets the lowest byte of a number is stored first, so 1000 is printed as `e8 03 00 00`.
 
-Use `packed` for a layout that something outside the program fixes. Leave it out otherwise. To save bytes in your own struct, write the large fields first. `Padded` with `length` in front takes 8 bytes.
+Use `packed` only if something outside your program prescribes the layout. If you want to save memory in your own struct, write the large fields first. For example, `Padded` has 8 bytes instead of 12 if you write `length` first.
 
-Cost: a packed struct is the sum of its fields. A read of a packed field is one read of memory, as any other. `align(64)` rounds the size up to a multiple of 64.
+Cost: the size of a packed struct is the sum of its fields. Reading a packed field is one read from memory, like any other field. `align(64)` rounds the size up to a multiple of 64.
 
-### What you know
+### Compared with Java, C and C++
 
-C and C++ change a layout with `#pragma pack` or `__attribute__((packed))`, and raise an alignment with `_Alignas` or `alignas`. Both are used for wire formats, for file headers and to keep two hot values out of one cache line. Java gives the programmer no control over the layout of an object.
+C and C++ remove padding with `#pragma pack` or `__attribute__((packed))`, and raise an alignment with `_Alignas` or `alignas`. Programs use this for network messages and file headers. They also use it to keep two values that are used often in different cache lines. A cache line is the block of memory, often 64 bytes, that a processor loads at once. In Java you cannot control the layout of an object.
 
-### The feature
+### All the rules
 
-`packed` before `struct` or `union` removes the padding. Every field then starts at the byte after the one before it, and the type has alignment 1.
+Write `packed` before `struct` or `union` to remove the padding. Every field then starts directly after the one before it, and the type has alignment 1. It can then start at any address.
 
-`align(N)` after the name raises the alignment of the type to `N` bytes, and its size becomes a multiple of `N`. `N` is a constant power of two up to 4096, the size of a page, and a larger `N` is refused. A class and an enum take neither word.
+Write `align(N)` after the name to raise the alignment of the type to `N` bytes. Every value of the type then starts at an address that is a multiple of `N`. The size of the type is rounded up to a multiple of `N` too, so that this is also true for each element of an array. `N` must be a constant and a power of two, and at most 4096, which is the size of a memory page. You cannot use `packed` or `align` for a class or an enum.
 
-Both may stand on one declaration. `packed struct Frame align(4)` has no padding between its fields and is 8 bytes, a multiple of 4.
+You can use both in one declaration. `packed struct Frame align(4)` in the program below has no padding between its fields. Its fields take 5 bytes, and its size is rounded up to 8, a multiple of 4.
 
-A packed struct inside another struct keeps its alignment of 1, so `Pair` below is 28 bytes and has no padding either.
+A packed struct inside another struct keeps its alignment of 1. `Pair` below therefore has 28 bytes, two times 14, without padding.
 
 ```anti
 //! name: wire
@@ -520,9 +573,9 @@ totals 4 5, hits 1
 sizes: Loose 24, Tight 14, Cell 64, Frame 8, Pair 28
 ```
 
-`&t.total` is a `*u64` to byte 6 of the struct, an address that is no multiple of 8. The write through it works on all six targets, whose processors read and write an integer at any address.
+`&t.total` is a pointer of type `*u64` to byte 6 of the struct. That address is not a multiple of 8. Writing through the pointer still works on all six targets, because their processors can read and write an integer at any address.
 
-The checker refuses each of the following.
+The compiler does not accept the following programs.
 
 ```anti refused
 //! error: an alignment is a power of two
@@ -539,15 +592,15 @@ struct Cell align(width) { hits: u64 }
 packed enum Mode { Read, Write }
 ```
 
-An `align(N)` below the alignment that the fields give is refused by the back end, once it has laid the struct out for the target. `struct Low align(2) { a: u64 }` ends the build with this message.
+`align(N)` cannot make the alignment smaller than the fields need. The compiler finds this mistake late, when it calculates the layout for the target. For `struct Low align(2) { a: u64 }` the build ends with this message:
 
 ```text
 antic: `low.Low` has align(2), below its alignment 8 on linux-x86_64
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-`packed` and `align(N)` are two marks on the type in the IR, and the layout reads them.
+In the IR, `packed` and `align(N)` are two marks on the type.
 
 ```ir excerpt=wire target=linux-x86_64 mode=release
 type wire.Loose = struct { tag: i8, count: i32, flag: i8, total: i64 }
@@ -556,7 +609,9 @@ type wire.Cell = struct align(64) { hits: i64 }
 type wire.Frame = packed struct align(4) { tag: i8, count: i32 }
 ```
 
-For a packed type the layout gives every field the alignment 1. For `align(N)` it takes `N` as the alignment when `N` is larger than what the fields give, and rounds the size up to it.
+When the compiler calculates the layout of a packed type, it uses alignment 1 for every field. For `align(N)` it checks whether `N` is larger than what the fields need. If so, `N` becomes the alignment of the type, and the size is rounded up to a multiple of it.
+
+The next excerpt is the LLVM IR of two functions that read the field `total`.
 
 ```llvm excerpt=wire target=linux-x86_64 mode=dev
 define internal noundef i64 @loose_total(ptr noundef nonnull dereferenceable(24) %p0) #0 {
@@ -570,7 +625,7 @@ define internal noundef i64 @tight_total(ptr noundef nonnull dereferenceable(14)
   %v3 = load i64, ptr %v2, align 8
 ```
 
-`total` stands at offset 16 of `Loose` and at offset 6 of `Tight`. The two functions differ in that number and in the size of the struct, 24 and 14. The `load` of the packed field carries `align 8`, the alignment of a `u64`, although byte 6 of a struct of alignment 1 has no such alignment.
+`total` is at offset 16 in `Loose` and at offset 6 in `Tight`. Apart from that, only the sizes 24 and 14 are different. The `load` of the packed field says `align 8`, which is the alignment of a `u64`. The real address does not have that alignment, because it is byte 6 of a struct with alignment 1.
 
 ```llvm excerpt=wire target=linux-x86_64 mode=dev
 define hidden noundef i64 @wire.main() noinline #0 {
@@ -580,7 +635,7 @@ define hidden noundef i64 @wire.main() noinline #0 {
   %s2 = alloca [64 x i8], align 64
 ```
 
-The three slots are `l`, `t` and `c`. The `Tight` is 14 bytes at any address, and the `Cell` is 64 bytes at a multiple of 64, and `main` aligns its frame to 64 on entry for it.
+These are the places in the stack frame of `main` for `l`, `t` and `c`. The `Tight` has 14 bytes and can be at any address. The `Cell` has 64 bytes and must be at a multiple of 64. For this reason `main` first aligns its whole stack frame to 64.
 
 ```asm excerpt=wire target=linux-x86_64 mode=release
 <loose_total>:
@@ -592,48 +647,56 @@ movq 0x6(%rdi), %rax
 retq
 ```
 
-Both reads are one `movq`. On arm64 the aligned read is `ldr x0, [x0, #0x10]` and the packed one is `ldur x0, [x0, #0x6]`. The second is the form of the load that takes an offset that is no multiple of 8.
+In machine code, both functions read the field with one `movq`. On arm64 the aligned read is `ldr x0, [x0, #0x10]`, and the packed one is `ldur x0, [x0, #0x6]`. `ldur` is the form of the instruction for an offset that is not a multiple of 8.
 
-Where it lives: `item_level` and `struct_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct or a union that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
+In the source of the compiler: `item_level` and `struct_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` uses `t->packed` and `t->align`. `src/antic/header.c` writes the C header.
+
+The C header must give a C compiler the same layout. There are three cases:
+
+- **Only `packed`**: The header writes `#pragma pack(push, 1)` before the type. This tells the C compiler to leave out the padding.
+- **Only `align(N)`**: The first field of the struct or union gets `ANTI_ALIGNAS(N)`. The header defines this macro as `_Alignas(n)` for C and as `alignas(n)` for C++. The whole type then gets the alignment of its first field.
+- **Both**: `_Alignas` on a field does not work here, because `#pragma pack` limits the alignment of every field. The type itself therefore gets the macro `ANTI_ALIGNED(N)`. This is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC, the C compiler of Microsoft.
+
+The function `aligned_on_type` of `src/antic/header.c` chooses between the two macros.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | In a dev build | In a release build |
 |---|---|---|
 | Bytes of `Loose` | 24 | 24 |
-| Bytes of `Tight`, the same fields packed | 14 | 14 |
-| Bytes of `Cell`, 8 bytes of fields at `align(64)` | 64 | 64 |
-| A read of a packed field | one load, the same count as an aligned one | one instruction on x86-64 and arm64 |
-| A frame that holds an `align(64)` local | realigned on entry, `andq $-0x40, %rsp` | the same while the local stays in memory |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Checks inserted | none | none |
+| Bytes of `Tight`, the same fields but packed | 14 | 14 |
+| Bytes of `Cell`, 8 bytes of fields with `align(64)` | 64 | 64 |
+| Reading a packed field | one load, as for an aligned field | one instruction on x86-64 and arm64 |
+| A function with a local variable of `align(64)` | aligns its stack frame at the start, with `andq $-0x40, %rsp` | the same, if the variable stays in memory |
+| Heap memory, calls into the runtime | 0 | 0 |
+| Checks added by the compiler | none | none |
 
-`packed` saves 10 of 24 bytes here and costs no instruction. A read that crosses a cache line or a page is slower on the processor, which no count of instructions shows. `align(64)` gives a value a cache line of its own and costs 56 bytes per value.
+In this example `packed` saves 10 of 24 bytes and needs no extra instruction. It can still be slower. The processor needs more time if one part of a number is in one cache line or page and the rest is in the next. You do not see this when you count instructions. `align(64)` gives a value its own cache line. For `Cell` this costs 56 extra bytes for each value.
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- The layout is part of the type. Adding `packed` changes the bytes a file or a socket sees.
+- The layout is part of the type. If you add `packed`, the bytes that you write to a file or a network connection change.
 
 For a C programmer:
 
-- `packed` is a word of the declaration, written before `struct`. `align(N)` follows the name.
-- `&t.total` of a packed struct compiles without a warning and gives an ordinary `*u64`. A C compiler warns about the same address.
-- An `align(N)` below the natural alignment is an error, as `_Alignas` is in C, and it comes from the back end, without a line number.
+- `packed` is a word of the language, and you write it before `struct`. `align(N)` comes after the name.
+- `&t.total` of a packed struct gives an ordinary `*u64`, without a warning. A C compiler warns about such an address.
+- An `align(N)` below the natural alignment is an error, as it is for `_Alignas` in C. The message has no line number, because the last part of the compiler finds the mistake.
 
 For a C++ programmer:
 
-- `align(N)` is `alignas(N)` on the type. A single field takes no `align`.
-- `packed` and `align(N)` stand on a struct or a union, not on a class. A class that needs an alignment holds a struct that has it.
+- `align(N)` is the same as `alignas(N)` on the type. You cannot write `align` for a single field.
+- You can use `packed` and `align(N)` for a struct or a union, but not for a class. If a class needs an alignment, give it a field of a struct with that alignment.
 
 ## Unions and bitfields
 
 ### In short
 
-The fields of a union share the same bytes, so you can write a value as one type and read it as another. A bitfield is a field of a few bits, and more of them share one number. Both serve C libraries and file formats.
+The fields of a union all use the same bytes. You can therefore write a value as one type and read it as another. A bitfield is a field of only a few bits, so that more than one of them fits in one number. You mostly need both for C libraries and file formats.
 
-A FAT disk stores a date in 16 bits: five for the day, four for the month and seven for the years since 1980.
+For example, a FAT disk stores a date in 16 bits. Five bits are for the day, four for the month, and seven for the number of years since 1980.
 
 ```anti
 //! name: disk_date
@@ -661,23 +724,25 @@ fn main() -> int
 next day 0x5d98, 2 bytes
 ```
 
-The union turns the number into a `Date` and back, and the bitfields do the shifts and the masks for you.
+The program reads a date as the number `0x5D97`. The union `Stamp` lets it read the same 16 bits as a `Date`. The bitfields of `Date` then give the day, the month and the year. You do not have to write the shifts and masks for this yourself. The second half of the program goes the other way: it changes the day and prints the new number.
 
-A union does not know which field you wrote last. Where the program has to know, put an enum beside the union in a struct. Use ordinary fields wherever a few bytes more do no harm.
+A union does not remember which field you wrote last. If your program must know this, put the union in a struct, together with an enum that says which field is in use. Do not use a bitfield where a few extra bytes do no harm. An ordinary field is better there.
 
-Cost: a union is as large as its largest field, and reading one is one read of memory. Reading a bitfield takes about three instructions and writing one about five. A dev build also tests that a written value fits.
+Cost: a union is as large as its largest field, and reading a field is one read from memory. Reading a bitfield takes about three instructions, and writing one takes about five. A dev build also checks that the value fits when you write it.
 
-### What you know
+### Compared with Java, C and C++
 
-A `union` of C and C++ overlays its members at offset 0, and nothing records which member was written last. A bitfield packs small integers into one storage unit. The C standard leaves the order and the unit to the compiler, and the ABI of each platform fixes both. Java has neither. A Java program packs bits by hand with shifts and masks.
+In C and C++, all members of a `union` start at offset 0, and nothing records which one was written last. Bitfields put small integers together in one larger integer. The C standard lets the compiler choose their order and the size of that integer. The ABI of each platform, the rules by which compiled code works together, then fixes both.
 
-### The feature
+Java has neither. A Java program packs bits by hand, with shifts and masks.
 
-`union` declares fields that share their bytes. Its size is the size of its largest field, rounded up to its alignment. A literal names exactly one field. Reading any field reads the bytes as that type, whatever was written.
+### All the rules
 
-A union has no `==` and no `hash`, since no field says which bytes hold the value. It takes no `operator fn` either, so a program compares the field it means. A struct with a union field has no default `==` and no default `hash`, and gives its own.
+You declare a union with the word `union`. Its fields share the same bytes. The size of the union is the size of its largest field, rounded up to its alignment. A literal names exactly one field. You can read every field at any time. The bytes are then read as the type of that field, whatever you wrote before.
 
-A union holds fields alone, so `w.low()` names no function of it and is refused with `` `Word` has no field `low` ``. `low(w)` is the call.
+A union has no `==` and no `hash`, because the compiler cannot know which field contains the value. You cannot declare an `operator fn` in a union either. Compare the field that you mean. A struct with a union as a field has no default `==` and `hash`, but you can write them yourself in the struct, as in the next program.
+
+A union can only contain fields, and no functions. If `low` is a function for the union `Word`, you call it as `low(w)`. For `w.low()` the compiler reports `` `Word` has no field `low` ``.
 
 ```anti
 //! name: wordeq
@@ -711,16 +776,16 @@ fn main() -> int
 words true, cells true
 ```
 
-The two words are written through different fields and hold the same 8 bytes on a little-endian target, which all six are.
+The two words are written through different fields, but they contain the same 8 bytes. This is because all six targets are little-endian: they store the lowest byte of a number first. The program can therefore compare them through `whole`. The struct `Cell` does this in its own `eq`, so `c == d` works.
 
-A bitfield is a field with a width in bits after its type, `kind: u8 : 4`. The type is an integer of a fixed width, and its signedness decides how a read widens. The width is from 1 to the bits of the type.
+You declare a bitfield by writing its width in bits after the type, as in `kind: u8 : 4`. The type must be an integer type with a fixed size, such as `u8` or `i32`. The width can be from 1 up to the number of bits of the type.
 
-- A read gives a value of the field's type. `mid: i32 : 5` holds -16 to 15 and reads as an `i32`.
-- A write takes a value that fits the width. A constant that does not fit is refused, in a write, in a literal and in the default of a field. A dev build stops a write, a compound assignment and a literal whose value does not fit, as it stops a narrowing `as`. A release build keeps the low bits of the value.
-- `+%=`, `-%=` and `*%=` wrap at the width of the field. None of them is checked.
-- A bitfield has no address. `&h.kind` is refused.
-- `_: u32 : 0` is the zero-width bitfield of C. It ends the unit, so the next field starts at the next multiple of the alignment of its type. The name `_` names nothing, and no literal mentions it.
-- A struct and a union hold bitfields, and a class holds none. A union holds no zero-width one.
+- **Reading** gives a value of the type of the field. If the type is signed, the bitfield can contain negative numbers. For example, `mid: i32 : 5` can contain -16 to 15, and you read it as an `i32`.
+- **Writing** needs a value that fits in the width. If the value is a constant that does not fit, the compiler gives an error. This is true for an assignment, a literal and the default value of a field. If the value is not a constant, a dev build checks it when the program runs. It does so for an assignment, for operators such as `+=`, and for a literal. If the value does not fit, the program stops, as it does for a conversion with `as`. A release build stores only the lowest bits of the value.
+- **Wrapping**: `+%=`, `-%=` and `*%=` continue at the lowest value when the result does not fit the width. They are never checked.
+- **Address**: A bitfield has no address, so `&h.kind` is not allowed.
+- **Width zero**: `_: u32 : 0` is the zero-width bitfield of C. It contains no data. It makes the next field start at the next multiple of the alignment of its type, here `u32`. `_` is not a real name, so you do not write it in a literal.
+- **Where**: You can use bitfields in a struct and in a union, but not in a class. A union cannot have a bitfield of width zero.
 
 ```anti
 //! name: bits
@@ -780,9 +845,13 @@ kind 15, mode 2, mid -3 -11, high 1000, halves 2 1, byte 2
 sizes: Header 8, Bits 8, Wide 6, Word 8, Odd 3
 ```
 
-`h.kind = 15` is the largest value of four bits, and `h.kind = 16` is refused with `` `16` does not fit the 4 bits of `kind` ``. `set_mid(&b, -11)` stores the five bits `10101`. A dev build stops `set_mid(&b, 21)`, whose five low bits are the same, with `value out of range for the 5 bits of mid: value 21`. `Bits` holds 33 bits: the first three fields fill one `u32`, and `last` starts a second one.
+The second output is for Windows, where `Wide` has another size. The part "How the compiler implements it" explains why.
 
-The checker refuses each of the following.
+- `h.kind = 15` stores the largest value that fits in four bits. For `h.kind = 16` the compiler reports `` `16` does not fit the 4 bits of `kind` ``.
+- `set_mid(&b, -11)` stores the five bits `10101`. The number 21 has the same five lowest bits. A dev build therefore stops at `set_mid(&b, 21)`, with `value out of range for the 5 bits of mid: value 21`.
+- `Bits` has 33 bits in total. The first three fields fill one `u32`, so `last` starts a second one, and the size is 8 bytes.
+
+The compiler does not accept the following programs.
 
 ```anti refused
 //! error: a bitfield of `u8` has 1 to 8 bits
@@ -834,9 +903,9 @@ fn same(a: Word, b: Word) -> bool
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-A union is an aggregate of the IR whose fields all have offset 0, and a bitfield is a field with a width and a signedness.
+In the IR, all fields of a union have offset 0. A bitfield is a field with a width in bits, and a mark that says whether it is signed. `signext` stands for signed and `zeroext` for unsigned.
 
 ```ir excerpt=bits target=linux-x86_64 mode=release
 type bits.Bits = struct { low: i32 : 3 zeroext, mid: i32 : 5 signext, high: i32 : 24 zeroext, last: i32 : 1 zeroext }
@@ -845,7 +914,9 @@ type bits.Word = union { whole: i64, halves: [2]u32, small: [8]byte }
 type bits.Header = struct { kind: i8 : 4 zeroext, mode: i8 : 4 zeroext, _: i32 : 0, length: i32 }
 ```
 
-The layout gives each bitfield a position in bits. The unit of a bitfield is the integer of 1, 2, 4 or 8 bytes that holds all its bits, starting at the byte of its first bit. An access loads the unit, and shifts and masks.
+When the compiler calculates the layout, it gives each bitfield a position in bits. A processor cannot read single bits from memory, so the program reads a whole integer that contains them. This integer is called the unit of the bitfield. It has 1, 2, 4 or 8 bytes, contains all bits of the field, and starts at the byte with the first bit. The program then moves the bits to the right place with a shift, and removes the other bits with a mask.
+
+The next excerpt is the LLVM IR of `mid`, which reads a bitfield, and of `set_mid`, which writes one.
 
 ```llvm excerpt=bits target=linux-x86_64 mode=dev
 define internal noundef i32 @mid(ptr noundef nonnull dereferenceable(8) %p0) #0 {
@@ -869,13 +940,13 @@ define internal void @set_mid(ptr noundef nonnull dereferenceable(8) %p0, i32 no
   store i8 %v18, ptr %v12, align 1
 ```
 
-`mid` takes bits 3 to 7 of the struct, which lie in its first byte, so its unit is an `i8`.
+The field `mid` uses bits 3 to 7 of the struct. These are in the first byte, so the unit is an `i8`.
 
-- The read loads the byte. `ashr i8 %v1, 3` moves the field to the bottom and fills from its sign bit, and `sext` widens it to the `i32` of the field's type. An unsigned field shifts with `lshr` and masks.
-- The write of a dev build checks the value first. `add i32 %v0, 16` moves the range -16 to 15 of the field to 0 to 31, and `icmp ult i32 %v2, 32` holds both ends in one comparison. A value outside them branches to the block that calls `anti_rt_check_failed`.
-- The write loads the byte and truncates the new value. `and i8 %v14, 31` keeps five bits and `shl` moves them into place. `and i8 %v13, 7` clears the field in the old byte, `or` joins the two and the `store` writes the byte back.
+- **The read** in `mid` loads the byte. `ashr i8 %v1, 3` shifts the bits down to the lowest position and keeps the sign. `sext` then makes an `i32` of it, the type of the field. For an unsigned field the program uses the shift `lshr` and a mask.
+- **The check** in `set_mid` exists only in a dev build. `add i32 %v0, 16` moves the range -16 to 15 to the range 0 to 31. Then one comparison is enough for both ends, `icmp ult i32 %v2, 32`. If the value does not fit, the program goes to a block that calls `anti_rt_check_failed`.
+- **The write** in `set_mid` loads the old byte, because the other bits must not change. `trunc`, `and i8 %v14, 31` and `shl` take five bits of the new value and move them into position. `and i8 %v13, 7` clears the old bits of the field. `or` combines the two, and `store` writes the byte back.
 
-The write is a load and a store of the unit. Two threads that write two bitfields of one unit therefore race, as they do in C.
+So writing a bitfield reads and writes its whole unit. If two threads write two bitfields of the same unit at the same time, one of the changes can be lost. This is called a data race, and C has it too.
 
 ```asm excerpt=bits target=linux-x86_64 mode=release
 <mid>:
@@ -897,9 +968,14 @@ movl 0x4(%rdi), %eax
 retq
 ```
 
-`set_mid` needs no mask of the new value, since the shift by 3 in a byte drops every bit above the fifth. `high_half` reads `w.halves[1]` of the union as one load at offset 4: a union costs nothing beyond the access to the field.
+In a release build, `set_mid` does not need a mask for the new value. It shifts the value by 3 inside one byte, and all bits above the fifth are lost there. `high_half` reads `w.halves[1]` with one load at offset 4. So a union costs nothing extra.
 
-Linux and macOS follow the System V rule for bitfields. A field goes right after the one before it unless it would cross a boundary of its own type. Windows follows the MSVC rule. A field whose type has another size than the unit in use starts a new unit. `Wide` holds a `u8`, a `u16` and a `u8`, and the two rules disagree on it.
+The rules for the position of a bitfield depend on the operating system:
+
+- Linux and macOS follow the System V rules. A field starts directly after the one before it, unless it would cross a boundary of its own type.
+- Windows follows the rules of MSVC. A field starts a new unit if its type has another size than the unit in use.
+
+`Wide` contains a `u8`, a `u16` and a `u8`, so the two rules give different sizes.
 
 ```llvm excerpt=bits target=linux-x86_64 mode=dev
 define internal noundef i64 @wide_size() #0 {
@@ -913,52 +989,52 @@ b0:
   ret i64 6
 ```
 
-`size_of(Wide)` is a symbol in the IR, and the back end of each target writes its own number. Both sizes are what the C compiler of the platform gives the same declaration.
+In the IR of antic, `size_of(Wide)` is still a name. The compiler fills in the number for each target. Both numbers are the same as those of the C compiler of the platform.
 
-Where it lives: `compute` and `bit_unit` of `src/antic/layout.c`. `lower_place` of `src/antic/lower_place.c` marks a place as a bitfield, and `ir_bitload` and `ir_bitstore` of `src/antic/ir.c` are its two instructions. `bits` of `src/antic/llvm_emit_function.c` writes the shifts and masks.
+In the source of the compiler: `compute` and `bit_unit` of `src/antic/layout.c` calculate the positions. `lower_place` of `src/antic/lower_place.c` marks an access as one to a bitfield. `ir_bitload` and `ir_bitstore` of `src/antic/ir.c` are the two instructions for it. `bits` of `src/antic/llvm_emit_function.c` writes the shifts and masks.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | In a dev build | In a release build |
 |---|---|---|
 | Bytes of a union | the largest field, rounded up to the alignment: `Word` 8, `Odd` 3 | the same |
 | Bytes of bitfields | the bits, in units of the field types: `Header` 8, `Bits` 8, `Wide` 4, and 6 on Windows | the same |
-| A read of a union field | one load | one instruction |
-| A read of a bitfield | one load, one or two shifts or a mask, one widening | three instructions in `mid` |
-| A write of a bitfield | one load, two masks, one shift, one `or`, one store | five instructions in `set_mid` |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Atomic operations and locks | 0, the write is not atomic | 0 |
-| Checks inserted | one comparison and one branch per write of a value that is no constant | none, a write truncates |
+| Reading a field of a union | one load | one instruction |
+| Reading a bitfield | one load, one or two shifts or a mask, one conversion to the type of the field | three instructions in `mid` |
+| Writing a bitfield | one load, two masks, one shift, one `or`, one store | five instructions in `set_mid` |
+| Heap memory, calls into the runtime | 0 | 0 |
+| Atomic operations, which are safe between threads, and locks | 0, so a write is not safe between threads | 0 |
+| Checks added by the compiler | one comparison and one branch for each write of a value that is not a constant | none, and a value that is too large loses its highest bits |
 
-The choice among the forms that share or pack bytes:
+How to choose:
 
-- A union reads the same bytes as another type and costs nothing beyond the access. It suits a C layout and the reinterpretation of bytes, as `Word` shows.
-- A bitfield saves bytes and costs three instructions per read and five per write in place of one. Its write is a load and a store of the whole unit, so two threads cannot write two bitfields of one unit. A field written often, or by more than one thread, is a plain field of its own width.
-- A set of flags whose count is known at run time alone is a `Set<int>` of [chapter 16]({{% relref "16-collections" %}}).
+- Use a union to read the same bytes as another type, as `Word` shows, or to match a C library. It costs nothing extra.
+- Use a bitfield to save memory. In return, a read takes three instructions and a write takes five, where an ordinary field takes one. Two threads may not write bitfields of the same unit. So use an ordinary field for a value that you write often, or that more than one thread writes.
+- If you need a set of flags, and you only know at run time how many there are, use a `Set<int>`. See [chapter 16]({{% relref "16-collections" %}}).
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- A union does not know which field it holds.
-- A write to a bitfield of a value that does not fit stops a dev build. A release build drops the bits that do not fit and reports nothing.
+- A union does not know which of its fields contains the value.
+- If you write a value to a bitfield that is too large for it, a dev build stops. A release build drops the bits that do not fit, and tells you nothing.
 
 For a C programmer:
 
-- The zero-width bitfield has a name, `_`. C leaves it unnamed.
-- `bool` and an enum are no types of a bitfield. The field is a sized integer, and the program compares it with 0.
-- A literal of a union names one field. It cannot be left empty.
+- A bitfield of width zero has the name `_`. In C it has no name.
+- A bitfield cannot have the type `bool` or an enum type. Use an integer with a fixed size, and compare it with 0.
+- A literal of a union must name one field. It cannot be empty.
 
 For a C++ programmer:
 
-- A union holds plain data. An object of a class is refused as a field, so no member ever needs a destructor.
-- The layout of bitfields on Windows is the layout of MSVC, and it differs from Linux and macOS for fields of mixed types.
+- A union contains only plain data. A field cannot be an object of a class, so no field ever needs a destructor.
+- On Windows, bitfields have the layout of MSVC. If the fields have different types, it differs from the layout on Linux and macOS.
 
 ## Enums
 
 ### In short
 
-An enum names a fixed set of choices, such as the states of an order. A variable of that type holds one of them. The compiler knows the whole set, so a `switch` that forgets a value does not compile.
+An enum gives names to a fixed set of choices, such as the states of an order. A variable of an enum type contains one of them. The compiler knows all the choices. If a `switch` forgets one, the program does not compile.
 
 ```anti
 //! name: orders
@@ -997,37 +1073,53 @@ order is Paid
 order is Sent
 ```
 
-`self` is a pointer to the value and `*self` is the value, so the `switch` tests `*self`. You write a value with its type, `State.Paid`. In a text it shows as its name. If you add `Returned` to the enum, the compiler points at the `switch` until you say what comes next.
+The program starts with a placed order. The function `next` returns the state that follows, or `none` after the last one. The loop prints each state until there is no next one.
 
-Use an enum in place of numbers or texts that stand for a choice. A set that grows while the program runs is no enum but a list or a map.
+In `next`, `self` is a pointer to the value, so `*self` is the value itself. You write a value with the name of its type, as in `State.Paid`. If you put it into a text, you get its name.
 
-Cost: an enum is one integer, 4 bytes unless you name a smaller type as in `enum State: u8`. A comparison is one compare. A `switch` compares the value with each arm in turn, and a release build may use a table.
+Suppose that you add `Returned` to the enum later. The compiler then gives an error at the `switch`, until you say what comes after `Returned`.
 
-### What you know
+Use an enum instead of numbers or texts that stand for a choice. If the set can grow while the program runs, use a list or a map.
 
-An `enum` of C is an `int` with names, and any integer converts to it without a test. C++ adds `enum class`, whose values are scoped and convert only by a cast. An enum of Java is a class with one object per value, with fields and methods of its own.
+Cost: an enum is one integer of 4 bytes. You can choose a smaller type, as in `enum State: u8`. Comparing two values takes one comparison. A `switch` compares the value with one arm after the other, but a release build may use a table instead.
 
-### The feature
+### Compared with Java, C and C++
 
-`enum` declares a named integer type and its values.
+In C, an `enum` is an `int` with names, and you can store any integer in it without a check. C++ also has `enum class`. You write its values with the name of the type, and you need a cast to convert them. In Java, an enum is a class with one object for each value. It can have its own fields and methods.
 
-- The values count from 0. A value without `=` is one more than the value before it.
-- The constant expression after `=` may name the values before it by their bare names, as numbers of the underlying type: `All = Read | Write`. A value named there that stands later, or the value itself, is refused, so no cycle forms.
-- The underlying type follows the name after a colon, `enum Mode: u8`. Without one it is `c.int`. Every value fits the underlying type.
-- A value is written with its type, `Kind.Circle`, and is a constant expression.
-- `==` and `!=` compare two values of one enum. `<` and the other order comparisons are refused.
-- `as` converts an enum to a number and an integer to an enum. A float and a value of another enum are refused, and the program converts them through an integer, `x as int as Mode`. A dev build tests a conversion to an enum against the declared values. Any other number ends the program with `value not declared by Mode`. A release build does not test.
-- `switch` takes an enum. Its arms name the values with their type, and a `switch` without `else` covers every value.
-- `k.hash()` hashes the value as its integer.
-- `f"{k}"` writes the name of the value, `Circle`. Of two values that share a number it writes the first name, and it writes the number for a value that no name stands for. The text of a `List`, a `Map` or a `Set` of an enum does the same: `[Circle, Square]`. In a release build this holds for a number between the smallest and the largest declared one. For any other number the text is not defined.
-- An enum without values compiles and has the size of `c.int`.
-- Two values may share a number, `Ok = 0, Success = 0`. They are then equal, and a `switch` refuses two arms that name them both.
-- The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
-- An enum is declared at module level. No body of a class or a struct and no function holds one.
+### All the rules
 
-An enum body takes functions and constants after its values. A function there takes `self`, a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`. Both are private to the module unless they are `pub`, and neither changes the size of the enum.
+`enum` declares a new type that is stored as an integer, together with its values.
 
-The call needs a value that stands in memory, since it passes the address. `Speed.Fast.rank()` is refused, so put the value into a variable first.
+These rules are about the numbers behind the values:
+
+- The first value is 0, and each next value is one more than the one before it. You can choose a number yourself with `=`.
+- After `=` you write a constant expression. In it you can use the values that come before, without the name of the enum: `All = Read | Write`. They count as numbers there. You cannot use a value that comes later, or the value itself. Otherwise the number of a value could depend on itself.
+- After the name of the enum you can choose the integer type that stores it, as in `enum Mode: u8`. This is called the underlying type. Without it, the type is `c.int`. Every value must fit in this type.
+- The number after `=` must be a constant of the underlying type. You cannot calculate it with `size_of`. A conversion `n as E` is not a constant expression, so you cannot use it for a value or in a `const`.
+- Two values may have the same number, as in `Ok = 0, Success = 0`. They are then equal. A `switch` cannot have an arm for both of them.
+- An enum without values is allowed, and has the size of `c.int`.
+
+These rules are about using a value:
+
+- You write a value with its type, as in `Kind.Circle`. It is a constant expression.
+- You can compare two values of the same enum with `==` and `!=`. `<` and the other comparisons of order are not allowed.
+- You convert an enum to a number, and an integer to an enum, with `as`. You cannot convert a float or a value of another enum directly. Convert to an integer first: `x as int as Mode`.
+- When you convert a number to an enum, a dev build checks that the enum has a value with that number. If not, the program stops with `value not declared by Mode`. A release build does not check this.
+- In a `switch` on an enum, you write each value with its type. The `switch` must have an arm for every value, or an `else`.
+- `k.hash()` gives the hash of the number.
+
+These rules are about the name of a value as text:
+
+- `f"{k}"` gives the name of the value, such as `Circle`. If two values have the same number, you get the first name. If no value has the number, you get the number.
+- The text of a `List`, a `Map` or a `Set` with values of an enum also contains the names: `[Circle, Square]`.
+- In a release build, both are only certain for a number from the lowest to the highest value of the enum. For any other number, the text can be anything.
+
+You declare an enum directly in a module. You cannot declare one inside a class, a struct or a function.
+
+An enum can also contain functions and constants, which you write after the values. If a function has the parameter `self`, that is a pointer to the value. The call `s.rank()` passes `&s`. A function without `self` belongs to the type, as in a struct, and you call it with the name of the enum. You use a constant as `Speed.LIMIT`. Both can only be used inside their module, unless you write `pub` before them. They do not make the enum larger.
+
+Because `self` is a pointer, the value must be stored in a variable, a field or another place with an address. `Speed.Fast.rank()` is therefore not allowed. Put the value into a variable first.
 
 ```anti
 //! name: speeds
@@ -1064,6 +1156,8 @@ fn main() -> int
 ```text output
 empty 4, same true, rank 2, limit 3, speed 4
 ```
+
+`Empty` has no values, and is stored as a `c.int` of 4 bytes. `Ok` and `Success` have the same number, so they are equal. `s` is `Slow`, so `s.rank()` returns 2.
 
 ```anti
 //! name: kinds
@@ -1110,9 +1204,9 @@ kind 2, mode 3, writes true false, level 0 100, same true, hash true
 sizes: Kind 4, Mode 1, Level 2
 ```
 
-`Both` follows `Write` and is 3. `Mid` follows `Low` and is 0.
+In `Mode`, `Both` comes after `Write` with the number 2, so it is 3. In `Level`, `Mid` comes after `Low` with the number -1, so it is 0. The sizes 4, 1 and 2 are those of `c.int`, `u8` and `i16`.
 
-The checker refuses each of the following.
+The compiler does not accept the following programs.
 
 ```anti refused
 //! error: expected `int`, found `Kind`
@@ -1227,9 +1321,9 @@ fn rank_of(s: Speed) -> int
 }
 ```
 
-### How antic builds it
+### How the compiler implements it
 
-An enum is its underlying integer from lowering on. The IR has no enum type, and a value is a constant. What remains of the type is the range of its values, which antic hands to LLVM.
+After the compiler has checked your program, an enum is only an integer. The IR has no type for enums, and a value of an enum is a constant number. One thing is kept: the range of the numbers, from the lowest to the highest value. antic passes it to LLVM, which can use it to make the code faster.
 
 ```llvm excerpt=kinds target=linux-x86_64 mode=dev
 define internal noundef zeroext range(i8 0, 4) i8 @mode_of(i64 noundef %p0) #0 {
@@ -1243,8 +1337,10 @@ define internal noundef zeroext range(i8 0, 4) i8 @mode_of(i64 noundef %p0) #0 {
   br i1 %v16, label %b2, label %b1
 ```
 
-- The result of `mode_of` is an `i8` with `range(i8 0, 4)`: the optimizer may assume a `Mode` is below 4.
-- The three `icmp` are the dev check of `n as Mode`, one compare per declared value. The branch goes to `b1` when none matched, which calls `anti_rt_check_failed` with the text `value not declared by Mode`.
+- The result of `mode_of` is an `i8` with `range(i8 0, 4)`. This tells the optimizer that a `Mode` is always below 4.
+- The three `icmp` are the check that a dev build does for `n as Mode`. It compares the number with each value of the enum. If none is equal, the program goes to `b1`. There it calls `anti_rt_check_failed` with the text `value not declared by Mode`.
+
+The next excerpt is the machine code of a release build.
 
 ```asm excerpt=kinds target=linux-x86_64 mode=release
 <next>:
@@ -1266,11 +1362,13 @@ movq %rdi, %rax
 retq
 ```
 
-`next` is the `switch` over `Kind`. Its arms name every value and each returns, so the `switch` ends the path of the function and no `return` follows it. antic writes a chain of compares and marks the path after the last one as never reached, so `opt` keeps two compares: a value that is neither `Circle` nor `Square` is `Empty`. `writes` tests two values with one mask and one compare. `mode_of` of a release build returns its argument: the conversion is free and unchecked.
+- `next` is the `switch` on a `Kind`. It has an arm for every value and each arm returns, so no `return` is needed after the `switch`. antic writes one comparison for each arm, and tells LLVM that the program never gets past the last one. `opt` therefore needs only two comparisons: a value that is not `Circle` and not `Square` must be `Empty`.
+- `writes` checks for two values with one mask and one comparison.
+- `mode_of` returns its argument unchanged. In a release build the conversion costs nothing, and checks nothing.
 
-The C header of a library writes an exported enum as an `enum` of C, for the names. A struct field or a parameter of that type is the integer itself, `int32_t` for a `Kind` and `uint8_t` for a `Mode`, since C gives no size to an `enum`. A `pub` function of the enum body goes into the header under a name such as `Mode_rank`.
+If you build a library, the C header contains an `enum` of C for each exported enum, so that C code can use the names. C does not fix the size of an `enum`. A struct field or a parameter therefore gets the integer type itself: `int32_t` for a `Kind` and `uint8_t` for a `Mode`. If a function in the enum is `pub`, it is in the header too, with a name such as `Mode_rank`.
 
-A function of an enum body is an ordinary function of the module whose `self` points at the integer.
+A function in an enum is an ordinary function of the module. Its `self` is a pointer to the integer. This is the function `rank` of the program `speeds`, and the call of it:
 
 ```ir excerpt=speeds target=linux-x86_64 mode=release
 fn speeds.Speed.rank(%0: ptr nonnull deref(size_of i32)) -> i64 {
@@ -1281,50 +1379,56 @@ b0:
     %17 = call i64 @speeds.Speed.rank(%0)
 ```
 
-- `deref(size_of i32)` is the size of `c.int`, the underlying type of `Speed`. The load carries the range of the two values.
-- `s.rank()` is a direct call with `&s`, which `opt` may inline, and the constant `LIMIT` is a number in place.
+- `deref(size_of i32)` gives the size of the integer that the pointer refers to. `Speed` is stored as a `c.int`, which is an `i32`. The `load` also contains the range of the two values.
+- `s.rank()` is a direct call with `&s`, and `opt` may inline it: copy the code of the function to the place of the call. The constant `LIMIT` is a number in the code.
 
-The names of the values are no part of the type. An `f"{k}"` carries them as one constant text, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches the text for the number and writes the name after it. An enum over an unsigned type goes to `Format.natural_name`, which takes a `u64`. The text of a collection finds the names in a descriptor of the enum, with a record of 48 bytes per name. `anti.json` has the names as well. A release build of a program that needs none of the three holds no names.
+The names of the values are not part of the type. A program that needs them stores them separately:
 
-Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
+- For `f"{k}"` it contains one constant text with all names, such as `0=Circle;1=Square;2=Empty;`. It calls `Format.name` of `anti.lang`, which searches this text for the number and writes the name after it. If the enum has an unsigned type, it calls `Format.natural_name`, which takes a `u64`.
+- For the text of a collection it contains a descriptor of the enum, a table with a record of 48 bytes for each name.
+- `anti.json` has the names as well.
+
+A release build of a program that uses none of these three contains no names.
+
+In the source of the compiler: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the check of a dev build. `lower_switch` of `src/antic/lower_stmt.c` writes the comparisons of a `switch`.
 
 ### What it costs
 
-| Cost | Dev | Release |
+| What | In a dev build | In a release build |
 |---|---|---|
-| Bytes of an enum | its underlying type: `Kind` 4, `Mode` 1, `Level` 2 | the same |
+| Bytes of an enum | those of its underlying type: `Kind` 4, `Mode` 1, `Level` 2 | the same |
 | A value | a constant | a constant |
-| `a == b` | one integer compare | the same |
-| Enum to number with `as` | a widening or nothing | the same |
-| Number to enum with `as` | one compare per declared value and a branch | nothing |
-| A `switch` over an enum | one compare per arm, in the order written | a table or a compare tree, as `opt` chooses |
-| `f"{k}"` | one direct call that searches the names in order, and one constant text of `<number>=<name>;` per value | the same |
-| An enum in the text of a collection | a descriptor of 80 bytes, and 48 bytes and the name per value | the same |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 on the passing path | 0 |
-| Checks inserted | the test of `as` to an enum | none |
+| `a == b` | one comparison of integers | the same |
+| Converting an enum to a number with `as` | a conversion to a larger integer, or nothing | the same |
+| Converting a number to an enum with `as` | one comparison for each value of the enum, and a branch | nothing |
+| A `switch` on an enum | one comparison for each arm, in the order in which you wrote them | a table or a tree of comparisons, as `opt` chooses |
+| `f"{k}"` | one direct call that searches the names in order, and one constant text with `<number>=<name>;` for each value | the same |
+| An enum in the text of a collection | a descriptor of 80 bytes, and 48 bytes plus the name for each value | the same |
+| Heap memory | 0 | 0 |
+| Calls into the runtime | 0, if no check fails | 0 |
+| Checks added by the compiler | the check of `as` to an enum | none |
 
-A release build trusts a number converted to an enum. A value outside the declared ones then breaks the `range` that LLVM was told, which is undefined behaviour.
+A release build does not check a number that you convert to an enum. If the enum has no such value, the number can be outside the `range` that LLVM was given. That is undefined behaviour, so the program can then do anything.
 
-The choice among the forms that name a set of values:
+How to choose:
 
-- An enum is its underlying integer: one byte for `Mode`, a compare for `==`, and a `switch` that the checker holds complete. It is the form for a closed set of states without data.
-- A `const` of an integer type names a number without a type of its own. It suits flags that the program combines with `|`, where an enum value of a combination would be a value of its own.
+- Use an enum for a fixed set of states that have no data of their own. It takes one byte for `Mode` and one comparison for `==`. The compiler also checks that your `switch` is complete.
+- Use a `const` of an integer type for a number that only needs a name. This also works for flags that you combine with `|`. With an enum, each combination would need a value of its own.
 
-### Pitfalls
+### What to watch out for
 
 For a Java programmer:
 
-- An enum is an integer. It has no fields and no `values()`. Its functions and constants stand in its body and add no bytes to a value.
-- `switch` over an enum writes `Kind.Circle` in its arms, with the type.
+- An enum is an integer. It has no fields and no `values()`. It can have functions and constants, and these add no bytes to a value.
+- In a `switch` you write `Kind.Circle`, with the type.
 
 For a C programmer:
 
-- An enum does not convert to `int` on its own, and an integer does not convert to an enum. Both directions take `as`.
-- The default underlying type is `c.int`, as in C. `enum Mode: u8` makes it one byte.
-- Two enums are two types, and `==` between them is refused.
+- An enum is not converted to an `int` automatically, and an integer is not converted to an enum. Write `as` in both directions.
+- The underlying type is `c.int` by default, as in C. With `enum Mode: u8` it is one byte.
+- Two enums are two different types, and you cannot compare them with `==`.
 
 For a C++ programmer:
 
-- Every enum is scoped, as `enum class` is.
-- A dev build checks `n as Mode`. A release build checks nothing, as a `static_cast` to an enum checks nothing.
+- You always write the name of the type before a value, as with `enum class`.
+- A dev build checks `n as Mode`. A release build does not check it, like a `static_cast` to an enum in C++.

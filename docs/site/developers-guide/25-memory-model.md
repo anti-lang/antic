@@ -1,59 +1,63 @@
 ---
 title: "The memory model"
-description: "Where every thing of a running program lies, what a copy copies, which lines allocate, and when each thing ends."
-summary: "One picture of the memory of a running program: values and addresses, the three places a thing can be, a program followed line by line, the bytes of each form, the lines that allocate, the ways an address goes wrong and what threads may share."
+description: "Where a running program stores its data, what a copy copies, which lines reserve memory, and when each object is destroyed."
+summary: "How the memory of a running program works: values and addresses, the three places where data can be stored, a program followed line by line, what each type is made of, the lines that reserve memory, the ways an address goes wrong and what threads may share."
 date: 2026-12-26T09:00:00+01:00
-lastmod: 2026-12-26T09:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 250
 tags: [compilers, programming-languages]
 keywords: [memory model, stack, heap, lifetime, addresses, threads]
 ---
 
-A program in Java or Python makes an object and forgets it. The object lies somewhere, and a collector takes it away at some moment. You can write good programs for years without asking where or when.
+In Java or Python you create an object and never think about its memory again. The object is stored somewhere, and a garbage collector frees it at some later moment. You can write good programs for years without asking where or when.
 
-In Anti you decide both. A few rules cover every case. This chapter gives you one picture of the memory of a running program. With the picture in your head you can look at a line and say what it copies, what it allocates and when its result ends.
+In Anti you decide both: where an object is stored, and when its memory is freed. A few rules cover every case, and this chapter explains them. When you know them, you can look at a line of code and say three things about it. You know what it copies, whether it reserves memory, and when its result is destroyed.
 
-The chapter explains how memory works. [Chapter 26]({{% relref "26-choosing-memory" %}}) is about choosing: which form to take for which problem. [Chapter 11]({{% relref "11-ownership" %}}) and [chapter 12]({{% relref "12-memory" %}}) hold the complete rules, and this chapter links to them.
+This chapter explains how memory works. [Chapter 26]({{% relref "26-choosing-memory" %}}) helps you choose the right way to store something for a given problem. The complete rules are in [chapter 11]({{% relref "11-ownership" %}}) and [chapter 12]({{% relref "12-memory" %}}), and this chapter links to them.
 
 | You want to | Section |
 |---|---|
 | know what `=`, a call and a `return` copy | [Values and addresses](#values-and-addresses) |
-| know where a thing lies and how large it may be | [The places](#the-places) |
-| see frames and heap change line by line | [A program, step by step](#a-program-step-by-step) |
-| know what a slice or a pointer is made of | [What each form is made of](#what-each-form-is-made-of) |
-| find the lines that take memory | [The lines that allocate](#the-lines-that-allocate) |
-| know when a thing ends, and what goes wrong | [How long a thing lives](#how-long-a-thing-lives) |
+| know where something is stored and how large it may be | [The places](#where-data-is-stored) |
+| see how the memory of a program changes line by line | [A program, step by step](#a-program-step-by-step) |
+| know what a slice or a pointer consists of | [What each form is made of](#what-each-type-is-made-of) |
+| find the lines that reserve memory | [The lines that allocate](#the-lines-that-reserve-heap-memory) |
+| know when something is destroyed, and which mistakes are possible | [How long a thing lives](#how-long-an-object-exists) |
 | use memory from more than one thread | [Memory and threads](#memory-and-threads) |
 
 ## Values and addresses
 
-Memory is a long row of bytes. Each byte has a number, its **address**. An `int` takes 8 bytes side by side, and the address of the `int` is the address of its first byte.
+The memory of a computer is a long row of bytes. Each byte has a number, which is called its address. An `int` uses 8 bytes next to each other. The address of the `int` is the address of the first of these bytes.
 
-A variable is a name for some of those bytes. In `let n = 5;` the name `n` stands for 8 bytes that hold a 5. There is nothing behind them, no object and no box. The bytes are the number.
+A variable is a name for some of those bytes. After `let n = 5;`, the name `n` refers to 8 bytes that contain the number 5. The variable is the number itself. There is no separate object somewhere else that contains the number.
 
-A **pointer** is a variable whose bytes hold an address. `&n` gives the address of `n`, and its type is `*int`. The pointer is a second thing in memory, with 8 bytes of its own. `*p` is the thing at the address, so `*p = 6;` changes `n`. For a field no star is needed: `who.score`.
+A pointer is a variable that contains an address. The expression `&n` gives you the address of `n`, and its type is `*int`. The pointer is a variable of its own, so it uses another 8 bytes.
+
+To get from the pointer to the value, you write a star. If `p` contains the address of `n`, then `*p` is `n`, and `*p = 6;` changes `n`. You need no star to reach a field. If `who` is a pointer to a player, you write `who.score`.
 
 ```text
 let n = 5;          n   [ 5 ]
 let p = &n;         p   [ address of n ] ----> n
 ```
 
-So every variable is one of two kinds. Either it holds the thing itself, or it holds the address of the thing. Most questions about memory are the question which of the two you have.
+So there are two kinds of variables. Some contain the data itself, and some contain the address of the data. Most questions about memory come down to which of the two you have. This table shows it for each type. A slice in the second column refers to a row of elements that is stored somewhere else, such as a part of an array.
 
-| The variable holds the thing | The variable holds an address |
+| The variable contains the data itself | The variable contains an address |
 |---|---|
 | a number, a `bool`, a `char`, an enum | a pointer `*T` and `?*T` |
-| a struct, a tuple, an array `[4]int`, a `?int` | a slice `[]T` and a `str`, each with a length beside the address |
+| a struct, a tuple, an array `[4]int`, a `?int` | a slice `[]T` and a `str`, which also contain a length |
 | an object of a class in a `let`, also a `List`, a `Map` and a `Builder` | a pointer to an interface |
 
-Java and Python have one rule for all objects: a variable holds the address. Anti lets you see it in the type. `Point` is the point, and `*Point` is the address of one. And an address is not a claim: nothing stays alive because a pointer leads to it.
+Java and Python have one rule for all objects: a variable contains the address of the object. In Anti the type tells you which kind you have. A variable of type `Point` contains the point, and a variable of type `*Point` contains the address of a point.
+
+There is another difference with Java and Python. There an object is kept as long as some variable refers to it. In Anti a pointer does not keep an object in memory. The object can be destroyed while a pointer still contains its address.
 
 ### What a copy copies
 
-`=`, an argument of a call and a `return` do the same thing. They copy the bytes of the variable, and nothing else. No code of yours runs, and no memory is taken from the heap.
+An assignment with `=`, an argument of a call and a `return` all do the same thing. They copy the bytes of the variable, and nothing else. None of your functions runs for the copy, and no memory is reserved on the heap. The heap is the memory that a program asks for while it runs, and [The heap](#the-heap) explains it.
 
-What that means depends on what the bytes are. The program copies one variable of each kind and then writes through the copy.
+What such a copy means depends on what the bytes are. If they are the data, you get a second copy of the data. If they are an address, you get a second address of the same data. The program below copies one variable of each kind and then changes something through the copy.
 
 ```anti
 //! name: copies
@@ -109,27 +113,33 @@ slice:  row[0] 70, part[0] 70
 object: score 20
 ```
 
-- `moved` gets its own point. It changes that one and gives a copy back. `a` never moved.
-- `other` is a second array. An array holds its elements, so a copy of the array copies them all.
-- `same` is a second slice, and a slice holds an address and a length. Both slices lead to the elements of `row`, so the 70 shows everywhere.
-- `again` is a second address of one player. Both calls reward the same player.
+- The struct: the function `moved` gets its own copy of the point. It changes that copy and returns it. The variable `a` keeps its old value, so `a.x` is still 1.
+- The array: `other` is a second array. The array contains its elements, so copying the array copies all of them. The change of `other[0]` has no effect on `row`.
+- The slice: `same` is a second slice, but a slice contains only an address and a length. Both slices refer to the elements of `row`. So the 70 appears in `row` and in `part` as well.
+- The object: `again` contains the address of `ann`, and `&ann` is the same address. Both calls of `reward` therefore change the same player, and the score becomes 20.
 
-An object of a class is the one thing that no line copies. It may own memory, and two copies would both want to end it. The compiler refuses `let copy = ann;` and says to pass `&x`. [Values and class values]({{% relref "11-ownership#values-and-class-values" %}}) shows each refused form.
+An object of a class can never be copied. The reason is that an object may own memory. With two copies, both would free the same memory when they are destroyed. For `let copy = ann;` the compiler gives an error and tells you to pass `&x` instead. [Values and class values]({{% relref "11-ownership#what-is-copied-and-what-is-not" %}}) shows every place where such a copy is not allowed.
 
-| The type | Bytes that one copy moves | After the copy |
+The next table shows how many bytes one copy moves, and what you have afterwards.
+
+| The type | Bytes copied | After the copy you have |
 |---|---:|---|
 | `int` | 8 | two numbers |
 | `struct Point { x: int, y: int }` | 16 | two points |
 | `[1000]int` | 8000 | two arrays |
-| `str`, `[]T` | 16 | two views of one row: an address and a length each, into the same bytes |
-| `*T` | 8 | two addresses of one thing |
-| an object of a class | | refused |
+| `str`, `[]T` | 16 | two addresses with a length, which refer to the same text or elements |
+| `*T` | 8 | two addresses of the same data |
+| an object of a class | | nothing, because the compiler gives an error |
 
-`fn total(xs: [1000]int)` copies 8000 bytes at each call. `fn total(xs: []int)` copies 16.
+This matters when you choose the type of a parameter. A call of `fn total(xs: [1000]int)` copies 8000 bytes. A call of `fn total(xs: []int)` copies 16 bytes and works on the same numbers.
 
-## The places
+## Where data is stored
 
-A thing lies in one of three places. The place decides how long the thing lives and who ends it.
+A program stores its data in one of three places. The place decides how long the data exists and who frees it.
+
+- Memory that exists for the whole run of the program. It contains literals and module variables. A literal is a value that you write in the source, such as `"ann"`. A module variable is a variable outside every function.
+- The frames. Each call of a function has a frame, which contains the local variables of that call.
+- The heap. It contains the memory that `alloc` and the library ask for.
 
 ```text
 memory of the whole run    literals, constants, module variables
@@ -141,11 +151,13 @@ frames                     one per call that runs now
 heap                       blocks of `alloc` and of the library
 ```
 
-A field lies where its object lies. Each thread has frames of its own.
+A field of an object is stored inside that object, so it is in the same place as the object. Each thread has its own frames.
 
 ### The frame of a function
 
-A **frame** is the memory that one call of a function has while it runs. It holds the parameters and the locals. The next call adds its frame to the frame of its caller, and a `return` takes it away. The last frame to come is the first to go, as with a stack of plates. So this memory is called the **stack**. The drawing has the newest frame at the bottom.
+A frame is the memory that one call of a function uses while it runs. It contains the parameters and the local variables of that call. When the function calls another function, a new frame is added after the frame of the caller. When a function returns, its frame is removed.
+
+So the frame that was added last is always removed first. Programmers call such a row a stack, and this part of the memory is called the stack. In the drawing, the newest frame is at the bottom.
 
 ```text
 main calls load, load calls trim
@@ -155,12 +167,12 @@ load    [ name ][ room, 4096 bytes ]
 trim    [ low ][ high ]              <- the newest, the first to go
 ```
 
-- **Who makes it.** You do, with `let`. A number, a struct, an array and an object of a class all lie in the frame when a `let` makes them.
-- **When it ends.** A local ends with its block, at the closing brace. The `destruct` of an object runs there, and what the object owns is deleted. This is its **teardown**. The bytes of the frame go when the function returns.
-- **What it costs.** The frame is taken whole at the call, by moving one address. No local costs a request for memory, however many there are.
-- **How large it may be.** The system sets one limit for all frames of a thread together. macOS gives the first thread about 8 megabytes and each further thread 512 kilobytes. Other systems give other numbers.
+- **How you use it.** You declare a variable with `let`. Numbers, structs, arrays and objects of a class are all stored in the frame when you declare them this way.
+- **When it is freed.** A local variable exists until the closing brace of its block. If it is an object of a class with a `destruct` function, that function runs there. Then everything the object owns is deleted. This work is called the teardown of the object. The memory of the whole frame is released when the function returns.
+- **What it costs.** The program reserves the whole frame in one step at the start of the call, by changing one address. This takes the same time for one local variable as for many. No memory is requested from the heap.
+- **How large it may be.** The operating system sets a limit for all frames of a thread together. On macOS the first thread gets about 8 megabytes, and every other thread gets 512 kilobytes. Other systems have other limits.
 
-Two things reach the limit: one very large local, and a function that calls itself without an end.
+There are two common ways to reach that limit. One is a local variable that is too large. The other is a function that calls itself too many times, as `deep` can do here:
 
 ```anti
 fn deep(n: int) -> int
@@ -173,7 +185,9 @@ fn deep(n: int) -> int
 }
 ```
 
-`[n; 100]` is an array of 100 times `n`. Each call of `deep` holds 800 bytes of `room` until the call below it returns. `deep(1000)` is fine. `deep(100000000)` is not. `anti run` makes a **dev build**, which has checks for you while you write. It also turns on the memory checks, `--memory-checks`. Their reports start with the name AddressSanitizer or LeakSanitizer. For this call it begins like this, shortened:
+`[n; 100]` is an array of 100 elements that all have the value `n`. So `room` uses 800 bytes, and each call of `deep` has its own `room`. None of these calls can finish before the call that it made has returned. That is no problem for `deep(1000)`. For `deep(100000000)` the stack is far too small.
+
+You see the mistake when you use `anti run`. It makes a dev build, which is a build with extra checks for use during development. It also turns on the memory checks, which you can turn on for other commands with `--memory-checks`. The reports of these checks start with the name AddressSanitizer or LeakSanitizer. For a call that goes too deep, the report starts like this. It is shortened here:
 
 ```text
 ==66765==ERROR: AddressSanitizer: stack-overflow on address 0x00016d5d3ed0
@@ -183,17 +197,21 @@ fn deep(n: int) -> int
     #3 0x0001020309c8 in com.example.depth.deep com/example/depth.anti:7
 ```
 
-The same line again and again is the sign of a call without an end. A release build has no such report. The system ends the program, and your shell writes `Segmentation fault`, or `Bus error` when it was a worker. Anti cannot catch it, and no `catch` sees it.
+The same line appears again and again, because `deep` calls itself on that line. When you see such a report, look for a function that never stops calling itself.
 
-Keep locals small, then: up to a few kilobytes without a thought, and below 100 kilobytes in `main`. Larger things belong on the heap.
+A release build, which is the build that you give to others, prints no such report. The operating system ends the program, and your shell prints `Segmentation fault`. If it happened in a worker, which is a function that runs on another thread, the shell prints `Bus error`. Your program cannot handle this with a `catch`.
 
-### Memory of the whole run
+So keep local variables small. A few kilobytes are never a problem, and in `main` you can go up to 100 kilobytes. Store larger data on the heap.
 
-Some things are part of the program itself. They are there before `main` starts and stay until the program ends.
+### Data that exists as long as the program runs
 
-- **A literal**, such as `"ann"`. Its bytes lie in the program file, in memory that no line may write. A `str` with that text holds their address. So a `str` of a literal stays good for the whole run, wherever you store it.
-- **A constant**, `const LIMIT: int = 64;`. A number has no place at all, since the compiler writes it into the instruction that uses it. `&LIMIT` is refused for that reason.
-- **A module variable**, `let calls: int = 0;` outside every function. It has one place for the whole run, and each function of the module reads and writes it. With `pub` before it, other modules do too.
+Some data is part of the program itself. It exists before `main` starts, and it stays until the program ends. There are three kinds.
+
+- **A literal**, such as `"ann"`. Its bytes are in the program file and are loaded into memory that cannot be changed. A `str` with that text contains the address of those bytes. So you can store this `str` anywhere, and it stays valid until the program ends.
+- **A constant**, such as `const LIMIT: int = 64;`. A constant number is not stored in memory at all. The compiler writes the number into each instruction that uses it. So a constant number has no address, and the compiler gives an error for `&LIMIT`.
+- **A module variable**, such as `let calls: int = 0;` outside every function. It exists once for the whole run, and every function of the module can read and change it. If you write `pub` in front of it, other modules can do that too.
+
+The next program uses two module variables. The function `price` remembers the prices it has calculated, so it does not calculate the same price twice.
 
 ```anti
 //! name: whole_run
@@ -232,35 +250,39 @@ fn main() -> int
 sum 77, computed 2 times
 ```
 
-`slots` keeps its four prices between the calls, which a local of `price` could not do. `price` returns no address. It returns a number, and a copy of a number needs no owner.
+The array `slots` keeps up to four prices between the calls of `price`. A local variable of `price` could not do that, because it is gone when the function returns. The program asks for a price five times, but there are only two different numbers, 3 and 5. So `calls` is 2 at the end.
 
-Nobody ends a module variable, and it allocates nothing. Its value is a constant expression, so it cannot start with the result of a call. Three limits follow.
+The function returns a number and not the address of a slot. The caller gets its own copy of the number, so nobody has to free anything.
 
-- It holds no object of a class: "a module variable holds no class value". So it holds no `List` and no `Map` either. An object has a teardown, and no block would end this one.
-- A pointer in one is a `?*T` and starts as `none`. What you later put behind it is memory of the heap, which you still delete.
-- One array in the value of a module variable has at most 1,048,576 elements. The compiler refuses a longer one.
+A module variable reserves no heap memory, and it is never destroyed. Its first value must be a constant expression, which the compiler can calculate. You cannot start it with the result of a call. This leads to three limits.
+
+- A module variable cannot be an object of a class. The compiler says "a module variable holds no class value". This also rules out a `List` and a `Map`. The reason is that an object needs a teardown, and a module variable has no block at whose end the teardown could run.
+- A pointer in a module variable has the type `?*T` and starts as `none`. Later you can store the address of heap memory in it. You still have to free that memory yourself with `delete`.
+- One array in the value of a module variable can have at most 1,048,576 elements. For a longer array the compiler gives an error.
 
 ### The heap
 
-The **heap** is the memory that a program asks for while it runs. A piece of it is a **block**. The program gets a block from the allocator of the C library and gives it back there. The allocator is the code that remembers which bytes are in use.
+The heap is the memory that a program asks for while it runs. One piece of heap memory is called a block. The program gets a block from the allocator, and later gives it back. The allocator is the code that keeps track of which bytes are in use. It is a part of the C library, a set of basic functions that every Anti program uses.
 
-- **Who makes it.** `alloc`, and the functions of the library that say so. [The lines that allocate](#the-lines-that-allocate) lists them.
-- **When it ends.** At its `delete`, and not a moment before. No block of your source ends it, and no `return` does. That is the point of the heap: a thing there may outlive the function that made it.
-- **Who ends it.** The program, with `delete`, or an object that holds the pointer in an `own` field.
-- **What it costs.** One call of the allocator to take the block and one to give it back. The allocator also keeps notes on each block, which take a few bytes beside it.
-- **How large it may be.** As large as the system allows, which is far more than a frame.
+- **How you use it.** You write `alloc`, or you call a library function that reserves memory. [The lines that allocate](#the-lines-that-reserve-heap-memory) lists them.
+- **When it is freed.** The block is freed when `delete` is called for it, and never earlier. The end of a block of code does not free it, and neither does a `return`. This is why you use the heap: an object there can exist longer than the function that made it.
+- **Who frees it.** Either your program calls `delete`, or an object does it. An object deletes what its `own` fields point to. An `own` field is a field that is marked with the word `own`.
+- **What it costs.** One call of the allocator to get the block, and one call to give it back. The allocator also stores some information about each block, which uses a few extra bytes.
+- **How large it may be.** As large as the operating system allows. That is far more than a frame can be.
 
-When the system gives no more memory, the program ends. It writes how much it asked for and stops:
+If the system has no more memory, the program prints how much memory it asked for, and stops:
 
 ```text
 anti: out of memory for 4000000000000000 bytes
 ```
 
-`alloc` therefore never gives `none`, and you write no test after it. A program that asks for a size it read from a file or a user should check that number first.
+So `alloc` never returns `none`, and you do not have to check its result. But if your program reads a size from a file or from a user, check that number before you reserve so much memory.
 
-### Inside another thing
+### Fields and elements
 
-A field lies inside its object, and an element inside its array. Neither has a place or an end of its own. It lies where the owner lies: in a frame, on the heap or in the memory of the whole run. It ends with the owner.
+A field is stored inside its object, and an element is stored inside its array. They are in the same place as the object or the array that contains them. This can be a frame, the heap or the memory of the whole run. They are also destroyed together with it.
+
+In this drawing, an array contains two objects, and each object contains a point:
 
 ```text
 struct Point { x: int, y: int }
@@ -272,45 +294,51 @@ row  [ table | at.x | at.y | kind ][ table | at.x | at.y | kind ]
        row[0]                        row[1]
 ```
 
-`table` is 8 bytes that every object of a class begins with. They lead to the functions of its class.
+The word `table` in the drawing stands for 8 bytes at the start of every object of a class. They contain the address of a table with the functions of that class.
 
-This is the largest difference from Java and Python. There a field that holds an object holds an address, and an array of a thousand points is a thousand and one objects. In Anti it is one piece of memory. Reading along it touches bytes that lie side by side, which a processor does well.
+This is the largest difference from Java and Python. In those languages, a field for an object contains only the address of that object. An array of a thousand points is then a thousand and one objects. In Anti the whole array is one piece of memory. The points are next to each other, and a processor reads such memory faster than objects that are spread out.
 
-The elements of a `List<Point>` lie in one block of the heap in the same way. The list object itself lies where you made it. So a list in a `let` has two parts, one in the frame and one on the heap.
+The elements of a `List<Point>` are also stored next to each other, in one block of the heap. The list object itself is stored where you declared it. So a list that you declare with `let` has two parts. The list object is in the frame, and its elements are on the heap.
 
 ```text
 frame                                  heap
 points [ table | block | len | room | .. ] ----> [ x y ][ x y ][ x y ][     ]
 ```
 
-Put the thing itself inside when it is always there. Put a pointer inside when the thing may be absent, or is shared, or is of the same type as its owner. A `Node` cannot hold a `Node`, but it holds a `?*Node`.
+In this drawing, `block` is the address of the elements and `len` is their number. `room` is the number of elements that fit in the block.
 
-A long chain of `own` pointers ends by one call inside the other. A million of them overflow the stack. [A tree]({{% relref "26-choosing-memory#a-tree" %}}) in chapter 26 shows the way out.
+When should a field contain the object, and when a pointer to it? Store the object itself if it is always there. Use a pointer in these cases:
+
+- The object can be missing.
+- Other objects use it too.
+- It has the same type as the object that contains it. A `Node` cannot contain another `Node`, because that one would contain a third, without an end. It can contain a `?*Node`.
+
+There is one risk with `own` pointers. Suppose you have a long chain of objects, where each object owns the next one. When the first object is destroyed, it destroys the second one. The second one destroys the third, and this continues to the end of the chain. Each step is a call inside the call before it, and each call needs a frame. So a chain of a million objects uses up the stack. [A tree]({{% relref "26-choosing-memory#a-tree" %}}) in chapter 26 shows how to avoid this.
 
 ### The frames of another thread
 
-Each thread has a stack of its own. A `worker fn` that runs on another thread has its locals there, and no other thread sees them. So locals are safe without a lock, and nothing about them changes in a worker.
+Each thread has its own stack. If a `worker fn` runs on another thread, its local variables are on the stack of that thread. No other thread uses them. So you need no lock for local variables, and they work in a worker as they do in any function.
 
-The room is smaller. A large local that is fine in `main` may be too large for a worker. A worker with an array of 100,000 `int` in a `let` takes 800 kilobytes and passes the 512 that macOS gives.
+But the stack of a worker is smaller. A large local variable that fits in `main` may be too large for a worker. For example, an array of 100,000 `int` in a `let` uses 800 kilobytes. That is more than the 512 kilobytes that macOS gives to such a thread.
 
-Such a worker may even run well in one run and stop in the next. So take a large array in a worker from the heap, and stay below 10 kilobytes for a local.
+This mistake can be hard to notice, because the worker may work in one run and crash in the next. So reserve a large array in a worker on the heap, and keep its local variables below 10 kilobytes.
 
-### The places side by side
+### All places compared
+
+This table compares the three places. A field or an element belongs in the column of the object or array that contains it.
 
 | | Frame | Whole run | Heap |
 |---|---|---|---|
-| Made by | `let`, a parameter | a literal, `const`, a `let` of the module | `alloc`, the library |
-| Ends | at the end of the block | with the program | at `delete` |
-| Ended by | the compiler | nobody | you, or an `own` field |
-| Cost | none beyond the bytes | none | two calls of the allocator |
-| Size | fixed when you write it, small | fixed when you write it | any, chosen while it runs |
-| At the limit | the system ends the program | the compiler refuses | the program ends with a message |
-
-A field and an element follow the column of their owner.
+| You use it with | `let`, a parameter | a literal, `const`, a `let` outside every function | `alloc`, or a library function |
+| It exists until | the end of the block | the end of the program | `delete` is called |
+| It is freed by | code that the compiler adds | nobody | you, or an object with an `own` field |
+| Cost | only the bytes themselves | none | two calls of the allocator |
+| Size | small, and fixed when you write the program | fixed when you write the program | any size, chosen while the program runs |
+| If it is too large | the system ends the program | the compiler gives an error | the program stops with a message |
 
 ## A program, step by step
 
-The program below packs crates for a truck. It uses a frame, a call, a return, the heap, an `own` field and a `delete`. Read it once, and then follow the drawings.
+The next program puts crates on a truck. It uses everything from the last section: a frame, a call, a return, the heap, an `own` field and a `delete`. Read the program once, and then follow the drawings below it. They show the memory after each step.
 
 ```anti
 //! name: walk
@@ -355,7 +383,7 @@ end of main
   crate of 12 ends
 ```
 
-**`let stops = 3;` and `let truck = ...;`** Both lie in the frame of `main`. The truck is an object, and it lies there with all its fields. Its `driver` is an address of the literal and a length. Nothing is on the heap.
+**`let stops = 3;` and `let truck = ...;`** Both variables are stored in the frame of `main`. The truck is an object of a class, and all its fields are stored in the frame with it. The field `driver` contains the address of the literal `"ann"` and its length. There is nothing on the heap yet.
 
 ```text
 frame of main                       heap
@@ -364,7 +392,7 @@ frame of main                       heap
           crate   none
 ```
 
-**`pack(10)`, inside the call.** `pack` has a frame of its own behind that of `main`. The 10 was copied into its parameter. `alloc` has made a block, and its address waits to be returned.
+**`pack(10)`, inside the call.** The function `pack` now has its own frame, after the frame of `main`. The number 10 was copied into its parameter `weight`. The `alloc` has reserved a block on the heap for the new crate. Its weight is 12, because `pack` adds the 2 of `straw`. The address of that block is ready to be returned.
 
 ```text
 frame of main                       heap
@@ -377,7 +405,7 @@ frame of pack                               |
   result  ----------------------------------+
 ```
 
-**`truck.crate = pack(10);`, after the return.** The frame of `pack` is gone, with `weight` and `straw`. The crate is still there, because no block of the source ends a thing on the heap. The `return` copied 8 bytes, the address, and `=` stored them in the field.
+**`truck.crate = pack(10);`, after the return.** The frame of `pack` is gone, and with it `weight` and `straw`. The crate is still there, because memory on the heap stays reserved until `delete` is called. The `return` copied only the address of the crate, which is 8 bytes. Then the `=` stored that address in the field `crate`.
 
 ```text
 frame of main                       heap
@@ -386,7 +414,7 @@ frame of main                       heap
           crate   ------------------> [ Crate, weight 12 ]
 ```
 
-**`let spare = pack(20);`** A second call, a second frame that comes and goes, and a second block. `spare` is a local that holds an address. The crate it leads to is not in the frame.
+**`let spare = pack(20);`** The program calls `pack` a second time. Again a frame is added and removed, and again a block is reserved on the heap. The variable `spare` is in the frame of `main`, and it contains an address. The crate itself is on the heap.
 
 ```text
 frame of main                       heap
@@ -396,7 +424,7 @@ frame of main                       heap
   spare   --------------------------> [ Crate, weight 22 ]
 ```
 
-**`delete(spare);`** The `destruct` of the crate runs, and then its block goes back. The variable `spare` still exists and still holds the address. That address leads nowhere now, and the program must not use it again.
+**`delete(spare);`** First the `destruct` of this crate runs and prints its line. Then the block is given back to the allocator. The variable `spare` still exists, and it still contains the same address. But there is no crate at that address any more, so the program must not use it again.
 
 ```text
 frame of main                       heap
@@ -406,17 +434,21 @@ frame of main                       heap
   spare   --------------------------> (given back)
 ```
 
-**`return 0;`** The block of `main` ends, so its objects end. The truck is one, and its teardown deletes what its `own` field holds. That is the last line of the output. `stops` and `spare` are values, and a value has nothing to end. If you had left out `delete(spare)`, nothing would have ended the second crate.
+**`return 0;`** The block of `main` ends here, so the objects in its frame are destroyed. The truck is one of them. Its teardown deletes the crate in its `own` field, which prints the last line of the output.
+
+The variables `stops` and `spare` are a number and an address. Nothing has to be done for them at the end of the block. This also means that nobody would free the second crate if you left out `delete(spare)`.
 
 ```text
 frame of main (gone)                heap (empty)
 ```
 
-Two sentences hold the whole walk. What lies in a frame goes with its block. What lies on the heap goes when a `delete` runs, whether you wrote it or an `own` field did.
+You can remember this program in two sentences. Data in a frame is destroyed at the end of its block. Data on the heap is destroyed when `delete` is called, either by your own code or by an object with an `own` field.
 
-## What each form is made of
+## What each type is made of
 
-A slice, a `str` and a `List` look like things, and each is a few numbers that lead to bytes somewhere else. Once you know the numbers, most rules explain themselves.
+A slice, a `str` and a `List` consist of a few numbers. One of them is the address of the elements or the letters, which are stored somewhere else. When you know these numbers, it is easier to understand the rules for each type.
+
+The next program prints the size of some types in bytes, with `size_of`. One of the types is a pointer to an interface. An interface is a list of functions, and a pointer to it can refer to an object of any class that has those functions.
 
 ```anti
 //! name: sizes
@@ -446,55 +478,66 @@ int 8, ?int 16, ?str 24
 Hook 8, Node 16, List<int> 104
 ```
 
-| Form | Its own bytes | Where the bytes it leads to lie |
+The table explains these sizes.
+
+| Type | What it contains, in bytes | Where the data is that it refers to |
 |---|---|---|
-| `*T` | 8: an address | wherever the thing is |
+| `*T` | 8: an address | wherever that data was stored |
 | `?*T` | 8: an address, or 0 for `none` | the same |
-| `[]T` | 16: the address of the first element, and the number of elements | in an array of a frame, in a block of the heap, inside a list |
-| `str` | 16: the address of the first byte, and the number of bytes | in the program for a literal, in a block for a heap text, or inside a longer text |
-| `*Shape`, a pointer to an interface | 16: the address of the object, and the address of a table of functions | the object wherever it is, the table in the memory of the whole run |
-| `?int`, and `?T` of any value | the value and a flag, 16 here | it leads nowhere, the value is inside |
-| a function value | 8 in a field or a local: the address of the code | in the program |
-| a function at a parameter | 16: the code, and the address of the variables that it uses from the function around it | the variables in the frame of the function that wrote the literal |
-| an object of a class | 8 for the table of its class, then its fields | |
-| `List<T>` | 104: the table, the address of its block, two counts, and a record of the last change | the elements in one block of the heap |
+| `[]T` | 16: the address of the first element, and the number of elements | in an array in a frame, in a block of the heap, or inside a list |
+| `str` | 16: the address of the first byte, and the number of bytes | in the program for a literal, in a block for a text on the heap, or inside a longer text |
+| `*Shape`, a pointer to an interface | 16: the address of the object, and the address of a table of functions | the object can be anywhere, and the table exists for the whole run |
+| `?int`, and `?T` of any value | the value, and a mark that says whether there is one. Here that makes 16 | it refers to nothing, because the value is inside |
+| a function value | 8 in a field or a local variable: the address of the code | in the program |
+| a function that is passed as an argument | 16: the address of the code, and the address of the variables that it uses from the function around it | the variables are in the frame of the function that contains the function literal |
+| an object of a class | 8 for the address of the table of its class, and then its fields | |
+| `List<T>` | 104: the address of the table, the address of its block, two counts, and information about the last change | the elements are in one block of the heap |
 
-An empty `List` has no block. The first `push` takes one, with room for 8 elements.
+An empty `List` has reserved no block yet. The first `push` reserves one that has space for 8 elements.
 
-The table explains three things that surprise at first.
+The table explains three rules that surprise many people at first.
 
-**A slice does not know its owner.** Two numbers say where and how many. They do not say whether the elements lie in a frame or on the heap. So `delete` of a slice is right for a slice that `alloc` gave and wrong for a part of an array. The program knows which one it has, and the slice does not.
+**A slice does not know who owns its elements.** It contains an address and a count. These do not tell you whether the elements are in a frame or on the heap. You may call `delete` on a slice that came from `alloc`, but not on a slice that is a part of an array. You have to know which one you have, because the slice itself does not contain that information.
 
-**A part of a text is free.** `name[0..3]` makes a new address and a new length. It copies no letter. That is also why the part ends when the text ends.
+**A part of a text needs no new block.** `name[0..3]` creates a new address and a new length, and it copies no letters. The letters still belong to the original text, so you can no longer use the part after the original text is freed.
 
-**A function literal sees the variables themselves.** It holds the address of the frame, so it reads and writes the caller's variables. For the same reason it may stand only as an argument of a call, and never in a field.
+**A function literal uses the original variables.** It contains the address of the frame around it. So it reads and changes the variables of that function. That frame is gone when the function returns. For this reason, such a function literal is only allowed as an argument of a call. You can never store it in a field.
 
-## The lines that allocate
+## The lines that reserve heap memory
 
-"To allocate" means to take a block from the heap. It is the one cost of memory that you want to see in the source, so Anti shows it. In the language itself only three things allocate.
+To allocate means to reserve a block of memory on the heap. This takes time, so it is useful if you can see in the source where it happens. In the language itself, only three things allocate.
 
-1. **`alloc`**, one block each time: `alloc T { }`, `alloc T(args)` and `alloc [n]T`.
-2. **`fail "text"` and `fail f"..."`**, two blocks: the error, and its copy of the message. With stack traces on, as in every dev build, each error takes two more, and the first one a few beside them. A call that does not fail allocates nothing.
-3. **A pattern literal** `re"..."` of `anti.regex`, three blocks before `main` starts. They stay for the whole run.
+1. **`alloc`** reserves one block each time. This is true for `alloc T { }`, `alloc T(args)` and `alloc [n]T`.
+2. **`fail "text"` and `fail f"..."`** reserve two blocks: one for the error and one for its copy of the message. In a program that records stack traces, such as every dev build, each error reserves two more. A stack trace is the list of calls that led to the error. The first error there also reserves a few extra blocks. If a function does not fail, nothing is reserved.
+3. **A pattern literal** `re"..."` of `anti.regex` reserves three blocks before `main` starts. They stay reserved for the whole run.
 
-Everything else on this list never allocates by itself.
+The following never allocate by themselves:
 
 - `=`, an argument, a `return`, a struct literal and an array literal, whatever their size
-- a `let` of an object, `T { }`, also of a `List`, a `Map` and a `Builder`
+- declaring an object with `let` and `T { }`, also a `List`, a `Map` or a `Builder`
 - `&x`, `a[1..3]`, a cast of a pointer, and a conversion to an interface
 - a function literal, and a call through a function value or an interface
-- `f"..."` as an argument. It writes its parts straight into what receives them
+- `f"..."` as an argument, because its parts are written directly to the place where they are needed
 - a `for`, a `switch`, a `defer` and the end of a block
 
-Some of these run a function that you do not see in the line. An operator on your own type calls its `operator fn`. A `for` over your own type calls `iter` and `next`. The end of a block calls a `destruct`, and `f"{x}"` calls a `to_text`. Such a function may allocate when its body does.
+Some of these lines run a function that you do not see in the line itself:
 
-The library allocates where its work needs memory. Three calls are the ones you meet every day. `text.copy` takes one block, which you delete. A `List` takes one at the first `push`, and a new one twice as large each time it is full. A `text.Builder` does the same. [What the library allocates](#what-the-library-allocates) at the end of the chapter has the rest.
+- An operator on your own type calls the `operator fn` that you wrote.
+- A `for` over your own type calls its functions `iter` and `next`.
+- The end of a block calls the `destruct` of the objects in it.
+- `f"{x}"` calls the function `to_text` of `x`, if it has one.
 
-[A loop that allocates nothing]({{% relref "26-choosing-memory#a-loop-that-allocates-nothing" %}}) shows how to count the blocks of a program of your own.
+If the body of such a function allocates, then the line allocates too.
 
-## How long a thing lives
+Many functions of the library also need heap memory. You will use these three most often. `text.copy` reserves one block, which you must delete. A `List` reserves a block at the first `push`. Each time that block is full, the list reserves a new one that is twice as large. A `text.Builder` works in the same way. The section [What the library allocates](#what-the-library-allocates) at the end of this chapter lists the rest.
 
-The time between the making of a thing and its end is its **lifetime**. For everything outside the heap you read it off the page: the thing lives until the closing brace of its block. The end runs in one fixed order, the last thing made first.
+You can also count how many blocks your own program reserves. [A loop that allocates nothing]({{% relref "26-choosing-memory#a-loop-that-allocates-nothing" %}}) shows how.
+
+## How long an object exists
+
+The time between the moment something is made and the moment it is destroyed is called its lifetime. For a local variable you can see the lifetime in the source, because the variable exists until the closing brace of its block.
+
+If a block has more than one object, they are destroyed in reverse order. The object that was made last is destroyed first. This program shows the order.
 
 ```anti
 //! name: endings
@@ -541,27 +584,29 @@ defer runs
 street off
 ```
 
-- `torch` ends with the inner block, long before `main` does.
-- At the end of `main` the last thing made goes first. `house` was made after the `defer`, and the `defer` after `street`.
-- The house ends from the outside in. First its own `destruct` runs, which still finds everything in place. Then its `own` fields are deleted, and then its inline objects end. This work is the **teardown** of the object.
+- The object `torch` is destroyed at the end of the inner block, long before `main` ends.
+- At the end of `main`, the program goes back from the last line to the first. `house` was made last, so it is destroyed first. Then the `defer` runs, and then `street` is destroyed.
+- The teardown of the house has three steps. First its own `destruct` runs, while all fields still exist. Then the objects in its `own` fields are deleted, which is `porch`. Finally the objects that are stored inside it are destroyed, which is `hall`.
 
-The order is what makes it safe to use an earlier thing from a later one. A plain field of `house` could hold the address of `street`, because `street` ends after it.
+Because of this order, an object can safely use another object that was made before it. For example, a field of `house` could contain the address of `street`. That is safe, because `street` still exists when `house` is destroyed.
 
-The same happens on every way out of a block: a `return` in the middle, a `break`, a `try` that forwards an error. The one exception is a program that stops at once, through `io.exit`, a `catch fatal` that catches an error, a failed check or a crash. Nothing is torn down then, and the system takes all memory back.
+The same work is done however the program leaves the block. It may be a `return` in the middle, a `break`, or a `try` that passes on an error.
 
-[Teardown]({{% relref "11-ownership#teardown" %}}), [own]({{% relref "11-ownership#own" %}}) and [defer]({{% relref "04-flow#defer" %}}) hold the rules in full.
+There is one exception: a program that stops at once. This happens with `io.exit`, with a `catch fatal` that catches an error, with a failed check and with a crash. Then no teardown runs, and the operating system takes back all the memory of the program.
+
+The complete rules are in [Teardown]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}), [own]({{% relref "11-ownership#own-objects-that-belong-to-another-object" %}}) and [defer]({{% relref "04-flow#defer" %}}).
 
 ### Four ways an address goes wrong
 
-An address is a number. It does not know whether the thing it leads to is still there. Four mistakes come from that most often.
+An address is only a number. It does not tell you whether the object at that address still exists. This leads to four common mistakes.
 
-**A leak.** Nobody deletes a block. The program works, and its memory grows. In a loop that ends the program some day.
+**A leak.** A block is never deleted. The program still works, but it uses more memory than it needs. If this happens in a loop, the memory runs out at some point and the program stops.
 
-**A dangling address.** The thing has ended, and the address is still in use. For a local that is a pointer that outlived its block. For the heap it is a pointer that was used after the `delete`.
+**A dangling address.** The object is gone, but the program still uses its address. With a local variable, this happens when a pointer exists longer than the block of the variable. With heap memory, it happens when you use a pointer after the `delete`.
 
-**A double delete.** Two places believe that they own one block, and both delete it. That damages the notes of the allocator, and the program may stop there, or somewhere else, later.
+**A double delete.** Two parts of the program both treat a block as their own, and both delete it. This damages the information that the allocator keeps about its blocks. The program may crash at that moment, or later at an unrelated place.
 
-**A view into something that moved.** This one is a dangling address in disguise. No `delete` stands in the source.
+**A view into something that moved.** This is also a dangling address, but it is harder to see, because there is no `delete` in the source. A view is a slice or a `str` that refers to data of something else. Here `view` refers to the elements of a list:
 
 ```anti
 import anti.collection.{List};
@@ -578,7 +623,7 @@ fn first_score() -> int
 }
 ```
 
-`view` holds the address of the block with 8 scores. The ninth `push` finds that block full. The list takes a larger one, copies the scores and gives the old block back. `view` still leads to the old one.
+The list has 8 scores, and its block has space for exactly 8. `view` contains the address of that block. The ninth `push` finds the block full. So the list reserves a larger block, copies the scores into it and frees the old one. But `view` still contains the address of the old block.
 
 ```text
 before push(9)    view ----> [ 1 2 3 4 5 6 7 8 ]
@@ -588,7 +633,9 @@ after push(9)     view ----> (given back)
                   scores --> [ 1 2 3 4 5 6 7 8 9 . . . . . . . ]
 ```
 
-The right answer is 1. A release build gave 4 on one Mac, and it may give anything. `anti run` stops at the last line. These lines of its report name the read and the `push` that ended the block:
+The correct answer is 1. A release build returned 4 on one Mac, and it can return any number, because the freed memory may contain anything.
+
+With `anti run` the program stops at the last line of the function. The report names the line that reads the freed memory. It also names the `push` that caused the block to be freed. These are the lines to look for:
 
 ```text
 ==66742==ERROR: AddressSanitizer: heap-use-after-free on address 0x6060000005c0
@@ -600,32 +647,34 @@ freed by thread T0 here:
     #3 0x00010251cad0 in com.example.grew.first_score com/example/grew.anti:10
 ```
 
-In the library `items()` and `refs()` of a list give such a view, and so does `text()` of a `text.Builder`. Each is good until the next change of its owner. Take the view after the change, and take a new one after the next change.
+In the library, the functions `items()` and `refs()` of a list return such a view, and so does `text()` of a `text.Builder`. A view is valid until the next change of the list or the builder. So get the view after you have made your changes. If you change the list or the builder again, get a new view.
 
 ### Who finds each mistake
 
+Some mistakes are found by the compiler, and some only while the program runs. In this table, "no" means that the mistake is not found.
+
 | Mistake | The compiler | `anti run` | A release build |
 |---|---|---|---|
-| a pointer to a local that leaves its block | refuses it, when the function that does it shows it | no | no |
-| a leak | no | reports it at the end of the run | no |
+| a pointer to a local variable is used outside its block | gives an error, if it can see this inside the function that does it | no | no |
+| a leak | no | reports it when the program ends | no |
 | a read or a write after `delete` | no | stops there | no |
 | a second `delete` | no | stops there | no, but it may crash |
-| `delete` of a local, or of a literal | refuses it where the line shows it | stops there | no, but it may crash |
-| an old view into a list that grew | no | stops at the use | no |
-| a list changed inside a `for` over it | no | stops there | no |
-| an index past the end | refuses a constant one of an array | stops there | no |
+| `delete` of a local variable, or of a literal | gives an error if the line shows it | stops there | no, but it may crash |
+| an old view into a list that has grown | no | stops when the view is used | no |
+| a list is changed inside a `for` over it | no | stops there | no |
+| an index past the end | gives an error for a constant index of an array | stops there | no |
 
-"No" means that it does not find the mistake. `anti test` finds what `anti run` finds. Both see what a run does. A test that reaches a line is what makes them find its mistakes.
+`anti test` finds the same mistakes as `anti run`. Both can only check the lines that the program really runs. So a mistake is found only if a run or a test reaches that line.
 
-One leak passes the checks. A block that a module variable still points at when the program ends is not lost, so no report names it. The same holds for all that such a block leads to.
+There is one kind of leak that these checks do not report. If a module variable still contains the address of a block when the program ends, the block does not count as lost. The same is true for everything that can be reached from that block.
 
-A release build goes on after such a mistake. It gives a wrong answer, or a right one until the day it does not. So run your tests with the checks on before you ship.
+A release build does not notice such a mistake and continues. It may give a wrong answer. It may also give the right answer for a long time and then fail one day. So run your tests with the checks on before you give the program to others.
 
 ### Lending, and keep
 
-You pass addresses to functions all day, and most of them are safe for a plain reason. The call ends before your variable does. A function that gets a pointer has it **lent** for the time of the call.
+You will often pass an address to a function. Most of the time this is safe, because the call is over before your variable is destroyed. The pointer is lent to the function for the time of the call, and the function borrows the object.
 
-The danger is a function that stores the address somewhere. Then the thing must live on after the call, and the caller has to know. The word `keep` in the signature says so.
+It becomes dangerous if the function stores the address somewhere. Then the object must continue to exist after the call, and the caller has to know that. So the function must say it in its declaration, with the word `keep`.
 
 ```anti
 class Lamp { pub on: bool = false, }
@@ -640,105 +689,121 @@ class Room
 fn press(lamp: *Lamp) { lamp.on = !lamp.on; }
 ```
 
-To `press` the lamp is lent. One also says that `press` **borrows** it. `hang` keeps it. The compiler refuses a `hang` without the word, and it refuses the address of a local at a `keep` parameter. So the word is a check and not a comment.
+The function `press` borrows the lamp, because it only uses the lamp during the call. The function `hang` stores the address in a field, so its parameter is marked with `keep`.
 
-A field may hold the address of a local all the same. For two locals `room` and `lamp` of one block, with `lamp` made first, `room.lamp = &lamp;` compiles where the field is `pub`. The compiler sees both of them there, and knows when each ends. `room.hang(&lamp);` is refused. The word `keep` says that the address is stored, but not where. It could be a place that lives longer than the block, so the compiler takes no local.
+The compiler checks this in two ways. Without the word `keep`, it gives an error for `hang`. It also gives an error when you pass the address of a local variable to a `keep` parameter.
 
-The word does not say who deletes the lamp. That question stays yours, and [chapter 26]({{% relref "26-choosing-memory#one-object-several-users" %}}) answers it.
+You can still store the address of a local variable in a field yourself. Suppose `room` and `lamp` are two local variables of the same block, and `lamp` is declared first. If the field is `pub`, `room.lamp = &lamp;` compiles. The compiler sees both variables in that line, so it knows that `lamp` exists longer than `room`.
 
-[The rules at a call]({{% relref "11-ownership#the-rules-at-a-call" %}}) has every rule of `keep`, and [What the compiler does not find]({{% relref "11-ownership#what-the-compiler-does-not-find" %}}) its limits.
+But `room.hang(&lamp);` is not allowed. The word `keep` tells the compiler that the address is stored, but not where. It could be stored in a place that exists longer than the block. So the compiler does not accept the address of any local variable there.
+
+`keep` does not say who has to delete the lamp. You have to decide that yourself, and [chapter 26]({{% relref "26-choosing-memory#one-object-several-users" %}}) shows how.
+
+You find every rule of `keep` in [The rules at a call]({{% relref "11-ownership#passing-pointers-to-a-function" %}}). [What the compiler does not find]({{% relref "11-ownership#what-the-compiler-does-not-find" %}}) describes its limits.
 
 ## Memory and threads
 
-With one thread, the next read of some bytes finds what the last write put there. With two threads that is no longer true by itself. One thread may write half of a struct while the other reads it. A program that depends on such a moment has a **race**, and its result differs from run to run.
+A program with one thread always reads what it wrote last. With two threads this is no longer certain. For example, one thread can read a struct while the other has written only half of it. If the result of a program depends on such timing, it has a race. The result can then differ from run to run.
 
-Anti keeps you away from most of it with one idea: threads share almost nothing. A `worker fn` gets copies. What it takes and gives must be **sendable**, and that means values without an address in them.
+Anti prevents most races, because threads share almost no data. A `worker fn` gets copies of its arguments. The types of its parameters and of its result must be sendable. A sendable type contains no address, apart from the exceptions in this table.
 
-| May cross to another thread | May not cross |
+| You can pass this to another thread | You cannot pass this |
 |---|---|
 | a number, a `bool`, a `char`, an enum | a `str`, a slice, a pointer to anything else |
-| a struct, a tuple, an array and a `?T` of such parts | an object of a class |
-| `*thread.Atomic<T>`, `*thread.Locked<T>` and `*thread.Channel<T>` of such a `T` | a file, a window, a job |
-| a `*thread.Locked` of a `List`, a `Map` or a `Set` of such elements | the `List`, `Map` or `Set` itself |
+| a struct, a tuple, an array and a `?T`, if all their parts are sendable | an object of a class |
+| `*thread.Atomic<T>`, `*thread.Locked<T>` and `*thread.Channel<T>`, if `T` is sendable | a file, a window, a job |
+| a `*thread.Locked` of a `List`, a `Map` or a `Set`, if the elements are sendable | the `List`, `Map` or `Set` itself |
 
-One slice may cross: the chunk that `thread.parallel` hands to its worker. No two chunks overlap, and `parallel` waits for all of them. So a worker may write into its chunk, and the caller finds the result afterwards.
+There is one slice that a worker can get. `thread.parallel` splits a slice into chunks and passes one chunk to each worker. The chunks never overlap, and `parallel` waits until all workers are done. So a worker can write into its own chunk, and the caller can read the result afterwards.
 
-The three shared types each make one promise about writes.
+If threads need to share data, you use one of three types. Each of them guarantees something about writing.
 
-- **`Atomic<T>`**: every operation happens as a whole. All threads see all operations on all atomics in one order.
-- **`Locked<T>`**: one thread at a time is inside `with`. It finds the value as the thread before it left it, all fields together.
-- **`Channel<T>`**: each value sent is a copy, and one receiver gets it, the oldest first. A pointer in it leads to an object that is ready to use.
+- **`Atomic<T>`** contains one value that several threads can change. Each operation is done as a whole, so no thread ever sees half of a change. All threads see all operations on all atomics in the same order.
+- **`Locked<T>`** contains data that only one thread at a time can use, inside a `with`. That thread sees all changes that the thread before it made, in all fields.
+- **`Channel<T>`** passes values from one thread to another. Each value is copied when it is sent, and exactly one receiver gets it. The oldest value is received first. If the value contains a pointer, the object behind it is complete when the receiver gets it.
 
-`thread.start` and `thread.parallel` promise more. A worker finds everything that stood in memory before the call that began it. After `join`, or once `parallel` returns, the caller finds everything that the worker wrote.
+`thread.start` and `thread.parallel` give a guarantee as well. A worker sees everything that was written to memory before the call that started it. The caller sees everything that the worker wrote, once `join` or `parallel` has returned.
 
-Those are all the promises. For any other memory, nothing says when one thread sees what another wrote. So send or lock the data itself. Do not write to other memory and use an `Atomic` to say that it is ready.
+There are no other guarantees. For any other memory, you cannot know when one thread sees what another thread has written. So send the data itself through a channel, or put it in a `Locked`. Do not write the data to ordinary memory and then use an `Atomic` to say that it is ready.
 
-The compiler checks what you hand to a worker, what you send, and what the worker names itself. It does not follow the functions that the worker calls. A function that changes a module variable may be called from two workers, and nothing refuses that. In one run of such a program 200,000 calls counted 136,194. So keep module variables out of the functions that workers use, or set them before the first `thread.start` or `parallel` and only read them after that.
+The compiler checks what you pass to a worker, what you send, and which variables the worker itself uses. It does not check the functions that the worker calls. Such a function could change a module variable, and two workers could call it at the same time. The compiler gives no error for this.
 
-The heap itself is safe. Two threads may `alloc` and `delete` at the same time.
+The result is wrong: in one run of such a program, 200,000 calls counted only 136,194. So do not use module variables in functions that workers call. If you need one there, set it before the first `thread.start` or `parallel`, and after that only read it.
 
-[Chapter 13]({{% relref "13-threads" %}}) shows each type with a program, and how to find a race.
+The heap itself is safe to use. Two threads can call `alloc` and `delete` at the same time.
 
-## Beside other languages
+[Chapter 13]({{% relref "13-threads" %}}) shows each type in a program, and explains how to find a race.
+
+## Compared with other languages
 
 | Question | Java, Python | C | C++ | Rust | Anti |
 |---|---|---|---|---|---|
-| What does `b = a` copy for an object? | the address | the bytes | what the copy constructor does | it moves the owner | refused, `&a` gives the address |
-| Where does a local object lie? | on the heap | in the frame | in the frame | in the frame | in the frame |
-| Who frees the heap? | a collector, or a count of references | you | a destructor | the owner | you, or an `own` field |
-| Is a dangling address possible? | no | yes | yes | refused | refused for a local in most cases, possible on the heap |
+| What does `b = a` copy for an object? | the address | the bytes | whatever the copy constructor copies | it moves the object to `b` | not allowed, `&a` gives the address |
+| Where is a local object stored? | on the heap | in the frame | in the frame | in the frame | in the frame |
+| Who frees heap memory? | a garbage collector, or a count of the references | you | a destructor | the owner | you, or an object with an `own` field |
+| Can you use an address after the object is gone? | no | yes | yes | the compiler gives an error | for a local variable the compiler gives an error in most cases, on the heap it is possible |
 
-In Java and Python you clean up in a `finally` or a `with`. Here an object ends at a line you can point at, and its `destruct` does that work.
+In Java and Python you write a `finally` or a `with` to close a file or free a resource. In Anti an object is destroyed at a fixed line of the program, and its `destruct` does that work.
 
-In C and C++ a pointer to a local may escape, and Anti refuses that. But `=` into an `own` field does not delete the old object, as a `unique_ptr` would. Rust checks more: its compiler refuses mistakes on the heap that Anti finds only in `anti run`.
+In C and C++ a function can return a pointer to its own local variable. In Anti the compiler gives an error for that. But if you know C++, be careful with an `own` field. When you assign a new pointer to it with `=`, the old object is not deleted. A `unique_ptr` in C++ would delete it.
 
-Anti has no collector, and it counts no references. Nothing runs in the background, and no `=` has a hidden cost. The price is one question that you answer for each thing on the heap: who ends it?
+Rust checks more than Anti. Its compiler finds mistakes with heap memory that Anti finds only when you use `anti run`.
 
-## The picture in ten lines
+Anti has no garbage collector and does not count references. So no extra work runs in the background, and an `=` does nothing except copy bytes. In return, you have to answer one question yourself for each object on the heap: who deletes it?
 
-1. A variable holds the thing, or it holds the address of the thing. The type says which.
-2. `=`, an argument and a `return` copy the bytes of the variable and nothing behind them.
-3. An object of a class is never copied. Pass its address.
-4. A `let` puts a thing in the frame, and the thing ends with its block.
-5. `alloc` puts a thing on the heap, and it ends at its `delete`.
-6. A field and an element lie inside their owner and end with it.
-7. Literals and module variables are there for the whole run.
-8. A slice and a `str` lead to bytes that somebody else holds.
-9. The last thing made ends first.
-10. Threads get copies. What they share is an `Atomic`, a `Locked` or a `Channel`.
+## The memory model in ten lines
+
+1. A variable contains either the data itself or the address of the data. The type tells you which.
+2. `=`, an argument and a `return` copy the bytes of the variable. They never copy the data that an address refers to.
+3. An object of a class is never copied. Pass its address instead.
+4. With `let` you store something in the frame. It is destroyed at the end of its block.
+5. With `alloc` you store something on the heap. It is destroyed when `delete` is called for it.
+6. A field and an element are stored inside the object or array they belong to, and are destroyed together with it.
+7. Literals and module variables exist for the whole run.
+8. A slice and a `str` refer to bytes that belong to something else.
+9. The object that was made last is destroyed first.
+10. Threads get copies. To share data, they use an `Atomic`, a `Locked` or a `Channel`.
 
 ## What the library allocates
 
-This is a list to look things up in. It holds the whole library but graphics and audio.
+Use this list to look things up. It covers the whole library except graphics and audio. It says how many blocks each function reserves and who frees them.
 
-| In the library | Blocks |
-|---|---|
-| `text.copy`, `to_c`, `lower`, `upper`, `join`, `split` | one, yours to delete |
-| `text.format` | one that grows for a longer text, yours to delete |
-| `text.Builder`, `add` and `write` | one, which doubles when it is full, from 32 bytes. The builder ends it |
-| `List`, `push` and `insert` | one, which doubles when it is full, from 8 elements. The list ends it |
-| `Map.set`, `Set.add` | three, which double when they are full, from 8 entries. The map ends them |
-| `mem.Arena`, `copy` and `mem.slice` | one of 4096 bytes when the last one is full, or a larger one for a larger copy |
-| `io.read_line`, `io.read_all`, `fs.read_file` | the result, yours to delete, and a few that end with the call |
-| `fs.list` | the slice and one per name, all yours to delete, and a few that end with the call |
-| `fs.open`, `fs.write_file` and the other functions of `anti.fs` | a few, which the call, the `close` or the end of the program ends |
-| `os.env`, and the directories of `anti.os` | one, and for the directories of the user a few that end with the call. A directory is yours to delete |
-| `regex.compile` | four. A search takes two more and gives them back |
-| `json.read` | one per object, text and slice, and a few that end with the call. The block of a text or a slice without `own` ends with the call too, since the `Arena` takes a copy |
-| `json.write` | none, beyond the growth of what it writes into |
-| `args.Parser` | two, which double when they are full |
-| `thread.start` | two per job, until `join`. The first use of the pool takes one per thread, and one for the table of the handles |
-| `thread.parallel` | the results, yours to delete, and the same few at the first use |
-| `thread.Channel` | three when it is made, beside the one of its `alloc` |
-| `f"{list}"` of a `List`, a `Map` or a `Set` | one per element, key and value for its text, given back at once |
+| In the library | Blocks it reserves | Who frees them |
+|---|---|---|
+| `text.copy`, `to_c`, `lower`, `upper`, `join`, `split` | one | you delete the result |
+| `text.format` | one, which grows for a longer text | you delete the result |
+| `text.Builder`, `add` and `write` | one, which starts at 32 bytes and doubles when it is full | the builder |
+| `List`, `push` and `insert` | one, which starts with space for 8 elements and doubles when it is full | the list |
+| `Map.set`, `Set.add` | three, which start with space for 8 entries and double when they are full | the map or the set |
+| `mem.Arena`, `copy` and `mem.slice` | one of 4096 bytes each time the last one is full, or a larger one for a larger copy | the `Arena`, when it is destroyed |
+| `io.read_line`, `io.read_all`, `fs.read_file` | one for the result, and a few for the call itself | you delete the result |
+| `fs.list` | one for the slice, one for each name, and a few for the call itself | you delete the slice and the names |
+| `fs.open`, `fs.write_file` and the other functions of `anti.fs` | a few | the library, at the end of the call, at `close` or at the end of the program |
+| `os.env` | one for the call itself | the library |
+| the directories of `anti.os`, such as `os.program_dir` | one for the result. The directories of the user need a few more for the call itself | you delete the result |
+| `regex.compile` | four. Each search reserves two more | the pattern frees the four, and a search frees its own two |
+| `json.read` | one for each text, each slice and each object that is reached through a pointer, and a few for the call itself | you delete the result. See below for texts and slices |
+| `json.write` | none, but the place it writes to may have to grow | |
+| `args.Parser` | two, which double when they are full | the parser |
+| `thread.start` | two for each job. See below for the first call | `join` |
+| `thread.parallel` | one for the results. See below for the first call | you delete the results |
+| `thread.Channel` | three when it is made, besides the one of its `alloc` | the channel |
+| `f"{list}"` of a `List`, a `Map` or a `Set` | one for the text of each element, key and value | the library, at once |
+
+The blocks "for the call itself" are freed before the function returns, so you never see them.
+
+Two rows need more explanation:
+
+- **`json.read`** makes objects from a text in the JSON format. You pass it a `mem.Arena`, which is an object that stores copies and frees them all together. Each text and each slice first gets a block of its own. If its field is marked with `own`, the object keeps that block and frees it later. If not, `json.read` copies the data into the `Arena` and frees the block before it returns.
+- **`thread.start` and `thread.parallel`** use a group of threads that the library starts when you first need them. For each of these threads the library reserves one block. The first `thread.start` also reserves a block for a table, in which the library keeps track of the jobs that are not joined yet.
 
 These never allocate:
 
 - `io.print` and `io.println` of numbers and texts
 - `text.trim`, `find`, `equal`, `starts_with`, `ends_with`, `chars`, `from_c`, `from_bytes`, `to_bytes`, `parse_int` and `parse_float`, when they do not fail
-- reading a collection, walking it, `pop`, `remove`, `clear`, `sort` and `sort_by`
-- `File.read` and `File.write` of an open file, after the first one, for which the C library takes a buffer
-- `thread.Atomic`, `send` and `recv`, and in a release build `thread.Locked`. A dev build takes one block for its record of the locks when a thread first holds two at once
+- reading a collection, a `for` over it, `pop`, `remove`, `clear`, `sort` and `sort_by`
+- `File.read` and `File.write` of an open file, except the first time, when the C library reserves a buffer
+- `thread.Atomic`, `send` and `recv`, and in a release build `thread.Locked`. In a dev build, one block is reserved when a thread has two locks at once for the first time. It records the locks
 - `anti.math`, `anti.random` and `anti.time`
 
-Two things take blocks outside your code. The runtime keeps the arguments and the environment of the program in blocks of its own from the start. The C library takes one block at the first text you print.
+Two more things reserve memory outside your own code. When the program starts, the runtime stores the arguments and the environment of the program in blocks of its own. The runtime is the code that is part of every Anti program and starts `main`. The C library also reserves one block when you print the first text.

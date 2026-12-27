@@ -1,33 +1,37 @@
 ---
 title: "Tests"
-description: "tests blocks, anti test, expected output and memory checks in tests."
-summary: "The `tests` block of a module with how antic builds them and what they cost, `anti test`, how a test states the expected output, and the memory checks in tests."
+description: "How to write tests in a tests block, run them with anti test, check what a program prints, and find memory mistakes."
+summary: "How to write tests beside your code in a `tests` block, run them with `anti test` and read the report. How to test a function that makes or prints text, and how a test run finds memory mistakes. Also how antic builds the tests and what they cost."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-23T23:00:00+01:00
+lastmod: 2026-12-27T12:00:00+01:00
 draft: true
 weight: 190
 tags: [compilers, programming-languages]
 keywords: [unit tests, test runner, expected output, memory checks]
 ---
 
-A test is a small function that calls your code and compares the result with what you expect. You run all tests after each change, and the first one that disagrees tells you what the change broke. Anti has tests in the language, so you need no library and no second project for them.
+A test is a small function that calls your code and compares the result with what you expect. You run all tests after each change. If a test fails, it tells you what your change has broken. Tests are a part of the Anti language, so you need no library and no separate project for them.
 
-Each section opens with "In short": what it is for, an example and its cost. Read those four parts first. The parts after them hold every rule, how a test is built and what it costs.
+Each section starts with a part called "In short". It says what the feature is for, shows an example and gives the cost. Read these parts of all four sections first. The parts after them contain all the rules, how a test is built and what it costs.
 
-| You want to | Section |
+| What you want to do | Section |
 |---|---|
-| write a test | [tests blocks](#tests-blocks) |
+| write a test | [tests blocks](#writing-tests) |
 | run the tests and read the report | [anti test](#anti-test) |
-| test a function that prints or gives a text | [Expected output](#expected-output) |
-| find memory that a test loses or uses after its end | [Memory checks in tests](#memory-checks-in-tests) |
+| test a function that prints or returns a text | [Expected output](#expected-output) |
+| find memory that a test forgets to free, or uses after it is freed | [Memory checks in tests](#memory-checks-in-tests) |
 
-Three facts hold in the whole chapter. A module holds its tests beside its code, in a `tests` block. `anti test` compiles a module with the block, writes a runner that calls every test, links it and runs it. Every other build drops the block after parsing, so a program and a library file hold nothing of it.
+Three facts are useful in the whole chapter:
 
-## tests blocks
+- You write the tests of a module in the same file as its code, in a `tests` block.
+- `anti test` compiles the module together with this block. It also writes a small program, called the runner, that calls every test. It then builds the runner and runs it.
+- Every other build removes the block immediately after reading the source. So your program and your library files contain nothing of the tests.
+
+## Writing tests
 
 ### In short
 
-Write `tests { }` at the end of a file and put functions in it. Each one is a test. It computes something and states with `assert` what must be true.
+Write `tests { }` at the end of a file and put functions in it. Each of these functions is a test. A test calculates something and then calls `assert` with a condition that must be true. If it is not true, the test fails.
 
 ```anti tested
 //! name: vat
@@ -59,19 +63,29 @@ ok vat.half_a_cent_goes_up
 anti test: 2 tests in 1 modules, 0 modules failed
 ```
 
-The name of a test says what holds, since the report prints it. Call the function first and assert on the result, as `tax` shows. The compiler warns about a call inside `assert`.
+The function `vat` rounds to the nearest cent. The first test checks an amount that needs no rounding. The second one checks an amount where the tax is exactly half a cent above a whole cent. Both pass, so the report has two `ok` lines and a line with the totals.
 
-Test the edges: nothing, one, the largest value, the case that must round. Test one fact per function, because a failed `assert` ends the run of its module. When you find a bug, write the test that shows it before you repair the code.
+Some advice for writing tests:
 
-Cost: none in the program. No byte of a `tests` block is in any build but that of `anti test`.
+- Choose a name that says what must be true, because the report prints the name.
+- Call the function first, store the result in a variable, and use `assert` on that variable. The variable `tax` is an example. The compiler gives a warning if you call a function inside `assert`.
+- Test the special cases: nothing, one, the largest value, and a value that must be rounded.
+- Test one fact in each function. When an `assert` fails, the other tests of that module no longer run.
+- When you find a bug, first write a test that shows it. Then repair the code.
 
-### What you know
+Cost: your program pays nothing for tests. Only the build of `anti test` contains the code of a `tests` block.
 
-JUnit keeps a test in a class of its own, in a second source tree, and finds the methods marked `@Test` by reflection. Such a test reaches the package-private members of the class under test and none of its private ones. C has no test form in the language. A test is a second program that links the code, and it reaches a `static` function only by including the source file. The frameworks of C++ register each test from a macro before `main` runs, and a test reaches a private member through a `friend` declaration.
+### Compared with Java, C and C++
 
-### The feature
+In Java with JUnit, a test is in a class of its own, in a second source directory. JUnit finds the methods marked with `@Test` by reflection, so it looks for them while the program runs. Such a test can use the package-private members of the class it tests, but not the private ones.
 
-`tests { }` is a block at module level. A module has at most one, and it holds functions and nothing else.
+C has no tests in the language. A test is a second program that links your code. It can call a `static` function only by including the source file.
+
+In C++, a test framework registers each test with a macro before `main` runs. A test can use a private member only through a `friend` declaration.
+
+### All the rules
+
+`tests { }` is a block at module level, outside every function. A module can have at most one such block, and the block can contain only functions. The next example tests a class and a private function.
 
 ```anti tested
 //! name: purse
@@ -154,17 +168,17 @@ ok purse.largest_takes_the_second
 anti test: 3 tests in 1 modules, 0 modules failed
 ```
 
-`anti test` prints what a test prints, one `ok` line per test and one line of totals. All of it goes to the standard output. The exit status is 0 when no module failed and 1 otherwise.
+`anti test` prints everything that a test itself prints, such as `four coins` here. It prints one `ok` line for each test that passed, and one line with the totals at the end. All of this goes to the standard output. The exit status is 0 if no module failed, and 1 otherwise.
 
-The rules of the block follow.
+These are the rules for a `tests` block:
 
-- Every `fn` of `tests` is a test. It takes no parameters and returns nothing, and its name is the name the report prints. The tests of a module run in the order the block writes them.
-- A helper of the tests is a private function of the module, as `fill` is. It takes any parameters and returns any type.
-- The block sees every private item of its module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private to the module, and its test calls it. A class of another module keeps its private members to itself.
-- A test states what it expects with `assert`. A condition that calls a function is the warning `assert-call`, so a test binds the result to a local first, as `t`, `first_two` and `m` above.
-- A test calls another test as it calls any function of the module.
+- Every `fn` in the block is a test. It has no parameters and returns nothing. The report prints the name of the function. The tests of a module run in the order in which you wrote them.
+- If your tests need a helper function, write it outside the block as a private function of the module. `fill` is an example. A helper can have any parameters and return any type.
+- A test can use everything that is private in its module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private in the module, and a test calls it too. The private members of a class in another module are not accessible.
+- A test uses `assert` to say what it expects. If the condition calls a function, the compiler gives the warning `assert-call`. So store the result in a variable first, as the tests do with `t`, `first_two` and `m`.
+- A test can call another test, in the same way as any function of the module.
 
-The compiler refuses a second block.
+The compiler gives an error for each of the following programs. A module cannot have a second block:
 
 ```anti refused
 //! error: a module has at most one `tests` block
@@ -183,7 +197,7 @@ tests
 }
 ```
 
-A block holds functions alone. A type that a test needs stands at module level.
+The block can contain only functions. If a test needs a type, declare it outside the block at module level.
 
 ```anti refused
 //! error: `tests` holds functions and nothing else
@@ -193,7 +207,7 @@ tests
 }
 ```
 
-A test takes no parameter and returns nothing. The same message refuses a test marked `may fail`, since such a function returns an error.
+A test has no parameters and returns nothing:
 
 ```anti refused
 //! error: a `tests` function takes no parameters and returns nothing
@@ -204,6 +218,8 @@ tests
 	}
 }
 ```
+
+A test marked `may fail` gets the same message, because such a function returns an error:
 
 ```anti refused
 //! error: a `tests` function takes no parameters and returns nothing
@@ -225,9 +241,9 @@ tests
 }
 ```
 
-A test of a failing function takes a handler. `let h = half(4) catch fatal;` ends the run with the error when `half` fails.
+To test a function that can fail, handle the error in the test. For example, write `let h = half(4) catch fatal;`. If `half` fails, this prints the error and ends the run.
 
-Code outside the block cannot call into it. The test build accepts the module below, and every other build refuses it, since the test is gone before the checker runs.
+Code outside the block cannot call a test. `anti test` accepts the module below, because there the test exists. Every other build gives an error, because the block is removed before the compiler checks the names.
 
 ```anti refused
 //! error: unknown name `first`
@@ -244,19 +260,23 @@ fn again()
 }
 ```
 
-A block inside a function is a syntax error, "expected an expression", since `tests` is a keyword.
+You cannot write a block inside a function. `tests` is a keyword, so this is a syntax error: "expected an expression".
 
-### How antic builds it
+### How the compiler implements it
 
-A test is an ordinary function of its module, and it lands in the object of the module beside the code it tests. The runner is a second program, one per module. Its `main` calls the tests one after the other in the order of the block. The tests of a module therefore share one process, its main thread and its globals. A test that changes a module-level variable leaves the change for the tests after it.
+The compiler treats a test as an ordinary function of its module. It puts the test in the same object file as the code that it tests. An object file contains the machine code of one module.
 
-- Before each test the runner stores the address and the length of the test's name in two words of the runtime. After the test returns it prints the `ok` line.
-- An `assert` is a compare and a branch. The passing path goes on. The failing path calls `anti_rt_assert_failed` with the text the compiler built, which prints `FAIL <name>` and the trap and calls `abort`.
-- The process ends at that `abort`, so the later tests of the module do not run. `anti test` reads the status of the process and counts the module as failed.
+The runner is a second program, and each module has its own. Its `main` calls the tests one after the other, in the order of the block. So all tests of a module run in one process, in its main thread, and use the same module variables. If a test changes a module variable, the tests after it see the changed value.
 
-The block reaches no build other than `anti test`. The parser turns each of its functions into an ordinary function of the module and marks it as one of the block. Without `--tests` the driver removes those functions before the checker runs, with their `allow` clauses, so no later pass sees a test. With `--tests` it keeps them and makes each one public, so that the runner, a module of its own, calls them by name.
+A run goes as follows:
 
-`anti test` passes `--tests` on every compile of a run. The dev module of the block `purse` holds the test below.
+- Before each test, the runner tells the runtime the name of the test. The runtime is the code that is linked into every Anti program. It stores the address of the name and its length. When the test returns, the runner prints the `ok` line.
+- An `assert` is a comparison and a branch, a jump to one of two places in the code. If the condition is true, the test continues. If it is false, the test calls `anti_rt_assert_failed` with a text that the compiler has prepared. This prints `FAIL <name>` and the message of the assertion, and then calls `abort`, which ends the process.
+- Because the process has ended, the later tests of the module do not run. `anti test` looks at the status of the process and counts the module as failed.
+
+Only `anti test` builds the block. The parser is the part of the compiler that reads the source. It makes an ordinary function of each test and marks it as a part of the block. Without the option `--tests`, the compiler removes the marked functions before it checks the program. It also removes their `allow` clauses, which turn off warnings. So no later step sees a test. With `--tests` it keeps them and makes them public, because the runner is another module and must be able to call them.
+
+`anti test` uses `--tests` each time it calls the compiler. The excerpt below is the test `largest_takes_the_second` of the module `purse`, in a dev build. It is LLVM IR, the form in which antic passes a program to LLVM, the software that makes the machine code.
 
 ```llvm excerpt=purse target=linux-x86_64 mode=dev option=tests
 define hidden void @purse.largest_takes_the_second() #0 {
@@ -277,12 +297,13 @@ b2:
   ret void
 ```
 
-- The test is `purse.largest_takes_the_second`, its module path and its name. `hidden` is the visibility of a function of a dev module that other objects of the program call.
-- `%v0` is the call of `largest`, and `%v2` compares its result with 7.
-- The branch goes to `b2` when the assertion holds and to `b1` when it fails.
-- `b1` passes the text of the assertion and its length, 63 bytes, to `anti_rt_assert_failed`. That function never returns.
+- The function is called `purse.largest_takes_the_second`, which is the path of the module and the name of the test. `hidden` says that the other object files of the program can call the function.
+- `%v0` is the result of the call of `largest`. `%v2` is the result of the comparison with 7.
+- `br` is the branch. It goes to `b2` if the assertion is true, and to `b1` if it is false.
+- `b1` calls `anti_rt_assert_failed` with the text of the assertion and its length, which is 63 bytes. That function never returns, and `unreachable` says so.
+- `b2` returns, so the test has passed.
 
-The runner is Anti source that `anti test` writes, one file per module. The runner of the module `com.example.change` of the next section follows. It is `anti/test/com_example_change.anti` under the work directory.
+The runner is a file with Anti source code that `anti test` writes, one for each module. The file below is the runner of the module `com.example.change` from the next section. Its name is `anti/test/com_example_change.anti`, in the work directory.
 
 ```text
 //! The runner `anti test` wrote for one module.
@@ -308,80 +329,87 @@ fn main() -> int
 }
 ```
 
-The module path of a runner is `anti.test.<module>`, with each dot of the module written as `_`. The compiler refuses a library of a program under the root `anti.`, so the two never clash.
+The module path of a runner is `anti.test.<module>`, where each dot in the name of the module is written as `_`. So a runner never has the same path as a library module of yours. Paths that start with `anti.` are reserved for the libraries of the language. If you write a library with such a path, the compiler gives an error.
 
-`anti_rt_test_running` stores the address and the length of the name in two words of the runtime, under a lock of the runtime that guards the pair. A worker of the test that fails while the runner names the next test then reads one name whole. `anti_rt_trap` takes the same lock to read the pair. With a name set it prints `FAIL <name>` and then the trap to the standard error, and calls `abort`. Without one, in a program that is no runner, it prints the trap alone. A test that returns reaches the `printf` that prints `ok <name>`.
+`anti_rt_test_running` stores the address and the length of the name in the runtime. A lock protects the two together. This is needed because a test can start worker threads, and a worker may still run when its test has returned. If it fails at the moment when the runner stores the next name, it must read that name. Without the lock it could read the address of one name and the length of another.
 
-The mode decides how the runner is built.
+`anti_rt_trap` is the function that stops a program with a message. It takes the same lock to read the name. If there is a name, it prints `FAIL <name>` and then the message to the standard error, and calls `abort`. In a program that is not a runner there is no name, so it prints only the message. If the test returns, the runner calls `printf`, which prints `ok <name>`.
+
+A dev run and a run with `--release` build the runner in different ways:
 
 | | Dev run | Run with `--release` |
 |---|---|---|
-| The module under test | its library file and its object | its library file |
-| The modules it imports | one object per library file, the imports of the imports included | read from their library files |
-| The runner | one object, linked with the objects above | one whole program of the runner and every module it reaches |
-| Assertions and dev checks | on | off |
+| The module that is tested | its library file and its object file | its library file |
+| The modules that it imports | one object file for each library file, also for the modules that those import | read from their library files |
+| The runner | one object file, linked with the object files above | one whole program, built from the runner and every module that it needs |
+| Assertions and the checks of a dev build | on | off |
 
-Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, and `sema_check_test_fn` of `src/antic/sema_stmt.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` is in `src/rt/assert.c`, and `anti_rt_assert_failed` in `src/rt/check.c`.
+In the source of the compiler: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, and `sema_check_test_fn` of `src/antic/sema_stmt.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` is in `src/rt/assert.c`, and `anti_rt_assert_failed` in `src/rt/check.c`.
 
 ### What it costs
 
-A build without `--tests` pays nothing for the block. Compiled once as written and once without its block, the module `purse` gives the same bytes. That holds for the assembly of both modes and for the library file.
+A build without `--tests` contains nothing of the block. You can check this with the module `purse`. Compile it once as it is, and once with its block removed. The results are the same, byte for byte. This is true for the assembly code of a dev build and of a release build, and for the library file.
 
-A test build holds what the excerpt and the runner show.
+A test build contains what you saw in the excerpt and in the runner:
 
-| Cost | Count |
+| Part | What it takes |
 |---|---|
-| Code of a test | one function per test, as for any function of the module |
-| An `assert` of a dev run | one compare, one branch and one text in the read-only data. The call of `anti_rt_assert_failed` runs on the failing path alone |
-| An `assert` of a run with `--release` | nothing. The condition is removed with it |
-| The runner, per test | one call of `anti_rt_test_running`, one call of the test and one `printf` |
-| The runtime | two words, 16 bytes, for the name of the running test, and one lock of the runtime that guards them |
-| Heap allocations of the runner | none of its own. `printf` belongs to the C library |
-| Atomic operations and locks | one take and one release of that lock per test, and one more pair in a failed assertion |
-| Processes | one per module that has a test |
+| The code of a test | one function for each test, as for every function of the module |
+| An `assert` in a dev run | one comparison, one branch and one text in the part of the program that contains constants. `anti_rt_assert_failed` is called only if the assertion fails |
+| An `assert` in a run with `--release` | nothing. The condition is removed too |
+| The runner, for each test | one call of `anti_rt_test_running`, one call of the test and one `printf` |
+| The runtime | two words, together 16 bytes, for the name of the running test, and one lock that protects them |
+| Memory on the heap for the runner | none of its own. `printf` belongs to the C library |
+| Atomic operations and locks | the lock is taken and released once for each test, once after the last test, and once more for a failed assertion |
+| Processes | one for each module that has a test |
 
-The text of an assertion holds the condition or the message and the place. The one of the excerpt is 63 bytes and a terminator.
+The text of an assertion contains the condition or your own message, and the place in the source. In the excerpt it has 63 bytes and one more byte that marks its end.
 
-The work of `anti test` itself, and what it takes from an earlier run, stands under "What it costs" of the [next section](#anti-test).
+The [next section](#anti-test) has its own part "What it costs". It describes the work that `anti test` itself does, and what it uses again from an earlier run.
 
-The forms that check a program differ in where the check runs and what it reaches.
+There are four ways to check a program. They differ in when the check runs and what it can see:
 
-| Form | Runs in | Reaches | Costs the program that ships |
+| Way to check | When it runs | What it can check | What it costs in the program you deliver |
 |---|---|---|---|
-| A `tests` block | `anti test`, one process per module | every private item of its module | nothing |
-| A program with `main` and an expected output | a run of the program, compared by the shell or a runner | what the program prints | nothing beyond the program |
-| `assert(c)` in the code | every dev run of the program | the state at that place | nothing in release, a compare and a branch in dev |
-| `if !c { fail "..."; }` | every run, in every build | the state at that place | a compare and a branch, and an error to handle |
+| A `tests` block | with `anti test`, in one process for each module | everything in its module, also what is private | nothing |
+| A program with `main` and an expected output | when you run the program and compare its output, with the shell or a runner | what the program prints | nothing extra |
+| `assert(c)` in the code | in every dev run of the program | the state at that place | nothing in a release build. A comparison and a branch in a dev build |
+| `if !c { fail "..."; }` | in every run of every build | the state at that place | a comparison and a branch, and an error to handle |
 
-A `tests` block is the form for a function whose result a test computes and compares. Private helpers are in its reach. A run against an expected output is the form for what the program prints, and it tests the build that ships. An `assert` states a fact of the code that every dev run of the program checks, at no cost in release. A condition that the input can break is a `fail`, since a release build drops the assertion.
+How to choose:
 
-### Pitfalls
+- Use a `tests` block for a function that returns a result which a test can compare. It can also test private helper functions.
+- Compare with an expected output to check what the program prints. This tests the build that you deliver.
+- Use `assert` in your code for something that must always be true if the code is right. Every dev run checks it, and a release build pays nothing for it.
+- Use `fail` for a condition that wrong input can break. An `assert` is not enough there, because a release build removes it.
 
-For a Java programmer:
+### What to watch out for
 
-- No annotation marks a test and no reflection finds one. Every function of `tests` is a test, and the runner calls each by its name in the order written.
+If you know Java:
+
+- You do not mark a test with an annotation, and no reflection is used. Every function in `tests` is a test. The runner calls each one by its name, in the order in which you wrote them.
 - A failed assertion ends the process of its module. The later tests of that module do not run.
-- `assert` prints the text of its condition and not the two values. `assert(n == 4)` reports `n == 4`, without what `n` held.
-- A test reaches every private member of its module without a second class in the same package.
+- `assert` prints the text of its condition, but not the values. `assert(n == 4)` reports `n == 4` and does not say what `n` was.
+- A test can use every private member of its module. You do not need a second class in the same package for this.
 
-For a C programmer:
+If you know C:
 
-- A test calls a function that is private to its module without including a source file, since the block is part of the module.
-- An assertion with a call in its condition is a warning, and the page of a test binds the result first. Under `--release` the assertion is gone, as under `NDEBUG`.
-- No test is linked into a program by accident. A build that is not a test build holds none of the code.
-- With `-I`, an import that the command line does not name is found in the library file of an earlier run. That file may be older than its source.
+- A test can call a private function of its module without including a source file, because the block is a part of the module.
+- An assertion that calls a function gives a warning. The tests in this manual therefore store the result first. With `--release` the assertion is removed, as with `NDEBUG` in C.
+- A test cannot get into your program by accident. Only a test build contains its code.
+- With `-I`, you may import a module that you did not name on the command line. It is then read from the library file of an earlier run, and that file may be older than its source.
 
-For a C++ programmer:
+If you know C++:
 
-- No fixture class exists. Two tests share state through a private function that makes it, or through a module-level variable.
-- No `friend` declaration is needed for a private member of a class of the same module.
-- Nothing unwinds when an assertion fails. A `defer` and a `destruct` of the test do not run.
+- There are no fixture classes. If two tests need the same objects, write a private function that makes them, or use a module variable.
+- You need no `friend` declaration to use a private member of a class in the same module.
+- When an assertion fails, the program does not leave its functions one by one. So the `defer` statements and the `destruct` functions of the test do not run.
 
 ## anti test
 
 ### In short
 
-`anti test` runs every test of a project. It prints a line for each test that passed, then the totals. When a test fails it prints the name, the condition and the line.
+`anti test` runs all tests of a project. It prints a line for each test that passed, and then the totals. If a test fails, it prints the name of the test, the condition that was false, and its line.
 
 ```text
 ok com.example.shop.greets
@@ -391,36 +419,36 @@ trap: assertion failed: tax == 11 at com/example/vat.anti:18:10
 anti test: 3 tests in 2 modules, 1 module failed
 ```
 
-The run above is of the function `vat` with `+ 49` in place of `+ 50`. The addresses that stand after the trap are left out here. Go to line 18 of the file, see what the test expects, and correct the code or the test.
+This is the report for the function `vat` from the first section, with a mistake in it: `+ 49` instead of `+ 50`. The addresses that follow after the line with `trap` are left out here. The report tells you to look at line 18 of `vat.anti`. See what the test expects, and then correct the code or the test.
 
-Name one file, as in `anti test src/com/example/vat.anti`, while you work on it. Run all of them before you commit. The exit status is 0 when every module passed, so a script can test it.
+While you work on one file, you can test only that file, as in `anti test src/com/example/vat.anti`. Run all tests before you commit your work. The exit status is 0 if every module passed, so a script can check it.
 
-Cost: one process per module with tests. A run after no change compiles nothing and only runs the tests.
+Cost: one process for each module that has tests. If nothing has changed since the last run, nothing is compiled, and `anti test` only runs the tests.
 
 ### The command
 
-In the directory of a project, `anti test` tests every module of the source directory that declares a test. With files on the command line it tests those modules alone. It still checks every module of the project, so an error in another file ends the run.
+In the directory of a project, `anti test` tests every module of the source directory that has a test. If you name files on the command line, it tests only those modules. It still checks every module of the project, so an error in another file stops the run.
 
 ```sh
 anti test
 anti test src/com/example/purse.anti
 ```
 
-| Argument | Meaning |
+| Argument | What it means |
 |---|---|
-| `<file.anti>...` | the modules of the run. Outside a project a run without a file ends with status 2 |
-| `--release` | builds each runner as a whole program with the assertions, the dev checks and the memory checks off |
-| `--no-memory-checks` | builds every module without the memory checks, which a dev run has |
-| `--memory-checks` | names the default of a dev run. With `--release` it is refused |
-| `-I <dir>` | a root, for files outside a project. The module path of a file is its path under the root, so `src/com/example/purse.anti` under `-I src` is `com.example.purse` |
-| `--work <dir>` | the directory of the files of the run, `build/tests` by default |
-| `--runtime <dir>` | the runtime archive, for a build of Anti itself |
+| `<file.anti>...` | the modules to test. Outside a project you must name a file, or the run ends with status 2 |
+| `--release` | builds each runner as a whole program. The assertions, the checks of a dev build and the memory checks are off |
+| `--no-memory-checks` | builds every module without the memory checks, which are normally on in a dev run |
+| `--memory-checks` | turns the memory checks on, which is already the default in a dev run. You cannot combine it with `--release` |
+| `-I <dir>` | a root directory of the source, for files outside a project. The module path of a file is its path below this root. With `-I src`, the file `src/com/example/purse.anti` is the module `com.example.purse` |
+| `--work <dir>` | the directory for the files that the run makes, `build/tests` by default |
+| `--runtime <dir>` | the directory with the runtime and the tools that Anti uses. You need this only if you build Anti itself |
 
-A module that imports another module of the project finds it, whether the command line names it or not. With `-I` the run looks for a library file under the roots and the work directory alone, so it names every module it needs. The work directory keeps the library files of earlier runs.
+A module may import another module of the project. In a project that always works, whether or not you name the other module on the command line. With `-I` it is different. The run then looks for library files only below the roots and in the work directory. So you must name every module that is needed. The work directory keeps the library files of earlier runs.
 
 ### A failed assertion
 
-The module `src/com/example/change.anti` holds three tests, and the second one states a wrong result.
+The module `src/com/example/change.anti` has three tests. The second one expects a wrong result: 7 divided by 2 is 3 for whole numbers, and not 4.
 
 ```anti
 fn coins(amount: int, coin: int) -> int
@@ -454,14 +482,14 @@ tests
 anti test src/com/example/change.anti
 ```
 
-The standard output of the run holds two lines.
+The run writes two lines to the standard output.
 
 ```text
 ok com.example.change.ten_is_two_fives
 anti test: 3 tests in 1 modules, 1 module failed
 ```
 
-The standard error holds three lines, and the frames of the stack stand between the second and the third.
+It writes three lines to the standard error. Between the second and the third line are the stack frames, which are left out here. A stack frame shows a function that was running, and where it was called.
 
 ```text
 FAIL com.example.change.seven_is_three_twos
@@ -469,9 +497,11 @@ trap: assertion failed: n == 4 at com/example/change.anti:17:10
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/change.runner ended by signal 6
 ```
 
-The first line names the test and the second the condition and its place. The file is the path under the root. The third line reports the `abort` of the runner. The third test did not run. The totals count the tests the modules declare, three here, and not the tests that ran.
+The first line gives the name of the test. The second line gives the condition and its place in the source. The file name is the path below the root of the source. The third line says that the runner was ended by `abort`, which is signal 6.
 
-A run of two modules starts one process per module, so the failure of one module leaves the tests of the other running. The run below reports the failure of `change` and all three tests of `purse`.
+The third test did not run, because it is in the same module. The totals count the tests that the modules contain, which is three, and not the tests that ran.
+
+If you test two modules, each one gets its own process. If one module fails, the tests of the other still run. The run below reports the failure in `change`, and all three tests of `purse`.
 
 ```sh
 anti test src/com/example/change.anti src/com/example/purse.anti
@@ -481,9 +511,9 @@ anti test src/com/example/change.anti src/com/example/purse.anti
 anti test: 6 tests in 2 modules, 1 module failed
 ```
 
-### Other ends of a test
+### Other ways a test can fail
 
-A trap of a dev check and an error that reaches `fatal` end a module as a failed assertion does. The module `src/com/example/shelf.anti` shows both.
+A module can also fail without a false `assert`. This happens when a check of the dev build finds a mistake, or when an error reaches `catch fatal`. The module `src/com/example/shelf.anti` shows both.
 
 ```anti
 import anti.lang;
@@ -518,7 +548,7 @@ tests
 }
 ```
 
-The dev run stops at the bounds check of `pick`. The standard error names the test first, as for an assertion. The frames stand after the trap again.
+`fourth_of_three` reads the element with index 3 from an array of three elements. The dev run stops at the bounds check in `pick`, which finds that this index does not exist. The standard error gives the name of the test first, as for an assertion. The stack frames after the second line are left out again.
 
 ```text
 FAIL com.example.shelf.fourth_of_three
@@ -526,18 +556,18 @@ trap: index out of bounds: index 3, length 3 at com/example/shelf.anti:5:15
 anti: ./build/macos-arm64/dev-memory-checks/obj/com/example/shelf.runner ended by signal 6
 ```
 
-With `half(3)` in the first test, the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run adds the frames of the stack trace, one line per call with its function. The runner exits with a status other than 0, and the module counts as failed.
+Now suppose that the first test calls `half(3)`. The function then fails, and the error reaches `fatal`. The run prints the text of the error, `odd`. A dev run also prints the stack trace, with one line for each call and the name of its function. The runner ends with a status other than 0, so the module counts as failed.
 
-| End of a test | Standard error of a dev run | Later tests of the module |
+| How the test ends | What a dev run writes to the standard error | Later tests of the module |
 |---|---|---|
 | It returns | nothing | run |
-| A failed `assert` | `FAIL <module>.<test>`, then the trap and its frames with their functions | do not run |
-| A trap of a dev check | the same | do not run |
-| An error that reaches `fatal` | the text of the error, then its frames with their functions | do not run |
+| An `assert` fails | `FAIL <module>.<test>`, then the message and the stack frames with their functions | do not run |
+| A check of the dev build fails | the same | do not run |
+| An error reaches `fatal` | the text of the error, then the stack frames with their functions | do not run |
 
 ### Runs with --release
 
-`anti test --release` builds each runner as a whole program and drops the assertions and the dev checks. Both modules above pass.
+`anti test --release` builds each runner as a whole program, without assertions and without the checks of a dev build. Both modules above now pass, although each of them has a test that fails in a dev run.
 
 ```sh
 anti test --release src/com/example/change.anti src/com/example/shelf.anti
@@ -552,38 +582,40 @@ ok com.example.shelf.fourth_of_three
 anti test: 5 tests in 2 modules, 0 modules failed
 ```
 
-`seven_is_three_twos` passes because its assertion is removed. `fourth_of_three` reads the word after its array, since the bounds check is removed as well. A release run therefore shows that the optimized code of every test runs to its end, and it checks no assertion. An error that reaches `fatal` still fails the module.
+`seven_is_three_twos` passes because its assertion has been removed. `fourth_of_three` passes because its bounds check and its assertion have been removed. It now reads the memory behind its array.
+
+So what is a run with `--release` good for? It shows that the optimized code of every test runs to its end. It does not check any assertion. An error that reaches `fatal` still makes the module fail.
 
 ### What it costs
 
-The counts are for a project of two modules on macos-arm64, each with tests. Both reach four modules of the standard library.
+The first table shows how often the LLVM tools run. `llc` makes an object file, `opt` optimizes a whole program, and `lld` links a program. The numbers are for a project on macos-arm64. It has two modules with tests, and together they use four modules of the standard library.
 
-| Run | Runs of the LLVM tools |
+| Run | How often the LLVM tools run |
 |---|---|
-| The first run | `llc` once per module, once per module of the standard library and once per runner, 8 in all. `lld` once per runner |
-| A run after no change | none |
-| After a comment at the end of a line | `llc` once, for the object of that module |
-| After a comment on a line of its own | the same runs as after a change of the code, since the lines behind it move |
-| After a change of the code of a module that no other imports | `llc` for the module and its runner. `lld` once |
-| After a change of the code of a module that the other imports | `llc` for both modules and both runners. `lld` twice |
-| The first run with `--release` | `opt` and `lld` once per runner, each over a whole program |
+| The first run | `llc` once for each module, once for each module of the standard library and once for each runner, 8 times in total. `lld` once for each runner |
+| A run without any change | never |
+| After a changed comment at the end of a line | `llc` once, for the object file of that module |
+| After a changed comment on a line of its own | the same as after a change of the code, because the lines below it move |
+| After a change in the code of a module that no other module imports | `llc` for the module and for its runner. `lld` once |
+| After a change in the code of a module that the other one imports | `llc` for both modules and both runners. `lld` twice |
+| The first run with `--release` | `opt` and `lld` once for each runner, each time for a whole program |
 
-| Cost | Count |
+| Part | What it takes |
 |---|---|
-| Processes | one runner per module with tests, one after the other. The tests run in every call of `anti test`, changed or not |
-| Files | the library files, objects and runners stand in `obj/` of the build. That is `build/<target>/dev-memory-checks/obj/` for a dev run. The sources of the runners stand in `build/tests` |
-| Shared with `anti run` | the objects of the standard library, and of a module that the run does not test. A module under test has an object of its own, since that one holds its tests |
+| Processes | one runner for each module with tests, one after the other. The tests run every time you call `anti test`, even if nothing changed |
+| Files | the library files, object files and runners are in the directory `obj/` of the build. For a dev run that is `build/<target>/dev-memory-checks/obj/`. The source files of the runners are in `build/tests` |
+| Shared with `anti run` | the object files of the standard library, and of the modules that the run does not test. A module that is tested has its own object file, because that one contains its tests |
 | Files outside a project | everything is compiled again on each run, into the work directory |
 
-`anti run` shows that a program works for one input that you type. `anti test` shows it for every case you wrote down, on each change. A run with `--release` checks no assertion, so it adds to a dev run and never replaces it.
+`anti run` shows that your program works for the one input that you type. `anti test` checks every case that you have written down, each time you change something. A run with `--release` checks no assertion. Use it in addition to a dev run, and never instead of one.
 
-Where it lives: `test_command` of `src/anti/main.c` reads the command line, and `test_run` of `src/anti/test.c` drives the run. `unit_read` of `src/anti/units.c` gives each file its module path through `modpath_of_source` of `src/antic/modpath.c`.
+In the source of the compiler: `test_command` of `src/anti/main.c` reads the command line, and `test_run` of `src/anti/test.c` controls the run. `unit_read` of `src/anti/units.c` finds the module path of each file with `modpath_of_source` of `src/antic/modpath.c`.
 
 ## Expected output
 
 ### In short
 
-Compare a text with `==`, as you compare a number. A function that prints gives its text to nobody, so split it. Let one function make the text and another print it, and test the first.
+You compare a text with `==`, in the same way as a number. But a function that prints its text does not return it, so a test cannot compare it. Split such a function in two: one function makes the text, and another one prints it. Then test the first one.
 
 ```anti tested
 //! name: receipt
@@ -618,15 +650,15 @@ ok receipt.cents_have_two_digits
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-`:<8` fills the name up to eight places, `:>4` sets the euros to the right, and `:02` writes two digits. The test counts the blanks as well.
+`line` makes the text of one line on a receipt, and `print_line` prints it. In the format, `:<8` fills the name with spaces to eight characters. `:>4` puts the euros at the right side of a space of four characters, and `:02` writes the cents with two digits. The test compares the complete text, including the spaces.
 
-Compare the output of the whole program with a file when the order of the lines matters. Do the same to test the build that you deliver.
+If the order of the printed lines matters, compare the output of the whole program with a file. Do the same if you want to test the program that you deliver.
 
-Cost: a comparison of two texts is a call that compares their bytes. The text that `text.format` makes is one heap block, which the test deletes.
+Cost: to compare two texts, the program calls a function that compares their bytes. The text that `text.format` makes is one block on the heap, which the test deletes.
 
 ### Texts and programs
 
-`anti test` compares no output. A test states an expected value with `assert`, and a text is a value. `==` on two `str` compares their bytes.
+`anti test` itself does not compare any output. A test says what it expects with `assert`, and it can do that for a text as for any other value. `==` between two `str` values compares their bytes.
 
 ```anti tested
 //! name: labels
@@ -653,7 +685,7 @@ ok labels.label_of_ten_is_light
 anti test: 1 tests in 1 modules, 0 modules failed
 ```
 
-The test of a function that prints is a run of the program. `anti run` writes the standard output of the program and nothing else to its own standard output, so a shell compares it with a file.
+To test a function that prints, run the program and compare its output. `anti run` writes only the output of your program to the standard output, and nothing of its own. So you can save it in a file and compare that with a file that contains the expected output.
 
 ```sh
 anti run > out.txt
@@ -664,17 +696,26 @@ cmp out.txt expected.txt
 
 ### In short
 
-A test also finds memory mistakes, without a line of code for it. `anti test` reports a heap block that was lost, used after its end, freed twice or read past its end. A test that gives the right answer and loses memory fails its module.
+A test also finds memory mistakes, and you do not have to write any code for that. `anti test` finds a block of memory on the heap that was:
 
-A report names the function and the line of the `alloc`. Read it from the top, and look for the first line that is yours. The usual repair is a `defer delete(x);` right after the line that made the block, in the test or in the code.
+- never freed
+- used after it was freed
+- freed twice
+- read past its end
 
-Leave the checks on. Turn them off with `--no-memory-checks` to see whether a slow test is slow because of them.
+If a test gives the right answer but forgets to free memory, its module fails.
 
-Cost: a call before every load, store and copy through a pointer, and the allocator of AddressSanitizer behind `alloc` and `delete`, in the test build alone. [Chapter 12]({{% relref "12-memory#--memory-checks" %}}) has the counts. The program that you deliver has none of it.
+The report gives the function and the line of the `alloc` that made the block. Read the report from the top, and look for the first line that is in your own code. You usually repair the mistake by writing `defer delete(x);` directly after the line that made the block. That line can be in the test or in the code that it tests.
 
-### A lost block
+Leave the memory checks on. If a test is slow, you can use `--no-memory-checks` to find out whether the checks are the reason.
 
-`anti test` compiles every module of the run with the memory checks of [chapter 12]({{% relref "12-memory" %}}) and with the lines of `-g`. Each runner then reports a use after free, a double free, an access outside a heap block and, at its exit, the blocks it lost. The module `src/com/example/squares.anti` loses one block.
+Cost: before every load, store and copy through a pointer, the program calls a check. `alloc` and `delete` use the allocator of AddressSanitizer, a tool that finds memory mistakes. This is only so in the test build. The program that you deliver has none of it. [Chapter 12]({{% relref "12-memory#--memory-checks" %}}) has the numbers.
+
+### Memory that is never freed
+
+`anti test` compiles every module of the run with the memory checks of [chapter 12]({{% relref "12-memory" %}}). It also adds the line numbers that the option `-g` gives. Each runner then reports a block that is used after it is freed, a block that is freed twice, and an access outside a block. When the runner ends, it also reports the blocks that were never freed.
+
+The module `src/com/example/squares.anti` forgets to free one block. The function `squares` returns memory on the heap, and the first test does not delete it.
 
 ```anti
 import anti.io;
@@ -707,7 +748,7 @@ tests
 }
 ```
 
-The run prints both `ok` lines, and the totals name one failed module. With `--no-memory-checks` both tests pass and the run exits with 0.
+Both tests get the right answer, so the run prints two `ok` lines. The totals still say that one module failed. With `--no-memory-checks`, both tests pass and the run ends with status 0.
 
 ```sh
 anti test src/com/example/squares.anti
@@ -719,7 +760,7 @@ ok com.example.squares.first_square_is_zero
 anti test: 2 tests in 1 modules, 1 module failed
 ```
 
-The standard error holds the report of the leak checker. The addresses differ from run to run, and the page leaves out the frames of the allocator, the runtime and the system.
+The standard error contains the report about the lost memory. The addresses in it differ from run to run. The stack frames of the allocator, the runtime and the operating system are left out here.
 
 ```text
 ==75990==ERROR: LeakSanitizer: detected memory leaks
@@ -732,16 +773,20 @@ Direct leak of 32 byte(s) in 1 object(s) allocated from:
 SUMMARY: AddressSanitizer: 32 byte(s) leaked in 1 allocation(s).
 ```
 
-The report comes at the exit of the runner, after every test of the module. It carries no `FAIL` line. The frames name the test: frame 3 is `last_square_is_nine` at the line of its call of `squares`, and frame 2 is the `alloc`. Frame 4 is the runner.
+The lost block has 32 bytes, which is four numbers of 8 bytes. The lines that start with `#` are the stack frames at the moment when the block was made:
 
-### Rules of a checked run
+- Frame 2 is the line in `squares` with the `alloc`.
+- Frame 3 is the test `last_square_is_nine`, at the line where it calls `squares`. So this is the test that must delete the block.
+- Frame 4 is the runner.
 
-The facts of a checked run follow.
+This report comes when the runner ends, after all tests of the module. That is why it has no line with `FAIL`.
 
-- A use after free and a double free end the runner at the access. The report holds the frames of the access, of the `delete` and of the `alloc`. The later tests of the module do not run.
-- The leak check runs once per runner, so it reports the leaks of all tests of a module together.
+### What the memory checks do in a test run
+
+- If a test uses a block after it is freed, or frees it twice, the runner stops at that place. The report contains the stack frames of the access, of the `delete` and of the `alloc`. The later tests of the module do not run.
+- The check for memory that was never freed runs once for each runner. So it reports the lost blocks of all tests of a module together.
 - `anti test --release` runs the optimized code without the memory checks.
-- A dev run keeps its bounds checks and its assertions beside the memory checks.
-- The limits of the checks hold: antic refuses them for windows-arm64, where a run needs `--no-memory-checks`, and the Windows runtime reports no leaks. [Chapter 12]({{% relref "12-memory" %}}) gives their cost.
+- A dev run has its bounds checks and assertions as well as the memory checks.
+- The memory checks have limits. antic does not accept them for windows-arm64, so a run there needs `--no-memory-checks`. The runtime for Windows does not report memory that was never freed. [Chapter 12]({{% relref "12-memory" %}}) says what the checks cost.
 
-Where it lives: `base_options` of `src/anti/test.c` sets the option and `-g` for every compile, and `run_unit` runs the program through `memreport_run` of `src/anti/memreport.c`. The instrumentation is in `src/antic/memcheck.c`.
+In the source of the compiler: `base_options` of `src/anti/test.c` sets the option and `-g` each time it calls the compiler. `run_unit` runs the program through `memreport_run` of `src/anti/memreport.c`. The code that adds the checks to a program is in `src/antic/memcheck.c`.
