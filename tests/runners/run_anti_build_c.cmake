@@ -612,7 +612,7 @@ elseif(CASE STREQUAL "guide")
     # command and what it prints are those of the section "C code of your own
     # project".
     file(READ "${GUIDE}" page)
-    string(FIND "${page}" "\n## C code of your own project\n" start)
+    string(FIND "${page}" "\n## C code in your own project\n" start)
     if(start EQUAL -1)
         message(FATAL_ERROR "${GUIDE} has no section on C code")
     endif()
