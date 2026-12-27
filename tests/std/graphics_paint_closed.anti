@@ -1,7 +1,9 @@
 //! A `paint` that closes its window and never returns, on hidden windows of
-//! raylib, which the suite opens on the screen of the Mac alone. The next
-//! window has its own size and the usual blending, and an image painted there
-//! ends with the program, which ends inside that `paint`.
+//! raylib, which the suite opens on the screen of the Mac alone. The program
+//! opens another window inside it and draws there, and then ends inside two
+//! paints of that window, with its images still there. raylib starts each
+//! window afresh, so its size and its blending do not show whether the module
+//! turned back from the image of the first one.
 // [LIB-36]
 import anti.c;
 import anti.graphics.{Color, Rect, Texture, xy};

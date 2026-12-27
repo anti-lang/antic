@@ -1,5 +1,7 @@
 exit 0
 a size inside a paint is one of the window: true
+and of the window that shrank before it: true
+an image that is too large fails true and leaves nothing true
 the image has the pixels of its place: true
 a scene: 0 pixels differ, something is drawn true
 four quarters: 0 pixels differ, something is drawn true

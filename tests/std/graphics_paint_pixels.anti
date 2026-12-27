@@ -96,6 +96,23 @@ fn new_image() -> Texture
 	return t;
 }
 
+// Ask for an image that no display takes, and give whether it failed.
+fn too_large() -> bool
+{
+	Texture.make(40.0, 0.01) catch {
+		return true;
+	};
+	return false;
+}
+
+// The number that the next framebuffer gets, which is the first free one.
+fn next_framebuffer() -> int
+{
+	let id = rl.rlLoadFramebuffer();
+	rl.rlUnloadFramebuffer(id);
+	return id as int;
+}
+
 // Compare what `f` shows in three pairs of squares.
 fn compare_pairs(f: Canvas, a: str, b: str, last: str)
 {
@@ -142,6 +159,17 @@ fn main(args: []str) -> int
 		line(f"a size inside a paint is one of the window: {same.sprite().width == early.sprite().width}");
 		same.unload();
 	});
+	// The size of the window as it is when the paint starts.
+	rl.SetWindowSize(400, 320);
+	early.paint(fn(c) {
+		let small = new_image();
+		line(f"and of the window that shrank before it: {2 * small.sprite().width == early.sprite().width}");
+		small.unload();
+	});
+	rl.SetWindowSize(800, 640);
+	let free = next_framebuffer();
+	let refused = too_large();
+	line(f"an image that is too large fails {refused} and leaves nothing {next_framebuffer() == free}");
 	let four = new_image();
 	four.paint(quarters);
 	let empty = new_image();
@@ -201,8 +229,11 @@ fn main(args: []str) -> int
 			outer.paint(fn(c) {
 				c.rect(part(0.0, 0.0, 0.5, 1.0), HALF_RED);
 				inner.paint(quarters);
-				// raylib binds the window for either.
+				// raylib binds the window for either, and for an image that fails.
 				new_image().unload();
+				c.rect(part(0.0, 0.9, 0.1, 0.1), HALF_BLUE);
+				rl.rlDrawRenderBatchActive();
+				too_large();
 				c.circle(xy(0.5, 0.5), 0.4, HALF_BLUE);
 				c.texture(inner, xy(0.5, 0.0), 0.5, HALF_WHITE);
 				c.rect(part(0.8, 0.8, 0.2, 0.2), HALF_RED);
@@ -210,6 +241,7 @@ fn main(args: []str) -> int
 			f.texture(outer, xy(0.25, 0.0), SIDE, WHITE);
 			let d = square_at(f, xy(0.25, 0.5));
 			d.rect(part(0.0, 0.0, 0.5, 1.0), HALF_RED);
+			d.rect(part(0.0, 0.9, 0.1, 0.1), HALF_BLUE);
 			d.circle(xy(0.5, 0.5), 0.4, HALF_BLUE);
 			d.rect(part(0.5, 0.0, 0.25, 0.25), Color { r: 230, g: 41, b: 55, a: 128 });
 			d.rect(part(0.75, 0.0, 0.25, 0.25), Color { r: 0, g: 0, b: 255, a: 64 });
