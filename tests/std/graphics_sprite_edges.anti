@@ -1,0 +1,149 @@
+//! The edges of sprites of an image file in a window with `msaa`, on a hidden
+//! window of raylib, which the suite opens on the screen of the Mac alone. The
+//! sheet holds a red cell beside a blue one. The program turns the red cell and
+//! counts the pixels with blue in them. It counts the draw calls of a run of
+//! sprites, compares shapes and a text with those of raylib's own shader, and
+//! draws a sprite with a shader of its own.
+// [LIB-35] [LIB-36]
+import anti.c;
+import anti.graphics.{Canvas, Color, Rect, Texture, WHITE, xy};
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+const CELL: int = 64;
+
+// Every pixel green.
+const GREEN: str = "#version 330\nout vec4 finalColor;\nvoid main()\n{\n\tfinalColor = vec4(0.0, 1.0, 0.0, 1.0);\n}\n";
+
+fn save_sheet(name: str)
+{
+	let red = rl.Color { r: 255, g: 0, b: 0, a: 255 };
+	let blue = rl.Color { r: 0, g: 0, b: 255, a: 255 };
+	let sheet = rl.GenImageColor((2 * CELL) as c.int, CELL as c.int, red);
+	rl.ImageDrawRectangle(&sheet, CELL as c.int, 0, CELL as c.int, CELL as c.int, blue);
+	rl.ExportImage(sheet, name.ptr);
+	rl.UnloadImage(sheet);
+}
+
+fn screen() -> rl.Image
+{
+	rl.rlDrawRenderBatchActive();
+	return rl.LoadImageFromScreen();
+}
+
+// The pixels with blue around the red cell, turned by several angles.
+fn blue(f: Canvas, sheet: Texture) -> int
+{
+	let found = 0;
+	for i in 0..8 {
+		f.clear(graphics.BLACK);
+		let c = f.move(0.5 + 0.3 * f.pixel, 0.4 + 0.4 * f.pixel).turn(i as f32 * 11.0 + 0.5);
+		c.sprite(sheet.frame(0, 2, 1), xy(0.0, 0.0), CELL as f32 * f.pixel, WHITE);
+		let s = screen();
+		for y in 0..s.height as int {
+			for x in 0..s.width as int {
+				if rl.GetImageColor(s, x as c.int, y as c.int).b as int > 2 {
+					found += 1;
+				}
+			}
+		}
+		rl.UnloadImage(s);
+	}
+	return found;
+}
+
+// Shapes of every edge, and a text and a sprite on whole pixels.
+fn scene(f: Canvas, sheet: Texture)
+{
+	let half = Color { r: 90, g: 40, b: 200, a: 128 };
+	f.clear(graphics.SKYBLUE);
+	f.circle(xy(0.313, 0.327), 0.21, half);
+	f.move(0.61, 0.13).turn(23.0).square(half);
+	f.line(xy(0.07, 0.9), xy(0.93, 0.71), 0.013, graphics.MAROON);
+	f.rect_gradient_v(Rect { x: 0.111, y: 0.555, width: 0.333, height: 0.222 }, half, WHITE);
+	let left = xy(f.bounds.x + 20.0 * f.pixel, f.bounds.y + 30.0 * f.pixel);
+	f.text(left, 40.0 * f.pixel, "Score 42", graphics.BLACK);
+	f.sprite(sheet.sprite(), xy(left.x, left.y + 60.0 * f.pixel), 2.0 * CELL as f32 * f.pixel,
+		WHITE);
+}
+
+fn same(a: rl.Image, b: rl.Image) -> bool
+{
+	let count = 4 * a.width as int * a.height as int;
+	let p = []byte { ptr: a.data, len: count };
+	let q = []byte { ptr: b.data, len: count };
+	for i in 0..count {
+		if p[i] != q[i] {
+			return false;
+		}
+	}
+	return true;
+}
+
+fn main() -> int
+{
+	// raylib writes its log to the standard output.
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	save_sheet("graphics_sprite_edges.png");
+	let w = graphics.Window { width: 400, height: 320 };
+	w.start("Edges") catch fatal;
+	let sheet = Texture.load("graphics_sprite_edges.png") catch fatal;
+	let own = rl.LoadShaderFromMemory(none, GREEN.ptr);
+	let batch = rl.rlLoadRenderBatch(1, 8192);
+	let n = 0;
+	for f in w.frames() {
+		n += 1;
+		if n == 1 {
+			line(f"blue beside a turned cell: {blue(f, sheet)}");
+			let t = Texture.make(0.1, 0.1) catch fatal;
+			t.paint(fn(c) {
+				c.sprite(sheet.sprite(), xy(0.0, 0.0), 1.0, WHITE);
+			});
+			f.texture(t, xy(0.0, 0.0), 0.1, WHITE);
+			line(f"after a painted image: {blue(f, sheet)}");
+			t.unload();
+			rl.rlSetRenderBatchActive(&batch);
+			for i in 0..1000 {
+				f.move(0.5, 0.5).turn(i as f32).sprite(sheet.frame(i % 2, 2, 1), xy(0.0, 0.0),
+					0.1, WHITE);
+			}
+			let calls = []rl.rlDrawCall { ptr: batch.draws, len: 1 };
+			line(f"1000 sprites: {batch.drawCounter as int} draw call of {calls[0].vertexCount as int} corners");
+			rl.rlSetRenderBatchActive(none);
+			// A shader of the program reaches a sprite.
+			f.clear(graphics.BLACK);
+			rl.BeginShaderMode(own);
+			f.sprite(sheet.frame(0, 2, 1), xy(0.5, 0.5), 0.2, WHITE);
+			rl.EndShaderMode();
+			let s = screen();
+			let got = rl.GetImageColor(s, ((0.6 - f.bounds.x) / f.pixel) as c.int,
+				((0.6 - f.bounds.y) / f.pixel) as c.int);
+			line(f"a sprite with a shader of the program: {got.r as int} {got.g as int} {got.b as int}");
+			rl.UnloadImage(s);
+		} else {
+			scene(f, sheet);
+			let ours = screen();
+			// raylib's own shader draws from here to the end of the frame.
+			rl.EndShaderMode();
+			scene(f, sheet);
+			let theirs = screen();
+			line(f"shapes, a text and a sprite as raylib draws them: {same(ours, theirs)}");
+			line(f"blue with the shader of raylib: {blue(f, sheet) > 0}");
+			rl.UnloadImage(ours);
+			rl.UnloadImage(theirs);
+			break;
+		}
+	}
+	rl.rlUnloadRenderBatch(batch);
+	rl.UnloadShader(own);
+	w.close();
+	return 0;
+}

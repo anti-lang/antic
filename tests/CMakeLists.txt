@@ -1316,6 +1316,11 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_sprite_pixels.anti"
         TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The edges of a turned cell of a sheet under `msaa`, and its draw calls.
+    antic_program_test(std_graphics_sprite_edges
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_sprite_edges.anti"
+        TIMEOUT ${antic_window_limit}
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The pixels of images that a program paints, in the pixels of the screen
     # and in its points, and a paint that closes its window.
     foreach(scale pixels points)
@@ -1330,7 +1335,7 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_smooth.anti"
         TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
-    # A display that takes no shader of the module.
+    # A display that takes neither shader of the module.
     antic_program_test(std_graphics_no_shader
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_no_shader.anti"
         LIBRARY "${antic_opened}" "${antic_opened_root}"

@@ -1,8 +1,8 @@
-//! A painted image on a display that does not take the shader of the module, on
-//! a hidden window of raylib, which the suite opens on the screen of the Mac
-//! alone. `graphics` is a copy of `src/std/anti/graphics.anti` whose shader
-//! names a version that no display has, as `tests/CMakeLists.txt` writes it.
-//! The image is then drawn with raylib's own shader, and so is what follows it.
+//! A painted image, a shape and a sprite on a display that takes neither shader
+//! of the module, on a hidden window of raylib, which the suite opens on the
+//! screen of the Mac alone. `graphics` is a copy of
+//! `src/std/anti/graphics.anti` whose shaders name a version that no display
+//! has, as `tests/CMakeLists.txt` writes it. raylib's own shader draws then.
 // [LIB-36]
 import anti.c;
 import anti.io;
@@ -27,13 +27,18 @@ fn main() -> int
 	t.paint(fn(c) {
 		c.clear(graphics.RED);
 	});
+	let file = rl.GenImageColor(2, 2, rl.Color { r: 10, g: 20, b: 30, a: 255 });
+	rl.ExportImage(file, "graphics_no_shader.png".ptr);
+	rl.UnloadImage(file);
+	let loaded = Texture.load("graphics_no_shader.png") catch fatal;
 	for f in w.frames() {
 		f.clear(graphics.BLACK);
 		f.texture(t, xy(0.0, 0.0), 0.5, WHITE);
 		f.rect(Rect { x: 0.5, y: 0.5, width: 0.5, height: 0.5 }, graphics.GOLD);
+		f.sprite(loaded.sprite(), xy(0.5, 0.0), 0.5, WHITE);
 		rl.rlDrawRenderBatchActive();
 		let screen = rl.LoadImageFromScreen();
-		for at in [xy(0.25, 0.25), xy(0.75, 0.75)] {
+		for at in [xy(0.25, 0.25), xy(0.75, 0.75), xy(0.75, 0.25)] {
 			let got = rl.GetImageColor(screen, ((at.x - f.bounds.x) / f.pixel) as c.int,
 				((at.y - f.bounds.y) / f.pixel) as c.int);
 			line(f"{got.r as int} {got.g as int} {got.b as int}");

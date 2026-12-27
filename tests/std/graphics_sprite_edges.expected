@@ -1,0 +1,7 @@
+exit 0
+blue beside a turned cell: 0
+after a painted image: 0
+1000 sprites: 1 draw call of 4000 corners
+a sprite with a shader of the program: 0 255 0
+shapes, a text and a sprite as raylib draws them: true
+blue with the shader of raylib: true

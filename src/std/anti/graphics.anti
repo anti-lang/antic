@@ -871,6 +871,9 @@ class WindowState
 	/// its `part`.
 	clamping: ?rl.Shader = none,
 	clamp_at: c.int = -1,
+	/// The shader of `INSIDE`, where the program asked for `msaa` and the
+	/// display takes it.
+	inside: ?rl.Shader = none,
 	words: FrameText = FrameText { },
 	link: WindowLink = WindowLink { },
 
@@ -890,6 +893,16 @@ class WindowState
 				self.height = side(height, MONITOR_HEIGHT);
 			}
 			return;
+		}
+		if (self.flags & rl.ConfigFlags.FLAG_MSAA_4X_HINT as u32) != 0 {
+			let shader = rl.LoadShaderFromMemory(INSIDE_CORNERS.ptr, INSIDE.ptr);
+			// raylib gives 0 for a shader that the display does not take, which
+			// would draw nothing. Its own shader then stays.
+			if shader.id != 0 {
+				self.inside = shader;
+			} else {
+				rl.UnloadShader(shader);
+			}
 		}
 		// DESIGN: raylib keeps the address of the title past CloseWindow, so
 		// the copy stays until the next title takes its place.
@@ -962,9 +975,25 @@ class WindowState
 		let size = self.aim();
 		if self.record == none {
 			rl.BeginMode2D(self.camera);
+			if self.inside != none {
+				self.shade();
+			}
 		}
 		self.zoom = self.camera.zoom;
 		return self.canvas(size);
+	}
+
+	/// Give raylib the shader of a frame, or its own outside one. It costs a
+	/// draw call where another one is on, and nothing otherwise.
+	fn shade(self)
+	{
+		if let shader = self.inside {
+			if self.drawing {
+				rl.BeginShaderMode(shader);
+				return;
+			}
+		}
+		rl.EndShaderMode();
 	}
 
 	/// The canvas of what the program draws on, which has `size` pixels.
@@ -1091,6 +1120,9 @@ class WindowState
 			}
 			if self.drawing {
 				rl.EndMode2D();
+				if self.inside != none {
+					rl.EndShaderMode();
+				}
 				rl.EndDrawing();
 			}
 		}
@@ -1162,6 +1194,9 @@ fn end_window(value: ?*byte)
 		rl.SetWindowOpacity(0.0);
 		clear_flags(CLEARED & ~own);
 		if let shader = state.clamping {
+			rl.UnloadShader(shader);
+		}
+		if let shader = state.inside {
 			rl.UnloadShader(shader);
 		}
 		rl.CloseWindow();
@@ -1687,6 +1722,28 @@ pub struct Canvas
 	}
 }
 
+/// The shader that draws a frame of a window with `msaa`: that of raylib, with
+/// each place in an image taken `centroid`, inside the shape. `INSIDE_CORNERS`
+/// is its part for the corners.
+///
+/// DESIGN: under `msaa` a pixel is drawn where one of its four samples lies in
+/// the shape, and raylib's shader reads the image at the middle of the pixel.
+/// At a turned edge the middle can lie outside, which reads the cell beside the
+/// one that is drawn. A cell 64 pixels wide showed 46 pixels of its neighbour
+/// on average over 90 angles and 58 at most, and shows none with `centroid`.
+///
+/// The shader is on for the whole frame. A uniform for each part, as
+/// `CLAMP_TO_PART` has, would need a draw call for each sprite, and 1000
+/// sprites of one sheet stay one. A shader for sprites alone would take the
+/// place of one that the program set, since raylib does not tell which is on.
+/// Shapes, and texts and sprites on whole pixels, stay as they were. The
+/// default font of raylib changes where its pixels fall between those of the
+/// screen: against the mean of 8 by 8 pixels the error fell in four of five
+/// texts, from 12084 to 10460 in one, and rose from 11791 to 12050 in the
+/// fifth. A font of a TTF file did not change.
+const INSIDE: str = "#version 330\ncentroid in vec2 fragTexCoord;\nin vec4 fragColor;\nout vec4 finalColor;\nuniform sampler2D texture0;\nuniform vec4 colDiffuse;\nvoid main()\n{\n\tfinalColor = texture(texture0, fragTexCoord)*colDiffuse*fragColor;\n}\n";
+const INSIDE_CORNERS: str = "#version 330\nin vec3 vertexPosition;\nin vec2 vertexTexCoord;\nin vec4 vertexColor;\ncentroid out vec2 fragTexCoord;\nout vec4 fragColor;\nuniform mat4 mvp;\nvoid main()\n{\n\tfragTexCoord = vertexTexCoord;\n\tfragColor = vertexColor;\n\tgl_Position = mvp*vec4(vertexPosition, 1.0);\n}\n";
+
 /// The shader that draws a painted image: that of raylib, with each place in
 /// the image kept within the middles of the outermost pixels of the part.
 const CLAMP_TO_PART: str = "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nout vec4 finalColor;\nuniform sampler2D texture0;\nuniform vec4 colDiffuse;\nuniform vec4 part;\nvoid main()\n{\n\tvec2 at = clamp(fragTexCoord, part.xy, part.zw);\n\tfinalColor = texture(texture0, at)*colDiffuse*fragColor;\n}\n";
@@ -1736,7 +1793,7 @@ fn draw_painted(state: *WindowState, image: *TextureState, part: rl.Rectangle,
 	}
 	rl.DrawTexturePro(image.image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
 		raw(multiplied(tint)));
-	rl.EndShaderMode();
+	state.shade();
 	if state.image != none {
 		blend_to_paint();
 	} else {

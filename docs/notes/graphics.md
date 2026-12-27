@@ -257,6 +257,28 @@ cell of the image of a recorder a square. A cell outside the grid fails an `asse
 a release build gives a sprite without a size, which draws nothing. A part that reaches
 past the image shows the image again there, since raylib repeats a texture.
 
+Under `msaa` a pixel is drawn where one of its four samples lies in the shape. raylib's
+shader reads the image at the middle of the pixel. At a turned edge that can lie outside
+the shape, and a turned cell then shows the cell beside it. Where the program
+asked for `msaa`, the module therefore draws each frame with the shader `INSIDE`. It reads
+the image at a place inside the shape.
+
+- **Measured.** A cell 64 pixels wide was turned by 90 angles. It showed 46 pixels of its
+  neighbour on average and 58 at most, and shows none now. 1000 sprites of one sheet stay one draw call.
+  Shapes, and texts and sprites on whole pixels, keep every pixel.
+- **Text.** The default font of raylib changes where its pixels fall between those of the
+  screen. Against the mean of 8 by 8 pixels the error fell in four of five texts and rose
+  by 2 percent in the fifth. A font of a TTF file did not change.
+- **Its life.** The window loads the shader when it opens and unloads it at its end. A
+  frame reserves nothing for it. Where the display does not take it, raylib's own shader
+  draws.
+- **Shader of the program.** `rl.BeginShaderMode` in a frame reaches `f.sprite` and every
+  shape. After `rl.EndShaderMode` the rest of that frame uses raylib's shader, in which a
+  turned cell shows its neighbour again. The next frame starts with `INSIDE`, also where
+  the program set a shader before it.
+
+`std_graphics_sprite_edges` checks this.
+
 A message of a load names the file, "`ship.png` does not load", because a game loads many
 and `catch fatal` prints the message alone.
 
@@ -353,7 +375,7 @@ between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
   Each `paint` and each painted image that is drawn takes draw calls of its own.
 - **Blending and shader of the program.** raylib does not tell what a program set with
   `BeginBlendMode` and `BeginShaderMode`. A `paint` ends the blending, and the drawing
-  of a painted image ends both. `rl.EndBlendMode()` inside a `paint` leaves raylib's
+  of a painted image ends both. The shader is `INSIDE` afterwards under `msaa`. `rl.EndBlendMode()` inside a `paint` leaves raylib's
   usual blending for the rest of it, in which the alpha of a shape counts twice.
 - **Scissor of the program.** `rl.BeginScissorMode` holds for every target. One that is
   on during a `paint` cuts the image as well, at the pixels that it names.

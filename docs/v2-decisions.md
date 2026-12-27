@@ -1896,3 +1896,9 @@ each, until Eddie reviews them.
 - `[provisional]` `LIB-26`: the thickness and the second colour of a `graphics.Call` are `thick`
   and `second`. Reason: `thick` is the name of the parameter of `line`, and a gradient of a
   rectangle and one of a circle name their second colour differently.
+- `[provisional]` `LIB-35`: a window whose field `msaa` is on draws each frame with a shader of
+  the module, which reads an image inside the shape alone. Reason: a turned cell of 64
+  pixels showed 46 pixels of its neighbour on average and shows none now, and 1000 sprites
+  stay one draw call. raylib's default font changes between whole pixels, and is closer to
+  the mean of 8 by 8 pixels in four of five texts. A shader for sprites alone would take
+  the place of one that the program set.
