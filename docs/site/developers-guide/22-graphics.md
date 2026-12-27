@@ -1,13 +1,13 @@
 ---
 title: "Graphics"
-description: "How to open a window and draw in it with anti.graphics: shapes, colours, movement, input, text, images, sprites, tests of a drawing, and a complete game."
-summary: "How to draw in a window with `anti.graphics`, step by step. You learn to draw shapes and texts, to move them, to read the keyboard and the mouse, to draw animated figures from an image file, and to test a drawing without a window. The chapter ends with one complete small game."
+description: "How to open a window and draw in it with anti.graphics: shapes, colours, movement, input, text, images, sprites, images that the program draws itself, tests of a drawing, and a complete game."
+summary: "How to draw in a window with `anti.graphics`, step by step. You learn to draw shapes and texts, to move them, to read the keyboard and the mouse, to draw animated figures from an image file, to draw in an image of your own, and to test a drawing without a window. The chapter ends with one complete small game."
 date: 2026-12-23T12:00:00+01:00
-lastmod: 2026-12-27T20:00:00+01:00
+lastmod: 2026-12-27T22:00:00+01:00
 draft: true
 weight: 220
 tags: [compilers, programming-languages]
-keywords: [graphics, window, drawing, raylib, animation, input, text, images, sprites, transparency, game loop, game]
+keywords: [graphics, window, drawing, raylib, animation, input, text, images, sprites, transparency, render texture, offscreen, game loop, game]
 ---
 
 In this chapter you learn to draw in a window. It starts with an empty window and ends with a complete small game. You use the module `anti.graphics`, and the only thing you need for it is the line `import anti.graphics;`.
@@ -25,6 +25,7 @@ Each section adds one step. It opens with "In short", which tells what the step 
 | write a score or a menu | [Text and fonts](#text-and-fonts) |
 | show a picture from a file | [Images](#images) |
 | draw an animated figure, or a small picture that is part of a larger one | [Sprites](#sprites) |
+| draw something once and show it many times, or keep what you drew | [Images you draw yourself](#images-you-draw-yourself) |
 | draw an object at any place, size and angle | [Moving the canvas](#moving-the-canvas) |
 | check a drawing without a window | [Testing what you draw](#testing-what-you-draw) |
 | know what happens in a frame and what it costs | [A frame](#a-frame) |
@@ -480,7 +481,7 @@ raylib counts four corners as one quad. The buffer has room for 8,192 quads. Thi
 
 A `Color` is 4 bytes, a `Vec2` is 8 bytes and a `Rect` is 16 bytes. No function in the table reserves memory. `text_ex`, `texture` and `sprite` look up the font or the image in the table of handles, and they lock that table while they do so. The other functions use no lock.
 
-Which form to use: a rectangle is the cheapest shape, and an image costs as much as a rectangle. If you have a drawing of a hundred circles that never changes, it is cheaper to draw it as one image.
+Which form to use: a rectangle is the cheapest shape, and an image costs as much as a rectangle. If you have a drawing of a hundred circles that never changes, it is cheaper to draw it as one image. [Images you draw yourself](#images-you-draw-yourself) shows how.
 
 ### What to watch out for
 
@@ -1171,7 +1172,7 @@ raylib unpacks the file in the memory of the program, copies the pixels to the g
 | `texture` in a frame | 4 corners, and one lock of the table of handles. No memory is reserved |
 | A `Texture` | 16 bytes, because it is a handle |
 
-Which form to use: draw with shapes as long as you have not decided how the game should look. Use an image if the drawing has many parts, or if an artist makes it.
+Which form to use: draw with shapes as long as you have not decided how the game should look. Use an image if the drawing has many parts, or if an artist makes it. Your program can also draw the image itself, as [Images you draw yourself](#images-you-draw-yourself) shows.
 
 ### What to watch out for
 
@@ -1579,7 +1580,7 @@ raylib gives the colours of an image, but not the indexes. `load_indexed` theref
 
 A sprite sheet also saves work for the graphics card. If you draw sprites from the same image one after the other, raylib can send them to the card together. If each picture is a separate file, the card must change to another image each time. [A frame](#a-frame) explains this.
 
-Which form to use: `frame` if all pictures are equally large, and `part` if they are not. Use `texture` if the file contains only one picture.
+Which form to use: `frame` if all pictures are equally large, and `part` if they are not. Use `texture` if the file contains only one picture. A program can also paint its own sprite sheet, as [Images you draw yourself](#images-you-draw-yourself) shows.
 
 ### What to watch out for
 
@@ -1589,6 +1590,472 @@ Which form to use: `frame` if all pictures are equally large, and `part` if they
 - `flip_x` mirrors a figure in its own place. Do not use `scale(-1.0)` for this. It mirrors in both directions, and around the corner of the canvas.
 - Some programs for drawing change the order of the palette when they save a file. If the wrong pixels become transparent, look up the index of the background in your program for drawing.
 - A sprite uses the image that it was made from. If you draw it after `unload` of that image, the program stops with the message `stale handle in`.
+
+## Images you draw yourself
+
+### In short
+
+So far, every image came from a file. A program can also make an image itself and draw in it, with the same functions that draw in the window. It keeps the image and shows it as often as it likes.
+
+This is useful in two cases.
+
+- A drawing has many parts and does not change, such as a background with hundreds of stars. You draw it once. After that, you draw one image in each frame instead of hundreds of shapes.
+- A picture must stay and grow. Examples are a program for painting, or the tracks of a car in the snow. The window starts again in every frame, but an image keeps what you drew in it.
+
+Other books call such an image an offscreen buffer or a render texture. The next module draws a badge with a text once, and shows it three times.
+
+```anti tested
+//! name: badge
+import anti.graphics.{Canvas, Texture, xy};
+import anti.io;
+
+fn design(c: Canvas)
+{
+	c.clear(graphics.MAROON);
+	c.rect_lines(c.bounds, 0.06, graphics.GOLD);
+	c.circle(xy(-0.4, 0.5), 0.3, graphics.GOLD);
+	c.text(xy(0.1, 0.25), 0.5, "Winner", graphics.WHITE);
+}
+
+fn make_badge() -> Texture may fail
+{
+	let badge = try Texture.make(0.3, 0.1);
+	badge.paint(design);
+	return badge;
+}
+
+fn draw(c: Canvas, badge: Texture)
+{
+	c.clear(graphics.RAYWHITE);
+	for i in 0..3 {
+		c.texture(badge, xy(0.35, 0.2 + 0.2 * i as f32), 0.3, graphics.WHITE);
+	}
+}
+
+fn main() -> int
+{
+	let w = graphics.open("Badge") catch fatal;
+	let badge = make_badge() catch fatal;
+	for f in w.frames() {
+		draw(f, badge);
+	}
+	return 0;
+}
+
+tests
+{
+	fn the_badge_is_painted_once()
+	{
+		let w = graphics.open("Badge") catch fatal;
+		let badge = make_badge() catch fatal;
+		for f in w.frames() {
+			draw(f, badge);
+		}
+		let images = graphics.count(graphics.Shape.Texture);
+		io.println(f"{graphics.painted().len} calls in the image, {images} images in the window");
+	}
+}
+```
+
+```text output
+4 calls in the image, 3 images in the window
+ok badge.the_badge_is_painted_once
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
+`Texture.make(0.3, 0.1)` makes an empty image. The two numbers are its width and its height, in units of the square of the window. This image is therefore as large as a rectangle of 0.3 by 0.1 in the window.
+
+`badge.paint(design)` calls the function `design` once and gives it a canvas. Everything that `design` draws on this canvas goes into the image and not into the window. When `paint` returns, the image is ready.
+
+In the loop, `draw` shows the image three times with `texture`, in the same way as an image from a file. The output of the test shows this. The four calls in the image were made once, and the window only draws three images.
+
+Cost: `make` reserves memory on the graphics card, once. `paint` and drawing the image reserve no memory.
+
+### Compared with Java, C and C++
+
+In Java, you make a `BufferedImage`, call `createGraphics` and draw with the object that you get. In SDL, you make a texture that can be a target and pass it to `SDL_SetRenderTarget`. From then on, all calls draw in the texture, until you set the target back to the window.
+
+raylib works with `BeginTextureMode` and `EndTextureMode`. There are a few things that you must do yourself. The finished image is upside down, so you mirror it when you draw it. Its edges are not smooth, and half transparent shapes get the wrong colour unless you change a setting.
+
+In Anti, `paint` takes care of all this. The function that you pass to it gets a canvas, and after `paint` your program draws in the window again. You cannot forget to switch back.
+
+### All the rules
+
+| You write | What it does |
+|---|---|
+| `Texture.make(width, height)` | makes an empty image, in which every pixel is transparent. It can fail |
+| `t.paint(f)` | calls `f` with a canvas that draws in the image |
+| `t.unload()` | frees the image before the window closes. Images that you did not unload are freed when the window closes |
+
+Instead of a function with a name, you can pass an anonymous function to `paint`. It can use the variables of the function around it, as [chapter 5]({{% relref "05-functions#anonymous-functions-and-closures" %}}) explains. You do not write the type of its parameter `c`. The compiler knows that it is a `Canvas`.
+
+```anti
+import anti.graphics.{Texture, xy};
+
+fn number(value: int) -> Texture may fail
+{
+	let image = try Texture.make(0.1, 0.1);
+	image.paint(fn(c) {
+		c.circle(xy(0.5, 0.5), 0.5, graphics.DARKBLUE);
+		c.text(xy(0.3, 0.2), 0.6, f"{value}", graphics.WHITE);
+	});
+	return image;
+}
+```
+
+The circle fills the image from edge to edge, although the image is only a tenth of the square of the window. The next section explains why.
+
+### The square of an image
+
+The canvas that `paint` gives you works as if the image were a window. Its unit square is the largest square that fits in the image, and it is in the middle of the image. The square always goes from 0.0 to 1.0, however small the image is.
+
+The badge above is 0.3 by 0.1, so it is three times as wide as it is high. The square is as high as the image. To its left and to its right there is one more unit.
+
+```text
+  x = -1.0         0.0         1.0         2.0
+y = 0.0 +-----------+-----------+-----------+
+        |           |   unit    |           |
+        |           |   square  |           |
+y = 1.0 +-----------+-----------+-----------+
+```
+
+For this reason, `design` draws the circle at `x` -0.4. As in a window, `c.bounds` is the rectangle of the whole image, here from -1.0 to 2.0. `c.pixel` is the length of one pixel of the image.
+
+`make` always uses units of the window, also when you call it inside a `paint`.
+
+### What stays in the image
+
+An image keeps its content until you draw over it. A second `paint` therefore adds something to what is already there. If you want to start again, call `clear` first.
+
+- `c.clear(color)` fills the whole image with one colour.
+- `c.clear(graphics.BLANK)` makes the whole image transparent again, as it was after `make`.
+
+You can call `paint` before the loop or in the loop. In the loop it does not disturb the frame. What you drew in the window before the `paint` is still there, and you continue with `f` afterwards. The next program is a small program for painting. It adds a line to the image as long as the left mouse button is held down.
+
+```anti built
+//! name: brush
+import anti.graphics.{Key, Mouse, Texture, xy};
+
+fn main() -> int
+{
+	let w = graphics.open("Brush") catch fatal;
+	let paper = Texture.make(1.0, 1.0) catch fatal;
+	paper.paint(fn(c) {
+		c.clear(graphics.RAYWHITE);
+	});
+	let last = w.mouse();
+	for f in w.frames() {
+		let now = w.mouse();
+		if w.key_pressed(Key.C) {
+			paper.paint(fn(c) {
+				c.clear(graphics.RAYWHITE);
+			});
+		}
+		if w.mouse_down(Mouse.LEFT) {
+			paper.paint(fn(c) {
+				c.line(last, now, 0.01, graphics.DARKBLUE);
+				c.circle(now, 0.005, graphics.DARKBLUE);
+			});
+		}
+		last = now;
+		f.clear(graphics.GRAY);
+		f.texture(paper, xy(0.0, 0.0), 1.0, graphics.WHITE);
+	}
+	return 0;
+}
+```
+
+- `paper` is as large as the square of the window and is drawn exactly there. A position in the window is therefore the same position in the image, and the program can use the position of the mouse directly.
+- In each frame, the program draws one line from the last position of the mouse to the new one. The circle makes the end of the line round. The older lines are still in the image, so the program does not have to remember them.
+- The C key clears the image.
+
+You can also paint one image while you paint another. Inside the inner `paint`, you use the inner canvas. When it returns, you continue with the outer one. In this way you can draw the inner image in the outer one, but only after the inner `paint` has returned.
+
+### Drawing the image
+
+You draw a painted image with `texture` or `sprite`, like any other image. Everything from [Sprites](#sprites) works: `part`, `frame`, `flip_x`, `flip_y` and the tint. You can also move, turn and scale the canvas first.
+
+You can even make a sprite sheet yourself. In the next example, `make_wheels` paints four cells next to each other. Each of them shows the same wheel, turned a bit further.
+
+```anti
+import anti.graphics.{Canvas, Texture, xy};
+
+fn wheel(c: Canvas)
+{
+	c.circle(xy(0.0, 0.0), 0.45, graphics.DARKGRAY);
+	c.rect(graphics.Rect { x: -0.4, y: -0.05, width: 0.8, height: 0.1 }, graphics.LIGHTGRAY);
+	c.rect(graphics.Rect { x: -0.05, y: -0.4, width: 0.1, height: 0.8 }, graphics.LIGHTGRAY);
+}
+
+fn make_wheels() -> Texture may fail
+{
+	let sheet = try Texture.make(0.4, 0.1);
+	sheet.paint(fn(c) {
+		for i in 0..4 {
+			let middle = c.bounds.x + 0.5 + i as f32;
+			wheel(c.move(middle, 0.5).turn(22.5 * i as f32));
+		}
+	});
+	return sheet;
+}
+
+fn roll(c: Canvas, sheet: Texture, seconds: f64)
+{
+	let cell = (seconds * 12.0) as int % 4;
+	c.sprite(sheet.frame(cell, 4, 1), xy(0.45, 0.45), 0.1, graphics.WHITE);
+}
+```
+
+The image is four times as wide as it is high, so each cell is one unit wide. The first cell starts at `c.bounds.x`, which is -1.5 here. The wheel looks the same again after a quarter of a turn. Four steps of 22.5 degrees are therefore enough.
+
+`part` needs pixels, and an image that you make has a different number of pixels on every screen. For such an image, use `frame`. If you need `part`, calculate its numbers from the size of the image. `t.sprite().width` and `t.sprite().height` tell you this size in pixels.
+
+### Pixels and smooth edges
+
+`make` gives the image as many pixels as that part of the window has at that moment. Draw the image as large as you made it. It then looks almost the same as if you had drawn its shapes in the window. The edges of round and slanted shapes can differ a little.
+
+A pixel at the edge of a circle is only partly covered. The field `msaa` of the window makes such edges look smooth, and it is turned on by default. In such a window, the image stores two by two smaller pixels for each pixel. When the image is drawn, the graphics card mixes them, and the edge looks smooth. You never see the smaller pixels in a number: `part`, `sprite`, `frame` and `c.pixel` do not count them. If the graphics card does not accept an image of that size, the image stores only one pixel for each. It then works in the same way, but its edges are not smooth.
+
+The pixels of a painted image are mixed with the pixels next to them when you turn or scale it. An image from a file shows its pixels as squares, because this is what you want for pixel art. A painted image that you draw much larger looks blurred instead.
+
+The number of pixels does not change afterwards, also not when the user makes the window larger. The image still has the right place and size, because you give both in units. But it is now drawn larger than it was made, so it becomes a little blurred. To get sharp edges again, make a new image. The next program does this for a background that fills the whole window.
+
+```anti built
+//! name: backdrop
+import anti.graphics.{Canvas, Rect, Texture, xy};
+
+fn painted_for(c: Canvas) -> Texture may fail
+{
+	let image = try Texture.make(c.bounds.width, c.bounds.height);
+	image.paint(fn(d) {
+		d.rect_gradient_v(d.bounds, graphics.SKYBLUE, graphics.DARKBLUE);
+	});
+	return image;
+}
+
+fn main() -> int
+{
+	let w = graphics.open("Backdrop") catch fatal;
+	let image: ?Texture = none;
+	let bounds = Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+	let pixel: f32 = 0.0;
+	for f in w.frames() {
+		if f.bounds != bounds || f.pixel != pixel {
+			if let old = image {
+				old.unload();
+			}
+			image = painted_for(f) catch fatal;
+			bounds = f.bounds;
+			pixel = f.pixel;
+		}
+		if let back = image {
+			f.texture(back, xy(f.bounds.x, f.bounds.y), f.bounds.width, graphics.WHITE);
+		}
+	}
+	return 0;
+}
+```
+
+`f.bounds` changes when the window gets another shape, and `f.pixel` changes when it gets another size. If one of them is different from the last frame, the program frees the old image and paints a new one. In all other frames, it only draws the image. In the first frame there is no image yet, so the program makes one there too.
+
+A text needs some care. In the font of raylib, the letters have straight edges. They are only sharp if their pixels are exactly on the pixels of the screen. If you draw the image at a place between two pixels, the edges of the letters look soft. The same happens if you draw the text between two pixels of the image.
+
+### Mistakes and errors
+
+`make` can fail. These are its messages.
+
+| Message | Reason |
+|---|---|
+| `an image needs a width and a height above 0.0` | the width or the height is 0.0 or less, or it is not a number |
+| `an image of 1000 by 1000 is too large for the display` | the graphics card cannot store an image with so many pixels. The two numbers are the ones that you passed, in units. Perhaps you passed pixels |
+| `no window is open` | you called `make` before `graphics.open` |
+| `a texture and a font load on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` |
+
+`paint` cannot fail, but a wrong use of it stops the program. This happens in dev builds and in release builds. The name at the start of a message is the function that you called.
+
+| Message | What you did |
+|---|---|
+| `` `Texture.paint` takes an image of `Texture.make`, and this one was loaded `` | you called `paint` on an image from a file. Make an image, draw the one from the file in it, and then paint the rest |
+| `` `Canvas.circle` on a canvas that waits for the end of a `Texture.paint` `` | inside `paint`, you drew on the canvas of the window or of an outer `paint`. Use the canvas that the function receives |
+| `` `Canvas.texture` of an image that is being painted `` | you drew an image in itself. `paint` and `unload` give the same message if the image is being painted at that moment |
+| `` `Window.frames` starts a frame inside a `Texture.paint` `` | you started the loop over the frames inside `paint` |
+| `` `Texture.paint` runs on the main thread alone `` | you called `paint` on another thread |
+| `` stale handle in `Canvas.circle` `` | you kept the canvas of a `paint` and used it after the `paint` had returned |
+| `` stale handle in `Texture.paint` `` | the image was unloaded, or its window was closed, before the `paint` or during it |
+
+### A sky full of stars
+
+This program shows a night sky with 400 stars above a row of hills. A balloon floats past them. The stars and the hills never change, so the program paints them in an image before the loop. The balloon moves, so it is drawn in every frame.
+
+```anti tested
+//! name: night
+import anti.graphics.{Canvas, Rect, Texture, Vec2, Window, xy};
+import anti.math;
+import anti.random;
+
+const STARS: int = 400;
+const HILLS: int = 6;
+const CROSSING: f64 = 40.0;
+
+fn sky(c: Canvas, chance: *random.Random)
+{
+	let all = c.bounds;
+	c.rect_gradient_v(all, graphics.BLACK, graphics.DARKBLUE);
+	let white = graphics.WHITE;
+	for 0..STARS {
+		let at = xy(all.x + all.width * chance.fraction() as f32, chance.fraction() as f32);
+		let radius = 0.001 + 0.002 * chance.fraction() as f32;
+		c.circle(at, radius, white.fade(0.3 + 0.7 * chance.fraction() as f32));
+	}
+	for i in 0..HILLS {
+		let x = all.x + all.width * (i as f32 + 0.5) / HILLS as f32;
+		let height = 0.12 + 0.12 * chance.fraction() as f32;
+		c.ellipse(xy(x, 1.0), 0.25, height, graphics.DARKGREEN);
+	}
+}
+
+fn make_sky(w: Window) -> Texture may fail
+{
+	let width = w.screen_width() as f32;
+	let height = w.screen_height() as f32;
+	let side = math.min(width, height);
+	let image = try Texture.make(width / side, height / side);
+	let chance = random.Random(1);
+	image.paint(fn(c) {
+		sky(c, &chance);
+	});
+	return image;
+}
+
+fn balloon_at(seconds: f64) -> Vec2
+{
+	let part = math.fmod(seconds / CROSSING, 1.0) as f32;
+	return xy(-0.4 + 1.8 * part, 0.4 + 0.03 * math.sin(seconds) as f32);
+}
+
+fn balloon(c: Canvas)
+{
+	c.line(xy(-0.03, 0.05), xy(-0.015, 0.12), 0.003, graphics.BEIGE);
+	c.line(xy(0.03, 0.05), xy(0.015, 0.12), 0.003, graphics.BEIGE);
+	c.rect(Rect { x: -0.02, y: 0.12, width: 0.04, height: 0.03 }, graphics.BROWN);
+	c.ellipse(xy(0.0, 0.0), 0.06, 0.07, graphics.RED);
+	c.ellipse(xy(0.0, 0.0), 0.02, 0.07, graphics.GOLD);
+}
+
+fn draw(c: Canvas, image: Texture, seconds: f64)
+{
+	c.texture(image, xy(c.bounds.x, c.bounds.y), c.bounds.width, graphics.WHITE);
+	let at = balloon_at(seconds);
+	balloon(c.move(at.x, at.y));
+}
+
+fn main() -> int
+{
+	let w = Window { width: 900, height: 600, resizable: false };
+	w.start("Night") catch fatal;
+	let image = make_sky(w) catch fatal;
+	for f in w.frames() {
+		draw(f, image, w.time());
+	}
+	return 0;
+}
+
+tests
+{
+	fn the_sky_has_all_its_stars()
+	{
+		let w = Window { width: 900, height: 600 };
+		w.start("Night") catch fatal;
+		make_sky(w) catch fatal;
+		for f in w.frames() { }
+		let stars = 0;
+		for call in graphics.painted() {
+			if call.shape == graphics.Shape.Circle {
+				stars += 1;
+			}
+		}
+		assert(stars == STARS);
+	}
+
+	fn a_frame_draws_the_image_and_the_balloon()
+	{
+		let w = Window { width: 900, height: 600 };
+		w.start("Night") catch fatal;
+		let image = make_sky(w) catch fatal;
+		for f in w.frames() {
+			draw(f, image, w.time());
+		}
+		let calls = graphics.recorded();
+		assert(calls.len == 6);
+		assert(calls[0].size.x == 1.5 && calls[0].size.y == 1.0);
+	}
+
+	fn the_balloon_starts_again_on_the_left()
+	{
+		let start = balloon_at(0.0);
+		let middle = balloon_at(CROSSING / 2.0);
+		let again = balloon_at(CROSSING);
+		assert(start.x == -0.4 && middle.x > start.x && again.x == start.x);
+	}
+}
+```
+
+```text output
+ok night.the_sky_has_all_its_stars
+ok night.a_frame_draws_the_image_and_the_balloon
+ok night.the_balloon_starts_again_on_the_left
+anti test: 3 tests in 1 modules, 0 modules failed
+```
+
+- `make_sky` makes an image for the whole window. The width of the window in units is its width divided by its shorter side. For 900 by 600 points, the image is 1.5 by 1.0.
+- `sky` draws the background, the stars and the hills. The places come from a generator of random numbers that always starts with 1, so you see the same sky each time. `fade` gives each star its own brightness.
+- `balloon_at` calculates the place of the balloon from the clock. After 40 seconds, the balloon starts again on the left. Its start and its end are outside the window, so you do not see the jump.
+- `draw` draws the image first, because it covers the whole window. It then draws the balloon on top of it. This is why the program does not call `clear` in the frame.
+- In `main`, the window has a fixed size. For a window that the user can change, make a new image as `backdrop` does above.
+
+A frame consists of one image and the five shapes of the balloon. Without the image, it would have 412 shapes.
+
+### Painted images in a test
+
+Under `anti test`, `make` and `paint` work without a graphics card. `graphics.painted()` returns the calls of every `paint` since the window opened, in the order in which they were made. All images are in this one list. The numbers of a call are in units of the square of its own image.
+
+`recorded` and `count` do not contain these calls. They only contain what you drew in the window. That is why the second test of `night` finds only six calls.
+
+A painted image keeps its shape in a test. In this it differs from an image from a file, which counts as a square there. The image also has the number of pixels that it would have in the window of the test. For example, `Texture.make(0.5, 0.25)` has 360 by 180 pixels in a window of 1280 by 720.
+
+### How it works
+
+The image is a texture on the graphics card, together with a setting that makes the card draw in it. `paint` first sends the waiting shapes to the card. It then lets the card draw in the image, calls your function, and lets the card draw in the window again.
+
+Each `paint` has a number, and its canvas contains the same number. Every shape compares the two. This is how the library notices a canvas that does not belong to the `paint` that is running.
+
+The image stores each colour already multiplied by its alpha. Half transparent shapes therefore get the same colour as in the window. When you draw a part of the image, a small program on the graphics card makes sure that only pixels of that part are mixed. You therefore never see a line of the cell next to it.
+
+### What it costs
+
+| What | Cost |
+|---|---|
+| `Texture.make` | memory on the graphics card, and one small struct on the heap |
+| Memory on the graphics card with `msaa`, the default | 32 bytes per pixel of the image |
+| The same without `msaa` | 8 bytes per pixel. Four are for the colour, and four are for the depth, which raylib always adds |
+| `paint` | one lock of the table of handles, the shapes that you draw, and at least one draw call. No memory is reserved |
+| Drawing the image | 4 corners, one lock of the table of handles, and a draw call of its own. No memory is reserved |
+
+A draw call is one request to the graphics card to draw something. [A frame](#a-frame) explains it. Shapes and sprites from the same file can share a draw call, but each painted image needs its own.
+
+The memory can be large. Take a window of 1280 by 720 points on a dense screen with two pixels per point in each direction. An image for the whole window has 2560 by 1440 pixels. That is 3,686,400 pixels of 32 bytes, or about 118 megabytes. The badge of 0.3 by 0.1 has 432 by 144 pixels in the same window, which is about 2 megabytes.
+
+Which form to use: paint an image if a drawing consists of many shapes and rarely changes. Also paint one if the picture must keep what you drew. If the drawing changes in every frame, draw it directly, because you would paint it again each time. A drawing of a few shapes does not need an image either. The image would use memory and add a draw call, and you would save almost nothing. For a drawing from an artist, use a file.
+
+### What to watch out for
+
+- Call `make` before the loop, or in the loop only when the size of the window changes. If you call it in every frame, the program soon uses all the memory of the graphics card.
+- The image is empty after `make`, and its pixels are transparent. If you want a background, call `clear` with a colour first.
+- Give the size of the image in units, not in pixels.
+- Draw the image as large as you made it. If you draw it larger, it looks blurred.
+- Things that you draw outside the image are lost. In an image that is not square, use `c.bounds` for positions at its edges.
+- Inside `paint`, draw with the canvas that your function receives. If you use `f` by mistake, the program stops.
+- Some programs also call `BeginBlendMode` or `BeginShaderMode` of `anti.raylib`. A `paint` ends the first of these settings, and drawing a painted image ends both. Call the function again afterwards.
 
 ## Moving the canvas
 
@@ -1840,6 +2307,7 @@ In Java or C, a test of a drawing usually saves an image and compares its pixels
 |---|---|
 | `graphics.recorded()` | the calls of the last frame in the order in which they were made, as a `[]graphics.Call` |
 | `graphics.count(shape)` | how many calls there were of one kind, such as `graphics.Shape.Circle` |
+| `graphics.painted()` | the calls of every `paint` since the window opened. [Painted images in a test](#painted-images-in-a-test) describes them |
 
 A `Call` has six fields. All numbers are in units of the frame. If you drew on a canvas that was moved, turned or scaled, this is already included in them.
 
@@ -1864,7 +2332,51 @@ Under `anti test` the surroundings are always the same, so a test gives the same
 | Keys, buttons, wheel | no key or button is down, and the wheel does not turn |
 | `mouse()` | the top left corner of the square |
 | `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Font.load` | return a square image and a font without reading the file. An empty path makes them fail |
+| `Texture.make`, `paint` | work without a graphics card. The image has the shape and the pixels that it would have in this window |
 | `text_width`, `text_width_ex` | count every character as half as wide as the text is high |
+
+The next module draws a panel for a menu. Its edge is thicker when the panel is chosen. The test checks the thickness of the edge and both colours of the gradient.
+
+```anti tested
+//! name: panel
+import anti.graphics.{Canvas, Rect};
+import anti.io;
+
+const PLACE: Rect = Rect { x: 0.2, y: 0.3, width: 0.6, height: 0.1 };
+
+pub fn panel(c: Canvas, chosen: bool)
+{
+	let edge: f32 = 0.004;
+	if chosen {
+		edge = 0.012;
+	}
+	c.rect_gradient_v(PLACE, graphics.SKYBLUE, graphics.DARKBLUE);
+	c.rect_lines(PLACE, edge, graphics.WHITE);
+}
+
+tests
+{
+	fn a_chosen_panel_has_a_thick_edge()
+	{
+		let w = graphics.open("Panel") catch fatal;
+		for f in w.frames() {
+			panel(f, false);
+			panel(f, true);
+		}
+		let calls = graphics.recorded();
+		assert(calls[0].color == graphics.SKYBLUE && calls[0].second == graphics.DARKBLUE);
+		io.println(f"the edge is {calls[1].thick:.3f} thick, and {calls[3].thick:.3f} when chosen");
+	}
+}
+```
+
+```text output
+the edge is 0.004 thick, and 0.012 when chosen
+ok panel.a_chosen_panel_has_a_thick_edge
+anti test: 1 tests in 1 modules, 0 modules failed
+```
+
+Each call of `panel` makes two drawing calls: first the gradient, then the edge. So `calls[0]` is the gradient of the first panel. `calls[1]` is its edge, and `calls[3]` is the edge of the second panel.
 
 You do not need the recorder to test the rules of a game. Call `step` with an `Input`, as the tests in [Keys and mouse](#keys-and-mouse) do. Use the recorder to test the drawing.
 
@@ -1876,8 +2388,8 @@ You do not need the recorder to test the rules of a game. Call `step` with an `I
 
 | What | Cost |
 |---|---|
-| A `Call` | 24 bytes |
-| The list of calls | one array with room for 65,536 calls. It is reserved when the first window of the test run opens |
+| A `Call` | 32 bytes |
+| The list of calls | one array with room for 65,536 calls. It is reserved when the first window of the test run opens. The list of `painted` is a second array of this size, reserved at the first `Texture.make` |
 | A call when the array is full | is counted but not stored |
 | A program outside `anti test` | one comparison per shape |
 
@@ -1885,7 +2397,7 @@ You do not need the recorder to test the rules of a game. Call `step` with an `I
 
 - The list only contains the last frame. The next call of `open` empties it, so read the list before that.
 - If you leave the loop with `break` in a test, the window remains open. The next `open` in the module then fails. Let the loop end by itself.
-- The list does not contain the characters of a `Text` or the thickness of a line. It also lacks the second colour of a gradient and the number of sides of a polygon. If you want to test such a value, calculate it in a function of its own and test that function.
+- The list does not contain the characters of a `Text` or the number of sides of a polygon. If you want to test such a value, calculate it in a function of its own and test that function.
 - The compiler gives a warning for an `assert` that calls a function. Store the result in a variable first, as `half_the_health_is_half_the_bar` does with `bar`.
 
 ## A frame
@@ -2013,6 +2525,7 @@ For your own code in the frame, this order works for every game: first read the 
 | Do not do this in a frame | Do this instead |
 |---|---|
 | `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Font.load`, `audio.load` | load before the loop |
+| `Texture.make` | make the image before the loop, and again only when the size of the window changes. `paint` is allowed in a frame |
 | `text.format` for a score | pass the `f"..."` directly to `f.text` |
 | `alloc` for each object that appears | use an array with room for the largest number, and a count |
 | a `List` that grows without a limit | use the same array and count |
@@ -2029,6 +2542,7 @@ raylib collects the corners of all shapes of a frame in one buffer. It sends the
 - Lines, ellipses and circles with a gradient are of a second kind.
 - `circle_lines` is of a third kind.
 - Every `Texture` and every loaded `Font` has its own image.
+- An image that the program painted always has a draw call of its own. Each `paint` also starts new draw calls.
 
 The buffer has room for 8,192 quads and 256 draw calls. If a frame needs more, raylib sends it in more than one part. The picture is the same.
 
@@ -2039,7 +2553,7 @@ The library itself follows the rule that a frame reserves no memory. The test `s
 | What | Cost |
 |---|---|
 | Memory reserved on the heap in a frame | none |
-| Locks | the table of handles is locked once per `texture` or `sprite`, once per `frame` of an image, and twice for a `text_ex` of up to 255 bytes. Each piece of music that is playing locks the mixer once. The mixer is the part that adds all sounds together |
+| Locks | the table of handles is locked once per `texture`, `sprite` or `paint`, once per `frame` of an image, and twice for a `text_ex` of up to 255 bytes. Each piece of music that is playing locks the mixer once. The mixer is the part that adds all sounds together |
 | A shape | one comparison, one multiplication of two matrices, and its corners |
 | A draw call | one more for each change of image or kind |
 | `frames()` between two turns | collecting the events, reading the clock, and the music that is playing |
@@ -2099,7 +2613,7 @@ The game is called Stars. Stars and rocks fall from above, and the player moves 
 - After three lost lives the game is over, and Enter starts a new game.
 - P pauses the game, and P again continues it.
 
-The program uses everything from this chapter except images, sprites and the mouse. It is easiest to read it from the end. `main` contains the loop, `draw` makes the picture, and the class `Game` contains the rules. In `main`, `f` is the frame. In the rest of the program, a `fall` is one star or one rock.
+The program uses everything from this chapter except images, sprites, `paint` and the mouse. It is easiest to read it from the end. `main` contains the loop, `draw` makes the picture, and the class `Game` contains the rules. In `main`, `f` is the frame. In the rest of the program, a `fall` is one star or one rock.
 
 ```anti tested
 //! name: stars
