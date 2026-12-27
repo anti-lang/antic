@@ -1,6 +1,6 @@
 exit 0
-index 4: the palette of the image has 4 entries and no index 4
-a missing image: the file cannot be read
+index 4: the palette of `graphics_sprite_pixels.png` has 4 entries and no index 4
+a missing image: `missing.png` cannot be read
 4 by 2
 cell 3 of 2 by 2: 2 by 1 from 2 1
 cell 1 of 3 by 1: 1 by 2 from 1 0

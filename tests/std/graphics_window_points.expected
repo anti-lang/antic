@@ -1,8 +1,8 @@
 exit 0
 monitor before start as raylib gives it: true
 window before start: 0 by 0
-a missing image: the image does not load
-a missing font: the font does not load
+a missing image: `missing.png` does not load
+a missing font: `missing.ttf` does not load
 window half the monitor: true, hidden: true
 clear: as drawn
 rect: from edge to edge

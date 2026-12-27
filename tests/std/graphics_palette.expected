@@ -21,22 +21,22 @@ gif with index 0 transparent over index 2, index 0: 00000000 ff0000ff 00ff00ff 0
 gif with a frame of half its width, index 0: 00000000 000000ff 00ff00ff 00ff00ff
 gif over a colour of its own palette, index 0: 00000000 000000ff 000100ff 000100ff
 gif without a palette of the file, index 0: 00000000 000000ff 000000ff 000000ff
-png, index 4: the palette of the image has 4 entries and no index 4
-png, index -1: the palette of the image has 4 entries and no index -1
-bmp, index 4: the palette of the image has 4 entries and no index 4
-gif, index 4: the palette of the image has 4 entries and no index 4
-png without a palette: the image has no palette
-png with a suggested palette: the image has no palette
-bmp without a palette: the image has no palette
-gif without a palette: the image has no palette
-another format: the image has no palette
-no file: the file cannot be read
+png, index 4: the palette of `palette.png` has 4 entries and no index 4
+png, index -1: the palette of `palette.png` has 4 entries and no index -1
+bmp, index 4: the palette of `palette.png` has 4 entries and no index 4
+gif, index 4: the palette of `palette.png` has 4 entries and no index 4
+png without a palette: `palette.png` has no palette
+png with a suggested palette: `palette.png` has no palette
+bmp without a palette: `palette.png` has no palette
+gif without a palette: `palette.png` has no palette
+another format: `palette.png` has no palette
+no file: `no such file.png` cannot be read
 png without alpha, red: 00000000 ff0001ff 000000ff
 png with alpha, red: 00000000 00ff0040 00000000
 png in grey, 7: 000000ff 00000000 808080ff
 png with a palette, black: 00000000 ff0000ff 00ff00ff 00000000
-no image: the image does not load
-no file: the file cannot be read
+no image: `palette.png` does not load
+no file: `no such file.png` cannot be read
 png of 126 bytes cut off: refused below 122
 png with one of 126 bytes changed: no stop
 bmp of 74 bytes cut off: refused below 70

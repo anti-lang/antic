@@ -1,9 +1,9 @@
 //! The images behind `Texture.load_indexed` and `Texture.load_keyed`, decoded
 //! without a window. `graphics` is a copy of `src/std/anti/graphics.anti` in
 //! which `indexed_image` and `keyed_image` are `pub`, as `tests/CMakeLists.txt`
-//! writes it. The program makes each image as bytes, writes it to the file that
-//! its argument names and prints the pixels as red, green, blue and alpha. No
-//! PNG here holds a right checksum, since raylib checks none.
+//! writes it. The program makes each image as bytes, writes it to a file and
+//! prints the pixels as red, green, blue and alpha. No PNG here holds a right
+//! checksum, since raylib checks none.
 // [LIB-34]
 import anti.c;
 import anti.collection.{List};
@@ -19,7 +19,7 @@ fn line(s: lang.Format)
 }
 
 // The file that every image goes to.
-let file: str = "";
+const FILE: str = "palette.png";
 
 fn bytes(s: str) -> []byte
 {
@@ -188,7 +188,7 @@ fn table_bits(s: str) -> int
 	let count = 2;
 	let bits = 0;
 	// Six digits and a space for an entry.
-	while count * 7 <= s.len do {
+	while count * 7 < s.len do {
 		count *= 2;
 		bits += 1;
 	}
@@ -240,7 +240,7 @@ fn gif(to: *List<byte>, g: Gif, pixels: str)
 	put(to, "00 3b");
 }
 
-fn save(b: []byte)
+fn save(file: str, b: []byte)
 {
 	rl.SaveFileData(file.ptr, b.ptr, b.len as c.int);
 }
@@ -264,19 +264,19 @@ fn pixels(what: str, image: rl.Image)
 // Print the image of `b` with the index `index` transparent.
 fn show(what: str, b: *List<byte>, index: int)
 {
-	save(b.items());
+	save(FILE, b.items());
 	b.clear();
-	let image = graphics.indexed_image(file, index) catch e {
+	let image = graphics.indexed_image(FILE, index) catch e {
 		line(f"{what}: {e.message}");
 		return;
 	};
 	pixels(what, image);
 }
 
-// Print the image of `b` with the colour `key` transparent.
-fn show_keyed(what: str, b: *List<byte>, key: graphics.Color)
+// Print the image of `b` in `file` with the colour `key` transparent.
+fn show_keyed(what: str, file: str, b: *List<byte>, key: graphics.Color)
 {
-	save(b.items());
+	save(file, b.items());
 	b.clear();
 	let image = graphics.keyed_image(file, key) catch e {
 		line(f"{what}: {e.message}");
@@ -395,17 +395,17 @@ fn keyed_images()
 	let red = graphics.Color { r: 255, g: 0, b: 0, a: 9 };
 	png_head(&b, 3, 1, 8, 2);
 	png_end(&b, "00 ff0000 ff0001 000000");
-	show_keyed("png without alpha, red", &b, red);
+	show_keyed("png without alpha, red", FILE, &b, red);
 	png_head(&b, 3, 1, 8, 6);
 	png_end(&b, "00 ff000080 00ff0040 ff0000ff");
-	show_keyed("png with alpha, red", &b, red);
+	show_keyed("png with alpha, red", FILE, &b, red);
 	png_head(&b, 3, 1, 8, 0);
 	png_end(&b, "00 000780");
-	show_keyed("png in grey, 7", &b, graphics.Color { r: 7, g: 7, b: 7, a: 255 });
+	show_keyed("png in grey, 7", FILE, &b, graphics.Color { r: 7, g: 7, b: 7, a: 255 });
 	png(&b, 4, 1, 8, FOUR, "", "00 00010203");
-	show_keyed("png with a palette, black", &b, graphics.BLACK);
+	show_keyed("png with a palette, black", FILE, &b, graphics.BLACK);
 	put(&b, "00");
-	show_keyed("no image", &b, red);
+	show_keyed("no image", FILE, &b, red);
 	graphics.keyed_image("no such file.png", red) catch e {
 		line(f"no file: {e.message}");
 		return;
@@ -415,8 +415,8 @@ fn keyed_images()
 // Decode `b` with index 0 transparent and give whether it is an image.
 fn decodes(b: []byte) -> bool
 {
-	save(b);
-	let image = graphics.indexed_image(file, 0) catch {
+	save(FILE, b);
+	let image = graphics.indexed_image(FILE, 0) catch {
 		return false;
 	};
 	rl.UnloadImage(image);
@@ -464,10 +464,9 @@ fn damaged()
 	damage("gif", &b);
 }
 
-fn main(args: []str) -> int
+fn main() -> int
 {
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
-	file = args[1];
 	png_images();
 	bmp_images();
 	gif_images();

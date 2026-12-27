@@ -1988,7 +1988,7 @@ index of the palette transparent, for a PNG, a BMP and a GIF. A pixel of the sam
 colour with another index stays. The first bytes of the file tell its kind, and not
 its name. It fails for a file that cannot be read, for an image without a palette, for
 an index the palette does not have and for an image that does not load, each with a
-message of its own. `Texture.load_keyed(path, key: Color) may fail`
+message of its own that names the file. `Texture.load` and `Font.load` name it too. `Texture.load_keyed(path, key: Color) may fail`
 makes each pixel with the red, green and blue of `key` transparent, for the files that
 `load` reads. Under `anti test` neither reads a file.
 

@@ -1545,12 +1545,12 @@ fn kept(window: *WindowState, image: rl.Texture) -> Texture
 
 /// The handle of `image`, which goes to the display of `window`. It fails where
 /// the display does not take it. `image` is unloaded either way.
-fn shown(window: *WindowState, image: rl.Image) -> Texture may fail
+fn shown(window: *WindowState, image: rl.Image, path: str) -> Texture may fail
 {
 	let made = rl.LoadTextureFromImage(image);
 	rl.UnloadImage(image);
 	if !rl.IsTextureValid(made) {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
 	return kept(window, made);
 }
@@ -1585,7 +1585,7 @@ pub struct Texture
 			loaded = rl.IsTextureValid(image);
 		}
 		if !loaded {
-			fail NOT_AN_IMAGE;
+			fail f"`{path}` {NO_LOAD}";
 		}
 		return kept(window, image);
 	}
@@ -1606,7 +1606,7 @@ pub struct Texture
 			return try pretended(window, path);
 		}
 		let image = try indexed_image(path, index);
-		return try shown(window, image);
+		return try shown(window, image, path);
 	}
 
 	/// The image at `path`, in which each pixel with the red, the green and the
@@ -1623,7 +1623,7 @@ pub struct Texture
 			return try pretended(window, path);
 		}
 		let image = try keyed_image(path, key);
-		return try shown(window, image);
+		return try shown(window, image, path);
 	}
 
 	/// The whole image as a sprite.
@@ -1739,7 +1739,7 @@ pub struct Font
 			loaded = rl.IsFontValid(face) && face.texture.id != rl.GetFontDefault().texture.id;
 		}
 		if !loaded {
-			fail "the font does not load";
+			fail f"`{path}` {NO_LOAD}";
 		}
 		let state = alloc FontState { window: window.handle, face: face };
 		let close: fn(?*byte) = end_font;
@@ -2186,20 +2186,23 @@ fn turns_clockwise(p: Vec2, q: Vec2, r: Vec2) -> bool
 	return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 0.0;
 }
 
-/// The message for a file that raylib does not decode.
-const NOT_AN_IMAGE: str = "the image does not load";
+// Each message names its file, since a program loads many of them and `catch
+// fatal` prints the message alone. The error holds a copy of the text.
 
-/// The message for a file that is not there or is empty.
-const NOT_READ: str = "the file cannot be read";
+/// What the message says of a file that raylib does not decode.
+const NO_LOAD: str = "does not load";
 
-/// The message for an image whose pixels hold colours and no indexes.
-const NO_PALETTE: str = "the image has no palette";
+/// What the message says of a file that is not there or is empty.
+const NOT_READ: str = "cannot be read";
+
+/// What the message says of an image whose pixels hold colours and no indexes.
+const NO_PALETTE: str = "has no palette";
 
 /// The image that a recorder gives for `path`, of which it reads nothing.
 fn pretended(window: *WindowState, path: str) -> Texture may fail
 {
 	if path.len == 0 {
-		fail NOT_READ;
+		fail f"`{path}` {NOT_READ}";
 	}
 	return kept(window, SQUARE);
 }
@@ -2274,7 +2277,7 @@ const IEND: int = 0x49454E44;
 
 /// The palette of the PNG in `b`. It has none where it holds colours or greys,
 /// although it may then suggest one.
-fn png_palette(b: []byte) -> Palette may fail
+fn png_palette(b: []byte, path: str) -> Palette may fail
 {
 	let found = Palette { };
 	let at = PNG_START;
@@ -2290,7 +2293,7 @@ fn png_palette(b: []byte) -> Palette may fail
 			break;
 		}
 		if name == IHDR && size >= 10 && b[body + 9] != 3 {
-			fail NO_PALETTE;
+			fail f"`{path}` {NO_PALETTE}";
 		}
 		if name == PLTE {
 			// A second palette would write over the first.
@@ -2301,7 +2304,7 @@ fn png_palette(b: []byte) -> Palette may fail
 		}
 		at = body + size + 4;
 	}
-	fail NOT_AN_IMAGE;
+	fail f"`{path}` {NO_LOAD}";
 }
 
 /// The bytes of a BMP before its second header, whose size says its kind.
@@ -2313,17 +2316,17 @@ const BMP_EARLY: int = 12;
 
 /// The palette of the BMP in `b`. As raylib does, it takes all that stands
 /// between the headers and the pixels.
-fn bmp_palette(b: []byte) -> Palette may fail
+fn bmp_palette(b: []byte, path: str) -> Palette may fail
 {
 	if b.len < BMP_START + BMP_EARLY {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
 	let pixels = low_first(b, 10, 4);
 	let header = low_first(b, BMP_START, 4);
 	let early = header == BMP_EARLY;
 	if !early && header != 40 && header != 56 && header != 108 && header != 124
 		|| b.len < BMP_START + header || b.len > 0x7FFFFFFF - BMP_EARLY {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
 	let bits = 0;
 	let packed_rows = false;
@@ -2334,7 +2337,7 @@ fn bmp_palette(b: []byte) -> Palette may fail
 		packed_rows = low_first(b, 30, 4) != 0;
 	}
 	if bits >= 16 {
-		fail NO_PALETTE;
+		fail f"`{path}` {NO_PALETTE}";
 	}
 	let found = Palette { at: BMP_START + header, step: 4 };
 	if early {
@@ -2344,7 +2347,7 @@ fn bmp_palette(b: []byte) -> Palette may fail
 	// raylib unpacks no rows.
 	if bits != 1 && bits != 4 && bits != 8 || packed_rows || pixels > b.len || entries <= 0
 		|| entries > 256 {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
 	found.count = entries;
 	if entries > 1 << bits {
@@ -2362,25 +2365,25 @@ struct GifPalettes
 }
 
 /// The palette that the byte `bits` announces at `at`, or an empty one.
-fn gif_table(b: []byte, at: int, bits: byte) -> Palette may fail
+fn gif_table(b: []byte, at: int, bits: byte, path: str) -> Palette may fail
 {
 	if (bits & 128) == 0 {
 		return Palette { at: at };
 	}
 	let count = 2 << (bits as int & 7);
 	if at + 3 * count > b.len {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
 	return Palette { at: at, count: count };
 }
 
 /// The palettes of the GIF in `b`, whose first frame raylib shows.
-fn gif_palettes(b: []byte) -> GifPalettes may fail
+fn gif_palettes(b: []byte, path: str) -> GifPalettes may fail
 {
 	if b.len < 13 {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
-	let file = try gif_table(b, 13, b[10]);
+	let file = try gif_table(b, 13, b[10], path);
 	let at = file.at + 3 * file.count;
 	// A `!` and a name start each part before the frame, whose blocks follow with
 	// their lengths. A `,` starts the frame.
@@ -2392,14 +2395,14 @@ fn gif_palettes(b: []byte) -> GifPalettes may fail
 		at += 1;
 	}
 	if at + 10 > b.len || b[at] != 44 {
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
-	let frame = try gif_table(b, at + 10, b[at + 9]);
+	let frame = try gif_table(b, at + 10, b[at + 9], path);
 	if frame.count == 0 {
 		frame = file;
 	}
 	if frame.count == 0 {
-		fail NO_PALETTE;
+		fail f"`{path}` {NO_PALETTE}";
 	}
 	return GifPalettes { frame: frame, file: file };
 }
@@ -2436,14 +2439,14 @@ fn unused_colour(b: []byte, p: Palette, q: Palette) -> Color
 /// it: the checker sees that the result of the call may hold its address.
 let file_size: c.int = 0;
 
-/// The bytes of the file `name`, which the caller gives to `UnloadFileData`.
-/// raylib reads it, as for `load`.
-fn file_bytes(name: *byte) -> []byte may fail
+/// The bytes of the file at `path`, which the caller gives to `UnloadFileData`.
+/// `name` is `path` with a NUL. raylib reads it, as for `load`.
+fn file_bytes(name: *byte, path: str) -> []byte may fail
 {
 	let data = rl.LoadFileData(name, &file_size);
 	if data == none || file_size <= 0 {
 		rl.UnloadFileData(data);
-		fail NOT_READ;
+		fail f"`{path}` {NOT_READ}";
 	}
 	return []byte { ptr: data as ?*byte, len: file_size as int };
 }
@@ -2454,23 +2457,23 @@ fn indexed_image(path: str, index: int) -> rl.Image may fail
 {
 	let name = c_text(path);
 	defer delete(name);
-	let b = try file_bytes(name);
+	let b = try file_bytes(name, path);
 	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
 	let found = Palette { };
 	let other = Palette { };
 	if is_png(b) {
-		found = try png_palette(b);
+		found = try png_palette(b, path);
 	} else if is_gif(b) {
-		let both = try gif_palettes(b);
+		let both = try gif_palettes(b, path);
 		found = both.frame;
 		other = both.file;
 	} else if is_bmp(b) {
-		found = try bmp_palette(b);
+		found = try bmp_palette(b, path);
 	} else {
-		fail NO_PALETTE;
+		fail f"`{path}` {NO_PALETTE}";
 	}
 	if index < 0 || index >= found.count {
-		fail f"the palette of the image has {found.count} entries and no index {index}";
+		fail f"the palette of `{path}` has {found.count} entries and no index {index}";
 	}
 	let key = unused_colour(b, found, other);
 	let entry = found.at + index * found.step;
@@ -2478,9 +2481,9 @@ fn indexed_image(path: str, index: int) -> rl.Image may fail
 	b[entry + 1] = key.g;
 	b[entry + 2] = key.b;
 	if found.at == BMP_START + BMP_EARLY && is_bmp(b) {
-		return try cleared(early_bmp(b, found), key);
+		return try cleared(early_bmp(b, found), key, path);
 	}
-	return try cleared(decoded(b), key);
+	return try cleared(decoded(b), key, path);
 }
 
 /// The image of the PNG, the GIF or the BMP in `b`. raylib takes the one name
@@ -2521,11 +2524,11 @@ fn keyed_image(path: str, key: Color) -> rl.Image may fail
 {
 	let name = c_text(path);
 	defer delete(name);
-	let b = try file_bytes(name);
+	let b = try file_bytes(name, path);
 	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
 	let image = rl.LoadImageFromMemory(rl.GetFileExtension(name), b.ptr as ?*c.uchar,
 		b.len as c.int);
-	return try cleared(image, key);
+	return try cleared(image, key, path);
 }
 
 /// The most pixels of an image whose bytes raylib counts in a `c.int`.
@@ -2533,7 +2536,7 @@ const MOST_PIXELS: int = 0x7FFFFFFF / 4;
 
 /// `image` in four bytes for a pixel, with each pixel of the red, the green and
 /// the blue of `key` transparent. It is unloaded where the call fails.
-fn cleared(image: rl.Image, key: Color) -> rl.Image may fail
+fn cleared(image: rl.Image, key: Color, path: str) -> rl.Image may fail
 {
 	let made = image;
 	let count = made.width as int * made.height as int;
@@ -2544,7 +2547,7 @@ fn cleared(image: rl.Image, key: Color) -> rl.Image may fail
 	}
 	if !rl.IsImageValid(made) || made.format != RGBA {
 		rl.UnloadImage(made);
-		fail NOT_AN_IMAGE;
+		fail f"`{path}` {NO_LOAD}";
 	}
 	let b = []byte { ptr: made.data, len: 4 * count };
 	for i in 0..count {

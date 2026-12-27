@@ -1,7 +1,7 @@
 exit 0
 no window: no window is open
-no path: the file cannot be read
-no path: the file cannot be read
+no path: `` cannot be read
+no path: `` cannot be read
 whole: 1 by 1 from 0 0, mirrored false false
 part: 32 by 16 from 8 16, mirrored false false
 part mirrored in x: 32 by 16 from 8 16, mirrored true false

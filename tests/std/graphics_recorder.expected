@@ -1,7 +1,7 @@
 exit 0
 before a window: 0 calls, 0 clear
-texture: the image does not load
-font: the font does not load
+texture: `` does not load
+font: `` does not load
 frame 1 at 0.0167, the record holds 0 calls
   bounds -0.389 0 1.778 1
 pixel of the frame 1 / 720, of a canvas half as large 2 / 720

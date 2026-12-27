@@ -1385,14 +1385,14 @@ The three functions do not accept the same files.
 
 If a GIF contains more than one picture, you get the first one. To animate a figure, put its pictures next to each other in one image.
 
-All three functions can fail. `catch fatal` stops the program and prints the message. The message does not contain the name of the file.
+All three functions can fail. `catch fatal` stops the program and prints the message. If the problem is in the file, the message contains the path that you passed. In this table the file is `ship.png`.
 
 | Message | Reason | What you can do |
 |---|---|---|
-| `the file cannot be read` | the file does not exist or is empty. Only `load_indexed` and `load_keyed` have this message | check the path. A relative path starts at the directory from which the program was started |
-| `the image has no palette` | the pixels of the file contain colours or greys, and no indexes. You also get it if the file is not a PNG, a BMP or a GIF. Only `load_indexed` has this message | save the image as "indexed colour" in your program for drawing, or use `load` or `load_keyed` |
-| `the palette of the image has 4 entries and no index 7` | you gave an index that is not in the palette. The two numbers depend on your file and your call | use an index from 0 to one less than the number of entries |
-| `the image does not load` | the file is damaged, or its type is not supported. `load` also gives this message if the file does not exist | save the image again, as a PNG. For `load`, check the path too |
+| `` `ship.png` cannot be read `` | the file does not exist or is empty. Only `load_indexed` and `load_keyed` have this message | check the path. A relative path starts at the directory from which the program was started |
+| `` `ship.png` has no palette `` | the pixels of the file contain colours or greys, and no indexes. You also get it if the file is not a PNG, a BMP or a GIF. Only `load_indexed` has this message | save the image as "indexed colour" in your program for drawing, or use `load` or `load_keyed` |
+| `` the palette of `ship.png` has 4 entries and no index 7 `` | you gave an index that is not in the palette. The two numbers depend on your file and your call | use an index from 0 to one less than the number of entries |
+| `` `ship.png` does not load `` | the file is damaged, or its type is not supported. `load` also gives this message if the file does not exist | save the image again, as a PNG. For `load`, check the path too |
 | `no window is open` | you called the function before `graphics.open` | open the window first |
 | `a texture and a font load on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` | load the image on the main thread |
 

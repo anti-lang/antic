@@ -1113,8 +1113,8 @@ endforeach()
 # DESIGN: a texture needs a window and gives no pixel back, so what stands
 # behind `Texture.load_indexed` and `Texture.load_keyed` is tested without one.
 # The module opened.graphics is a copy of anti.graphics in which the two private
-# functions that decode a file are `pub`. Each test names a file of its own,
-# which the program writes and reads again.
+# functions that decode a file are `pub`. The program writes its files to the
+# directory it runs in, so each test runs in its own.
 set(antic_opened_root "${CMAKE_CURRENT_BINARY_DIR}/opened-graphics")
 set(antic_opened "${antic_opened_root}/opened/graphics.anti")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -1138,14 +1138,20 @@ foreach(module IN LISTS modules)
 endforeach()
 antic_program_test(std_graphics_palette "${source}"
     LIBRARY "${antic_opened}" "${antic_opened_root}"
-    ARGUMENTS "graphics_palette.png"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette")
 antic_program_test(std_graphics_palette_dev "${source}"
     OPTIONS "--dev"
     DEV ${modules}
     LIBRARY "${antic_opened}" "${antic_opened_root}"
-    ARGUMENTS "graphics_palette_dev.png"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette-dev")
+foreach(mode "" _dev _memory_checks)
+    string(REPLACE "_" "-" directory "std-graphics-palette${mode}")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${directory}")
+endforeach()
+set_tests_properties(std_graphics_palette PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette")
+set_tests_properties(std_graphics_palette_dev PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette-dev")
 
 # [LIB-23]: `set_target_fps` and `toggle_borderless` call the functions of
 # raylib. Neither gives an answer that a program of a hidden window can print,
@@ -2538,10 +2544,10 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_palette.anti"
         OPTIONS "--memory-checks"
         LIBRARY "${antic_opened}" "${antic_opened_root}"
-        ARGUMENTS "graphics_palette_memory_checks.png"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette-memory-checks")
     set_tests_properties(std_graphics_palette_memory_checks PROPERTIES
-        TIMEOUT 120)
+        TIMEOUT 120 WORKING_DIRECTORY
+        "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-palette-memory-checks")
     # A worker that ends the program, whose hook counts every free of the
     # exit. A thread of the pool frees the record of its start as it begins.
     # With one thread that is before its job, and a second thread could still

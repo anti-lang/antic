@@ -257,8 +257,13 @@ cell of the image of a recorder a square. A cell outside the grid fails an `asse
 a release build gives a sprite without a size, which draws nothing. A part that reaches
 past the image shows the image again there, since raylib repeats a texture.
 
+A message of a load names the file, "`ship.png` does not load", because a game loads many
+and `catch fatal` prints the message alone.
+
 `load_keyed` makes one colour transparent and reads the files of `load`, by the end of
-their names. `load_indexed` makes one index of the palette transparent:
+their names.
+
+`load_indexed` makes one index of the palette transparent:
 
 - raylib gives colours and no indexes. A palette may hold one colour twice, black for
   the background and black for the outline, so the colour does not tell the index.
