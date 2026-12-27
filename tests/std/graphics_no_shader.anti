@@ -1,0 +1,46 @@
+//! A painted image on a display that does not take the shader of the module, on
+//! a hidden window of raylib, which the suite opens on the screen of the Mac
+//! alone. `graphics` is a copy of `src/std/anti/graphics.anti` whose shader
+//! names a version that no display has, as `tests/CMakeLists.txt` writes it.
+//! The image is then drawn with raylib's own shader, and so is what follows it.
+// [LIB-36]
+import anti.c;
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import opened.graphics.{Rect, Texture, WHITE, xy};
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+fn main() -> int
+{
+	// raylib writes its log to the standard output.
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_FATAL as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.Window { width: 400, height: 320 };
+	w.start("No shader") catch fatal;
+	let t = Texture.make(0.5, 0.5) catch fatal;
+	t.paint(fn(c) {
+		c.clear(graphics.RED);
+	});
+	for f in w.frames() {
+		f.clear(graphics.BLACK);
+		f.texture(t, xy(0.0, 0.0), 0.5, WHITE);
+		f.rect(Rect { x: 0.5, y: 0.5, width: 0.5, height: 0.5 }, graphics.GOLD);
+		rl.rlDrawRenderBatchActive();
+		let screen = rl.LoadImageFromScreen();
+		for at in [xy(0.25, 0.25), xy(0.75, 0.75)] {
+			let got = rl.GetImageColor(screen, ((at.x - f.bounds.x) / f.pixel) as c.int,
+				((at.y - f.bounds.y) / f.pixel) as c.int);
+			line(f"{got.r as int} {got.g as int} {got.b as int}");
+		}
+		rl.UnloadImage(screen);
+		break;
+	}
+	w.close();
+	return 0;
+}

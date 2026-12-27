@@ -1728,7 +1728,11 @@ fn draw_painted(state: *WindowState, image: *TextureState, part: rl.Rectangle,
 			(from.x + wide - 0.5) / w, (from.y + high - 0.5) / h];
 		rl.SetShaderValue(shader, state.clamp_at, &within[0] as *byte,
 			rl.ShaderUniformDataType.SHADER_UNIFORM_VEC4 as c.int);
-		rl.BeginShaderMode(shader);
+		// raylib gives 0 for a shader that the display does not take, which would
+		// draw nothing. Its own shader then draws the image.
+		if shader.id != 0 {
+			rl.BeginShaderMode(shader);
+		}
 	}
 	rl.DrawTexturePro(image.image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
 		raw(multiplied(tint)));

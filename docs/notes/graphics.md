@@ -338,7 +338,8 @@ between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
   turned edge also reads the image outside the part. The shader `CLAMP_TO_PART` keeps
   each place within the middles of the outermost pixels of the part. A part that reaches
   past the image shows it again, as for an image of a file. The first `make` of a window
-  loads the shader, and the end of the window unloads it.
+  loads the shader, and the end of the window unloads it. Where the display does not take
+  it, raylib's own shader draws the image, and the neighbours show.
 - **Measured.** A circle 256 pixels wide was painted and drawn directly on a hidden
   window with `msaa`. The two differ in 320 pixels, by 34 at most in a channel and by 27
   on average. With one pixel for each they differed in 564, by 68 and 47. Lines at an
@@ -363,7 +364,8 @@ between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
 `std_graphics_paint_pixels` and `std_graphics_paint_points` compare shapes drawn
 through an image with the same shapes drawn directly, pixel by pixel.
 `std_graphics_paint_smooth` measures the edges under `msaa` and looks for the colour of
-the neighbour of a cell. `std_graphics_paint_closed` closes the window inside a `paint`.
+the neighbour of a cell. `std_graphics_no_shader` draws an image without the shader.
+`std_graphics_paint_closed` closes the window inside a `paint`.
 
 ## Input
 

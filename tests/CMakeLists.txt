@@ -1127,6 +1127,11 @@ foreach(name indexed_image keyed_image loaded_image)
     endif()
     string(REPLACE "\nfn ${name}(" "\npub fn ${name}(" text "${text}")
 endforeach()
+# Its shader names a version that no display has, for std_graphics_no_shader.
+if(NOT text MATCHES "#version 330")
+    message(FATAL_ERROR "anti.graphics has no shader")
+endif()
+string(REPLACE "#version 330" "#version 999" text "${text}")
 file(CONFIGURE OUTPUT "${antic_opened}" CONTENT "${text}" @ONLY)
 set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_palette.anti")
 antic_dev_imports(modules "${source}")
@@ -1325,6 +1330,12 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_smooth.anti"
         TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # A display that takes no shader of the module.
+    antic_program_test(std_graphics_no_shader
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_no_shader.anti"
+        LIBRARY "${antic_opened}" "${antic_opened_root}"
+        TIMEOUT ${antic_window_limit}
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-no-shader")
     antic_program_test(std_graphics_paint_closed
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_closed.anti"
         TIMEOUT ${antic_window_limit}
