@@ -811,17 +811,27 @@ static bool link_line(struct parser *p, struct list *out)
    DESIGN: by R136 a message names a type as the source spells it. A
    type holds one node for both of its names, so the spelling is the
    file's: a file that writes `i64` gets `i64` in its messages, also
-   where one place of it writes `int`. */
+   where one place of it writes `int`. The lexer keeps the tokens of an
+   `{expr}` in the token of its format literal, so the search goes into
+   each literal, and LEX_FORMAT_DEPTH_MAX bounds how deep. */
 static unsigned spelled_names(const char *source, const struct token *tokens,
                               size_t count)
 {
     unsigned spelled = 0;
     size_t i;
+    size_t j;
 
     for (i = 0; i < count; i++) {
         if (tokens[i].kind == TOKEN_IDENT) {
             spelled |= types_spelling_of(types_find_name(
                 source + tokens[i].offset, tokens[i].length));
+        } else if (tokens[i].kind == TOKEN_FORMAT) {
+            for (j = 0; j < tokens[i].value.format.count; j++) {
+                const struct format_piece *piece =
+                    &tokens[i].value.format.pieces[j];
+                spelled |= spelled_names(source, piece->tokens,
+                                         piece->token_count);
+            }
         }
     }
     return spelled;

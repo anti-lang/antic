@@ -1,0 +1,1 @@
+values_type_spelled_in_a_nested_hole_alone.anti:19:31: error: expected `bool`, found `u8`

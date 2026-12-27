@@ -9,6 +9,7 @@
 #include "lexer.h"
 #include "parser.h"
 #include "text.h"
+#include "types.h"
 
 #include <stdlib.h>
 
@@ -275,6 +276,30 @@ static void regex_in_a_hole(void)
                  false);
 }
 
+/* The module of source holds the bits spelled of enum types_spelling. */
+static void spelling(const char *source, unsigned spelled)
+{
+    struct parsed p;
+
+    parsed_run(&p, source);
+    CHECK(p.ok);
+    if (p.ok) {
+        CHECK(p.module->spelled == spelled);
+    }
+    parsed_release(&p);
+}
+
+/* A name of a type in a hole of a format literal counts as the spelling of
+   the file, and one in the text of a literal does not. */
+static void spelling_in_a_hole(void)
+{
+    spelling("fn f() { g(f\"{1 as i64}\"); }\n", TYPES_SPELL_I64);
+    spelling("fn f() { g(f\"{1} {1 as u8}\"); }\n", TYPES_SPELL_U8);
+    spelling("fn f() { g(f#\"{f\"{1 as i64}\"}\"#, 1 as u8); }\n",
+             TYPES_SPELL_I64 | TYPES_SPELL_U8);
+    spelling("fn f() { g(f\"i64 {1 as int} {{u8}}\"); }\n", 0);
+}
+
 /* Sources cut off where a lookahead or the scan of `<` reads past the
    end, in the file and in an `{expr}`, which ends at its own TOKEN_EOF. */
 static void truncated(void)
@@ -308,6 +333,7 @@ void test_parser(void)
     depth_limit();
     placeholder_source();
     regex_in_a_hole();
+    spelling_in_a_hole();
     truncated();
     parses_to("fn scale(x: int) -> int {\n"
               "    let k = 2 + 4;\n"

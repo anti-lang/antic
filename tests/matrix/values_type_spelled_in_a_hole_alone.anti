@@ -1,0 +1,15 @@
+//! A message names a type as the source spells it, also where the only place of
+//! the file that writes `i64` is a hole of a format literal.
+
+import anti.io;
+
+fn shown(b: bool) -> bool
+{
+	return b;
+}
+
+fn main() -> int
+{
+	io.println(f"{shown(1 as i64)}");
+	return 0;
+}

@@ -1,0 +1,21 @@
+//! A message names a type as the source spells it, also where the only place of
+//! the file that writes `u8` is a format literal in a hole of another.
+
+import anti.io;
+
+fn shown(f: Format) -> int
+{
+	io.println(f);
+	return 1;
+}
+
+fn same(b: bool) -> bool
+{
+	return b;
+}
+
+fn main() -> int
+{
+	io.println(f#"{shown(f"{same(1 as u8)}")}"#);
+	return 0;
+}
