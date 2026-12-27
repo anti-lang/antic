@@ -198,7 +198,7 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 
 ## anti.graphics
 
-`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Font.load` and the functions of `Texture` that load a file may fail as well. The message of a file that does not load names it. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
+`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Font.load` `Texture.make` and the functions of `Texture` that load a file may fail as well. The message of a file that does not load names it. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
 
 | Part | Functions |
 |---|---|
@@ -209,10 +209,11 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 | A `Canvas` placed anew | `move`, `turn`, `scale` |
 | `Color` | `fade`, `lerp`, `brightness` and the names of raylib, such as `RED` |
 | `Texture`, `Font` | `load`, `unload` |
+| A `Texture` that the program paints itself | `make(width, height)` for an empty image in units of the square, and `paint(f)`, which gives `f` a `Canvas` of the image |
 | A `Texture` with a transparent colour | `load_indexed(path, index)` for an index of its palette, 0 unless you name one, and `load_keyed(path, key)` for a colour, which takes no DDS with compressed pixels |
 | A `Sprite` of a `Texture` | `sprite()`, `part(x, y, width, height)`, `frame(i, columns, rows)` |
 | `Sprite` | `flip_x`, `flip_y` |
-| Under `anti test` | `recorded()`, `count(shape)` |
+| Under `anti test` | `recorded()`, `count(shape)`, and `painted()` for the calls inside a `paint` |
 
 ## anti.audio
 

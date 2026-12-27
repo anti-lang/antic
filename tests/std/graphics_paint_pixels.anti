@@ -1,0 +1,310 @@
+//! The pixels of images that a program paints itself, on a hidden window of
+//! raylib, which the suite opens on the screen of the Mac alone. Each case
+//! draws the same shapes twice: into an image that it then draws, and directly
+//! beside it. The program counts the pixels in which the two differ. The window
+//! has no `msaa`, so the edges are whole pixels in both. The argument `points`
+//! turns `highdpi` off.
+// [LIB-36]
+import anti.c;
+import anti.graphics.{Canvas, Color, Rect, Texture, Vec2, WHITE, xy};
+import anti.io;
+import anti.lang;
+import anti.math;
+import anti.raylib as rl;
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// An image is a quarter of the square of the window on each side.
+const SIDE: f32 = 0.25;
+
+const HALF_RED: Color = Color { r: 255, g: 0, b: 0, a: 128 };
+const HALF_BLUE: Color = Color { r: 0, g: 0, b: 255, a: 128 };
+const HALF_WHITE: Color = Color { r: 255, g: 255, b: 255, a: 128 };
+const THIN_GREEN: Color = Color { r: 0, g: 255, b: 0, a: 40 };
+
+fn part(x: f32, y: f32, width: f32, height: f32) -> Rect
+{
+	return Rect { x: x, y: y, width: width, height: height };
+}
+
+// Shapes of full and of half alpha that overlap, with a text.
+fn scene(c: Canvas)
+{
+	c.rect(part(0.1, 0.1, 0.5, 0.5), HALF_RED);
+	c.circle(xy(0.6, 0.6), 0.3, HALF_BLUE);
+	c.rect(part(0.4, 0.0, 0.2, 0.9), graphics.GOLD);
+	c.rect(part(0.0, 0.7, 1.0, 0.1), HALF_WHITE);
+	c.rect_gradient_v(part(0.7, 0.1, 0.2, 0.4), HALF_RED, THIN_GREEN);
+	c.circle(xy(0.2, 0.8), 0.15, THIN_GREEN);
+	c.line(xy(0.0, 0.0), xy(0.3, 0.5), 0.05, HALF_BLUE);
+	c.text(xy(0.05, 0.3), 0.2, "Text", HALF_WHITE);
+}
+
+// Four squares of four colours, one of them empty.
+fn quarters(c: Canvas)
+{
+	c.rect(part(0.0, 0.0, 0.5, 0.5), graphics.RED);
+	c.rect(part(0.5, 0.0, 0.5, 0.5), HALF_BLUE);
+	c.rect(part(0.0, 0.5, 0.5, 0.5), graphics.LIME);
+}
+
+fn square_at(f: Canvas, at: Vec2) -> Canvas
+{
+	return f.move(at.x, at.y).scale(SIDE);
+}
+
+fn far(a: c.uchar, b: c.uchar) -> bool
+{
+	// Eight bits are rounded once more on the way through the image.
+	return math.abs(a as int as f32 - b as int as f32) > 2.0;
+}
+
+// Compare the square of `SIDE` at `a` with the one at `b`, and check that
+// something was drawn there.
+fn compare(screen: rl.Image, f: Canvas, what: str, a: Vec2, b: Vec2)
+{
+	let side = math.round(SIDE / f.pixel) as int;
+	let ax = math.round((a.x - f.bounds.x) / f.pixel) as int;
+	let ay = math.round((a.y - f.bounds.y) / f.pixel) as int;
+	let bx = math.round((b.x - f.bounds.x) / f.pixel) as int;
+	let by = math.round((b.y - f.bounds.y) / f.pixel) as int;
+	let back = rl.GetImageColor(screen, 0, 0);
+	let differ = 0;
+	let drawn = 0;
+	for y in 0..side {
+		for x in 0..side {
+			let p = rl.GetImageColor(screen, (ax + x) as c.int, (ay + y) as c.int);
+			let q = rl.GetImageColor(screen, (bx + x) as c.int, (by +y) as c.int);
+			if far(p.r, q.r) || far(p.g, q.g) || far(p.b, q.b) {
+				differ += 1;
+			}
+			if far(q.r, back.r) || far(q.g, back.g) || far(q.b, back.b) {
+				drawn += 1;
+			}
+		}
+	}
+	line(f"{what}: {differ} pixels differ, something is drawn {drawn * 20 > side * side}");
+}
+
+fn new_image() -> Texture
+{
+	let t = Texture.make(SIDE, SIDE) catch fatal;
+	return t;
+}
+
+// Compare what `f` shows in three pairs of squares.
+fn compare_pairs(f: Canvas, a: str, b: str, last: str)
+{
+	rl.rlDrawRenderBatchActive();
+	let screen = rl.LoadImageFromScreen();
+	compare(screen, f, a, xy(0.0, 0.0), xy(0.0, 0.5));
+	compare(screen, f, b, xy(0.25, 0.0), xy(0.25, 0.5));
+	compare(screen, f, last, xy(0.5, 0.0), xy(0.5, 0.5));
+	rl.UnloadImage(screen);
+}
+
+// What a turned canvas shows around a paint in the middle.
+fn around(f: Canvas, at: Vec2, middle: fn())
+{
+	let c = square_at(f, at).move(0.5, 0.1).turn(30.0).scale(0.5);
+	c.square(HALF_RED);
+	middle();
+	c.move(0.5, 0.5).square(HALF_BLUE);
+	c.circle(xy(0.5, 0.5), 0.3, graphics.LIME);
+}
+
+fn row_colour(screen: rl.Image, f: Canvas, x: f32, y: f32) -> rl.Color
+{
+	return rl.GetImageColor(screen, ((x - f.bounds.x) / f.pixel) as c.int,
+		((y - f.bounds.y) / f.pixel) as c.int);
+}
+
+fn main(args: []str) -> int
+{
+	// raylib writes its log to the standard output.
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_FATAL as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	// A tenth and an eighth of an image are whole pixels at this height.
+	let w = graphics.Window { width: 800, height: 640, msaa: false };
+	if args.len > 1 && args[1] == "points" {
+		w.highdpi = false;
+	}
+	w.start("Paint") catch fatal;
+	// Painted before the first frame.
+	let early = new_image();
+	early.paint(scene);
+	early.paint(fn(c) {
+		let same = new_image();
+		line(f"a size inside a paint is one of the window: {same.sprite().width == early.sprite().width}");
+		same.unload();
+	});
+	let four = new_image();
+	four.paint(quarters);
+	let empty = new_image();
+	let n = 0;
+	for f in w.frames() {
+		n += 1;
+		f.clear(graphics.SKYBLUE);
+		if n == 1 {
+			let whole = early.sprite();
+			line(f"the image has the pixels of its place: {whole.width == math.round(SIDE / f.pixel) as int}");
+			f.texture(early, xy(0.0, 0.0), SIDE, WHITE);
+			scene(square_at(f, xy(0.0, 0.5)));
+			f.sprite(four.sprite(), xy(0.25, 0.0), SIDE, WHITE);
+			quarters(square_at(f, xy(0.25, 0.5)));
+			f.texture(empty, xy(0.5, 0.0), SIDE, WHITE);
+			compare_pairs(f, "a scene", "four quarters", "an image that nothing painted");
+		} else if n == 2 {
+			// A part, its mirrored forms and a cell.
+			let side = four.sprite().width;
+			let half = side / 2;
+			let c = square_at(f, xy(0.0, 0.0));
+			c.sprite(four.part(0, 0, side, half), xy(0.0, 0.0), 1.0, WHITE);
+			c.sprite(four.part(0, 0, side, half).flip_x(), xy(0.0, 0.5), 1.0, WHITE);
+			let d = square_at(f, xy(0.0, 0.5));
+			d.rect(part(0.0, 0.0, 0.5, 0.5), graphics.RED);
+			d.rect(part(0.5, 0.0, 0.5, 0.5), HALF_BLUE);
+			d.rect(part(0.0, 0.5, 0.5, 0.5), HALF_BLUE);
+			d.rect(part(0.5, 0.5, 0.5, 0.5), graphics.RED);
+			f.sprite(four.sprite().flip_y(), xy(0.25, 0.0), SIDE, WHITE);
+			let e = square_at(f, xy(0.25, 0.5));
+			e.rect(part(0.0, 0.5, 0.5, 0.5), graphics.RED);
+			e.rect(part(0.5, 0.5, 0.5, 0.5), HALF_BLUE);
+			e.rect(part(0.0, 0.0, 0.5, 0.5), graphics.LIME);
+			// Cell 2 of 2 by 2, and a part that shows the image again.
+			let g = square_at(f, xy(0.5, 0.0));
+			g.sprite(four.frame(2, 2, 2), xy(0.0, 0.0), 0.5, WHITE);
+			g.sprite(four.part(half, half, side, side), xy(0.5, 0.5), 0.5, WHITE);
+			let h = square_at(f, xy(0.5, 0.5));
+			h.rect(part(0.0, 0.0, 0.5, 0.5), graphics.LIME);
+			h.rect(part(0.75, 0.5, 0.25, 0.25), graphics.LIME);
+			h.rect(part(0.5, 0.75, 0.25, 0.25), HALF_BLUE);
+			h.rect(part(0.75, 0.75, 0.25, 0.25), graphics.RED);
+			compare_pairs(f, "a part and its mirror", "flip_y", "a cell and a part past the image");
+		} else if n == 3 {
+			// A paint in the middle of a frame on a turned canvas, and the same
+			// frame without one.
+			let t = new_image();
+			around(f, xy(0.0, 0.0), fn() {
+				t.paint(fn(c) {
+					scene(c.move(0.1, 0.2).turn(10.0));
+				});
+			});
+			around(f, xy(0.0, 0.5), fn() { });
+			// The paint of one image inside that of another.
+			let inner = new_image();
+			let outer = new_image();
+			outer.paint(fn(c) {
+				c.rect(part(0.0, 0.0, 0.5, 1.0), HALF_RED);
+				inner.paint(quarters);
+				// raylib binds the window for either.
+				new_image().unload();
+				c.circle(xy(0.5, 0.5), 0.4, HALF_BLUE);
+				c.texture(inner, xy(0.5, 0.0), 0.5, HALF_WHITE);
+				c.rect(part(0.8, 0.8, 0.2, 0.2), HALF_RED);
+			});
+			f.texture(outer, xy(0.25, 0.0), SIDE, WHITE);
+			let d = square_at(f, xy(0.25, 0.5));
+			d.rect(part(0.0, 0.0, 0.5, 1.0), HALF_RED);
+			d.circle(xy(0.5, 0.5), 0.4, HALF_BLUE);
+			d.rect(part(0.5, 0.0, 0.25, 0.25), Color { r: 230, g: 41, b: 55, a: 128 });
+			d.rect(part(0.75, 0.0, 0.25, 0.25), Color { r: 0, g: 0, b: 255, a: 64 });
+			d.rect(part(0.5, 0.25, 0.25, 0.25), Color { r: 0, g: 158, b: 47, a: 128 });
+			d.rect(part(0.8, 0.8, 0.2, 0.2), HALF_RED);
+			// A text whose value paints, after a character that is not whole yet.
+			let mark = new_image();
+			f.text(xy(0.5, 0.0), 0.05, f"one {painting(mark)} two", graphics.BLACK);
+			f.text(xy(0.5, 0.5), 0.05, "one é two", graphics.BLACK);
+			f.rect(part(0.5, 0.1, 0.1, 0.1), graphics.RED);
+			f.rect(part(0.5, 0.6, 0.1, 0.1), graphics.RED);
+			compare_pairs(f, "a turned canvas around a paint", "a paint in a paint",
+				"a text around a paint");
+			t.unload();
+			inner.unload();
+			outer.unload();
+			mark.unload();
+		} else if n == 4 {
+			// Two paints, then a `clear` and a third.
+			let t = new_image();
+			t.paint(fn(c) {
+				c.rect(part(0.0, 0.0, 0.6, 0.6), HALF_RED);
+			});
+			f.texture(t, xy(0.0, 0.0), SIDE, WHITE);
+			t.paint(fn(c) {
+				c.rect(part(0.3, 0.3, 0.6, 0.6), HALF_BLUE);
+			});
+			f.texture(t, xy(0.25, 0.0), SIDE, WHITE);
+			t.paint(fn(c) {
+				c.square(graphics.BLACK);
+				c.clear(HALF_RED);
+				c.rect(part(0.0, 0.0, 0.5, 0.5), graphics.GOLD);
+			});
+			f.texture(t, xy(0.5, 0.0), SIDE, WHITE);
+			let a = square_at(f, xy(0.0, 0.5));
+			a.rect(part(0.0, 0.0, 0.6, 0.6), HALF_RED);
+			let b = square_at(f, xy(0.25, 0.5));
+			b.rect(part(0.0, 0.0, 0.6, 0.6), HALF_RED);
+			b.rect(part(0.3, 0.3, 0.6, 0.6), HALF_BLUE);
+			let c = square_at(f, xy(0.5, 0.5));
+			c.square(HALF_RED);
+			c.rect(part(0.0, 0.0, 0.5, 0.5), graphics.GOLD);
+			compare_pairs(f, "the first paint", "the second paint", "after a clear");
+			t.unload();
+		} else {
+			// The four pixels of the image mix with their neighbours, and the
+			// first row does not mix with the last.
+			let pixels = 4.0 * f.pixel;
+			let t = Texture.make(pixels, pixels) catch fatal;
+			t.paint(fn(c) {
+				c.clear(graphics.WHITE);
+				c.rect(part(0.0, 0.0, 1.0, 0.5), graphics.BLACK);
+			});
+			// A part past the image shows it again, and only that part.
+			f.sprite(t.part(2, 2, 4, 4), xy(0.5, 0.5), 0.1, WHITE);
+			f.texture(t, xy(0.0, 0.0), 0.4, WHITE);
+			rl.rlDrawRenderBatchActive();
+			let screen = rl.LoadImageFromScreen();
+			let first = row_colour(screen, f, 0.2, 0.002).r as int;
+			let middle = row_colour(screen, f, 0.2, 0.2).r as int;
+			let last = row_colour(screen, f, 0.2, 0.397).r as int;
+			line(f"an image drawn larger: {first}, mixed {middle > 100 && middle < 155}, {last}");
+			rl.UnloadImage(screen);
+			// The place of the mouse is in the square of the window.
+			let at = w.mouse();
+			let there = false;
+			t.paint(fn(c) {
+				let now = w.mouse();
+				there = now.x == at.x && now.y == at.y;
+				let same = new_image();
+				there = there && same.sprite().width == four.sprite().width;
+				same.unload();
+			});
+			line(f"the window keeps its size inside a paint: {there}");
+			t.unload();
+			break;
+		}
+	}
+	let wrong = Texture.make(30.0, 30.0) catch e {
+		line(f"{e.message}");
+		yield Texture { };
+	};
+	// raylib gives a number to each image and takes it back.
+	let before = rl.rlLoadFramebuffer();
+	rl.rlUnloadFramebuffer(before);
+	new_image().unload();
+	let after = rl.rlLoadFramebuffer();
+	rl.rlUnloadFramebuffer(after);
+	line(f"the image went back: {before == after}");
+	return 0;
+}
+
+// Paint `t` and give a text.
+fn painting(t: Texture) -> str
+{
+	t.paint(scene);
+	return "é";
+}

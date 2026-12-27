@@ -1095,7 +1095,7 @@ endforeach()
 # target. graphics_colors opens none. The others name a test to the runtime, as
 # the runner of `anti test` does, so their windows open over the recorder.
 set(antic_graphics_programs tree colors recorder thread window window_flags
-    window_defaults text_width sprites)
+    window_defaults text_width sprites paint)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
     antic_dev_imports(modules "${source}")
@@ -1309,6 +1309,19 @@ if(ANTIC_HOST_OS STREQUAL "macos")
     # The pixels of sprites, mirrored and by part, on a hidden window.
     antic_program_test(std_graphics_sprite_pixels
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_sprite_pixels.anti"
+        TIMEOUT ${antic_window_limit}
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # The pixels of images that a program paints, in the pixels of the screen
+    # and in its points, and a paint that closes its window.
+    foreach(scale pixels points)
+        antic_program_test(std_graphics_paint_${scale}
+            "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_pixels.anti"
+            ARGUMENTS "${scale}"
+            TIMEOUT ${antic_window_limit}
+            WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-paint-${scale}")
+    endforeach()
+    antic_program_test(std_graphics_paint_closed
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_closed.anti"
         TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The input of a hidden window, from events the program plays.
@@ -2582,7 +2595,8 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     # report, so it is off here, and graphics_font_closed counts the blocks of
     # the font itself.
     if(ANTIC_HOST_OS STREQUAL "macos")
-        foreach(name title_kept font_closed text_room)
+        foreach(name title_kept font_closed text_room paint_pixels
+                paint_closed)
             antic_program_test(std_graphics_${name}_memory_checks
                 "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti"
                 OPTIONS "--memory-checks"

@@ -1,0 +1,29 @@
+exit 0
+no window: no window is open
+0 by 1: an image needs a width and a height above 0.0
+1 by 0: an image needs a width and a height above 0.0
+-1 by 1: an image needs a width and a height above 0.0
+1 by -1: an image needs a width and a height above 0.0
+nan by 1: an image needs a width and a height above 0.0
+1 by nan: an image needs a width and a height above 0.0
+inf by 1: an image of inf by 1 is too large for the display
+1000 by 1000: an image of 1000 by 1000 is too large for the display
+a quarter: 180 by 180, bounds 0 0 1 1, 180 pixels in a unit
+wide: 360 by 180, bounds -0.5 0 2 1, 180 pixels in a unit
+high: 180 by 360, bounds 0 -0.5 1 2, 180 pixels in a unit
+almost none: 1 by 1, bounds 0 0 1 1, 1 pixels in a unit
+rounded: 2 by 3, bounds 0 -0.25 1 1.5, 2 pixels in a unit
+before a paint that draws: 0 calls
+a text of 0.1 is as wide as in the frame: true
+the frame: 3 calls
+  Circle at (0.5, 0.5) size (0.1, 0.1) colour 0 158 47 255
+  Texture at (0, 0) size (0.5, 0.25) colour 255 255 255 255
+  Texture at (0, 0.5) size (0.5, 0.5) colour 255 255 255 255
+circles 1, texts 0, squares 0
+the paints: 5 calls
+  Clear at (0, 0) size (0, 0) colour 0 121 241 255
+  Circle at (0.5, 0.5) size (0.25, 0.25) colour 255 109 194 255
+  Text at (0.1, 0.2) size (0, 0.3) colour 0 0 0 255
+  Square at (0, 0) size (1, 1) colour 255 203 0 255
+  Texture at (0.5, 0.5) size (0.25, 0.25) colour 255 255 255 255
+the next window: 0 calls

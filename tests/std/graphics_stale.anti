@@ -1,8 +1,10 @@
 //! A call on a window, a canvas, a texture or a font that is closed or was
-//! never opened. The argument names the case, and
-//! `tests/runners/run_graphics_stale.cmake` holds what it writes.
+//! never opened, and one that does not fit the image that is being painted. The
+//! argument names the case, and `tests/runners/run_graphics_stale.cmake` holds
+//! what it writes.
 import anti.graphics.{xy};
 import anti.io;
+import anti.thread;
 
 extern fn anti_rt_test_running(name: ?*byte, length: int);
 
@@ -21,6 +23,113 @@ fn shut(w: *graphics.Window) -> str
 	return "shut";
 }
 
+// Give away the canvas of a `paint`, which then ended.
+fn kept_canvas(t: graphics.Texture, f: graphics.Canvas) -> graphics.Canvas
+{
+	let kept = f;
+	t.paint(fn(c) {
+		kept = c;
+	});
+	return kept;
+}
+
+let shared: graphics.Texture = graphics.Texture { };
+
+fn paint_shared()
+{
+	shared.paint(fn(c) {
+		io.println("painted");
+	});
+}
+
+worker fn painter(started: *thread.Channel<int>) -> int
+{
+	started.send(0);
+	paint_shared();
+	return 0;
+}
+
+// Paint an image in a way that does not fit, in the frame `f` of `w`.
+fn paint_badly(what: str, w: *graphics.Window, f: graphics.Canvas, loaded: graphics.Texture)
+{
+	let t = graphics.Texture.make(0.5, 0.5) catch fatal;
+	let other = graphics.Texture.make(0.5, 0.5) catch fatal;
+	if what == "canvas_after_paint" {
+		kept_canvas(t, f).circle(xy(0.5, 0.5), 0.1, graphics.PINK);
+	} else if what == "canvas_in_the_next_paint" {
+		let kept = kept_canvas(t, f);
+		t.paint(fn(c) {
+			kept.square(graphics.PINK);
+		});
+	} else if what == "clear_after_paint" {
+		kept_canvas(t, f).clear(graphics.PINK);
+	} else if what == "line_after_paint" {
+		kept_canvas(t, f).line(xy(0.0, 0.0), xy(1.0, 1.0), 0.1, graphics.PINK);
+	} else if what == "text_after_paint" {
+		kept_canvas(t, f).text(xy(0.5, 0.5), 0.1, "text", graphics.PINK);
+	} else if what == "width_after_paint" {
+		kept_canvas(t, f).text_width(0.1, "text");
+	} else if what == "paint_of_an_unloaded_image" {
+		t.unload();
+		t.paint(fn(c) { });
+	} else if what == "window_closed_by_paint" {
+		t.paint(fn(c) {
+			w.close();
+			io.println("closed");
+		});
+	} else if what == "canvas_after_paint_closed_the_window" {
+		t.paint(fn(c) {
+			w.close();
+			c.square(graphics.PINK);
+		});
+	} else if what == "paint_of_a_loaded_image" {
+		loaded.paint(fn(c) { });
+	} else if what == "paint_into_itself" {
+		t.paint(fn(c) {
+			t.paint(fn(d) { });
+		});
+	} else if what == "paint_into_itself_by_another" {
+		t.paint(fn(c) {
+			other.paint(fn(d) {
+				t.paint(fn(e) { });
+			});
+		});
+	} else if what == "texture_into_itself" {
+		t.paint(fn(c) {
+			c.texture(t, xy(0.0, 0.0), 0.5, graphics.WHITE);
+		});
+	} else if what == "sprite_into_itself" {
+		t.paint(fn(c) {
+			c.sprite(t.sprite(), xy(0.0, 0.0), 0.5, graphics.WHITE);
+		});
+	} else if what == "unload_in_paint" {
+		t.paint(fn(c) {
+			t.unload();
+		});
+	} else if what == "frame_in_paint" {
+		t.paint(fn(c) {
+			for g in w.frames() { }
+		});
+	} else if what == "canvas_of_the_frame_in_paint" {
+		t.paint(fn(c) {
+			f.square(graphics.PINK);
+		});
+	} else if what == "canvas_of_the_outer_paint" {
+		t.paint(fn(c) {
+			other.paint(fn(d) {
+				c.square(graphics.PINK);
+			});
+		});
+	} else if what == "paint_on_a_worker" {
+		shared = t;
+		let started = alloc thread.Channel<int>(1);
+		defer delete(started);
+		let job = thread.start(painter, started);
+		started.recv();
+		job.join();
+	}
+}
+
 fn main(args: []str) -> int
 {
 	under_test();
@@ -34,7 +143,9 @@ fn main(args: []str) -> int
 	let copy = w;
 	let sprite = graphics.Texture.load("sprite.png") catch fatal;
 	let font = graphics.Font.load("font.ttf", 32) catch fatal;
+	let made = graphics.Texture.make(0.5, 0.5) catch fatal;
 	for f in w.frames() {
+		paint_badly(what, &w, f, sprite);
 		if what == "canvas" {
 			w.close();
 			f.circle(xy(0.5, 0.5), 0.1, graphics.PINK);
@@ -83,6 +194,10 @@ fn main(args: []str) -> int
 			f.texture(sprite, xy(0.5, 0.5), 0.1, graphics.WHITE);
 		} else if what == "sprite_of_a_closed_window" {
 			f.sprite(sprite.part(0, 0, 1, 1), xy(0.5, 0.5), 0.1, graphics.WHITE);
+		} else if what == "image_of_a_closed_window" {
+			f.texture(made, xy(0.5, 0.5), 0.1, graphics.WHITE);
+		} else if what == "paint_of_a_closed_window" {
+			made.paint(fn(c) { });
 		} else if what == "font_of_a_closed_window" {
 			f.text_ex(font, xy(0.5, 0.5), 0.1, "text", graphics.BLACK);
 		}

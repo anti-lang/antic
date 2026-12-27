@@ -1,0 +1,64 @@
+//! A `paint` that closes its window and never returns, on hidden windows of
+//! raylib, which the suite opens on the screen of the Mac alone. The next
+//! window has its own size and the usual blending, and an image painted there
+//! ends with the program, which ends inside that `paint`.
+// [LIB-36]
+import anti.c;
+import anti.graphics.{Color, Rect, Texture, xy};
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+fn next_window()
+{
+	let next = graphics.Window { width: 400, height: 300 };
+	next.start("Next") catch fatal;
+	// The exit ends the images from the newest to the oldest.
+	let oldest = Texture.make(0.1, 0.1) catch fatal;
+	let older = Texture.make(0.1, 0.1) catch fatal;
+	let t = Texture.make(0.1, 0.1) catch fatal;
+	let newer = Texture.make(0.1, 0.1) catch fatal;
+	for f in next.frames() {
+		let own = rl.GetRenderWidth() == rl.GetScreenWidth() * rl.GetWindowScaleDPI().x as c.int;
+		line(f"the next window has its own size: {own}");
+		f.clear(graphics.WHITE);
+		f.rect(Rect { x: 0.0, y: 0.0, width: 0.5, height: 0.5 }, Color {
+			r: 0, g: 0, b: 0, a: 128
+		});
+		rl.rlDrawRenderBatchActive();
+		let screen = rl.LoadImageFromScreen();
+		let got = rl.GetImageColor(screen, ((0.25 - f.bounds.x) / f.pixel) as c.int,
+			((0.25 - f.bounds.y) / f.pixel) as c.int);
+		line(f"half black on white: {got.r as int}");
+		rl.UnloadImage(screen);
+		t.paint(fn(c) {
+			older.paint(fn(d) {
+				d.circle(xy(0.5, 0.5), 0.5, graphics.PINK);
+				io.exit(7);
+			});
+		});
+	}
+}
+
+fn main() -> int
+{
+	// raylib writes its log to the standard output.
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let w = graphics.open("Closed") catch fatal;
+	let t = Texture.make(0.25, 0.25) catch fatal;
+	for f in w.frames() {
+		t.paint(fn(c) {
+			c.square(graphics.PINK);
+			w.close();
+			next_window();
+		});
+	}
+	return 0;
+}

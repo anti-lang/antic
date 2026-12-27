@@ -21,6 +21,7 @@
 //!
 //! Under `anti test` a window opens over a recorder and not on the screen. It
 //! runs one frame, and `recorded` and `count` give the calls of that frame.
+//! `painted` gives the calls that painted images.
 //!
 //! A frame allocates nothing after the window opens: `frames`, `Canvas`, the
 //! text and every shape. A window opens on the main thread, which macOS
@@ -467,6 +468,9 @@ class Record
 /// until the program ends, so a test reads it after the window closed.
 let record: ?*Record = none;
 
+/// The record of the paints, once an image was made under `anti test`.
+let paints: ?*Record = none;
+
 /// The window of raylib or of the recorder while it stands, open or hidden.
 /// raylib holds one.
 let standing: ?*WindowState = none;
@@ -509,6 +513,18 @@ pub fn count(shape: Shape) -> int
 	return 0;
 }
 
+/// The calls of every `Texture.paint` since the window opened under `anti
+/// test`, in their order, up to 65536 of them. Each is in units of the square
+/// of the image that it painted. `recorded` and `count` leave them out. Outside
+/// `anti test` there are none.
+pub fn painted() -> []Call
+{
+	if let r = paints {
+		return r.room[0..r.used];
+	}
+	return []Call { ptr: none, len: 0 };
+}
+
 /// The record of the program, made at the first window under `anti test`.
 fn record_made() -> *Record
 {
@@ -518,6 +534,20 @@ fn record_made() -> *Record
 	let made = alloc Record { room: lang.room_for<Call>(RECORD_CALLS) };
 	record = made;
 	return made;
+}
+
+/// The failure "`<operation>` <mistake>".
+fn mistaken(operation: str, mistake: str) may fail
+{
+	fail f"`{operation}` {mistake}";
+}
+
+/// End the program where a call of `operation` is a mistake, whatever handle it
+/// has.
+fn stopped(operation: str, mistake: str) -> never
+{
+	mistaken(operation, mistake) catch fatal;
+	lang.missing();
 }
 
 /// Whether `a` and `b` name the same window.
@@ -748,6 +778,57 @@ struct WindowLink
 	state: ?*WindowState = none,
 }
 
+/// What a window goes back to when a `paint` ends.
+struct Outer
+{
+	image: ?*TextureState,
+	pass: u32,
+	zoom: f32,
+	record: ?*Record,
+	/// The matrix of raylib, or `none` on a recorder.
+	view: ?rl.Matrix = none,
+}
+
+/// The camera that lays the largest square of `size` pixels in their middle.
+fn camera_of(size: Vec2) -> rl.Camera2D
+{
+	let side = math.min(size.x, size.y);
+	return rl.Camera2D {
+		offset: rl.Vector2 { x: (size.x - side) / 2.0, y: (size.y - side) / 2.0 },
+		target: rl.Vector2 { x: 0.0, y: 0.0 },
+		rotation: 0.0,
+		zoom: side,
+	};
+}
+
+/// Give raylib the blending of an image that is being painted.
+///
+/// DESIGN: the pixels of a painted image hold their colours multiplied by their
+/// alpha. The usual blending of raylib multiplies the alpha of a shape by
+/// itself, so a shape of half alpha would leave a quarter in an empty image,
+/// and a colour would mix with the black of the empty pixels. Here the alpha of
+/// a shape counts once, and `Canvas.draw` lays the image over what is there
+/// with `BLEND_ALPHA_PREMULTIPLY`. Both together give the colours of the shapes
+/// drawn there directly.
+fn blend_to_paint()
+{
+	rl.rlSetBlendFactorsSeparate(rl.RL_SRC_ALPHA, rl.RL_ONE_MINUS_SRC_ALPHA, rl.RL_ONE,
+		rl.RL_ONE_MINUS_SRC_ALPHA, rl.RL_FUNC_ADD, rl.RL_FUNC_ADD);
+	rl.rlSetBlendMode(rl.BlendMode.BLEND_CUSTOM_SEPARATE as c.int);
+}
+
+/// `color` with its red, green and blue multiplied by its alpha.
+fn multiplied(color: Color) -> Color
+{
+	let a = color.a as int;
+	return Color {
+		r: ((color.r as int * a + 127) / 255) as u8,
+		g: ((color.g as int * a + 127) / 255) as u8,
+		b: ((color.b as int * a + 127) / 255) as u8,
+		a: color.a,
+	};
+}
+
 /// What a window holds behind its handle.
 class WindowState
 {
@@ -774,6 +855,18 @@ class WindowState
 		rotation: 0.0,
 		zoom: 1.0,
 	},
+	/// The size of the window in pixels, as `size` read it last.
+	rendered: Vec2 = Vec2 { x: 1.0, y: 1.0 },
+	/// The pixels in one unit of what the program draws on, the window or the
+	/// image that is being painted.
+	zoom: f32 = 1.0,
+	/// The image that is being painted, or `none` while the program draws on
+	/// the window.
+	image: ?*TextureState = none,
+	/// The number of the `paint` that runs, or 0 on the window, and the number
+	/// that the last one got.
+	pass: u32 = 0,
+	last_pass: u32 = 0,
 	words: FrameText = FrameText { },
 	link: WindowLink = WindowLink { },
 
@@ -783,6 +876,9 @@ class WindowState
 		self.opened = true;
 		if let r = self.record {
 			r.reset();
+			if let p = paints {
+				p.reset();
+			}
 			self.width = MONITOR_WIDTH;
 			self.height = MONITOR_HEIGHT;
 			if (self.flags & SIZED) == 0 {
@@ -863,42 +959,136 @@ class WindowState
 		if self.record == none {
 			rl.BeginMode2D(self.camera);
 		}
-		let side = self.camera.zoom;
+		self.zoom = self.camera.zoom;
+		return self.canvas(size);
+	}
+
+	/// The canvas of what the program draws on, which has `size` pixels.
+	fn canvas(self, size: Vec2) -> Canvas
+	{
+		let side = self.zoom;
 		let bounds = Rect {
 			x: (side - size.x) / 2.0 / side,
 			y: (side - size.y) / 2.0 / side,
 			width: size.x / side,
 			height: size.y / side,
 		};
-		return Canvas { window: self.handle, frame: IDENTITY, bounds: bounds, pixel: 1.0 / side };
+		return Canvas {
+			window: self.handle, frame: IDENTITY, bounds: bounds, pixel: 1.0 / side,
+			pass: self.pass
+		};
+	}
+
+	/// The size of the window in pixels.
+	fn size(self) -> Vec2
+	{
+		if self.record != none {
+			return xy(self.width as f32, self.height as f32);
+		}
+		// raylib gives the size of an image while the program paints one.
+		if self.image == none {
+			self.rendered = xy(math.max(rl.GetRenderWidth() as f32, 1.0),
+				math.max(rl.GetRenderHeight() as f32, 1.0));
+		}
+		return self.rendered;
 	}
 
 	/// Set the camera to the square of the window, and give the size of the
 	/// window in pixels.
 	fn aim(self) -> Vec2
 	{
-		let w = self.width as f32;
-		let h = self.height as f32;
-		if self.record == none {
-			// DESIGN: BeginMode2D of raylib 6.0 sets the camera in the pixels
-			// of the framebuffer, the render size, and leaves the scale of a
-			// HiDPI screen out. The zoom is therefore the shorter side of the
-			// render size, and one unit over the zoom is one physical pixel.
-			w = math.max(rl.GetRenderWidth() as f32, 1.0);
-			h = math.max(rl.GetRenderHeight() as f32, 1.0);
+		// DESIGN: BeginMode2D of raylib 6.0 sets the camera in the pixels of the
+		// framebuffer, the render size, and leaves the scale of a HiDPI screen
+		// out. The zoom is therefore the shorter side of the render size, and
+		// one unit over the zoom is one physical pixel.
+		let size = self.size();
+		self.camera = camera_of(size);
+		return size;
+	}
+
+	/// Draw into `image`, whose target of raylib is `target`, and give what
+	/// `turn_back` needs. What was drawn before stays below.
+	fn turn_to(self, keep image: *TextureState, target: rl.RenderTexture) -> Outer
+	{
+		let outer = Outer {
+			image: self.image, pass: self.pass, zoom: self.zoom, record: self.record
+		};
+		// The size of the window, which raylib does not tell from here on.
+		self.size();
+		image.outer = self.image;
+		self.image = image;
+		self.last_pass = next_pass(self.last_pass);
+		self.pass = self.last_pass;
+		image.pass = self.pass;
+		let camera = camera_of(size_of_image(image));
+		self.zoom = camera.zoom;
+		if self.record != none {
+			self.record = paints;
+			return outer;
 		}
-		let side = math.min(w, h);
-		self.camera.offset = rl.Vector2 { x: (w - side) / 2.0, y: (h - side) / 2.0 };
-		self.camera.zoom = side;
-		return xy(w, h);
+		outer.view = rl.rlGetMatrixModelview();
+		// raylib draws the shapes that wait before it turns to the image.
+		rl.BeginTextureMode(target);
+		blend_to_paint();
+		rl.BeginMode2D(camera);
+		return outer;
+	}
+
+	/// Draw into what `turn_to` left again.
+	fn turn_back(self, outer: *Outer)
+	{
+		if let image = self.image {
+			image.pass = 0;
+			image.outer = none;
+		}
+		if let view = outer.view {
+			rl.EndTextureMode();
+			let on_window = true;
+			if let image = outer.image {
+				if let target = image.target {
+					rl.BeginTextureMode(target);
+					on_window = false;
+				}
+			}
+			if on_window {
+				rl.rlSetBlendMode(rl.BlendMode.BLEND_ALPHA as c.int);
+			}
+			// DESIGN: EndTextureMode sets the matrix of a frame without a
+			// camera, and BeginTextureMode that of an image without one.
+			rl.rlSetMatrixModelview(view);
+		}
+		self.image = outer.image;
+		self.pass = outer.pass;
+		self.zoom = outer.zoom;
+		self.record = outer.record;
+	}
+
+	/// Bind the image that is being painted again. raylib binds the window when
+	/// it makes an image and when it unloads one.
+	fn bind(self)
+	{
+		if let image = self.image {
+			if let target = image.target {
+				rl.rlEnableFramebuffer(target.id);
+			}
+		}
 	}
 
 	/// End the frame when one is drawn, as `EndMode2D` and `EndDrawing`.
 	fn end(self)
 	{
-		if self.drawing && self.record == none {
-			rl.EndMode2D();
-			rl.EndDrawing();
+		if self.record == none {
+			// A `paint` that closes its window ends here. raylib would keep the
+			// image and the blending for the next window.
+			if self.image != none {
+				rl.EndTextureMode();
+				rl.rlSetBlendMode(rl.BlendMode.BLEND_ALPHA as c.int);
+				self.image = none;
+			}
+			if self.drawing {
+				rl.EndMode2D();
+				rl.EndDrawing();
+			}
 		}
 		self.drawing = false;
 	}
@@ -909,7 +1099,7 @@ class WindowState
 	/// count.
 	fn segments(self, m: *Transform, radius: f32) -> c.int
 	{
-		let r = radius * m.stretch() * self.camera.zoom;
+		let r = radius * m.stretch() * self.zoom;
 		if r <= SMOOTH_CIRCLE_ERROR_RATE {
 			return 4;
 		}
@@ -918,6 +1108,15 @@ class WindowState
 		let n = math.ceil(2.0 * math.PI / math.max(th, 0.001));
 		return math.clamp(n, 4.0, 1024.0) as c.int;
 	}
+}
+
+/// The number of the `paint` after `pass`. 0 is that of the window.
+fn next_pass(pass: u32) -> u32
+{
+	if pass == 0xFFFFFFFF {
+		return 1;
+	}
+	return pass + 1;
 }
 
 /// The state of the window whose handle holds `value`.
@@ -1074,6 +1273,8 @@ fn prepare(flags: u32) -> ?*WindowState
 ///
 /// A canvas is meant for its own frame. One kept longer has the `bounds` and
 /// the `pixel` of the frame it came from, whatever size the window has since.
+/// The canvas of a `Texture.paint` is for that call alone, and a use after it
+/// ends the program. The canvas around the `paint` cannot be used inside it.
 pub struct Canvas
 {
 	window: lang.Handle,
@@ -1083,6 +1284,20 @@ pub struct Canvas
 	bounds: Rect,
 	/// The length of one physical pixel in units of this canvas.
 	pixel: f32,
+	/// The number of the `paint` it is for, or 0 for that of a window.
+	pass: u32 = 0,
+
+	/// The window whose shapes this canvas takes, for `operation`.
+	fn state(self, operation: str) -> *WindowState
+	{
+		let state = window_of(self.window, operation);
+		// PERF DECISION: every shape of a frame comes here, so one compare tells
+		// a canvas that is in use.
+		if state.pass != self.pass {
+			misplaced(state, self.pass, operation);
+		}
+		return state;
+	}
 
 	/// The canvas whose square is this one moved by `x`, `y`, as
 	/// `rlTranslatef`.
@@ -1129,7 +1344,7 @@ pub struct Canvas
 	fn on(self, operation: str, shape: Shape, at: Vec2, size: Vec2, color: Color,
 		thick: f32 = 0.0, second: Color = BLANK) -> ?*WindowState
 	{
-		let state = window_of(self.window, operation);
+		let state = self.state(operation);
 		let r = state.record else {
 			push(&self.frame);
 			return state;
@@ -1144,10 +1359,11 @@ pub struct Canvas
 	}
 
 	/// Fill the whole window with `color`, over all that was drawn before it,
-	/// as `ClearBackground`.
+	/// as `ClearBackground`. On the canvas of a `Texture.paint` it fills the
+	/// image, and `BLANK` makes the image empty.
 	pub fn clear(self, color: Color)
 	{
-		let state = window_of(self.window, "Canvas.clear");
+		let state = self.state("Canvas.clear");
 		if let r = state.record {
 			let call = Call {
 				shape: Shape.Clear, at: xy(0.0, 0.0), size: xy(0.0, 0.0), color: color
@@ -1159,6 +1375,10 @@ pub struct Canvas
 		// for the end of the frame. They are drawn first, so that the colour
 		// covers them.
 		rl.rlDrawRenderBatchActive();
+		if state.image != none {
+			rl.ClearBackground(raw(multiplied(color)));
+			return;
+		}
 		rl.ClearBackground(raw(color));
 	}
 
@@ -1269,7 +1489,7 @@ pub struct Canvas
 	/// Draw the line from `a` to `b` `thick` wide, as `DrawLineEx`.
 	pub fn line(self, a: Vec2, b: Vec2, thick: f32, color: Color)
 	{
-		let state = window_of(self.window, "Canvas.line");
+		let state = self.state("Canvas.line");
 		if let r = state.record {
 			let from = self.frame.apply(a);
 			let to = self.frame.apply(b);
@@ -1362,7 +1582,7 @@ pub struct Canvas
 	/// Write `f` with `pen`, or measure it, and give its width.
 	fn write_text(self, keep pen: Pen, f: lang.Format) -> f32
 	{
-		let state = window_of(self.window, pen.operation);
+		let state = self.state(pen.operation);
 		if !pen.measures {
 			if let r = state.record {
 				let k = self.frame.stretch();
@@ -1402,14 +1622,15 @@ pub struct Canvas
 	/// `DrawTexturePro`.
 	pub fn texture(self, t: Texture, at: Vec2, width: f32, tint: Color)
 	{
-		let image = texture_on(t, self.window, "Canvas.texture").image;
+		let state = texture_on(t, self.window, "Canvas.texture");
+		let image = state.image;
 		let whole = rl.Rectangle {
 			x: 0.0,
 			y: 0.0,
 			width: image.width as f32,
 			height: image.height as f32,
 		};
-		self.draw("Canvas.texture", image, whole, at, width, tint);
+		self.draw("Canvas.texture", state, whole, at, width, tint);
 	}
 
 	/// Draw `s` from `at`, `width` wide and as high as the shape of its part
@@ -1418,7 +1639,7 @@ pub struct Canvas
 	/// A part without a width or a height draws nothing.
 	pub fn sprite(self, s: Sprite, at: Vec2, width: f32, tint: Color)
 	{
-		let image = texture_on(s.texture, self.window, "Canvas.sprite").image;
+		let state = texture_on(s.texture, self.window, "Canvas.sprite");
 		let part = rl.Rectangle {
 			x: s.x as f32,
 			y: s.y as f32,
@@ -1433,14 +1654,15 @@ pub struct Canvas
 		if s.flipped_y {
 			part.height = -part.height;
 		}
-		self.draw("Canvas.sprite", image, part, at, width, tint);
+		self.draw("Canvas.sprite", state, part, at, width, tint);
 	}
 
 	/// Draw `part` of `image` for `operation`, `width` wide and as high as the
 	/// shape of the part gives.
-	fn draw(self, operation: str, image: rl.Texture, part: rl.Rectangle, at: Vec2, width: f32,
-		tint: Color)
+	fn draw(self, operation: str, image: *TextureState, part: rl.Rectangle, at: Vec2,
+		width: f32, tint: Color)
 	{
+		at_rest(image, operation);
 		let w = math.abs(part.width);
 		let h = math.abs(part.height);
 		let shown = w > 0.0 && h > 0.0;
@@ -1448,15 +1670,92 @@ pub struct Canvas
 		if shown {
 			height = width * h / w;
 		}
-		if self.on(operation, Shape.Texture, at, xy(width, height), tint) != none {
+		if let state = self.on(operation, Shape.Texture, at, xy(width, height), tint) {
 			if shown {
 				let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: height };
-				rl.DrawTexturePro(image, part, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
-					raw(tint));
+				if image.target != none {
+					draw_painted(state, image.image, part, to, tint);
+				} else {
+					rl.DrawTexturePro(image.image, part, to, rl.Vector2 { x: 0.0, y: 0.0 },
+						0.0, raw(tint));
+				}
 			}
 			rl.rlPopMatrix();
 		}
 	}
+}
+
+/// Draw `part` of the image `image`, which the program painted, into `to`.
+///
+/// DESIGN: a painted image holds its rows from the bottom up, as the window
+/// does, so the part is counted from the other side and turned over. Its
+/// colours are multiplied by their alpha, so the tint is as well, and the
+/// blending is that of `blend_to_paint`.
+///
+/// PERF DECISION: raylib sends the shapes that wait at each change of the
+/// blending, so each painted image costs draw calls of its own. The blending
+/// goes back at once and not at the next shape, since a program may draw with
+/// `anti.raylib` in between.
+fn draw_painted(state: *WindowState, image: rl.Texture, part: rl.Rectangle, to: rl.Rectangle,
+	tint: Color)
+{
+	let height = math.abs(part.height);
+	let from = rl.Rectangle {
+		x: part.x,
+		y: image.height as f32 - part.y - height,
+		width: part.width,
+		height: -part.height,
+	};
+	// Past the image the part shows it again, as for one of a file.
+	let past = part.x < 0.0 || part.y < 0.0 || part.x + math.abs(part.width) > image.width as f32
+		|| part.y + height > image.height as f32;
+	if past {
+		rl.SetTextureWrap(image, rl.TextureWrap.TEXTURE_WRAP_REPEAT as c.int);
+	}
+	rl.rlSetBlendMode(rl.BlendMode.BLEND_ALPHA_PREMULTIPLY as c.int);
+	rl.DrawTexturePro(image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
+		raw(multiplied(tint)));
+	if state.image != none {
+		blend_to_paint();
+	} else {
+		rl.rlSetBlendMode(rl.BlendMode.BLEND_ALPHA as c.int);
+	}
+	if past {
+		rl.SetTextureWrap(image, rl.TextureWrap.TEXTURE_WRAP_CLAMP as c.int);
+	}
+}
+
+/// End the program for a call of `operation` on a canvas of the `paint` `pass`,
+/// which is not the one that runs. That `paint` ended, or it waits for another.
+fn misplaced(state: *WindowState, pass: u32, operation: str)
+{
+	let waits = pass == 0;
+	let image = state.image;
+	while !waits do {
+		let inner = image else {
+			break;
+		};
+		waits = inner.pass == pass;
+		image = inner.outer;
+	}
+	if waits {
+		stopped(operation, "on a canvas that waits for the end of a `Texture.paint`");
+	}
+	windows.get(lang.Handle { }, operation);
+}
+
+/// End the program where `operation` uses an image that is being painted.
+fn at_rest(image: *TextureState, operation: str)
+{
+	if image.pass != 0 {
+		stopped(operation, "of an image that is being painted");
+	}
+}
+
+/// The size of `image` in pixels.
+fn size_of_image(image: *TextureState) -> Vec2
+{
+	return xy(image.image.width as f32, image.image.height as f32);
 }
 
 /// What a texture holds behind its handle.
@@ -1465,6 +1764,13 @@ struct TextureState
 	/// The window whose graphics memory holds the image.
 	window: lang.Handle,
 	image: rl.Texture,
+	/// The target of raylib of an image that the program paints, and `none` for
+	/// one of a file.
+	target: ?rl.RenderTexture = none,
+	/// The number of the `paint` that paints it, or 0, and the image whose
+	/// `paint` that one runs in.
+	pass: u32 = 0,
+	outer: ?*TextureState = none,
 }
 
 /// What a font holds behind its handle.
@@ -1493,7 +1799,18 @@ fn end_texture(value: ?*byte)
 	}
 	if let state = value as ?*TextureState {
 		if held_by_raylib(state.window) {
-			rl.UnloadTexture(state.image);
+			if let target = state.target {
+				rl.UnloadRenderTexture(target);
+			} else {
+				rl.UnloadTexture(state.image);
+			}
+			if let window = standing {
+				// A `paint` that ends the program ends its image as well.
+				if state.pass != 0 {
+					window.image = none;
+				}
+				window.bind();
+			}
 		}
 		delete(state);
 	}
@@ -1554,10 +1871,11 @@ fn loading() -> *WindowState may fail
 	fail "no window is open";
 }
 
-/// The handle of `image`, which was loaded for `window`.
-fn kept(window: *WindowState, image: rl.Texture) -> Texture
+/// The handle of `image`, which was loaded for `window`, or of the image of
+/// `target` that the program paints.
+fn kept(window: *WindowState, image: rl.Texture, target: ?rl.RenderTexture = none) -> Texture
 {
-	let state = alloc TextureState { window: window.handle, image: image };
+	let state = alloc TextureState { window: window.handle, image: image, target: target };
 	let close: fn(?*byte) = end_texture;
 	return Texture { handle: textures.open(state as *byte, &close) };
 }
@@ -1574,6 +1892,30 @@ fn shown(window: *WindowState, image: rl.Image, path: str) -> Texture may fail
 	return kept(window, made);
 }
 
+/// An empty image of `width` by `height` pixels on the display of `window`, or
+/// `none` where the display does not take it.
+fn empty_target(window: *WindowState, width: c.int, height: c.int) -> ?rl.RenderTexture
+{
+	let target = rl.LoadRenderTexture(width, height);
+	// raylib gives an image that the display refused as well.
+	let complete = target.id != 0 && rl.rlFramebufferComplete(target.id);
+	if !complete {
+		rl.UnloadRenderTexture(target);
+	}
+	window.bind();
+	if !complete {
+		return none;
+	}
+	// DESIGN: an image of a file is drawn with the nearest pixel, which keeps
+	// pixel art sharp. A painted image holds round shapes and texts, whose edges
+	// would be jagged when it is turned or scaled, so its pixels are mixed with
+	// their neighbours. Drawn at its own size it looks the same either way. The
+	// pixels at its edge must not mix with those of the opposite edge.
+	rl.SetTextureFilter(target.texture, rl.TextureFilter.TEXTURE_FILTER_BILINEAR as c.int);
+	rl.SetTextureWrap(target.texture, rl.TextureWrap.TEXTURE_WRAP_CLAMP as c.int);
+	return target;
+}
+
 /// The image of a recorder, which reads no file and takes each for a square of
 /// 1 by 1.
 const SQUARE: rl.Texture = rl.Texture { id: 0, width: 1, height: 1, mipmaps: 1, format: 0 };
@@ -1583,9 +1925,10 @@ const SQUARE: rl.Texture = rl.Texture { id: 0, width: 1, height: 1, mipmaps: 1, 
 /// A copy names the same image, which `unload` or the end of the program ends.
 /// An image can be drawn until its window closes.
 ///
-/// `sprite`, `part` and `frame` give the image or a part of it to
-/// `Canvas.sprite`. Under `anti test` no file is read, and each image counts as
-/// a square.
+/// `load` reads it from a file, and `make` gives an empty one that the program
+/// paints with `paint`. `sprite`, `part` and `frame` give the image or a part
+/// of it to `Canvas.sprite`. Under `anti test` no file is read, and each image
+/// of a file counts as a square.
 pub struct Texture
 {
 	handle: lang.Handle = lang.Handle { },
@@ -1645,6 +1988,87 @@ pub struct Texture
 		return try shown(window, image, path);
 	}
 
+	/// An empty, transparent image of `width` by `height`, which `paint` draws
+	/// into, as `LoadRenderTexture`.
+	///
+	/// Both are in units of the square of the window, also inside a `paint`.
+	/// The image has as many pixels as that part of the window has now, and one
+	/// at least on each axis. It keeps them when the window changes its size.
+	/// The window must be open. It fails for a size that is not above 0.0, and
+	/// for one that the display does not take.
+	pub fn make(width: f32, height: f32) -> Texture may fail
+	{
+		let window = try loading();
+		// A size that is not a number is not above 0.0 either.
+		if !(width > 0.0 && height > 0.0) {
+			fail "an image needs a width and a height above 0.0";
+		}
+		if !window.drawing {
+			window.aim();
+		}
+		let unit = window.camera.zoom;
+		let w = math.max(math.round(width * unit), 1.0);
+		let h = math.max(math.round(height * unit), 1.0);
+		let made: ?rl.RenderTexture = none;
+		if w as f64 * h as f64 <= MOST_PIXELS as f64 {
+			if window.record == none {
+				made = empty_target(window, w as c.int, h as c.int);
+			} else {
+				let image = SQUARE;
+				image.width = w as c.int;
+				image.height = h as c.int;
+				made = rl.RenderTexture { id: 0, texture: image, depth: SQUARE };
+				if paints == none {
+					paints = alloc Record { room: lang.room_for<Call>(RECORD_CALLS) };
+				}
+			}
+		}
+		let target = made else {
+			fail f"an image of {width} by {height} is too large for the display";
+		};
+		let t = kept(window, target.texture, target);
+		if window.record == none {
+			// The display gives memory that holds anything.
+			let outer = window.turn_to(texture_on(t, window.handle, "Texture.make"), target);
+			rl.ClearBackground(raw(BLANK));
+			window.turn_back(&outer);
+		}
+		return t;
+	}
+
+	/// Draw into the image, which `make` gave, as `BeginTextureMode` and
+	/// `EndTextureMode`.
+	///
+	/// The canvas that `f` receives has the image as its window: its square is
+	/// the largest that fits the image, and `bounds` is the whole image. What
+	/// was painted before stays until `clear`. It works inside a frame, whose
+	/// canvas goes on as before afterwards, before the first frame, and inside
+	/// the `paint` of another image.
+	///
+	/// The canvas is for this call alone. The program ends where the image was
+	/// loaded from a file, where it is being painted already, and where `f`
+	/// closes the window or starts a frame.
+	pub fn paint(self, f: fn(Canvas))
+	{
+		if anti_rt_main_thread() == 0 {
+			stopped("Texture.paint", "runs on the main thread alone");
+		}
+		let image = textures.get(self.handle, "Texture.paint") as *TextureState;
+		let handle = image.window;
+		let window = window_of(handle, "Texture.paint");
+		let target = image.target else {
+			stopped("Texture.paint", "takes an image of `Texture.make`, and this one was loaded");
+		};
+		at_rest(image, "Texture.paint");
+		// An expression of an `f"..."` may paint. What the text around it holds
+		// goes where that text is.
+		window.words.send(window, window.words.whole());
+		let outer = window.turn_to(image, target);
+		f(window.canvas(size_of_image(image)));
+		// `f` may have closed the window.
+		window_of(handle, "Texture.paint").turn_back(&outer);
+	}
+
 	/// The whole image as a sprite.
 	pub fn sprite(self) -> Sprite
 	{
@@ -1688,6 +2112,7 @@ pub struct Texture
 	/// stale from then on.
 	pub fn unload(self)
 	{
+		at_rest(textures.get(self.handle, "Texture.unload") as *TextureState, "Texture.unload");
 		end_texture(textures.take(self.handle, "Texture.unload"));
 	}
 }
@@ -1789,6 +2214,9 @@ pub struct Frames
 		};
 		if !same(state.handle, self.window) {
 			return none;
+		}
+		if state.image != none {
+			stopped("Window.frames", "starts a frame inside a `Texture.paint`");
 		}
 		state.end();
 		audio.update();
@@ -1937,10 +2365,8 @@ pub struct Window
 		let p = rl.GetMousePosition();
 		let sw = math.max(rl.GetScreenWidth() as f32, 1.0);
 		let sh = math.max(rl.GetScreenHeight() as f32, 1.0);
-		let rendered = rl.Vector2 {
-			x: p.x * rl.GetRenderWidth() as f32 / sw,
-			y: p.y * rl.GetRenderHeight() as f32 / sh,
-		};
+		let size = state.size();
+		let rendered = rl.Vector2 { x: p.x * size.x / sw, y: p.y * size.y / sh };
 		let at = rl.GetScreenToWorld2D(rendered, state.camera);
 		return xy(at.x, at.y);
 	}

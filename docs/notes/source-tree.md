@@ -376,7 +376,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/audio.anti` | Sounds and music over raylib: the device, the tones, the files, the update of the music and the record of the plays under `anti test`. |
 | `src/std/anti/collection.anti` | `List<T>`, `Map<K, V>` and `Set<T>`, whose set stands on the table of the map, their walks, and the stable `sort` and `sort_by` over a slice. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
-| `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the textures, the sprites with the transparent index of a palette, the fonts and the record of a frame under `anti test`. |
+| `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the textures, the sprites with the transparent index of a palette, the images that a program paints, the fonts and the record of a frame under `anti test`. |
 | `src/std/anti/io.anti` | Console output, the standard streams as sinks, the reading of the standard input and the exit of a program. |
 | `src/std/anti/json.anti` | `json.write` and `json.read`, with the `Writer` and the `Reader` of a form of its own. |
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Sink` and `Format` with what writes each value, `Error` with its text, the trace of a stack and the hash seed. |
@@ -687,7 +687,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_glibc_sysroot.cmake` | Checks the glibc pins and runs the sysroot script on stand-in packages. |
 | `tests/runners/run_graphics_link.cmake` | Links programs that call every public function of `anti.graphics` and `anti.audio` for one target. |
 | `tests/runners/run_graphics_signatures.cmake` | Refuses a public item of `anti.graphics` or `anti.audio` that names a raylib type. |
-| `tests/runners/run_graphics_stale.cmake` | Runs the cases of `tests/std/graphics_stale.anti`: a call on a window, a canvas, a texture, a sprite or a font that is not open. |
+| `tests/runners/run_graphics_stale.cmake` | Runs the cases of `tests/std/graphics_stale.anti`: a call on a window, a canvas, a texture, a sprite or a font that is not open, and a `paint` that does not fit. |
 | `tests/runners/run_handles.cmake` | Runs the cases of `tests/traps/handles.anti` in three builds: a stale handle, and the handles open at exit. |
 | `tests/runners/run_hash_seed.cmake` | Runs a program twice and expects two seeds. |
 | `tests/runners/run_header_names.cmake` | Refuses one of our headers included with angle brackets. |

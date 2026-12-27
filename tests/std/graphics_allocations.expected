@@ -1,3 +1,4 @@
 exit 0
 hooks installed: true, and they count: true
 127000 squares, 2000 texts, 0 allocations
+5000 calls painted

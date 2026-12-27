@@ -4,8 +4,9 @@
 //! among them. The hook counts them from the open window to the end of its
 //! loop. The one frame of the recorder draws a thousand times: every shape,
 //! canvases moved, turned and scaled down a recursion, a score as an `f"..."`,
-//! the input and the clock.
-// [LIB-25] [LIB-35]
+//! the input and the clock. It also paints two images, one inside the other,
+//! and draws them.
+// [LIB-25] [LIB-35] [LIB-36]
 import anti.c;
 import anti.graphics.{LIME, PINK, xy};
 import anti.io;
@@ -57,8 +58,17 @@ fn branch(c: graphics.Canvas, level: int, a: f32)
 }
 
 fn draw(w: *graphics.Window, f: graphics.Canvas, t: graphics.Texture,
-	font: graphics.Font, score: int)
+	image: graphics.Texture, small: graphics.Texture, font: graphics.Font, score: int)
 {
+	image.paint(fn(c) {
+		c.clear(graphics.BLANK);
+		c.circle(xy(0.5, 0.5), 0.5, graphics.PINK);
+		c.text(xy(0.1, 0.4), 0.2, f"{score} points", graphics.BLACK);
+		small.paint(fn(d) {
+			d.circle_lines(xy(0.5, 0.5), 0.5, graphics.GOLD);
+		});
+		c.texture(small, xy(0.0, 0.0), 0.5, graphics.WHITE);
+	});
 	let lime = LIME;
 	f.clear(graphics.RAYWHITE);
 	f.rect_gradient_v(f.bounds, graphics.SKYBLUE, graphics.DARKBLUE);
@@ -80,6 +90,7 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: graphics.Texture,
 		+ f.text_width_ex(font, 0.04, f"{w.time():.2f} s");
 	f.line(xy(0.0, 0.1), xy(width, 0.1), f.pixel, graphics.BLACK);
 	f.texture(t, xy(0.85, 0.85), 0.1, graphics.WHITE);
+	f.sprite(image.sprite().flip_x(), xy(0.7, 0.1), 0.1, graphics.WHITE);
 	f.sprite(t.sprite(), xy(0.7, 0.85), 0.1, graphics.WHITE);
 	f.sprite(t.part(8, 8, 16, 32).flip_x(), xy(0.55, 0.85), 0.1, graphics.WHITE);
 	f.sprite(t.frame(score % 8, 4, 2).flip_y(), xy(0.4, 0.85), 0.1, graphics.WHITE);
@@ -101,14 +112,17 @@ fn main() -> int
 	let w = graphics.open("Allocations") catch fatal;
 	let t = graphics.Texture.load("sprite.png") catch fatal;
 	let font = graphics.Font.load("font.ttf", 32) catch fatal;
+	let image = graphics.Texture.make(0.25, 0.25) catch fatal;
+	let small = graphics.Texture.make(0.125, 0.125) catch fatal;
 	let opened = count_allocations;
 	for f in w.frames() {
 		for score in 0..1000 {
-			draw(&w, f, t, font, score);
+			draw(&w, f, t, image, small, font, score);
 		}
 	}
 	let allocations = count_allocations - opened;
 	line(f"hooks installed: {installed != 0}, and they count: {opened > 0}");
 	line(f"{graphics.count(graphics.Shape.Square)} squares, {graphics.count(graphics.Shape.Text)} texts, {allocations} allocations");
+	line(f"{graphics.painted().len} calls painted");
 	return 0;
 }

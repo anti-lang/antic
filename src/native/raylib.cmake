@@ -369,7 +369,7 @@ endforeach()
 set(antic_graphics_sources "")
 foreach(name graphics_hello graphics_tree graphics_colors graphics_recorder
         graphics_window graphics_window_points graphics_input graphics_text_width
-        graphics_sprites
+        graphics_sprites graphics_paint
         audio_bounce audio_recorder)
     list(APPEND antic_graphics_sources
         "${PROJECT_SOURCE_DIR}/tests/std/${name}.anti")

@@ -1802,7 +1802,7 @@ names its error in the table of `LIB-5`.
 | `anti.regex` | `compile`, `BadPattern` | `compile` |
 | `anti.mem` | `Arena`, `slice` | |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
-| `anti.graphics` | the items of `LIB-16` to `LIB-26`, `LIB-34` and `LIB-35` | `open`, `Window.start`, `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Font.load` |
+| `anti.graphics` | the items of `LIB-16` to `LIB-26` and `LIB-34` to `LIB-36` | `open`, `Window.start`, `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Texture.make`, `Font.load` |
 | `anti.audio` | the items of `LIB-27` to `LIB-31` | `load`, `music` |
 | `anti.raylib` | the binding of `LIB-33` | |
 | `anti.license` | `text`, by `TOOL-16` | |
@@ -2004,13 +2004,19 @@ these calls allocates.
 
 `LIB-36`. `Texture.make(width, height) may fail` gives an empty, transparent image
 in the memory of the display. The sizes are in units of the square of the window, and
-the image has as many pixels as that part of the window has at that moment.
-`t.paint(f: fn(Canvas))` draws into it. The canvas that `f` receives has the image as
-its window: the largest square that fits it runs from 0.0 to 1.0. What was painted
-before stays until `clear`. `paint` works inside a frame and outside one, and reserves
-no memory. A painted image is drawn with `texture` and `sprite` as any other, and
-looks as if its shapes were drawn there directly. `paint` of an image that was loaded
-from a file stops the program.
+the image has as many pixels as that part of the window has at that moment, and one at
+least on each axis. A size that is not above 0.0 fails, and so does one that the
+display does not take. `t.paint(f: fn(Canvas))` draws into it. The canvas that `f`
+receives has the image as its window: the largest square that fits it runs from 0.0 to
+1.0. What was painted before stays until `clear`. `paint` works inside a frame, outside
+one and inside the `paint` of another image, and reserves no memory. The canvas around
+it goes on as before afterwards. A painted image is drawn with `texture` and `sprite`
+as any other, and looks as if its shapes were drawn there directly, except that `msaa`
+does not smooth their edges. Turned or scaled, its pixels mix with their neighbours,
+where an image of a file shows the nearest one. The canvas of a `paint` is stale after
+it. The program stops where `paint` has an image that was loaded from a file. It stops
+as well where an image that is being painted is painted, drawn or unloaded, and where
+`f` starts a frame, closes the window or draws on the canvas around the `paint`.
 
 `LIB-25`. A frame allocates nothing: `frames`, a canvas, `text` and
 `text_width` with a format value and every shape write into memory the
@@ -2023,7 +2029,9 @@ size or at 1280 by 720. `graphics.recorded()` gives the calls as a
 `[]graphics.Call`, each with its `shape`, `at`, `size` and `color`, and
 `graphics.count(shape) -> int` counts one kind. `thick` of a call is how thick a line
 and the edges of a rectangle are, and `second` is the second colour of a gradient.
-The other shapes have 0.0 and `BLANK` there. The two functions of the
+The other shapes have 0.0 and `BLANK` there. `graphics.painted()` gives the calls of
+every `paint` since the window opened, in units of the square of their image.
+`recorded` and `count` leave those out. The two functions of the
 width of a text count each character as half as wide as the text is high.
 
 ```anti
@@ -2271,7 +2279,7 @@ apply.
 | Memory checks | `B-7` | yes | yes | dev alone | n/a: a build option, no item | n/a: a build option. Leaks of what the reader makes stand under `M-8` and `J-1` |
 | Handles | `LIB-2`, `LIB-3` | yes | yes | trap in dev, end in release | n/a: `Handle` is not exported | the empty handle |
 | `List`, `Map`, `Set` | `LIB-14` | yes, tested from library files | yes | yes | n/a: no generic is exported | through `json.Custom` |
-| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32`, `LIB-34`, `LIB-35` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: the structs stand under `T-6`, the enums under `T-10` and the handles under `LIB-2` |
+| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32`, `LIB-34` to `LIB-36` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: the structs stand under `T-6`, the enums under `T-10` and the handles under `LIB-2` |
 | `tests` blocks | `TOOL-5`, `TOOL-6` | n/a: never in a library file | yes | `anti test` and `--release` | n/a: every build but a test run drops the block | n/a: functions, no data |
 
 ## Later list

@@ -1,7 +1,7 @@
 # anti.graphics
 
-The design of the module, by the rules `LIB-16` to `LIB-26`, `LIB-34` and
-`LIB-35` of `docs/v2-spec.md`. `anti.math`, which the module uses, is designed in
+The design of the module, by the rules `LIB-16` to `LIB-26` and `LIB-34`
+to `LIB-36` of `docs/v2-spec.md`. `anti.math`, which the module uses, is designed in
 `docs/notes/math.md`.
 
 ## Intent
@@ -293,6 +293,49 @@ are `pub`, and `std_graphics_palette` reads the pixels they give. It makes each 
 itself, cuts it off at every byte and changes every byte.
 `std_graphics_sprite_pixels` reads the pixels of a hidden window.
 
+## Images that a program paints
+
+`Texture.make(width, height)` is `LoadRenderTexture`, and `t.paint(f)` calls `f`
+between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
+`WindowState.turn_to` and `turn_back` do the switch, and `draw_painted` draws the image.
+
+- **Transparency.** The image holds its colours multiplied by their alpha. raylib's
+  usual blending multiplies the alpha of a shape by itself, which leaves a quarter of
+  a shape of half alpha in an empty image. While the program paints, the alpha counts
+  once, through `rlSetBlendFactorsSeparate`. The image is drawn with
+  `BLEND_ALPHA_PREMULTIPLY` and with its tint multiplied by its alpha. `clear` on an
+  image multiplies its colour as well.
+- **Orientation.** The rows of a render texture stand from the bottom up. The module
+  counts a part from the other side and turns it over when it draws, so `part`,
+  `frame`, `flip_x` and `flip_y` work as for an image of a file.
+- **The state around a `paint`.** `EndTextureMode` sets the viewport and the projection
+  of the window again, and leaves out the camera of the frame. The module keeps the
+  matrix of rlgl from before and sets it again. Inside another `paint` it turns to that
+  image first. raylib binds the window when it makes or unloads an image, so the module
+  then binds the image that is being painted again.
+- **Canvases.** A canvas holds the number of its `paint`, 0 for that of the window, and
+  the window holds the number of the one that runs. One compare for each shape tells
+  whether they agree. The canvas of a `paint` that ended is stale. The canvas around a
+  `paint` that runs stops the program with a message of its own.
+- **Edges.** A render texture has one sample for each pixel, so `msaa` does not smooth
+  the edges of its shapes. The pixels of the image mix with their neighbours when it is
+  drawn turned or scaled, with `TEXTURE_FILTER_BILINEAR`, and one of a file shows the
+  nearest pixel. The edge does not mix with the opposite one, by
+  `TEXTURE_WRAP_CLAMP`. A part that reaches past the image takes
+  `TEXTURE_WRAP_REPEAT` for its draw, as an image of a file does.
+- **Cost.** raylib sends the shapes that wait when the target or the blending changes.
+  Each `paint` and each painted image that is drawn takes draw calls of its own.
+- **Blending of the program.** After a `paint` and after a painted image the blending is
+  the usual one. raylib does not tell which one a program set with `BeginBlendMode`, so
+  that one ends there.
+- **Failures.** raylib gives a render texture that the display refused as well, so
+  `make` asks `rlFramebufferComplete`. The size in pixels is checked first, where it is
+  no `int` yet.
+
+`std_graphics_paint_pixels` and `std_graphics_paint_points` compare shapes drawn
+through an image with the same shapes drawn directly, pixel by pixel.
+`std_graphics_paint_closed` closes the window inside a `paint`.
+
 ## Input
 
 raylib's functions under their names without the prefix, positions in units
@@ -334,6 +377,11 @@ tests
 }
 ```
 
+`graphics.painted()` gives the calls of every `paint` since the window opened, in units
+of the square of the image. They stand in a record of their own, which `Texture.make`
+makes, so `recorded` and `count` stay those of the frame. `make` gives an image of the
+pixels that it would have in the window of the recorder.
+
 A program of the suite calls `anti_rt_test_running` itself, as the runner does,
 and so prints what it draws. `std_graphics_window_points` and
 `std_graphics_input` open a hidden window of raylib, read the pixels of a frame
@@ -346,9 +394,10 @@ the pinned raylib source.
 - No allocation in a frame. `frames`, `Canvas`, the text and every shape
   allocate nothing after the window opens.
 - `open` is called from the main thread, which macOS requires, and refuses
-  any other thread. So do `Texture.load` and `Font.load`.
+  any other thread. So do `Texture.load`, `Texture.make` and `Font.load`, and
+  `paint` stops the program there.
 - All six targets build every example of this page, and the tests over the
   recorder run on every host.
-- 3D, cameras, shaders and render textures are not part of it. A program
+- 3D, cameras and shaders are not part of it. A program
   imports `anti.raylib` for them. Sound is `anti.audio`, `docs/notes/audio.md`,
   and each frame fills its music.

@@ -1875,3 +1875,19 @@ each, until Eddie reviews them.
   `flipped_x` and `flipped_y`. A part that reaches past the image is no mistake and shows
   the image again. Reason: that is what raylib draws, and a part names its texture
   without a look at it.
+- `[provisional]` `LIB-36`, `LIB-26`: `graphics.painted()` gives the calls of every `paint`
+  since the window opened, in one list for all images. Reason: a program often paints
+  before its first frame, which starts the record of the frame afresh. `recorded` and
+  `count` keep their meaning, and a test that paints one image needs no more.
+- `[provisional]` `LIB-36`: a painted image mixes its pixels when it is turned or scaled, and
+  an image of a file shows the nearest one. Reason: it holds round shapes and texts,
+  whose edges would be jagged. `msaa` does not reach its edges, since raylib makes no
+  image with more than one sample for each pixel.
+- `[provisional]` `LIB-36`: `paint` works inside the `paint` of another image. An image that is
+  being painted is neither painted, drawn nor unloaded, also where another `paint` runs
+  in between, and no frame starts. The canvas around a `paint` waits for its end.
+  Each of them stops every build. Reason: raylib keeps one target, and the display
+  promises nothing for an image that is read while it is written.
+- `[provisional]` `LIB-26`: the thickness and the second colour of a `graphics.Call` are `thick`
+  and `second`. Reason: `thick` is the name of the parameter of `line`, and a gradient of a
+  rectangle and one of a circle name their second colour differently.

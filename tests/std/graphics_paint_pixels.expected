@@ -1,0 +1,19 @@
+exit 0
+a size inside a paint is one of the window: true
+the image has the pixels of its place: true
+a scene: 0 pixels differ, something is drawn true
+four quarters: 0 pixels differ, something is drawn true
+an image that nothing painted: 0 pixels differ, something is drawn false
+a part and its mirror: 0 pixels differ, something is drawn true
+flip_y: 0 pixels differ, something is drawn true
+a cell and a part past the image: 0 pixels differ, something is drawn true
+a turned canvas around a paint: 0 pixels differ, something is drawn true
+a paint in a paint: 0 pixels differ, something is drawn true
+a text around a paint: 0 pixels differ, something is drawn true
+the first paint: 0 pixels differ, something is drawn true
+the second paint: 0 pixels differ, something is drawn true
+after a clear: 0 pixels differ, something is drawn true
+an image drawn larger: 0, mixed true, 255
+the window keeps its size inside a paint: true
+an image of 30 by 30 is too large for the display
+the image went back: true

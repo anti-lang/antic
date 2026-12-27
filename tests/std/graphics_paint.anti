@@ -1,0 +1,112 @@
+//! Images that a program paints itself, under `anti test`. An image has the
+//! shape and the pixels that it would have on the display. The calls of a
+//! `paint` stand in a record of their own, in units of the square of the image,
+//! so `recorded` and `count` give the calls of the frame alone.
+// [LIB-36] [LIB-26]
+import anti.graphics.{xy};
+import anti.io;
+import anti.lang;
+import anti.math;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way, and a window then opens
+// over the recorder.
+fn under_test()
+{
+	let name = "graphics";
+	anti_rt_test_running(name.ptr, name.len);
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// A number rounded to three places, with no negative zero.
+fn round(v: f32) -> f32
+{
+	return math.round(v * 1000.0) / 1000.0 + 0.0;
+}
+
+fn show(what: str, calls: []graphics.Call)
+{
+	line(f"{what}: {calls.len} calls");
+	for c in calls {
+		line(f"  {c.shape} at ({round(c.at.x)}, {round(c.at.y)}) size ({round(c.size.x)}, {round(c.size.y)}) colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}");
+	}
+}
+
+fn refused(width: f32, height: f32)
+{
+	graphics.Texture.make(width, height) catch e {
+		line(f"{width} by {height}: {e.message}");
+		yield graphics.Texture { };
+	};
+}
+
+// The square, the pixel and the pixels of an image, and the pixels that its
+// canvas shows.
+fn about(what: str, width: f32, height: f32)
+{
+	let t = graphics.Texture.make(width, height) catch fatal;
+	let whole = t.sprite();
+	t.paint(fn(c) {
+		let b = c.bounds;
+		line(f"{what}: {whole.width} by {whole.height}, bounds {round(b.x)} {round(b.y)} {round(b.width)} {round(b.height)}, {round(1.0 / c.pixel)} pixels in a unit");
+	});
+}
+
+fn main() -> int
+{
+	graphics.Texture.make(0.5, 0.5) catch e {
+		line(f"no window: {e.message}");
+		yield graphics.Texture { };
+	};
+	under_test();
+	let w = graphics.open("Paint") catch fatal;
+	let zero = 0.0 as f32;
+	refused(0.0, 1.0);
+	refused(1.0, 0.0);
+	refused(-1.0, 1.0);
+	refused(1.0, -1.0);
+	refused(zero / zero, 1.0);
+	refused(1.0, zero / zero);
+	refused(1.0 / zero, 1.0);
+	refused(1000.0, 1000.0);
+	about("a quarter", 0.25, 0.25);
+	about("wide", 0.5, 0.25);
+	about("high", 0.25, 0.5);
+	about("almost none", 0.0001, 0.0001);
+	about("rounded", 0.0021, 0.0035);
+	let wide = graphics.Texture.make(0.5, 0.25) catch fatal;
+	let inner = graphics.Texture.make(0.1, 0.1) catch fatal;
+	line(f"before a paint that draws: {graphics.painted().len} calls");
+	wide.paint(fn(c) {
+		c.clear(graphics.BLUE);
+		c.move(0.5, 0.5).scale(0.5).circle(xy(0.0, 0.0), 0.5, graphics.PINK);
+	});
+	for f in w.frames() {
+		f.circle(xy(0.5, 0.5), 0.1, graphics.LIME);
+		let width = f.text_width(0.1, "four");
+		wide.paint(fn(c) {
+			let score = 7;
+			c.text(xy(0.1, 0.2), 0.3, f"Score {score}", graphics.BLACK);
+			let same = c.text_width(0.1, "four") == width;
+			line(f"a text of 0.1 is as wide as in the frame: {same}");
+			inner.paint(fn(d) {
+				d.square(graphics.GOLD);
+			});
+			c.sprite(inner.sprite(), xy(0.5, 0.5), 0.25, graphics.WHITE);
+		});
+		f.texture(wide, xy(0.0, 0.0), 0.5, graphics.WHITE);
+		f.sprite(wide.frame(1, 2, 1).flip_x(), xy(0.0, 0.5), 0.5, graphics.WHITE);
+	}
+	show("the frame", graphics.recorded());
+	line(f"circles {graphics.count(graphics.Shape.Circle)}, texts {graphics.count(graphics.Shape.Text)}, squares {graphics.count(graphics.Shape.Square)}");
+	show("the paints", graphics.painted());
+	let next = graphics.open("Next") catch fatal;
+	line(f"the next window: {graphics.painted().len} calls");
+	return 0;
+}
