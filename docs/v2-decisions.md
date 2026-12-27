@@ -313,6 +313,13 @@ Yes 0.3.0 is fine. When we are really done with v2 we will call it v2.0.0
 
 8. The preview is 0.3.0, in place of the number in 7. The finished v2 is 2.0.0.
 
+## Answers of 2026-12-27
+
+1. `anti.graphics` gets sprites. The ones read from an image file come first, and
+   the image that a program draws itself comes after them.
+2. An index of the palette of an image can be set as transparent. It is index 0
+   unless the program names another one.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

@@ -1982,6 +1982,20 @@ structs. `hex(rgba)`, `hsv(h, s, v)`, `c.fade(alpha)`, `a.lerp(b, t)` and
 constants. `Texture.load(path)` and `Font.load(path, size)` give handles
 with `unload()`.
 
+`LIB-34`. `Texture.load(path)` keeps the transparency of the file.
+`Texture.load_indexed(path, index: int = 0) may fail` makes each pixel with that
+index of the palette transparent, for a PNG, a BMP and a GIF. A pixel of the same
+colour with another index stays. It fails for an image without a palette and for an
+index the palette does not have. `Texture.load_keyed(path, key: Color) may fail`
+makes each pixel with the red, green and blue of `key` transparent.
+
+`LIB-35`. A `graphics.Sprite` is a struct that names a texture and a part of
+it. `t.sprite()` is the whole image, `t.part(x, y, width, height)` a part in
+pixels, and `t.frame(i, columns, rows)` cell `i` of an image cut into equal cells.
+The cells count from 0, from left to right and then down. `s.flip_x()` and
+`s.flip_y()` give the sprite mirrored. `f.sprite(s, at, width, tint)` draws it and
+keeps the shape of the part. The recorder takes a cell for a square.
+
 `LIB-25`. A frame allocates nothing: `frames`, a canvas, `text` and
 `text_width` with a format value and every shape write into memory the
 window holds. The test `std_graphics_allocations` counts it under the
