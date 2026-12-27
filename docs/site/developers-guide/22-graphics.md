@@ -1841,7 +1841,7 @@ In Java or C, a test of a drawing usually saves an image and compares its pixels
 | `graphics.recorded()` | the calls of the last frame in the order in which they were made, as a `[]graphics.Call` |
 | `graphics.count(shape)` | how many calls there were of one kind, such as `graphics.Shape.Circle` |
 
-A `Call` has four fields. All numbers are in units of the frame. If you drew on a canvas that was moved, turned or scaled, this is already included in them.
+A `Call` has six fields. All numbers are in units of the frame. If you drew on a canvas that was moved, turned or scaled, this is already included in them.
 
 | Field | What it contains |
 |---|---|
@@ -1849,6 +1849,8 @@ A `Call` has four fields. All numbers are in units of the frame. If you drew on 
 | `at` | the centre of a circle, an ellipse or a polygon. The first point of a line or a triangle. The top left corner of everything else |
 | `size` | the width and height of a rectangle or an image. For a round shape, the radius in each direction. For a line, the distance from its start to its end in each direction. For a text, `y` is its height. A triangle and a `clear` have the size 0 |
 | `color` | the colour. For a gradient, the first of the two colours |
+| `thick` | how thick the line is, for a line and for `rect_lines`. For everything else 0.0 |
+| `second` | the second colour of a gradient. For everything else `BLANK`, which is transparent |
 
 Under `anti test` the surroundings are always the same, so a test gives the same result on every computer.
 
@@ -2072,7 +2074,7 @@ Canvas    64
 Window    40
 Texture   16
 Font      16
-Call      24
+Call      32
 ```
 
 How long a frame takes depends on the computer, so measure it on yours. A first step is to draw `w.frame_time()` as a text in a corner of the window. [Chapter 21]({{% relref "21-performance" %}}) describes how to measure.

@@ -137,6 +137,8 @@ What is new:
 
 - `anti.graphics` draws in a window and `anti.audio` plays sounds and music.
   Both stay silent and off the screen under `anti test`.
+- A `graphics.Call` holds the thickness of a line and the second colour of a gradient,
+  so a test can read them.
 - Sprites from an image file: a whole image, a part or a cell of a sheet, also
   mirrored. `Texture.load_indexed` makes one index of the palette transparent
   and `Texture.load_keyed` one colour.

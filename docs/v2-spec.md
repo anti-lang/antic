@@ -2021,7 +2021,9 @@ memory checks.
 It stands for a monitor of 1920 by 1080 points, and a window opens at its
 size or at 1280 by 720. `graphics.recorded()` gives the calls as a
 `[]graphics.Call`, each with its `shape`, `at`, `size` and `color`, and
-`graphics.count(shape) -> int` counts one kind. The two functions of the
+`graphics.count(shape) -> int` counts one kind. `thick` of a call is how thick a line
+and the edges of a rectangle are, and `second` is the second colour of a gradient.
+The other shapes have 0.0 and `BLANK` there. The two functions of the
 width of a text count each character as half as wide as the text is high.
 
 ```anti

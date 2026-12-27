@@ -314,7 +314,9 @@ up.
 `graphics.recorded()` gives the calls of the last frame as a `[]graphics.Call`,
 and `graphics.count(shape)` counts one kind. Both hold after the window closed,
 until the next frame. A call has its `shape`, the point `at`, its `size` and its
-`color`, in units of the square of the frame with the canvas applied. The record
+`color`, in units of the square of the frame with the canvas applied. `thick` holds
+how thick a line and the edges of a rectangle are, and `second` the second colour of a
+gradient. The record
 has room for 65536 calls. A call past it is counted and not kept.
 
 ```anti

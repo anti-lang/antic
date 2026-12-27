@@ -15,12 +15,16 @@ buttons false false false
   Rect at (0.1, 0.2) size (0.3, 0.4) colour 230 41 55 255
   Square at (0.5, 0.5) size (0.5, 0.5) colour 0 121 241 255
   RectLines at (0.5, 0.5) size (0.5, 0.25) colour 255 203 0 255
+    0.05 thick, to colour 0 0 0 0
   RectGradient at (0.5, 0.5) size (0.25, 0.25) colour 102 191 255 255
+    0 thick, to colour 0 82 172 255
   Circle at (0.5, 1) size (0.1, 0.1) colour 0 158 47 255
   CircleGradient at (0, 0.5) size (0.2, 0.2) colour 255 255 255 255
+    0 thick, to colour 0 158 47 255
   CircleLines at (0, 1) size (0.1, 0.1) colour 190 33 55 255
   Ellipse at (0.25, 0.75) size (0.2, 0.1) colour 135 60 190 255
   Line at (0.5, 0.5) size (0, 0.5) colour 0 0 0 255
+    0.01 thick, to colour 0 0 0 0
   Triangle at (0, 0.1) size (0, 0) colour 255 161 0 255
   Poly at (0.5, 0.5) size (0.1, 0.1) colour 200 122 255 255
   Text at (0.05, 0.05) size (0, 0.05) colour 80 80 80 255

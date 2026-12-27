@@ -1,8 +1,10 @@
 //! A window under `anti test`, which opens over a recorder. It runs one frame,
 //! and every shape lands in the record in units of the square of the frame,
-//! with the frame of reference of its canvas applied. A texture and a font load
-//! without a display, no key is down, and a frame lasts one sixtieth of a
-//! second. The record outlives the window. [LIB-26]
+//! with the frame of reference of its canvas applied. The line and the edges of
+//! a rectangle carry their thickness, the gradients their second colour, and no
+//! other shape carries either. A texture and a font load without a display, no
+//! key is down, and a frame lasts one sixtieth of a second. The record outlives
+//! the window. [LIB-26]
 // [LIB-21] [LIB-22]
 import anti.graphics.{xy};
 import anti.io;
@@ -36,6 +38,10 @@ fn show()
 {
 	for c in graphics.recorded() {
 		line(f"  {c.shape} at ({round(c.at.x)}, {round(c.at.y)}) size ({round(c.size.x)}, {round(c.size.y)}) colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}");
+		let second = c.second;
+		if c.thick != 0.0 || second.r != 0 || second.g != 0 || second.b != 0 || second.a != 0 {
+			line(f"    {round(c.thick)} thick, to colour {second.r} {second.g} {second.b} {second.a}");
+		}
 	}
 }
 
@@ -51,10 +57,10 @@ fn draw(f: graphics.Canvas, t: graphics.Texture, font: graphics.Font)
 	c.rect_gradient_v(graphics.Rect { x: 0.0, y: 0.0, width: 0.5, height: 0.5 },
 		graphics.SKYBLUE, graphics.DARKBLUE);
 	c.circle(xy(1.0, 0.0), 0.2, graphics.LIME);
-	c.circle_gradient(xy(0.0, 1.0), 0.4, graphics.WHITE, graphics.BLANK);
+	c.circle_gradient(xy(0.0, 1.0), 0.4, graphics.WHITE, graphics.LIME);
 	c.circle_lines(xy(1.0, 1.0), 0.2, graphics.MAROON);
 	c.ellipse(xy(0.5, 0.5), 0.4, 0.2, graphics.VIOLET);
-	c.line(xy(0.0, 0.0), xy(1.0, 0.0), c.pixel, graphics.BLACK);
+	c.line(xy(0.0, 0.0), xy(1.0, 0.0), 0.02, graphics.BLACK);
 	f.triangle(xy(0.0, 0.1), xy(1.0, 0.0), xy(0.0, 1.0), graphics.ORANGE);
 	f.poly(xy(0.5, 0.5), 6, 0.1, 30.0, graphics.PURPLE);
 	f.text(xy(0.05, 0.05), 0.05, f"Score {score}", graphics.DARKGRAY);

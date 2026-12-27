@@ -412,13 +412,18 @@ pub class NotMainThread inherits lang.Error
 /// edges. It is the radius on each axis of a circle, an ellipse and a polygon,
 /// the way from the start of a line to its end, and the height of a text in
 /// `y`. A triangle and `clear` have the size 0. `color` is the first colour of
-/// a gradient.
+/// a gradient, at its top or at its centre.
 pub struct Call
 {
 	shape: Shape,
 	at: Vec2,
 	size: Vec2,
 	color: Color,
+	/// How thick a line and the edges of a rectangle are, and 0.0 for the rest.
+	thick: f32 = 0.0,
+	/// The second colour of a gradient, at its bottom or at its edge, and
+	/// `BLANK` for the rest.
+	second: Color = BLANK,
 }
 
 /// The number of calls the record of a frame has room for.
@@ -442,13 +447,13 @@ class Record
 
 	/// Add a call. One past the room is counted and not kept, so that a frame
 	/// allocates nothing here as well.
-	fn add(self, shape: Shape, at: Vec2, size: Vec2, color: Color)
+	fn add(self, call: *Call)
 	{
-		self.counts[shape as int] += 1;
+		self.counts[call.shape as int] += 1;
 		if self.used == RECORD_CALLS {
 			return;
 		}
-		self.room[self.used] = Call { shape: shape, at: at, size: size, color: color };
+		self.room[self.used] = *call;
 		self.used += 1;
 	}
 }
@@ -1121,8 +1126,8 @@ pub struct Canvas
 	/// Record a call and give `none`, or lay the frame of reference of this
 	/// canvas over the matrix of rlgl and give the window of raylib to draw on.
 	/// `rlPopMatrix` takes the frame of reference off again.
-	fn on(self, operation: str, shape: Shape, at: Vec2, size: Vec2, color: Color)
-		-> ?*WindowState
+	fn on(self, operation: str, shape: Shape, at: Vec2, size: Vec2, color: Color,
+		thick: f32 = 0.0, second: Color = BLANK) -> ?*WindowState
 	{
 		let state = window_of(self.window, operation);
 		let r = state.record else {
@@ -1130,7 +1135,11 @@ pub struct Canvas
 			return state;
 		};
 		let k = self.frame.stretch();
-		r.add(shape, self.frame.apply(at), xy(size.x * k, size.y * k), color);
+		let call = Call {
+			shape: shape, at: self.frame.apply(at), size: xy(size.x * k, size.y * k),
+			color: color, thick: thick * k, second: second
+		};
+		r.add(&call);
 		return none;
 	}
 
@@ -1140,7 +1149,10 @@ pub struct Canvas
 	{
 		let state = window_of(self.window, "Canvas.clear");
 		if let r = state.record {
-			r.add(Shape.Clear, xy(0.0, 0.0), xy(0.0, 0.0), color);
+			let call = Call {
+				shape: Shape.Clear, at: xy(0.0, 0.0), size: xy(0.0, 0.0), color: color
+			};
+			r.add(&call);
 			return;
 		}
 		// DESIGN: raylib clears at once, while the shapes wait in its buffer
@@ -1174,7 +1186,7 @@ pub struct Canvas
 	pub fn rect_lines(self, r: Rect, thick: f32, color: Color)
 	{
 		if self.on("Canvas.rect_lines", Shape.RectLines, xy(r.x, r.y), xy(r.width, r.height),
-			color) != none {
+			color, thick) != none {
 			rl.DrawRectangleLinesEx(rectangle(r), thick, raw(color));
 			rl.rlPopMatrix();
 		}
@@ -1185,7 +1197,7 @@ pub struct Canvas
 	pub fn rect_gradient_v(self, r: Rect, top: Color, bottom: Color)
 	{
 		if self.on("Canvas.rect_gradient_v", Shape.RectGradient, xy(r.x, r.y),
-			xy(r.width, r.height), top) != none {
+			xy(r.width, r.height), top, 0.0, bottom) != none {
 			rl.DrawRectangleGradientEx(rectangle(r), raw(top), raw(bottom), raw(bottom),
 				raw(top));
 			rl.rlPopMatrix();
@@ -1215,7 +1227,7 @@ pub struct Canvas
 	pub fn circle_gradient(self, at: Vec2, radius: f32, inner: Color, outer: Color)
 	{
 		if self.on("Canvas.circle_gradient", Shape.CircleGradient, at, xy(radius, radius),
-			inner) != none {
+			inner, 0.0, outer) != none {
 			// raylib draws one of a negative radius as if it were positive, and
 			// the lines, the ellipse and the polygon below as well.
 			if radius > 0.0 {
@@ -1261,7 +1273,11 @@ pub struct Canvas
 		if let r = state.record {
 			let from = self.frame.apply(a);
 			let to = self.frame.apply(b);
-			r.add(Shape.Line, from, xy(to.x - from.x, to.y - from.y), color);
+			let call = Call {
+				shape: Shape.Line, at: from, size: xy(to.x - from.x, to.y - from.y),
+				color: color, thick: thick * self.frame.stretch()
+			};
+			r.add(&call);
 			return;
 		}
 		push(&self.frame);
@@ -1350,8 +1366,11 @@ pub struct Canvas
 		if !pen.measures {
 			if let r = state.record {
 				let k = self.frame.stretch();
-				r.add(Shape.Text, self.frame.apply(pen.at), xy(0.0, pen.size * k),
-					pen.color);
+				let call = Call {
+					shape: Shape.Text, at: self.frame.apply(pen.at),
+					size: xy(0.0, pen.size * k), color: pen.color
+				};
+				r.add(&call);
 			}
 		}
 		// DESIGN: an expression of an `f"..."` may write a text of its own.
