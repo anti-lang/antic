@@ -1,0 +1,190 @@
+//! One frame of the tree on a canvas of `anti.graphics`: the sky, the glow
+//! behind the crown and the squares that `tree.geometry` computed.
+
+import anti.graphics;
+import tree.geometry;
+import tree.tuning;
+
+/// The colours a frame draws with, made once before the loop.
+pub struct Palette
+{
+	fills: [tuning.LEVELS + 1]graphics.Color,
+	edges: [tuning.LEVELS + 1]graphics.Color,
+	sky_top: graphics.Color,
+	sky_bottom: graphics.Color,
+	glow: graphics.Color,
+	clear: graphics.Color,
+}
+
+/// The palette of the tree, from the colours of `tree.tuning`.
+pub fn palette() -> Palette
+{
+	let p = Palette {
+		fills: [graphics.BLANK; tuning.LEVELS + 1],
+		edges: [graphics.BLANK; tuning.LEVELS + 1],
+		sky_top: color(tuning.SKY_TOP, 255),
+		sky_bottom: color(tuning.SKY_BOTTOM, 255),
+		glow: color(tuning.GREEN, tuning.GLOW_ALPHA),
+		clear: color(tuning.GREEN, 0),
+	};
+	for k in 0..tuning.LEVELS + 1 {
+		let shade = geometry.shade(k, tuning.LEVELS);
+		p.fills[k] = color(shade, 255);
+		p.edges[k] = color(geometry.darker(shade, tuning.OUTLINE_DARKNESS), 255);
+	}
+	return p;
+}
+
+fn color(c: tuning.Rgb, alpha: u8) -> graphics.Color
+{
+	return graphics.Color { r: c.r, g: c.g, b: c.b, a: alpha };
+}
+
+fn v(p: geometry.Point) -> graphics.Vec2
+{
+	return graphics.xy(p.x, p.y);
+}
+
+/// Draw `squares` of the tree laid out by `layout` on the frame `f`.
+///
+/// `tree.geometry` lays the tree out in a window whose top left corner is the
+/// origin, and `f.bounds` is that window in units of the square of the frame.
+/// The canvas moved to the corner of the bounds draws it there.
+pub fn draw(f: graphics.Canvas, p: *Palette, layout: *geometry.Layout,
+	squares: []geometry.Square)
+{
+	let canvas = f.move(f.bounds.x, f.bounds.y);
+	let window = graphics.Rect { x: 0.0, y: 0.0, width: f.bounds.width, height: f.bounds.height };
+	canvas.rect_gradient_v(window, p.sky_top, p.sky_bottom);
+	canvas.circle_gradient(v(layout.glow), layout.glow_radius, p.glow, p.clear);
+	let width = tuning.OUTLINE_WIDTH;
+	for i in 0..squares.len {
+		let s = &squares[i];
+		let a = v(s.a);
+		let b = v(s.b);
+		let c = v(s.c);
+		let d = v(s.d);
+		let fill = p.fills[s.depth];
+		canvas.triangle(a, b, c, fill);
+		canvas.triangle(a, c, d, fill);
+		if s.depth < tuning.OUTLINED {
+			let edge = p.edges[s.depth];
+			canvas.line(a, b, width, edge);
+			canvas.line(b, c, width, edge);
+			canvas.line(c, d, width, edge);
+			canvas.line(d, a, width, edge);
+		}
+	}
+}
+
+tests
+{
+	fn a_frame_fills_every_square_with_two_triangles()
+	{
+		frame(1600, 900);
+		let triangles = graphics.count(graphics.Shape.Triangle);
+		assert(triangles == 2 * tuning.SQUARES);
+	}
+
+	fn a_frame_outlines_the_levels_below_outlined()
+	{
+		frame(1600, 900);
+		let lines = graphics.count(graphics.Shape.Line);
+		let outlined = geometry.count(tuning.OUTLINED - 1);
+		assert(lines == 4 * outlined);
+	}
+
+	fn an_outline_is_outline_width_units_wide()
+	{
+		frame(1600, 900);
+		near(first(graphics.Shape.Line).thick, tuning.OUTLINE_WIDTH);
+	}
+
+	fn the_trunk_is_pink_and_the_leaves_green()
+	{
+		frame(1600, 900);
+		same(first(graphics.Shape.Triangle).color, tuning.PINK, 255);
+		let calls = graphics.recorded();
+		same(calls[calls.len - 1].color, tuning.GREEN, 255);
+	}
+
+	fn the_sky_fills_the_window()
+	{
+		let b = frame(1600, 900);
+		let sky = graphics.recorded()[0];
+		assert(sky.shape == graphics.Shape.RectGradient);
+		at(sky.at, b.x, b.y);
+		at(sky.size, b.width, b.height);
+		same(sky.color, tuning.SKY_TOP, 255);
+		same(sky.second, tuning.SKY_BOTTOM, 255);
+	}
+
+	fn the_glow_stands_behind_the_crown()
+	{
+		let b = frame(1600, 900);
+		let glow = graphics.recorded()[1];
+		let l = geometry.fit(b.width, b.height);
+		assert(glow.shape == graphics.Shape.CircleGradient);
+		at(glow.at, b.x + l.glow.x, b.y + l.glow.y);
+		near(glow.size.x, l.glow_radius);
+		same(glow.color, tuning.GREEN, tuning.GLOW_ALPHA);
+		same(glow.second, tuning.GREEN, 0);
+	}
+
+	fn the_trunk_stands_on_the_ground_of_a_portrait_window()
+	{
+		let b = frame(450, 900);
+		let ground = b.y + b.height - b.height * tuning.GROUND_SHARE;
+		near(first(graphics.Shape.Triangle).at.y, ground);
+	}
+}
+
+// Draw the tree at the time 0 in a window of `width` by `height`, which
+// `anti test` records. The result is the bounds of the frame.
+fn frame(width: int, height: int) -> graphics.Rect
+{
+	let squares: [tuning.SQUARES]geometry.Square = [geometry.blank(); tuning.SQUARES];
+	let angles: [tuning.LEVELS]f32 = [0.0; tuning.LEVELS];
+	for k in 0..tuning.LEVELS {
+		angles[k] = geometry.sway(k, 0.0);
+	}
+	let p = palette();
+	let bounds = graphics.Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+	let w = graphics.Window { width: width, height: height };
+	w.start("Pythagoras tree") catch fatal;
+	for f in w.frames() {
+		bounds = f.bounds;
+		let layout = geometry.fit(f.bounds.width, f.bounds.height);
+		let n = geometry.grow(squares[0..tuning.SQUARES], angles[0..tuning.LEVELS],
+			layout.base, layout.trunk);
+		draw(f, &p, &layout, squares[0..n]);
+	}
+	return bounds;
+}
+
+// The first call of `shape` that the frame recorded.
+fn first(shape: graphics.Shape) -> graphics.Call
+{
+	for c in graphics.recorded() {
+		if c.shape == shape { return c; }
+	}
+	assert(false, "the record holds no such call");
+	return graphics.recorded()[0];
+}
+
+fn near(a: f32, b: f32)
+{
+	let d = a - b;
+	assert(d < 0.0001 && d > -0.0001);
+}
+
+fn at(p: graphics.Vec2, x: f32, y: f32)
+{
+	near(p.x, x);
+	near(p.y, y);
+}
+
+fn same(c: graphics.Color, rgb: tuning.Rgb, alpha: u8)
+{
+	assert(c.r == rgb.r && c.g == rgb.g && c.b == rgb.b && c.a == alpha);
+}

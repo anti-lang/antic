@@ -337,6 +337,13 @@ keep both shaders and write down those rules
 5. The pixel tests of `anti.graphics` pass on Linux and on Windows before a version for
    that system is released.
 
+Of the Pythagoras tree, which had a repository of its own, Eddie said: "Make it part of
+the examples in the lang project".
+
+6. `examples/` holds complete programs for a reader, one project per directory. The first
+   is `examples/pythagoras-tree/`. The test `example_<name>` runs `anti check`, `anti test`
+   and `anti build` in each.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

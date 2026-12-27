@@ -1,0 +1,378 @@
+//! The geometry and the colours of a Pythagoras tree, apart from any window.
+//! Every function here is pure, so `anti test` checks it without a display.
+//!
+//! Coordinates are those of the window, in any unit: x grows to the right and y
+//! grows downwards from its top left corner, so "up" is towards a smaller y.
+
+import anti.math;
+import tree.tuning;
+
+/// A point in the window.
+pub struct Point
+{
+	x: f32,
+	y: f32,
+}
+
+/// One square of the tree. `a` to `b` is its base, from left to right as seen
+/// from inside, and `c` and `d` are the corners above `b` and `a`. The order a,
+/// b, c, d runs counter-clockwise on the screen.
+pub struct Square
+{
+	a: Point,
+	b: Point,
+	c: Point,
+	d: Point,
+	depth: int,
+}
+
+/// Where the tree stands in a window, and how large it is.
+pub struct Layout
+{
+	base: Point,
+	trunk: f32,
+	glow: Point,
+	glow_radius: f32,
+}
+
+/// The layout of the tree in a window of `width` by `height`. The trunk takes
+/// its size from the height, or from the width where the window is too narrow
+/// for the swaying tree.
+pub fn fit(width: f32, height: f32) -> Layout
+{
+	let trunk = height * tuning.TRUNK_SHARE;
+	let narrow = width / tuning.TREE_WIDTH;
+	if narrow < trunk { trunk = narrow; }
+	return Layout {
+		base: Point {
+			x: width / 2.0 - trunk / 2.0,
+			y: height - height * tuning.GROUND_SHARE,
+		},
+		trunk: trunk,
+		glow: Point { x: width / 2.0, y: height * tuning.GLOW_HEIGHT },
+		glow_radius: height * tuning.GLOW_SHARE,
+	};
+}
+
+/// A square of zeros, to fill a buffer before `grow` writes it.
+pub fn blank() -> Square
+{
+	let o = Point { x: 0.0, y: 0.0 };
+	return Square { a: o, b: o, c: o, d: o, depth: 0 };
+}
+
+/// The number of squares of a tree whose trunk forks `levels` times.
+pub fn count(levels: int) -> int
+{
+	return (1 << (levels + 1)) - 1;
+}
+
+/// The square that stands on the edge from `p0` to `p1`, on its left side as
+/// one walks from `p0` to `p1`.
+fn square_on(p0: Point, p1: Point, depth: int) -> Square
+{
+	let nx = p1.y - p0.y;
+	let ny = p0.x - p1.x;
+	return Square {
+		a: p0,
+		b: p1,
+		c: Point { x: p1.x + nx, y: p1.y + ny },
+		d: Point { x: p0.x + nx, y: p0.y + ny },
+		depth: depth,
+	};
+}
+
+/// The trunk: an upright square of side `side` whose bottom left corner is
+/// `base`.
+pub fn trunk(base: Point, side: f32) -> Square
+{
+	return square_on(base, Point { x: base.x + side, y: base.y }, 0);
+}
+
+/// The two squares on the top edge of `s`. They form a right triangle with that
+/// edge, and `angle` is the angle of the triangle at the left corner, in
+/// radians.
+pub fn children(s: *Square, angle: f32) -> (Square, Square)
+{
+	let cs = math.cos(angle);
+	let sn = math.sin(angle);
+	let vx = s.c.x - s.d.x;
+	let vy = s.c.y - s.d.y;
+	let apex = Point {
+		x: s.d.x + (vx * cs + vy * sn) * cs,
+		y: s.d.y + (vy * cs - vx * sn) * cs,
+	};
+	let left = square_on(s.d, apex, s.depth + 1);
+	let right = square_on(apex, s.c, s.depth + 1);
+	return (left, right);
+}
+
+/// Writes the tree into `squares` as a complete binary tree: square `i` has its
+/// children at `2i + 1` and `2i + 2`. `angles[k]` is the fork angle of level
+/// `k`. The tree forks as often as both the angles and the buffer allow, and
+/// the result is the number of squares written.
+pub fn grow(squares: []Square, angles: []f32, base: Point, side: f32) -> int
+{
+	let levels = 0;
+	while levels < angles.len && count(levels + 1) <= squares.len do {
+		levels += 1;
+	}
+	let n = count(levels);
+	squares[0] = trunk(base, side);
+	let parents = count(levels - 1);
+	for i in 0..parents {
+		let (l, r) = children(&squares[i], angles[squares[i].depth]);
+		squares[2 * i + 1] = l;
+		squares[2 * i + 2] = r;
+	}
+	return n;
+}
+
+/// The fork angle of level `depth` at the time `t` in seconds.
+pub fn sway(depth: int, t: f32) -> f32
+{
+	let d = depth as f32;
+	let slow = math.sin(tuning.SWAY_SPEED * t + tuning.SWAY_PHASE * d);
+	let gust = math.sin(tuning.GUST_SPEED * t + tuning.GUST_PHASE * d);
+	let a = tuning.BASE_ANGLE + tuning.SWAY_AMPLITUDE * slow
+		+ tuning.GUST_AMPLITUDE * gust;
+	if a < tuning.MIN_ANGLE { return tuning.MIN_ANGLE; }
+	if a > tuning.MAX_ANGLE { return tuning.MAX_ANGLE; }
+	return a;
+}
+
+fn channel(v: f32) -> u8
+{
+	let n = (v * 255.0 + 0.5) as int;
+	if n < 0 { return 0; }
+	if n > 255 { return 255; }
+	return n as u8;
+}
+
+// The colour of hue `h` in degrees, of saturation `s` and full value.
+fn from_hue(h: f32, s: f32) -> tuning.Rgb
+{
+	let x = h / 60.0;
+	let sector = x as int;
+	let f = x - (sector as f32);
+	let lo = 1.0 - s;
+	let down = 1.0 - s * f;
+	let up = 1.0 - s * (1.0 - f);
+	switch sector {
+		0 => { return tuning.Rgb { r: 255, g: channel(up), b: channel(lo) }; },
+		1 => { return tuning.Rgb { r: channel(down), g: 255, b: channel(lo) }; },
+		2 => { return tuning.Rgb { r: channel(lo), g: 255, b: channel(up) }; },
+		3 => { return tuning.Rgb { r: channel(lo), g: channel(down), b: 255 }; },
+		4 => { return tuning.Rgb { r: channel(up), g: channel(lo), b: 255 }; },
+		else => { return tuning.Rgb { r: 255, g: channel(lo), b: channel(down) }; },
+	}
+}
+
+/// The colour of level `depth` of a tree of `levels` forks: `tuning.PINK` at
+/// the trunk, `tuning.GREEN` at the leaves.
+pub fn shade(depth: int, levels: int) -> tuning.Rgb
+{
+	if depth <= 0 { return tuning.PINK; }
+	if depth >= levels { return tuning.GREEN; }
+	let f = (depth as f32) / (levels as f32);
+	let hue = tuning.PINK_HUE + (tuning.GREEN_HUE - tuning.PINK_HUE) * f;
+	return from_hue(hue, tuning.SATURATION);
+}
+
+/// `c` with every channel scaled by `k`, which lies between 0 and 1.
+pub fn darker(c: tuning.Rgb, k: f32) -> tuning.Rgb
+{
+	let r = ((c.r as f32) * k) as int;
+	let g = ((c.g as f32) * k) as int;
+	let b = ((c.b as f32) * k) as int;
+	return tuning.Rgb { r: r as u8, g: g as u8, b: b as u8 };
+}
+
+tests
+{
+	fn trunk_stands_on_its_base()
+	{
+		let s = trunk(Point { x: 0.0, y: 100.0 }, 10.0);
+		at(s.a, 0.0, 100.0);
+		at(s.b, 10.0, 100.0);
+		at(s.c, 10.0, 90.0);
+		at(s.d, 0.0, 90.0);
+	}
+
+	fn children_meet_at_a_right_angle()
+	{
+		let s = trunk(Point { x: 0.0, y: 100.0 }, 10.0);
+		let (l, r) = children(&s, 0.6);
+		at(l.a, s.d.x, s.d.y);
+		at(r.b, s.c.x, s.c.y);
+		at(l.b, r.a.x, r.a.y);
+		let ux = l.b.x - l.a.x;
+		let uy = l.b.y - l.a.y;
+		let vx = r.b.x - r.a.x;
+		let vy = r.b.y - r.a.y;
+		near(ux * vx + uy * vy, 0.0);
+	}
+
+	fn children_of_45_degrees_are_equal()
+	{
+		let s = trunk(Point { x: 0.0, y: 100.0 }, 10.0);
+		let (l, r) = children(&s, tuning.BASE_ANGLE);
+		near(side_sq(&l), 50.0);
+		near(side_sq(&r), 50.0);
+		at(l.b, 5.0, 85.0);
+	}
+
+	fn children_lie_outside_the_parent()
+	{
+		let s = trunk(Point { x: 0.0, y: 100.0 }, 10.0);
+		let (l, r) = children(&s, 0.6);
+		assert(l.d.y < l.a.y && r.c.y < r.b.y);
+	}
+
+	fn grow_fills_every_level()
+	{
+		let squares: [15]Square = [blank(); 15];
+		let angles: [3]f32 = [0.7; 3];
+		let n = grow(squares[0..15], angles[0..3], Point { x: 0.0, y: 0.0 }, 8.0);
+		assert(n == 15);
+		assert(squares[0].depth == 0);
+		assert(squares[2].depth == 1 && squares[6].depth == 2);
+		assert(squares[7].depth == 3 && squares[14].depth == 3);
+		at(squares[1].a, squares[0].d.x, squares[0].d.y);
+		at(squares[3].a, squares[1].d.x, squares[1].d.y);
+	}
+
+	fn grow_stops_at_the_buffer()
+	{
+		let squares: [7]Square = [blank(); 7];
+		let angles: [8]f32 = [0.7; 8];
+		let n = grow(squares[0..7], angles[0..8], Point { x: 0.0, y: 0.0 }, 8.0);
+		assert(n == 7);
+	}
+
+	fn fit_stands_the_trunk_on_the_ground()
+	{
+		let l = fit(1280.0, 860.0);
+		near(l.trunk, 860.0 * tuning.TRUNK_SHARE);
+		at(l.base, 640.0 - l.trunk / 2.0, 860.0 - 860.0 * tuning.GROUND_SHARE);
+	}
+
+	fn fit_grows_with_the_height()
+	{
+		let small = fit(1600.0, 800.0);
+		let large = fit(1600.0, 1000.0);
+		near(large.trunk / small.trunk, 1.25);
+	}
+
+	fn fit_of_a_narrow_window_takes_its_width()
+	{
+		let l = fit(600.0, 1000.0);
+		near(l.trunk, 600.0 / tuning.TREE_WIDTH);
+	}
+
+	fn fit_puts_the_glow_behind_the_crown()
+	{
+		let l = fit(1920.0, 1080.0);
+		at(l.glow, 960.0, 1080.0 * tuning.GLOW_HEIGHT);
+		near(l.glow_radius, 1080.0 * tuning.GLOW_SHARE);
+	}
+
+	fn squares_hold_the_whole_tree()
+	{
+		let full = count(tuning.LEVELS);
+		assert(full == tuning.SQUARES);
+	}
+
+	fn count_of_a_full_tree()
+	{
+		let none_forked = count(0);
+		let three = count(3);
+		let twelve = count(12);
+		assert(none_forked == 1 && three == 15 && twelve == 8191);
+	}
+
+	fn sway_stays_in_its_bounds()
+	{
+		for i in 0..2000 {
+			let t = (i as f32) * 0.05;
+			for depth in 0..13 {
+				let a = sway(depth, t);
+				assert(a >= tuning.MIN_ANGLE && a <= tuning.MAX_ANGLE);
+			}
+		}
+	}
+
+	fn sway_moves_with_time()
+	{
+		apart(sway(3, 0.0), sway(3, 1.0));
+	}
+
+	fn sway_differs_between_levels()
+	{
+		apart(sway(1, 2.0), sway(6, 2.0));
+	}
+
+	fn shade_runs_from_pink_to_green()
+	{
+		let top = shade(0, 12);
+		assert(top.r == tuning.PINK.r && top.g == tuning.PINK.g && top.b == tuning.PINK.b);
+		let leaf = shade(12, 12);
+		assert(leaf.r == tuning.GREEN.r && leaf.g == tuning.GREEN.g && leaf.b == tuning.GREEN.b);
+	}
+
+	fn shade_keeps_its_colour_in_the_middle()
+	{
+		let mid = shade(6, 12);
+		let most = max3(mid.r, mid.g, mid.b);
+		let least = min3(mid.r, mid.g, mid.b);
+		assert(most >= 230);
+		assert(most - least >= 150);
+	}
+
+	fn darker_halves_each_channel()
+	{
+		let d = darker(tuning.Rgb { r: 200, g: 100, b: 50 }, 0.5);
+		assert(d.r == 100 && d.g == 50 && d.b == 25);
+	}
+}
+
+fn near(a: f32, b: f32)
+{
+	let d = a - b;
+	assert(d < 0.001 && d > -0.001);
+}
+
+fn apart(a: f32, b: f32)
+{
+	let d = a - b;
+	assert(d > 0.001 || d < -0.001);
+}
+
+fn at(p: Point, x: f32, y: f32)
+{
+	near(p.x, x);
+	near(p.y, y);
+}
+
+fn side_sq(s: *Square) -> f32
+{
+	let dx = s.b.x - s.a.x;
+	let dy = s.b.y - s.a.y;
+	return dx * dx + dy * dy;
+}
+
+fn max3(a: u8, b: u8, c: u8) -> int
+{
+	let m = a as int;
+	if (b as int) > m { m = b as int; }
+	if (c as int) > m { m = c as int; }
+	return m;
+}
+
+fn min3(a: u8, b: u8, c: u8) -> int
+{
+	let m = a as int;
+	if (b as int) < m { m = b as int; }
+	if (c as int) < m { m = c as int; }
+	return m;
+}

@@ -1,0 +1,55 @@
+//! A swaying Pythagoras tree in a window of `anti.graphics`. `tree.geometry`
+//! computes the squares and their colours, `tree.scene` draws a frame,
+//! `tree.tuning` holds every number, and this module runs the window.
+
+import anti.graphics;
+import tree.geometry;
+import tree.scene;
+import tree.tuning;
+
+// PERF DECISION: the frame allocates nothing. The buffer of squares and the
+// colours of every level are made once before the loop, and a frame rewrites
+// the squares in place. The tree is a function of the time alone, so a frame
+// computes it once from the clock of the window and needs no fixed step. The
+// layout changes with the size of the window alone, so a frame computes it
+// only when the bounds of the frame differ from the ones it was computed for.
+
+// DESIGN: F switches to a borderless window the size of the monitor rather
+// than to the exclusive full screen of toggle_fullscreen, which sets the video
+// mode of the monitor to the size of the window. The window is resizable as
+// well, so the green button of macOS gives its own full screen.
+
+fn main() -> int
+{
+	let squares: [tuning.SQUARES]geometry.Square = [geometry.blank(); tuning.SQUARES];
+	let angles: [tuning.LEVELS]f32 = [0.0; tuning.LEVELS];
+	let palette = scene.palette();
+
+	let w = graphics.Window { width: tuning.WIDTH, height: tuning.HEIGHT };
+	w.start("Pythagoras tree") catch fatal;
+	w.set_target_fps(tuning.FPS);
+
+	let width: f32 = 0.0;
+	let height: f32 = 0.0;
+	let layout = geometry.fit(1.0, 1.0);
+
+	for f in w.frames() {
+		if w.key_pressed(graphics.Key.F) {
+			w.toggle_borderless();
+		}
+		if f.bounds.width != width || f.bounds.height != height {
+			width = f.bounds.width;
+			height = f.bounds.height;
+			layout = geometry.fit(width, height);
+		}
+
+		let t = w.time() as f32;
+		for k in 0..tuning.LEVELS {
+			angles[k] = geometry.sway(k, t);
+		}
+		let n = geometry.grow(squares[0..tuning.SQUARES], angles[0..tuning.LEVELS],
+			layout.base, layout.trunk);
+		scene.draw(f, &palette, &layout, squares[0..n]);
+	}
+	return 0;
+}

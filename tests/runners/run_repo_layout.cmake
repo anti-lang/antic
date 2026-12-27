@@ -16,7 +16,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-set(top_directories build docs LICENSES src tests tools)
+set(top_directories build docs examples LICENSES src tests tools)
 set(top_files CLAUDE.md README.md CHANGELOG.md LICENSE CMakeLists.txt
     CMakePresets.json .gitignore)
 # The files that tools require in the root, the release link r and the

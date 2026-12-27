@@ -104,6 +104,7 @@ stops before the tag.
 
 | File | Contents |
 |---|---|
+| `examples/` | Complete programs, each a project to run with `anti run` |
 | `docs/site/developers-guide/` | The programmer's manual, one chapter per subject |
 | `docs/site/standard-library/` | Every module of the standard library with its functions |
 | `docs/site/build-tool/` | Every command of `anti` and every key of `anti.toml` |

@@ -1,5 +1,7 @@
 tools/keys/private/
 /build/
+/examples/*/build/
+/examples/*/dist/
 .DS_Store
 __pycache__/
 *.o

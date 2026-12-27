@@ -1,0 +1,5 @@
+[package]
+name = "tree.main"
+version = "0.1.0"
+program = "pythagoras-tree"
+license = "MIT"

@@ -295,6 +295,7 @@ for a reader's build and never for a release.
 | `tools/` | Helper scripts, the pins, the installers, the docs-style checker and the fuzzer |
 | `tools/keys/` | `release.pem`, the public key that checks the LLVM tools, and the ignored `private/` |
 | `docs/` | The specifications, the decisions and the reports |
+| `examples/` | Complete programs for a reader, one project per directory, each checked by a test `example_<name>` |
 | `LICENSES/` | Licence texts of bundled components |
 | `build/` | Every build tree, the downloads in `deps/` and the driver state in `drive/`. Never committed |
 
@@ -305,8 +306,8 @@ changes its row, and the test `source_tree` refuses a file without one.
 
 ## Repository layout
 
-- The top level holds exactly `build/`, `docs/`, `LICENSES/`, `src/`, `tests/`
-  and `tools/`, plus the root files `CLAUDE.md`, `README.md`, `CHANGELOG.md`,
+- The top level holds exactly `build/`, `docs/`, `examples/`, `LICENSES/`,
+  `src/`, `tests/` and `tools/`, plus the root files `CLAUDE.md`, `README.md`, `CHANGELOG.md`,
   `LICENSE`, `CMakeLists.txt`, `CMakePresets.json` and `.gitignore`.
 - Files that tools require in the root, the release link `r` and the build
   link `c`: `.gitattributes`, `.editorconfig`, a tracked

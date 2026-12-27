@@ -42,6 +42,9 @@ CLAUDE.md none
 README.md none
 CHANGELOG.md none
 
+# The projects of examples/. The one there draws in a window.
+examples/ std-graphics
+
 # The compiler, src/antic/.
 src/antic/abi.* programs clib emit
 src/antic/alloc.* driver core
@@ -489,6 +492,7 @@ test dev_object_collection std-collection
 test dev_object_regex std-regex
 test dev_object_ std-lang
 test (graphics_|anti_test_graphics) std-graphics std-audio
+test example_ std-graphics
 
 # The refusals of tests/errors/ that need options.
 test error_modules_(export|extern|library_exports|body_function|library_kind|enum_value_named) clib modules

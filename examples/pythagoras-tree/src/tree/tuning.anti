@@ -1,0 +1,92 @@
+//! Every number that shapes the tree, its motion, its colours and the window.
+//! Changing how the tree looks is a change of this file alone.
+
+/// A colour of 8 bits per channel, without alpha.
+pub struct Rgb
+{
+	r: u8,
+	g: u8,
+	b: u8,
+}
+
+/// The size of the window when it opens, in screen points. A smaller monitor
+/// takes its own size instead. The window can be resized and made full screen,
+/// and the tree follows.
+pub const WIDTH: int = 2560;
+pub const HEIGHT: int = 1440;
+
+/// The frames per second the window aims at. The tree moves with the clock, so
+/// a slower machine shows the same sway at fewer frames.
+pub const FPS: int = 60;
+
+/// 12 forks give 8191 squares, whose leaves are still a pixel or two wide.
+/// `SQUARES` is `geometry.count(LEVELS)`, which a test checks.
+pub const LEVELS: int = 12;
+pub const SQUARES: int = 8191;
+
+/// The side of the trunk and its distance from the bottom edge, as shares of
+/// the height of the window. The symmetric tree is about six trunks wide and
+/// four and a half high, and the sway leans it by about a trunk to either side.
+/// A share of 0.163 gives a trunk of 140 pixels in a window 860 high.
+pub const TRUNK_SHARE: f32 = 0.163;
+pub const GROUND_SHARE: f32 = 0.035;
+
+/// The width of the swaying tree in trunks. A window narrower than this many
+/// trunks takes the trunk from its width instead, so the tree stays inside.
+pub const TREE_WIDTH: f32 = 8.0;
+
+/// The angle at the left foot of the triangle between a square and its two
+/// children. 45 degrees gives the symmetric tree, and the sway moves around it.
+pub const BASE_ANGLE: f32 = 0.7853982;
+
+// DESIGN: the bounds keep both children of a fork visible. Near 0 or near a
+// quarter turn one child shrinks to nothing and the tree loses half of itself.
+pub const MIN_ANGLE: f32 = 0.35;
+pub const MAX_ANGLE: f32 = 1.22;
+
+/// The sway is two waves. The slow one runs through the levels with a phase
+/// step, so the crown follows the trunk a moment later, as in wind. The faster
+/// gust is smaller and runs the other way, so no two frames repeat soon.
+/// Amplitudes in radians, speeds in radians per second, phases in radians per
+/// level.
+pub const SWAY_AMPLITUDE: f32 = 0.20;
+pub const SWAY_SPEED: f32 = 0.55;
+pub const SWAY_PHASE: f32 = 0.45;
+pub const GUST_AMPLITUDE: f32 = 0.09;
+pub const GUST_SPEED: f32 = 1.4;
+pub const GUST_PHASE: f32 = -0.8;
+
+/// The colour of the trunk, hot pink.
+pub const PINK: Rgb = Rgb { r: 255, g: 20, b: 147 };
+
+/// The colour of the leaves, a poisonous neon green.
+pub const GREEN: Rgb = Rgb { r: 57, g: 255, b: 20 };
+
+// DESIGN: the shade walks the hue down from PINK to GREEN, through violet,
+// blue and cyan, at a fixed saturation and full value, so every level glows.
+// The straight line between the two in RGB passes through a muddy brown, and
+// the walk up the hue passes through red and orange, which reads as autumn.
+pub const PINK_HUE: f32 = 327.6;
+pub const GREEN_HUE: f32 = 110.8;
+pub const SATURATION: f32 = 0.92;
+
+/// Levels below this one are outlined in a darker shade of their own colour, so
+/// the squares stay apart. Deeper squares are too small for a line.
+pub const OUTLINED: int = 8;
+pub const OUTLINE_DARKNESS: f32 = 0.45;
+
+/// The width of an outline in units of the square that the window shows, so it
+/// grows with the tree and looks the same on every display. 0.00104 is 1.5
+/// points of the 1440 of a window of `HEIGHT`, the width the outlines had in
+/// pixels when the window had no HiDPI.
+pub const OUTLINE_WIDTH: f32 = 0.00104;
+
+/// The night sky, from the top of the window to the bottom.
+pub const SKY_TOP: Rgb = Rgb { r: 8, g: 3, b: 20 };
+pub const SKY_BOTTOM: Rgb = Rgb { r: 30, g: 8, b: 42 };
+
+/// A faint green glow behind the crown: its height and its radius as shares of
+/// the height of the window, and its alpha at the centre.
+pub const GLOW_HEIGHT: f32 = 0.42;
+pub const GLOW_SHARE: f32 = 0.535;
+pub const GLOW_ALPHA: u8 = 28;

@@ -8874,6 +8874,23 @@ add_test(NAME names_once
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
         -P "${ANTIC_RUNNERS}/run_names_once.cmake")
 
+# Each project of examples/ stays a program that a reader can check, test
+# and build: example_<directory>.
+file(GLOB example_manifests CONFIGURE_DEPENDS
+     "${PROJECT_SOURCE_DIR}/examples/*/anti.toml")
+foreach(manifest IN LISTS example_manifests)
+    get_filename_component(example "${manifest}" DIRECTORY)
+    get_filename_component(name "${example}" NAME)
+    string(REPLACE "-" "_" name "${name}")
+    add_test(NAME example_${name}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DPROJECT=${example}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/examples/${name}"
+            -P "${ANTIC_RUNNERS}/run_example.cmake")
+endforeach()
+
 # The layout rule of "Repository layout" in CLAUDE.md, over git ls-files.
 add_test(NAME repo_layout
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"

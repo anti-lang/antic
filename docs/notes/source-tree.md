@@ -665,6 +665,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_emit_identity.cmake` | Compares the digests of the LLVM text of every program with those of the Mac. |
 | `tests/runners/run_emit_identity_self.cmake` | Tests that `run_emit_identity.cmake` keeps the texts of its manifest and names the first line that moved. |
 | `tests/runners/run_errors_registered.cmake` | Checks that every error program is named by a test. |
+| `tests/runners/run_example.cmake` | Runs `anti check`, `anti test` and `anti build` in a copy of one project of `examples/`. |
 | `tests/runners/run_expect.cmake` | Runs a command and checks its status and output. |
 | `tests/runners/run_expect_self.cmake` | Tests `run_expect.cmake` and refuses `PASS_REGULAR_EXPRESSION`. |
 | `tests/runners/run_faults_not_shipped.cmake` | Checks that antic, `anti` and the runtime libraries of `runtime/` hold no seam of fault injection, and that its copies do. |
