@@ -1812,7 +1812,7 @@ The image is four times as wide as it is high, so each cell is one unit wide. Th
 
 ### Pixels and smooth edges
 
-`make` gives the image as many pixels as that part of the window has at that moment. Draw the image as large as you made it. It then looks almost the same as if you had drawn its shapes in the window. The edges of round and slanted shapes can differ a little.
+`make` gives the image as many pixels as that part of the window has at that moment. Draw the image as large as you made it, and at a place on whole pixels. It then looks almost the same as if you had drawn its shapes in the window. Between two pixels, the image looks a little softer. The edges of round and slanted shapes can differ a little.
 
 A pixel at the edge of a circle is only partly covered. The field `msaa` of the window makes such edges look smooth, and it is turned on by default. In such a window, the image stores two by two smaller pixels for each pixel. When the image is drawn, the graphics card mixes them, and the edge looks smooth. You never see the smaller pixels in a number: `part`, `sprite`, `frame` and `c.pixel` do not count them. If the graphics card does not accept an image of that size, the image stores only one pixel for each. It then works in the same way, but its edges are not smooth.
 
@@ -2056,6 +2056,8 @@ Which form to use: paint an image if a drawing consists of many shapes and rarel
 - Things that you draw outside the image are lost. In an image that is not square, use `c.bounds` for positions at its edges.
 - Inside `paint`, draw with the canvas that your function receives. If you use `f` by mistake, the program stops.
 - Some programs also call `BeginBlendMode` or `BeginShaderMode` of `anti.raylib`. A `paint` ends the first of these settings, and drawing a painted image ends both. Call the function again afterwards.
+- `EndBlendMode` inside a `paint` turns on the usual blending of raylib. Shapes with half the alpha then become too transparent in the image. End your own blending before the `paint`, or as its last step.
+- `BeginScissorMode` of `anti.raylib` limits all drawing to a rectangle. If it is on during a `paint`, it also cuts off what you draw in the image. Call `EndScissorMode` before the `paint`.
 
 ## Moving the canvas
 

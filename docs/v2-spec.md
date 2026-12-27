@@ -2011,12 +2011,13 @@ receives has the image as its window: the largest square that fits it runs from 
 1.0. What was painted before stays until `clear`. `paint` works inside a frame, outside
 one and inside the `paint` of another image, and reserves no memory. The canvas around
 it goes on as before afterwards. A painted image is drawn with `texture` and `sprite`
-as any other, and looks as if its shapes were drawn there directly. Where the window
+as any other. Drawn at its own size on whole pixels of the screen, it looks as if its
+shapes were drawn there directly. Where the window
 asks for `msaa`, the image holds 2 by 2 pixels for each one, whose mean gives smooth
 edges, unless that is more than the display takes. No number that a program sees counts
-them. Turned or scaled, its pixels mix with their neighbours inside the part that is
-drawn, where an image of a file shows the nearest one. The canvas of a `paint` is stale after
-it. The program stops where `paint` has an image that was loaded from a file. It stops
+them. Turned, scaled or drawn between whole pixels, its pixels mix with their neighbours
+inside the part that is drawn. An image of a file shows the nearest one there. The
+canvas of a `paint` is stale after it. The program stops where `paint` has an image that was loaded from a file. It stops
 as well where an image that is being painted is painted, drawn or unloaded, and where
 `f` starts a frame, closes the window or draws on the canvas around the `paint`.
 

@@ -343,15 +343,19 @@ between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
   window with `msaa`. The two differ in 320 pixels, by 34 at most in a channel and by 27
   on average. With one pixel for each they differed in 564, by 68 and 47. Lines at an
   angle went from 169 and 85 to 62 and 27. Straight edges and a text on whole
-  pixels do not differ. A text whose pixels fall between those of the screen has soft
-  edges in the image and hard, uneven ones when it is drawn directly.
+  pixels do not differ. That holds where the image stands on whole pixels of the screen.
+  Between them its pixels are mixed as well, and every edge is softer. A text whose
+  pixels fall between those of the screen has soft edges in the image and hard, uneven ones when it is drawn directly.
 - **Memory.** Colour and depth take 8 bytes for each pixel of the image, so 32 bytes for
   each one that a program sees with `msaa`.
 - **Cost.** raylib sends the shapes that wait when the target or the blending changes.
   Each `paint` and each painted image that is drawn takes draw calls of its own.
 - **Blending and shader of the program.** raylib does not tell what a program set with
   `BeginBlendMode` and `BeginShaderMode`. A `paint` ends the blending, and the drawing
-  of a painted image ends both.
+  of a painted image ends both. `rl.EndBlendMode()` inside a `paint` leaves raylib's
+  usual blending for the rest of it, in which the alpha of a shape counts twice.
+- **Scissor of the program.** `rl.BeginScissorMode` holds for every target. One that is
+  on during a `paint` cuts the image as well, at the pixels that it names.
 - **Failures.** raylib gives a render texture that the display refused as well, so
   `make` asks `rlFramebufferComplete`. The size in pixels is checked first, where it is
   no `int` yet.

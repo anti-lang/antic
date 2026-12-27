@@ -198,7 +198,7 @@ The `code` of a failure is `UNKNOWN_OPTION`, `MISSING_VALUE` or `FLAG_WITH_VALUE
 
 ## anti.graphics
 
-`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Font.load` `Texture.make` and the functions of `Texture` that load a file may fail as well. The message of a file that does not load names it. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
+`open(title) -> Window may fail` opens a window, and `xy(x, y)` makes a point. `Window.start`, `Font.load`, `Texture.make` and the functions of `Texture` that load a file may fail as well. The message of a file that does not load names it. `hex(rgba)` and `hsv(hue, saturation, value)` make a colour.
 
 | Part | Functions |
 |---|---|
