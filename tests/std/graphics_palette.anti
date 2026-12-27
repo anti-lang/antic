@@ -1,9 +1,10 @@
 //! The images behind `Texture.load_indexed` and `Texture.load_keyed`, decoded
 //! without a window. `graphics` is a copy of `src/std/anti/graphics.anti` in
-//! which `indexed_image` and `keyed_image` are `pub`, as `tests/CMakeLists.txt`
-//! writes it. The program makes each image as bytes, writes it to a file and
-//! prints the pixels as red, green, blue and alpha. No PNG here holds a right
-//! checksum, since raylib checks none.
+//! which `indexed_image`, `keyed_image` and `loaded_image`, that of
+//! `Texture.load`, are `pub`, as `tests/CMakeLists.txt` writes it. The program
+//! makes each image as bytes, writes it to a file and prints the pixels as red,
+//! green, blue and alpha. No PNG here holds a right checksum, since raylib
+//! checks none.
 // [LIB-34]
 import anti.c;
 import anti.collection.{List};
@@ -504,12 +505,262 @@ fn dds_images()
 	show_keyed("dds of 4 by 268435457", FILE_DDS, &b, red);
 }
 
+const FILE_BMP: str = "palette.bmp";
+const FILE_GIF: str = "palette.gif";
+const FILE_QOI: str = "palette.qoi";
+
+// The bytes of a pixel, or those of 4 by 4 compressed ones, and whether `format`
+// is compressed.
+struct Unit
+{
+	bytes: int,
+	blocks: bool = false,
+}
+
+fn unit(format: int) -> Unit
+{
+	if format == rl.PixelFormat.PIXELFORMAT_UNCOMPRESSED_GRAYSCALE as int {
+		return Unit { bytes: 1 };
+	}
+	if format == rl.PixelFormat.PIXELFORMAT_UNCOMPRESSED_R8G8B8 as int {
+		return Unit { bytes: 3 };
+	}
+	if format == rl.PixelFormat.PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 as int {
+		return Unit { bytes: 4 };
+	}
+	if format == rl.PixelFormat.PIXELFORMAT_COMPRESSED_DXT1_RGB as int
+		|| format == rl.PixelFormat.PIXELFORMAT_COMPRESSED_DXT1_RGBA as int {
+		return Unit { bytes: 8, blocks: true };
+	}
+	if format >= rl.PixelFormat.PIXELFORMAT_COMPRESSED_DXT3_RGBA as int {
+		return Unit { bytes: 16, blocks: true };
+	}
+	return Unit { bytes: 2 };
+}
+
+// The bytes of `image` with its smaller copies, as raylib gives them to the
+// display.
+fn size_of_all(image: rl.Image) -> int
+{
+	let u = unit(image.format as int);
+	let width = image.width as int;
+	let height = image.height as int;
+	let sum = 0;
+	for i in 0..image.mipmaps as int {
+		if u.blocks {
+			sum += (width + 3) / 4 * ((height + 3) / 4) * u.bytes;
+		} else {
+			sum += width * height * u.bytes;
+		}
+		if width > 1 { width /= 2; }
+		if height > 1 { height /= 2; }
+	}
+	return sum;
+}
+
+// Print what `load` gives the display for `b` in `file`.
+fn show_loaded(what: str, file: str, b: *List<byte>)
+{
+	save(file, b.items());
+	b.clear();
+	let image = graphics.loaded_image(file) catch e {
+		line(f"{what}: {e.message}");
+		return;
+	};
+	io.print(f"{what}: {image.width as int} by {image.height as int}, {image.mipmaps as int} of format {image.format as int},");
+	let bytes = []byte { ptr: image.data, len: size_of_all(image) };
+	for i in 0..bytes.len {
+		if i % 4 == 0 { io.print(" "); }
+		io.print(f"{bytes[i] as int:02x}");
+	}
+	io.println("");
+	rl.UnloadImage(image);
+}
+
+// Print whether `load` gives the display for `b` in `file` what raylib does.
+fn beside_raylib(what: str, file: str, b: *List<byte>)
+{
+	save(file, b.items());
+	b.clear();
+	let theirs = rl.LoadImage(file.ptr);
+	defer rl.UnloadImage(theirs);
+	let ours = graphics.loaded_image(file) catch e {
+		line(f"{what}: {e.message}, and raylib loads it {rl.IsImageValid(theirs)}");
+		return;
+	};
+	let same = ours.width == theirs.width && ours.height == theirs.height
+		&& ours.mipmaps == theirs.mipmaps && ours.format == theirs.format;
+	if same {
+		let count = size_of_all(ours);
+		let p = []byte { ptr: ours.data, len: count };
+		let q = []byte { ptr: theirs.data, len: count };
+		for i in 0..count {
+			if p[i] != q[i] { same = false; }
+		}
+	}
+	line(f"{what}: {ours.mipmaps as int} of format {ours.format as int}, as raylib {same}");
+	rl.UnloadImage(ours);
+}
+
+// Start a DDS of compressed pixels of the kind `DXT` and `kind`, whose header
+// says `size` bytes for the image.
+fn dds_blocks(to: *List<byte>, width: int, height: int, kind: int, sizes: int, size: int)
+{
+	let from = to.len();
+	dds_head(to, width, height, 0x04, 0, sizes);
+	let b = to.items();
+	b[from + 87] = (48 + kind) as byte;
+	for i in 0..4 {
+		b[from + 20 + i] = (size >> (8 * i) & 255) as byte;
+	}
+}
+
+fn counted(to: *List<byte>, count: int)
+{
+	for i in 0..count {
+		to.push((i * 7 + 1 & 255) as byte);
+	}
+}
+
+// Say in the DDS that `to` holds which bits of 16 are the alpha.
+fn mask(to: *List<byte>, alpha: int)
+{
+	let b = to.items();
+	for i in 0..4 {
+		b[104 + i] = (alpha >> (8 * i) & 255) as byte;
+	}
+}
+
+fn loads()
+{
+	let b = List<byte> { };
+	png(&b, 4, 1, 8, FOUR, "ff80", "00 00010203");
+	beside_raylib("load, png with a palette", FILE, &b);
+	png_head(&b, 3, 1, 8, 2);
+	png_end(&b, "00 ff0000 00ff00 0000ff");
+	beside_raylib("load, png without alpha", FILE, &b);
+	png_head(&b, 3, 1, 8, 0);
+	png_end(&b, "00 000780");
+	beside_raylib("load, png in grey", FILE, &b);
+	bmp(&b, 40, 4, 1, 8, FOUR_BMP, "00010203");
+	beside_raylib("load, bmp", FILE_BMP, &b);
+	gif(&b, Gif { width: 4, height: 1, palette: FOUR, local: FOUR, clear: 0, frame: 4 }, "0123");
+	beside_raylib("load, gif", FILE_GIF, &b);
+	// Two pixels of red and one of blue.
+	put(&b, "716f6966 00000003 00000001 0400 ff ff0000ff c0 fe0000ff 00000000 00000001");
+	beside_raylib("load, qoi", FILE_QOI, &b);
+	dds_head(&b, 4, 4, 0x41, 32, 0);
+	counted(&b, 64);
+	beside_raylib("load, dds of 32 bits", FILE_DDS, &b);
+	// raylib reads a byte more than the three sizes have.
+	dds_head(&b, 4, 4, 0x41, 32, 3);
+	counted(&b, 85);
+	beside_raylib("load, dds of 32 bits in three sizes", FILE_DDS, &b);
+	dds_head(&b, 64, 64, 0x41, 32, 7);
+	counted(&b, 21845);
+	beside_raylib("load, dds of 64 by 64 in seven sizes", FILE_DDS, &b);
+	dds_head(&b, 4, 4, 0x40, 24, 3);
+	counted(&b, 64);
+	beside_raylib("load, dds of 24 bits in three sizes", FILE_DDS, &b);
+	dds_head(&b, 4, 4, 0x40, 16, 3);
+	counted(&b, 42);
+	beside_raylib("load, dds of 16 bits in three sizes", FILE_DDS, &b);
+	dds_head(&b, 4, 4, 0x41, 16, 0);
+	mask(&b, 0x8000);
+	counted(&b, 32);
+	beside_raylib("load, dds of 16 bits with 1 for the alpha", FILE_DDS, &b);
+	dds_head(&b, 4, 4, 0x41, 16, 0);
+	mask(&b, 0xf000);
+	counted(&b, 32);
+	beside_raylib("load, dds of 16 bits with 4 for the alpha", FILE_DDS, &b);
+	for kind in [1, 3, 5] {
+		let block = 16;
+		if kind == 1 { block = 8; }
+		dds_blocks(&b, 8, 8, kind, 0, 4 * block);
+		counted(&b, 4 * block);
+		beside_raylib("load, dds of compressed pixels", FILE_DDS, &b);
+	}
+	dds_blocks(&b, 8, 8, 2, 0, 64);
+	counted(&b, 64);
+	beside_raylib("load, dds of DXT2", FILE_DDS, &b);
+	dds_head(&b, 4, 1, 0x40, 32, 0);
+	put(&b, DDS_ROW);
+	beside_raylib("load, dds of 32 bits without alpha", FILE_DDS, &b);
+	png(&b, 4, 1, 8, FOUR, "", "00 00010203");
+	beside_raylib("load, png with the name of a dds", FILE_DDS, &b);
+	dds_head(&b, 4, 1, 0x41, 32, 0);
+	put(&b, DDS_ROW);
+	beside_raylib("load, dds with the name of a png", FILE, &b);
+	// raylib takes a third more for the smaller sizes, which is too little here.
+	dds_blocks(&b, 4, 4, 1, 3, 8);
+	counted(&b, 24);
+	show_loaded("load, compressed in three sizes", FILE_DDS, &b);
+	dds_blocks(&b, 8, 4, 5, 9, 32);
+	counted(&b, 80);
+	show_loaded("load, compressed in more sizes than it has", FILE_DDS, &b);
+	dds_blocks(&b, 5, 1, 1, 0, 0);
+	counted(&b, 16);
+	show_loaded("load, compressed without its size in the header", FILE_DDS, &b);
+	dds_head(&b, 8, 1, 0x40, 24, 4);
+	counted(&b, 45);
+	show_loaded("load, a row of 24 bits in four sizes", FILE_DDS, &b);
+	bmp(&b, 12, 4, 1, 8, "000000 0000ff 00ff00 000000", "00010203");
+	show_loaded("load, bmp with a header of 12 bytes", FILE_BMP, &b);
+	put(&b, "424d 00000000 00000000 1a000000 0c000000 0100 0100 0100 1800 0000ff00");
+	show_loaded("load, bmp with a header of 12 bytes and 24 bits", FILE_BMP, &b);
+	refused_loads(&b);
+}
+
+fn refused_loads(b: *List<byte>)
+{
+	dds_blocks(b, 8, 8, 1, 0, 32);
+	counted(b, 31);
+	show_loaded("load, compressed and a byte short", FILE_DDS, b);
+	dds_blocks(b, 4, 4, 5, 3, 16);
+	counted(b, 47);
+	show_loaded("load, a smaller size a byte short", FILE_DDS, b);
+	dds_blocks(b, 4, 4, 1, 0, 0x7FFFFFFF);
+	counted(b, 8);
+	show_loaded("load, compressed of 2147483647 bytes", FILE_DDS, b);
+	dds_blocks(b, 0x7FFFFFFF, 0x7FFFFFFF, 1, 0, 8);
+	counted(b, 8);
+	show_loaded("load, compressed of 2147483647 by 2147483647", FILE_DDS, b);
+	dds_blocks(b, 0, 4, 1, 0, 8);
+	counted(b, 8);
+	show_loaded("load, compressed without a width", FILE_DDS, b);
+	dds_head(b, 4, 1, 0x41, 32, 3);
+	put(b, DDS_ROW);
+	show_loaded("load, dds without its smaller sizes", FILE_DDS, b);
+	dds_head(b, 32768, 32768, 0x41, 32, 0);
+	show_loaded("load, dds of 32768 by 32768", FILE_DDS, b);
+	put(b, "44445320 7c000000 00000000 00000000");
+	show_loaded("load, dds of 16 bytes", FILE_DDS, b);
+	put(b, "00");
+	show_loaded("load, a byte", FILE, b);
+	graphics.loaded_image("no such file.png") catch e {
+		line(f"load, no file: {e.message}");
+		return;
+	};
+}
+
 // Decode `b` and give whether it is an image: with index 0 transparent, or a DDS
-// with black transparent.
-fn decodes(b: []byte, dds: bool) -> bool
+// with black transparent. `loaded` reads it as `load` does instead.
+fn decodes(b: []byte, dds: bool, loaded: bool = false) -> bool
 {
 	let image = rl.Image { data: none, width: 0, height: 0, mipmaps: 0, format: 0 };
-	if dds {
+	if loaded {
+		save(FILE_DDS, b);
+		image = graphics.loaded_image(FILE_DDS) catch {
+			return false;
+		};
+		// Every byte that the display reads.
+		let sum = 0;
+		let all = []byte { ptr: image.data, len: size_of_all(image) };
+		for v in all {
+			sum += v as int;
+		}
+		if sum < 0 { line("no sum"); }
+	} else if dds {
 		save(FILE_DDS, b);
 		image = graphics.keyed_image(FILE_DDS, graphics.BLACK) catch {
 			return false;
@@ -526,12 +777,12 @@ fn decodes(b: []byte, dds: bool) -> bool
 
 // Cut `b` off at each of its bytes and print where the first image stands. Then
 // give each byte three other values. Nothing may stop the program.
-fn damage(what: str, b: *List<byte>, dds: bool = false)
+fn damage(what: str, b: *List<byte>, dds: bool = false, loaded: bool = false)
 {
 	let whole = b.items();
 	let first = -1;
 	for count in 0..whole.len {
-		if decodes(whole[0..count], dds) && first < 0 {
+		if decodes(whole[0..count], dds, loaded) && first < 0 {
 			first = count;
 		}
 	}
@@ -544,7 +795,7 @@ fn damage(what: str, b: *List<byte>, dds: bool = false)
 		let kept = whole[i];
 		for v in [0 as byte, 255 as byte, kept ^ 128] {
 			whole[i] = v;
-			decodes(whole, dds);
+			decodes(whole, dds, loaded);
 		}
 		whole[i] = kept;
 	}
@@ -566,6 +817,12 @@ fn damaged()
 	dds_head(&b, 4, 1, 0x41, 32, 0);
 	put(&b, DDS_ROW);
 	damage("dds", &b, true);
+	dds_head(&b, 4, 1, 0x41, 32, 3);
+	counted(&b, 28);
+	damage("load, dds in three sizes", &b, true, true);
+	dds_blocks(&b, 4, 4, 1, 3, 8);
+	counted(&b, 24);
+	damage("load, compressed dds in three sizes", &b, true, true);
 }
 
 fn main() -> int
@@ -577,6 +834,7 @@ fn main() -> int
 	refused();
 	keyed_images();
 	dds_images();
+	loads();
 	damaged();
 	return 0;
 }

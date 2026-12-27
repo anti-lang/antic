@@ -1111,8 +1111,8 @@ foreach(name IN LISTS antic_graphics_programs)
 endforeach()
 
 # DESIGN: a texture needs a window and gives no pixel back, so what stands
-# behind `Texture.load_indexed` and `Texture.load_keyed` is tested without one.
-# The module opened.graphics is a copy of anti.graphics in which the two private
+# behind the three functions of `Texture` that load a file is tested without one.
+# The module opened.graphics is a copy of anti.graphics in which the private
 # functions that decode a file are `pub`. The program writes its files to the
 # directory it runs in, so each test runs in its own.
 set(antic_opened_root "${CMAKE_CURRENT_BINARY_DIR}/opened-graphics")
@@ -1120,7 +1120,7 @@ set(antic_opened "${antic_opened_root}/opened/graphics.anti")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${ANTIC_STD_SOURCE_DIR}/graphics.anti")
 file(READ "${ANTIC_STD_SOURCE_DIR}/graphics.anti" text)
-foreach(name indexed_image keyed_image)
+foreach(name indexed_image keyed_image loaded_image)
     string(FIND "${text}" "\nfn ${name}(" at)
     if(at EQUAL -1)
         message(FATAL_ERROR "anti.graphics has no private function ${name}")

@@ -260,10 +260,18 @@ past the image shows the image again there, since raylib repeats a texture.
 A message of a load names the file, "`ship.png` does not load", because a game loads many
 and `catch fatal` prints the message alone.
 
-`load_keyed` makes one colour transparent. It reads the files of `load`, by the end of
-their names, except a DDS with compressed pixels. raylib counts the bytes of a DDS in
-32 bits and reads as many without a look at the length of the file. The module therefore
-checks the size of a DDS first, and leaves out its smaller copies. `load` does neither.
+Each function that loads an image reads the file into memory, and raylib decodes it from
+there. `load` and `load_keyed` go by the end of the name, as raylib does.
+
+raylib counts the bytes of a DDS from its header, in 32 bits. It reads as many without a
+look at the length of the file. For the smaller sizes behind the image it takes a third
+more. That is too little for a row and for compressed pixels. The display then reads past
+the end of that memory. `dds_sizes` therefore counts the bytes of
+every size first, and a file that ends before them does not load. It asks raylib for one
+image that holds all sizes. `load` gives them to the display.
+
+`load_keyed` makes one colour transparent. It leaves out the smaller sizes of a DDS, and it
+takes no compressed pixels.
 
 `load_indexed` makes one index of the palette transparent:
 
@@ -279,17 +287,17 @@ checks the size of a DDS first, and leaves out its smaller copies. `load` does n
 - raylib takes all that stands between the header and the pixels of a BMP for its
   palette. The module does the same, up to the number that the bits of a pixel can name.
 - raylib reads the early header of 12 bytes of a BMP wrongly and misses the last four
-  entries. The module gives raylib a copy with 12 bytes more there. `load` stays as
-  raylib reads it.
+  entries. The module gives raylib a copy with 12 bytes more there. `load` and
+  `load_keyed` do the same.
 - A GIF may have a palette of its first frame, which is then the one that counts. The
   new colour is in neither palette of the file, since raylib fills what the frame leaves
   out with a colour of the other one.
 - A pixel whose index the palette lacks has no colour in any reader, and raylib shows
   what it finds. The file is damaged then.
 
-`indexed_image` and `keyed_image` do this without a window, and they are private.
-`tests/CMakeLists.txt` writes a copy of the module as `opened.graphics`, in which the two
-are `pub`, and `std_graphics_palette` reads the pixels they give. It makes each file
+`loaded_image`, `indexed_image` and `keyed_image` do this without a window, and they are
+private. `tests/CMakeLists.txt` writes a copy of the module as `opened.graphics`, in which
+the three are `pub`, and `std_graphics_palette` reads the pixels they give. It makes each file
 itself, cuts it off at every byte and changes every byte.
 `std_graphics_sprite_pixels` reads the pixels of a hidden window.
 

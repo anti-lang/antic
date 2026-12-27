@@ -53,6 +53,42 @@ dds with smaller copies, red: 00000000 00ff00ff 00000000 000000ff
 dds with compressed pixels: `palette.dds` does not load
 dds of 32768 by 32768: `palette.dds` does not load
 dds of 4 by 268435457: `palette.dds` does not load
+load, png with a palette: 1 of format 7, as raylib true
+load, png without alpha: 1 of format 4, as raylib true
+load, png in grey: 1 of format 1, as raylib true
+load, bmp: 1 of format 4, as raylib true
+load, gif: 1 of format 7, as raylib true
+load, qoi: 1 of format 7, as raylib true
+load, dds of 32 bits: 1 of format 7, as raylib true
+load, dds of 32 bits in three sizes: 3 of format 7, as raylib true
+load, dds of 64 by 64 in seven sizes: 7 of format 7, as raylib true
+load, dds of 24 bits in three sizes: 3 of format 4, as raylib true
+load, dds of 16 bits in three sizes: 3 of format 3, as raylib true
+load, dds of 16 bits with 1 for the alpha: 1 of format 5, as raylib true
+load, dds of 16 bits with 4 for the alpha: 1 of format 6, as raylib true
+load, dds of compressed pixels: 1 of format 14, as raylib true
+load, dds of compressed pixels: 1 of format 16, as raylib true
+load, dds of compressed pixels: 1 of format 17, as raylib true
+load, dds of DXT2: `palette.dds` does not load, and raylib loads it false
+load, dds of 32 bits without alpha: `palette.dds` does not load, and raylib loads it false
+load, png with the name of a dds: `palette.dds` does not load, and raylib loads it false
+load, dds with the name of a png: `palette.png` does not load, and raylib loads it false
+load, compressed in three sizes: 4 by 4, 3 of format 14, 01080f16 1d242b32 3940474e 555c636a 71787f86 8d949ba2
+load, compressed in more sizes than it has: 8 by 4, 4 of format 17, 01080f16 1d242b32 3940474e 555c636a 71787f86 8d949ba2 a9b0b7be c5ccd3da e1e8eff6 fd040b12 1920272e 353c434a 51585f66 6d747b82 8990979e a5acb3ba c1c8cfd6 dde4ebf2 f900070e 151c232a
+load, compressed without its size in the header: 5 by 1, 1 of format 14, 01080f16 1d242b32 3940474e 555c636a
+load, a row of 24 bits in four sizes: 8 by 1, 4 of format 4, 01080f16 1d242b32 3940474e 555c636a 71787f86 8d949ba2 a9b0b7be c5ccd3da e1e8eff6 fd040b12 1920272e 35
+load, bmp with a header of 12 bytes: 4 by 1, 1 of format 4, 000000ff 000000ff 00000000
+load, bmp with a header of 12 bytes and 24 bits: 1 by 1, 1 of format 4, ff0000
+load, compressed and a byte short: `palette.dds` does not load
+load, a smaller size a byte short: `palette.dds` does not load
+load, compressed of 2147483647 bytes: 4 by 4, 1 of format 14, 01080f16 1d242b32
+load, compressed of 2147483647 by 2147483647: `palette.dds` does not load
+load, compressed without a width: `palette.dds` does not load
+load, dds without its smaller sizes: `palette.dds` does not load
+load, dds of 32768 by 32768: `palette.dds` does not load
+load, dds of 16 bytes: `palette.dds` does not load
+load, a byte: `palette.png` does not load
+load, no file: `no such file.png` does not load
 png of 126 bytes cut off: refused below 122
 png with one of 126 bytes changed: no stop
 bmp of 74 bytes cut off: refused below 70
@@ -63,3 +99,7 @@ gif of 70 bytes cut off: refused below 63
 gif with one of 70 bytes changed: no stop
 dds cut off anywhere: refused
 dds with one of 144 bytes changed: no stop
+load, dds in three sizes cut off anywhere: refused
+load, dds in three sizes with one of 156 bytes changed: no stop
+load, compressed dds in three sizes cut off anywhere: refused
+load, compressed dds in three sizes with one of 152 bytes changed: no stop

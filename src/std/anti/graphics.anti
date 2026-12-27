@@ -1976,18 +1976,14 @@ pub struct Texture
 	pub fn load(path: str) -> Texture may fail
 	{
 		let window = try loading();
-		let image = SQUARE;
-		let loaded = path.len > 0;
-		if window.record == none {
-			let name = c_text(path);
-			image = rl.LoadTexture(name);
-			delete(name);
-			loaded = rl.IsTextureValid(image);
+		if window.record != none {
+			if path.len == 0 {
+				fail f"`{path}` {NO_LOAD}";
+			}
+			return kept(window, SQUARE);
 		}
-		if !loaded {
-			fail f"`{path}` {NO_LOAD}";
-		}
-		return kept(window, image);
+		let image = try loaded_image(path);
+		return try shown(window, image, path);
 	}
 
 	/// The image at `path`, in which each pixel with the index `index` of the
@@ -2984,7 +2980,9 @@ fn indexed_image(path: str, index: int) -> rl.Image may fail
 	b[entry + 1] = key.g;
 	b[entry + 2] = key.b;
 	if found.at == BMP_START + BMP_EARLY && is_bmp(b) {
-		return try cleared(early_bmp(b, found), key, path);
+		let wide = early_bmp(b, found);
+		defer delete(wide);
+		return try cleared(decoded(wide), key, path);
 	}
 	return try cleared(decoded(b), key, path);
 }
@@ -2996,17 +2994,17 @@ fn decoded(b: []byte) -> rl.Image
 	return rl.LoadImageFromMemory(".png".ptr, b.ptr as ?*c.uchar, b.len as c.int);
 }
 
-/// The image of the BMP in `b` with an early header and the palette `p`.
+/// The BMP in `b`, which has an early header and the palette `p`, as raylib
+/// reads it right. The caller deletes it.
 ///
 /// DESIGN: raylib 6.0 counts the 12 bytes of this header twice. It then takes
 /// the palette for four entries shorter than it is, and reads the pixels of an
 /// image of 1 bit from the wrong place. With 12 bytes more between the palette
 /// and the pixels its count is right.
-fn early_bmp(b: []byte, p: Palette) -> rl.Image
+fn early_bmp(b: []byte, p: Palette) -> []byte
 {
 	let pixels = low_first(b, 10, 4);
 	let wide = alloc [b.len + BMP_EARLY]byte;
-	defer delete(wide);
 	let rest = p.at + (pixels - p.at) / p.step * p.step;
 	memcpy(wide.ptr, b.ptr, rest as c.size_t);
 	for i in 0..BMP_EARLY {
@@ -3018,7 +3016,7 @@ fn early_bmp(b: []byte, p: Palette) -> rl.Image
 	for i in 0..4 {
 		wide[10 + i] = ((pixels + BMP_EARLY) >> (8 * i) & 255) as byte;
 	}
-	return decoded(wide);
+	return wide;
 }
 
 /// A length below that of every image, up to which raylib reads the start of a
@@ -3034,31 +3032,183 @@ fn is_dds(b: []byte) -> bool
 	return b.len >= 4 && high_first(b, 0) == 0x44445320;
 }
 
-/// Leave out the smaller copies that follow the image of the DDS in `b`, and
-/// give whether its pixels stand there, not compressed.
+/// The size of the image of a DDS, and the number of its sizes, each half of
+/// the one before.
+struct Sizes
+{
+	width: int,
+	height: int,
+	count: int,
+	/// The pixels of all sizes where there are more than one and none is
+	/// compressed.
+	pixels: int = 0,
+}
+
+/// What stands in the DDS in `b`, or `none` where raylib reads no such pixels
+/// and where the file ends before them. `all` takes compressed pixels and the
+/// smaller sizes as well.
 ///
-/// DESIGN: raylib 6.0 counts the bytes of a DDS in 32 bits, from the size that
-/// the header says, and reads as many without a look at the length of the file.
-/// It also takes a third more for the smaller copies, which can be more than
-/// they have. So the file is checked here, where the count does not wrap.
-fn one_size(b: []byte) -> bool
+/// DESIGN: raylib 6.0 counts the bytes of a DDS in 32 bits, from what the
+/// header says, and reads as many without a look at the length of the file. For
+/// the smaller sizes it takes a third more, and the display then reads those of
+/// a row, or of compressed pixels, past the end of that memory. So the bytes
+/// are counted here, and raylib is asked for one image that holds them all: the
+/// header says their number for compressed pixels, and `dds_row` lays the
+/// others out. raylib orders the colours of each pixel alone, so every size
+/// then stands as the display takes it.
+fn dds_sizes(b: []byte, all: bool) -> ?Sizes
 {
 	if b.len < DDS_START {
-		return false;
-	}
-	for i in 28..32 {
-		b[i] = 0;
+		return none;
 	}
 	let height = low_first(b, 12, 4);
 	let width = low_first(b, 16, 4);
 	let flags = low_first(b, 80, 4);
 	let bits = low_first(b, 88, 4);
-	if flags != 0x40 && flags != 0x41 || bits != 16 && bits != 24 && bits != 32 {
-		return false;
+	// The bytes of a pixel, or those of a square of `side` by `side`.
+	let bytes = bits / 8;
+	let side = 1;
+	if all && (flags == 0x04 || flags == 0x05) {
+		bytes = 16;
+		side = 4;
+		if high_first(b, 84) == DXT1 {
+			bytes = 8;
+		}
+	} else if flags != 0x40 && flags != 0x41 || bits != 16 && bits != 24 && bits != 32 {
+		return none;
 	}
 	// The two compares keep the product below 2 to the power of 58.
-	return height <= MOST_PIXELS && width <= MOST_PIXELS
-		&& width * height <= (b.len - DDS_START) / (bits / 8);
+	if width == 0 || height == 0 || width > MOST_PIXELS || height > MOST_PIXELS {
+		return none;
+	}
+	let wanted = 1;
+	if all {
+		wanted = low_first(b, 28, 4);
+	}
+	let found = Sizes { width: width, height: height, count: 0 };
+	let total = 0;
+	let more = true;
+	while more do {
+		let units = ((width + side - 1) / side) * ((height + side - 1) / side);
+		if units > (b.len - DDS_START) / bytes - total {
+			return none;
+		}
+		total += units;
+		found.count += 1;
+		// A size of one pixel is the last.
+		more = found.count < wanted && (width > 1 || height > 1);
+		if width > 1 { width /= 2; }
+		if height > 1 { height /= 2; }
+	}
+	put_low(b, 28, 0);
+	if side > 1 {
+		put_low(b, 20, total * bytes);
+	} else if found.count > 1 {
+		found.pixels = total;
+	}
+	return found;
+}
+
+/// The DDS in `b` as one image whose first pixels are the `pixels` of all its
+/// sizes. The caller deletes it.
+///
+/// DESIGN: raylib writes a warning for a side that is no multiple of 4, so the
+/// image is 4 pixels wide and a few pixels longer than what the file holds.
+fn dds_row(b: []byte, pixels: int) -> []byte
+{
+	let bytes = low_first(b, 88, 4) / 8;
+	let height = (pixels + 15) / 16 * 4;
+	let row = alloc [DDS_START + 4 * height * bytes]byte;
+	memcpy(row.ptr, b.ptr, (DDS_START + pixels * bytes) as c.size_t);
+	for i in DDS_START + pixels * bytes..row.len {
+		row[i] = 0;
+	}
+	put_low(row, 12, height);
+	put_low(row, 16, 4);
+	return row;
+}
+
+/// The kind of compressed pixels whose squares of 4 by 4 take 8 bytes and not
+/// 16, as `high_first` reads it.
+const DXT1: int = 0x44585431;
+
+/// Write `v` as four bytes at `at`, the lowest first. The caller checked that
+/// they stand in `b`.
+fn put_low(b: []byte, at: int, v: int)
+{
+	for i in 0..4 {
+		b[at + i] = (v >> (8 * i) & 255) as byte;
+	}
+}
+
+/// The image of the file `b` with the name `name`, whose end tells raylib the
+/// kind. It has no pixels where the file does not load. `all` keeps the smaller
+/// sizes of a DDS and its compressed pixels.
+fn read_image(name: *byte, b: []byte, all: bool) -> rl.Image
+{
+	if b.len >= SHORTEST && is_dds(b) {
+		if let sizes = dds_sizes(b, all) {
+			let wide = []byte { ptr: none, len: 0 };
+			defer delete(wide);
+			let from = b;
+			if sizes.pixels > 0 {
+				wide = dds_row(b, sizes.pixels);
+				from = wide;
+			}
+			let image = image_of(name, from);
+			if image.data != none {
+				image.width = sizes.width as c.int;
+				image.height = sizes.height as c.int;
+				image.mipmaps = sizes.count as c.int;
+			}
+			return image;
+		}
+	} else if b.len >= SHORTEST {
+		if let palette = early_palette(b) {
+			let wide = early_bmp(b, palette);
+			defer delete(wide);
+			return image_of(name, wide);
+		}
+		return image_of(name, b);
+	}
+	return rl.Image { data: none, width: 0, height: 0, mipmaps: 0, format: 0 };
+}
+
+/// The image of the bytes `b`, whose kind raylib takes from the end of `name`.
+fn image_of(name: *byte, b: []byte) -> rl.Image
+{
+	return rl.LoadImageFromMemory(rl.GetFileExtension(name), b.ptr as ?*c.uchar,
+		b.len as c.int);
+}
+
+/// The palette of the BMP in `b` where it has the early header, or `none`.
+fn early_palette(b: []byte) -> ?Palette
+{
+	if !is_bmp(b) || b.len < BMP_START + 4 || low_first(b, BMP_START, 4) != BMP_EARLY {
+		return none;
+	}
+	let found = bmp_palette(b, "") catch {
+		return none;
+	};
+	return found;
+}
+
+/// The image of the file at `path` as `Texture.load` gives it to the display,
+/// with its smaller sizes. The caller unloads it.
+fn loaded_image(path: str) -> rl.Image may fail
+{
+	let name = c_text(path);
+	defer delete(name);
+	let b = file_bytes(name, path) catch {
+		fail f"`{path}` {NO_LOAD}";
+	};
+	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
+	let image = read_image(name, b, true);
+	if !rl.IsImageValid(image) {
+		rl.UnloadImage(image);
+		fail f"`{path}` {NO_LOAD}";
+	}
+	return image;
 }
 
 /// The image of the file at `path` in four bytes for a pixel, with each pixel
@@ -3069,12 +3219,7 @@ fn keyed_image(path: str, key: Color) -> rl.Image may fail
 	defer delete(name);
 	let b = try file_bytes(name, path);
 	defer rl.UnloadFileData(b.ptr as ?*c.uchar);
-	if b.len < SHORTEST || is_dds(b) && !one_size(b) {
-		fail f"`{path}` {NO_LOAD}";
-	}
-	let image = rl.LoadImageFromMemory(rl.GetFileExtension(name), b.ptr as ?*c.uchar,
-		b.len as c.int);
-	return try cleared(image, key, path);
+	return try cleared(read_image(name, b, false), key, path);
 }
 
 /// The most pixels of an image whose bytes raylib counts in a `c.int`. Four

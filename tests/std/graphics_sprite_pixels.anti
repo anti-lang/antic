@@ -21,6 +21,13 @@ const BACK: graphics.Color = graphics.RAYWHITE;
 // The rows hold the indexes 0 1 2 3 and 3 2 1 1, and the alpha of index 1 is 0.
 const IMAGE: str = "89504e470d0a1a0a 0000000d49484452 00000004 00000002 0803000000 00000000 0000000c504c5445 000000 ff0000 00ff00 000000 00000000 0000000274524e53 ff00 00000000 0000001549444154 780101 0a00 f5ff 0000010203 0003020101 00000000 00000000 0000000049454e44 00000000";
 
+// A DDS of 4 by 4 compressed pixels in three sizes. The four columns are red,
+// green, and two mixes of them.
+const BLOCKS: str = "44445320 7c000000 07100a00 04000000 04000000 08000000 00000000 03000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 20000000 04000000 44585431 00000000 00000000 00000000 00000000 00000000 08104000 00000000 00000000 00000000 00000000 00f8e007e4e4e4e4 00f8e007e4e4e4e4 00f8e007e4e4e4e4";
+
+// A BMP with the early header of 12 bytes, whose pixels are its four colours.
+const EARLY: str = "424d 2a000000 00000000 26000000 0c000000 0400 0100 0100 0800 0000ff 00ff00 ff0000 ffffff 00010203";
+
 fn digit(b: int) -> int
 {
 	// The code of `a`, and that of `0`.
@@ -30,8 +37,9 @@ fn digit(b: int) -> int
 	return b - 48;
 }
 
-// Write the file whose bytes are the hexadecimal digits of `s`.
-fn save(name: str, s: str)
+// Write the file whose bytes are the hexadecimal digits of `s`, without the last
+// `less` of them.
+fn save(name: str, s: str, less: int = 0)
 {
 	let bytes: [256]byte = [0; 256];
 	let used = 0;
@@ -42,7 +50,7 @@ fn save(name: str, s: str)
 			used += 1;
 		}
 	}
-	rl.SaveFileData(name.ptr, &bytes[0], (used / 2) as c.int);
+	rl.SaveFileData(name.ptr, &bytes[0], (used / 2 - less) as c.int);
 }
 
 // Print the colours of the `columns` by `rows` pixels of an image that stands
@@ -89,6 +97,16 @@ fn main() -> int
 		line(f"a missing image: {e.message}");
 		yield graphics.Texture { };
 	};
+	save("graphics_blocks.dds", BLOCKS);
+	let blocks = graphics.Texture.load("graphics_blocks.dds") catch fatal;
+	save("graphics_early.bmp", EARLY);
+	let early = graphics.Texture.load("graphics_early.bmp") catch fatal;
+	// The same without its last byte.
+	save("graphics_damaged.dds", BLOCKS, 1);
+	graphics.Texture.load("graphics_damaged.dds") catch e {
+		line(f"a DDS that ends too early: {e.message}");
+		yield graphics.Texture { };
+	};
 	let whole = t.sprite();
 	line(f"{whole.width} by {whole.height}");
 	let cell = t.frame(3, 2, 2);
@@ -111,6 +129,8 @@ fn main() -> int
 		// Turned by a quarter, the first row stands at the right.
 		f.move(0.7, 0.6).turn(90.0).scale(0.2).sprite(whole, xy(0.0, 0.0), 1.0, graphics.WHITE);
 		f.sprite(t.part(0, 0, 0, 2), xy(0.0, 0.8), 0.2, graphics.WHITE);
+		f.sprite(blocks.part(0, 0, 4, 1), xy(0.3, 0.8), 0.2, graphics.WHITE);
+		f.sprite(early.sprite(), xy(0.3, 0.9), 0.2, graphics.WHITE);
 		rl.rlDrawRenderBatchActive();
 		let screen = rl.LoadImageFromScreen();
 		show(screen, f, "load", xy(0.0, 0.0), 0.05, 4, 2);
@@ -126,6 +146,8 @@ fn main() -> int
 		show(screen, f, "tint", xy(0.3, 0.6), 0.05, 4, 2);
 		show(screen, f, "turned", xy(0.6, 0.6), 0.05, 2, 4);
 		show(screen, f, "no width", xy(0.0, 0.8), 0.05, 4, 2);
+		show(screen, f, "a DDS of compressed pixels", xy(0.3, 0.8), 0.05, 4, 1);
+		show(screen, f, "a BMP with an early header", xy(0.3, 0.9), 0.05, 4, 1);
 		rl.UnloadImage(screen);
 		break;
 	}
