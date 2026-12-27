@@ -1395,7 +1395,7 @@ All three functions can fail. `catch fatal` stops the program and prints the mes
 | `` the palette of `ship.png` has 4 entries and no index 7 `` | you gave an index that is not in the palette. The two numbers depend on your file and your call | use an index from 0 to one less than the number of entries |
 | `` `ship.png` does not load `` | the file is damaged, or its type is not supported. `load` also gives this message if the file does not exist | save the image again, as a PNG. For `load`, check the path too |
 | `no window is open` | you called the function before `graphics.open` | open the window first |
-| `a texture and a font load on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` | load the image on the main thread |
+| `images and fonts are made on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` | load the image on the main thread |
 
 ### A walking figure
 
@@ -1869,7 +1869,7 @@ A text needs some care. In the font of raylib, the letters have straight edges. 
 | `an image needs a width and a height above 0.0` | the width or the height is 0.0 or less, or it is not a number |
 | `an image of 1000 by 1000 is too large for the display` | the graphics card cannot store an image with so many pixels. The two numbers are the ones that you passed, in units. Perhaps you passed pixels |
 | `no window is open` | you called `make` before `graphics.open` |
-| `a texture and a font load on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` |
+| `images and fonts are made on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` |
 
 `paint` cannot fail, but a wrong use of it stops the program. This happens in dev builds and in release builds. The name at the start of a message is the function that you called.
 

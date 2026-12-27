@@ -42,6 +42,10 @@ worker fn elsewhere(started: *thread.Channel<int>) -> int
 		refused("Texture.load", e);
 		yield graphics.Texture { };
 	};
+	graphics.Texture.make(0.5, 0.5) catch e {
+		refused("Texture.make", e);
+		yield graphics.Texture { };
+	};
 	graphics.Font.load("font.ttf", 32) catch e {
 		refused("Font.load", e);
 		yield graphics.Font { };

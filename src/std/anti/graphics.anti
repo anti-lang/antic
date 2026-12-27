@@ -393,8 +393,8 @@ pub class NoDisplay inherits lang.Error
 	}
 }
 
-/// A window, a texture or a font was opened on a thread other than the main
-/// thread.
+/// A window was opened, or an image or a font was made, on a thread other than
+/// the main thread.
 pub class NotMainThread inherits lang.Error
 {
 	/// An error with a code and a copy of `message`.
@@ -1890,7 +1890,7 @@ fn font_on(f: Font, window: lang.Handle, operation: str) -> *FontState
 fn loading() -> *WindowState may fail
 {
 	if anti_rt_main_thread() == 0 {
-		fail alloc NotMainThread(0, "a texture and a font load on the main thread alone");
+		fail alloc NotMainThread(0, "images and fonts are made on the main thread alone");
 	}
 	if let state = standing {
 		if state.opened {
