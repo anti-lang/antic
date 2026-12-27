@@ -1,13 +1,13 @@
 ---
 title: "Graphics"
-description: "How to open a window and draw in it with anti.graphics: shapes, colours, movement, input, text, images, tests of a drawing, and a complete game."
-summary: "How to draw in a window with `anti.graphics`, step by step. You learn to draw shapes and texts, to move them, to read the keyboard and the mouse, and to test a drawing without a window. The chapter ends with one complete small game."
+description: "How to open a window and draw in it with anti.graphics: shapes, colours, movement, input, text, images, sprites, tests of a drawing, and a complete game."
+summary: "How to draw in a window with `anti.graphics`, step by step. You learn to draw shapes and texts, to move them, to read the keyboard and the mouse, to draw animated figures from an image file, and to test a drawing without a window. The chapter ends with one complete small game."
 date: 2026-12-23T12:00:00+01:00
-lastmod: 2026-12-27T12:00:00+01:00
+lastmod: 2026-12-27T20:00:00+01:00
 draft: true
 weight: 220
 tags: [compilers, programming-languages]
-keywords: [graphics, window, drawing, raylib, animation, input, text, images, game loop, game]
+keywords: [graphics, window, drawing, raylib, animation, input, text, images, sprites, transparency, game loop, game]
 ---
 
 In this chapter you learn to draw in a window. It starts with an empty window and ends with a complete small game. You use the module `anti.graphics`, and the only thing you need for it is the line `import anti.graphics;`.
@@ -24,6 +24,7 @@ Each section adds one step. It opens with "In short", which tells what the step 
 | react to the keyboard, the mouse or a gamepad | [Keys and mouse](#keys-and-mouse) |
 | write a score or a menu | [Text and fonts](#text-and-fonts) |
 | show a picture from a file | [Images](#images) |
+| draw an animated figure, or a small picture that is part of a larger one | [Sprites](#sprites) |
 | draw an object at any place, size and angle | [Moving the canvas](#moving-the-canvas) |
 | check a drawing without a window | [Testing what you draw](#testing-what-you-draw) |
 | know what happens in a frame and what it costs | [A frame](#a-frame) |
@@ -378,6 +379,7 @@ In Java, a `Graphics2D` remembers a current colour and a current stroke, which i
 | `text(at, size, f, color)` | a text with its top left corner at `at` |
 | `text_ex(font, at, size, f, color)` | a text in a font that you loaded |
 | `texture(t, at, width, tint)` | an image with its top left corner at `at` |
+| `sprite(s, at, width, tint)` | a part of an image, with its top left corner at `at`. [Sprites](#sprites) describes it |
 
 A position or a size is a `Vec2`, a struct with the fields `x` and `y`. The function `xy(x, y)` makes one. A rectangle is a `Rect`, such as `Rect { x: 0.1, y: 0.1, width: 0.3, height: 0.2 }`. Its `x` and `y` are the position of its top left corner.
 
@@ -466,7 +468,7 @@ raylib counts four corners as one quad. The buffer has room for 8,192 quads. Thi
 
 | Shape | Corners |
 |---|---|
-| `rect`, `square`, `triangle`, `rect_gradient_v`, `texture` | 4 |
+| `rect`, `square`, `triangle`, `rect_gradient_v`, `texture`, `sprite` | 4 |
 | `rect_lines` | 16 |
 | `line` | 6 |
 | `circle` | 4 for every two sides. If the number of sides is odd, the last side also needs 4 |
@@ -476,7 +478,7 @@ raylib counts four corners as one quad. The buffer has room for 8,192 quads. Thi
 | `text`, `text_ex` | 4 for each visible character |
 | `clear` | none. raylib first sends the earlier shapes to the graphics card, and the card then fills the window itself |
 
-A `Color` is 4 bytes, a `Vec2` is 8 bytes and a `Rect` is 16 bytes. No function in the table reserves memory. `text_ex` and `texture` look up the font or the image in the table of handles, and they lock that table while they do so. The other functions use no lock.
+A `Color` is 4 bytes, a `Vec2` is 8 bytes and a `Rect` is 16 bytes. No function in the table reserves memory. `text_ex`, `texture` and `sprite` look up the font or the image in the table of handles, and they lock that table while they do so. The other functions use no lock.
 
 Which form to use: a rectangle is the cheapest shape, and an image costs as much as a rectangle. If you have a drawing of a hundred circles that never changes, it is cheaper to draw it as one image.
 
@@ -1176,7 +1178,417 @@ Which form to use: draw with shapes as long as you have not decided how the game
 - Load an image before the loop. If you call `Texture.load` in the loop, the program reads the file again in every frame.
 - If you draw an image larger than it is, you see its pixels as squares. Make the image as large as it will be on the screen.
 - If you unload an image or a font, do it before you draw the first shape of a frame. The graphics card only draws when the frame ends. An image that you unload after you drew it in the same frame is not shown as it should be.
-- `texture` always draws the whole image. Some programs store many small pictures in one image. To draw a part of an image, use `DrawTexturePro` from `anti.raylib`.
+- `texture` always draws the whole image. To draw a part of an image, use `f.sprite`, which the next section describes.
+
+## Sprites
+
+### In short
+
+A sprite is a small picture that a game draws at any place in the window, such as a figure, a coin or a tree. A figure that walks needs more than one picture. You draw it with its legs in different positions, and the program shows these pictures one after the other.
+
+Games usually put all pictures of a figure in one image file, next to each other. Such a file is called a sprite sheet. The program then loads one file instead of many. If the pictures are equally large, they form a grid, and each place in the grid is called a cell.
+
+Suppose the file `walk.png` contains eight pictures, in two rows of four. The first row shows a figure that walks. The next module draws that figure.
+
+```anti tested
+//! name: walk
+import anti.graphics.{Canvas, Texture, xy};
+import anti.io;
+
+fn cell_at(seconds: f64) -> int
+{
+	return (seconds * 8.0) as int % 4;
+}
+
+pub fn walk(c: Canvas, image: Texture, seconds: f64)
+{
+	let picture = image.frame(cell_at(seconds), 4, 2);
+	c.sprite(picture, xy(0.4, 0.4), 0.2, graphics.WHITE);
+}
+
+tests
+{
+	fn the_four_pictures_repeat()
+	{
+		for i in 0..6 {
+			let seconds = 0.125 * i as f64;
+			io.println(f"after {seconds:.3f} seconds: cell {cell_at(seconds)}");
+		}
+	}
+
+	fn the_figure_is_one_picture()
+	{
+		let w = graphics.open("Walk") catch fatal;
+		let image = Texture.load_indexed("walk.png") catch fatal;
+		for f in w.frames() {
+			walk(f, image, w.time());
+		}
+		let pictures = graphics.count(graphics.Shape.Texture);
+		assert(pictures == 1);
+	}
+}
+```
+
+```text output
+after 0.000 seconds: cell 0
+after 0.125 seconds: cell 1
+after 0.250 seconds: cell 2
+after 0.375 seconds: cell 3
+after 0.500 seconds: cell 0
+after 0.625 seconds: cell 1
+ok walk.the_four_pictures_repeat
+ok walk.the_figure_is_one_picture
+anti test: 2 tests in 1 modules, 0 modules failed
+```
+
+`cell_at` calculates which picture to show. It shows eight pictures per second and starts again after the fourth one. The output shows that the cell number goes from 0 to 3 and then back to 0.
+
+In `walk`, `image.frame(i, 4, 2)` returns cell `i` of an image with four columns and two rows. The result is a `graphics.Sprite`, and `c.sprite` draws it. Its parameters are the same as those of `texture`: the place of the top left corner, the width in units and the tint.
+
+`Texture.load_indexed` loads the image and makes its background transparent, so that you see the background of the game around the figure. It needs a file with a palette, and [Transparency](#transparency) explains what that is. If the background of your file is already transparent, use `Texture.load`.
+
+Cost: the file is read once. Drawing a sprite costs as much as drawing one rectangle, and reserves no memory.
+
+### Compared with Java, C and C++
+
+In Java, `getSubimage` returns a part of a `BufferedImage`. `drawImage` can also draw a part, but then you give the corners of the part and the corners of the place on the screen. In SDL and raylib you pass a rectangle with the position and the size of the part in pixels. In all of them, you calculate the position of a cell yourself. In Anti, `frame` calculates it.
+
+To mirror a picture, you exchange two corners in Java, pass a flag in SDL and pass a negative width in raylib. In Anti you call `flip_x`.
+
+SDL can make one colour or one index transparent with `SDL_SetColorKey`. raylib can replace a colour, but it does not tell you the index of a pixel. `load_indexed` finds the pixels of an index for you.
+
+### All the rules
+
+A `Sprite` is a small struct. It says which image to use, which part of it to show, and whether that part is mirrored. It does not contain pixels. The table shows the functions that make a sprite. In it, `t` is a `Texture` and `s` is a `Sprite`.
+
+| You write | You get |
+|---|---|
+| `t.sprite()` | the whole image |
+| `t.part(x, y, width, height)` | a part of the image. The four numbers are pixels of the image, and `x` and `y` are the top left corner of the part |
+| `t.frame(i, columns, rows)` | cell `i` of an image that is divided into `columns` times `rows` equal cells |
+| `s.flip_x()` | the same picture with left and right exchanged |
+| `s.flip_y()` | the same picture with top and bottom exchanged |
+
+The cells are counted from 0, from left to right, and then the next row. This is the grid of an image with four columns and two rows.
+
+```text
+         column 0   column 1   column 2   column 3
+       +----------+----------+----------+----------+
+row 0  |    0     |    1     |    2     |    3     |
+       +----------+----------+----------+----------+
+row 1  |    4     |    5     |    6     |    7     |
+       +----------+----------+----------+----------+
+```
+
+For example, `t.frame(6, 4, 2)` is the third picture in the second row. If the image is 64 by 48 pixels, each cell is 16 by 24 pixels. The same picture is then `t.part(32, 24, 16, 24)`.
+
+The next function draws an image in each of these ways.
+
+```anti
+import anti.graphics.{Canvas, Texture, xy};
+
+fn show(c: Canvas, t: Texture, seconds: f64)
+{
+	c.sprite(t.sprite(), xy(0.0, 0.0), 0.4, graphics.WHITE);
+	c.sprite(t.part(32, 24, 16, 24), xy(0.5, 0.0), 0.1, graphics.WHITE);
+	let third = t.frame(6, 4, 2);
+	c.sprite(third, xy(0.7, 0.0), 0.1, graphics.WHITE);
+	c.sprite(third.flip_x(), xy(0.8, 0.0), 0.1, graphics.WHITE);
+	let now = (seconds * 8.0) as int % 4;
+	c.sprite(t.frame(now, 4, 2), xy(0.5, 0.5), 0.1, graphics.WHITE);
+}
+```
+
+- The numbers of `part` are pixels of the image, because they describe a place in the file. The position and the width in `c.sprite` are still units of the square. The size on the screen therefore does not depend on the size of the image.
+- You only give the width on the screen. The height is calculated, so that the part keeps its shape. A cell of 16 by 24 pixels that is 0.1 wide is 0.15 high.
+- `flip_x` and `flip_y` do not change the place of the sprite. They also do not change `third`, but return a new sprite. If you mirror a sprite twice in the same direction, you get the first picture again.
+- For an animation, pass `w.time()` as `seconds`. The number `8.0` is the number of pictures per second, and `4` is the number of pictures. The figure moves at the same speed on every screen, because the clock decides which cell is shown.
+- The tint works as it does for `texture`. With `WHITE` the picture does not change.
+
+A cell always consists of whole pixels. If the image cannot be divided evenly, some pixels are left over at its right and bottom edges, and they are in no cell. For example, an image that is 66 pixels wide has four cells of 16 pixels, and two pixels are left over.
+
+The number of a cell must be in the grid. With four columns and two rows, only the numbers 0 to 7 exist. A dev build, which you make with `antic --dev`, stops the program at `frame` if the number is outside the grid. The message contains `the cell of an image stands outside its grid`. A release build does not stop. Instead, `frame` returns a sprite that draws nothing. The same happens if `columns` or `rows` is 0 or less.
+
+`part` does not check its numbers. If the part extends past the edge of the image, the image is repeated there. If its width or height is 0 or less, nothing is drawn.
+
+To move or turn a sprite, move or turn the canvas and draw the sprite around `(0.0, 0.0)`. The next function turns a sprite around its own centre.
+
+```anti
+import anti.graphics.{Canvas, Sprite, Vec2, xy};
+
+fn turned(c: Canvas, s: Sprite, at: Vec2, width: f32, degrees: f32)
+{
+	let height = width * s.height as f32 / s.width as f32;
+	c.move(at.x, at.y).turn(degrees).sprite(s, xy(-width / 2.0, -height / 2.0), width,
+		graphics.WHITE);
+}
+```
+
+The parameter `at` is the centre of the sprite. The fields `s.width` and `s.height` are the size of the part in pixels, and the function uses them to calculate the height on the screen. [Moving the canvas](#moving-the-canvas) explains `move` and `turn`.
+
+### Transparency
+
+An image is always a rectangle, but a figure is not. The pixels around the figure must be transparent. Otherwise you see a coloured rectangle around it. There are three functions to load an image, and they differ in how they decide which pixels are transparent.
+
+| Your file | Use | Which pixels become transparent |
+|---|---|---|
+| already has a transparent background | `Texture.load(path)` | those that are transparent in the file |
+| has a palette, and one entry of it is the background | `Texture.load_indexed(path)` | those with index 0 |
+| the same, but the background is another entry, such as 3 | `Texture.load_indexed(path, 3)` | those with index 3 |
+| has no palette, and the background has a colour that is used for nothing else | `Texture.load_keyed(path, color)` | those with exactly that colour |
+
+A palette is a numbered list of colours in the image file. In such a file, a pixel does not contain a colour. It contains an index, which is the number of an entry in the list. The first entry has index 0. A palette has at most 256 entries. Programs for drawing often call this kind of image "indexed colour". Many old games and many programs for pixel art use it.
+
+Most of these images use index 0 for the background. For this reason, `load_indexed` uses 0 if you do not give an index.
+
+The index is exact, but a colour is not. Take a yellow face on a black background, with a black outline and black eyes. In this drawing of the file, each number is the index of one pixel.
+
+```text
+0 0 5 5 5 5 0 0
+0 5 3 3 3 3 5 0        index   colour
+5 3 5 3 3 5 3 5        0       black    the background
+5 3 3 3 3 3 3 5        3       yellow   the face
+0 5 3 3 3 3 5 0        5       black    the outline and the eyes
+0 0 5 5 5 5 0 0
+```
+
+The palette contains the same black twice, at index 0 and at index 5. The next function loads the file in two ways.
+
+```anti
+import anti.graphics.{Texture};
+
+fn load_twice(path: str) may fail
+{
+	let good = try Texture.load_indexed(path);
+	let bad = try Texture.load_keyed(path, graphics.BLACK);
+}
+```
+
+- In `good`, only the pixels with index 0 are transparent. The outline and the eyes have index 5, so they stay black.
+- In `bad`, every black pixel is transparent. The outline and the eyes are gone, and you see the background of the game through them.
+
+So use `load_indexed` when the file has a palette. If you need `load_keyed`, let the artist choose a background colour that the figure does not contain. Bright magenta is a common choice. In Anti this is `graphics.MAGENTA`, with red 255, green 0 and blue 255.
+
+`load_keyed` compares red, green and blue, and they must all be equal. It ignores the alpha of the colour that you pass. A pixel with a slightly different colour stays visible. Some programs mix the colours at the edge of a figure to make the edge look smooth. You then see a thin border in a colour close to that of the background. Save such an image with a transparent background and use `load`.
+
+`load_indexed` and `load_keyed` also keep the transparency that the file already has.
+
+### Files and errors
+
+The three functions do not accept the same files.
+
+| Function | Files | How it recognizes the type |
+|---|---|---|
+| `load` | PNG, BMP, GIF, QOI, DDS | from the ending of the file name, as in [Images](#images) |
+| `load_keyed` | the same, but no DDS file with compressed pixels | from the ending of the file name |
+| `load_indexed` | PNG, BMP and GIF with a palette | from the first bytes of the file. The name does not matter |
+
+If a GIF contains more than one picture, you get the first one. To animate a figure, put its pictures next to each other in one image.
+
+All three functions can fail. `catch fatal` stops the program and prints the message. The message does not contain the name of the file.
+
+| Message | Reason | What you can do |
+|---|---|---|
+| `the file cannot be read` | the file does not exist or is empty. Only `load_indexed` and `load_keyed` have this message | check the path. A relative path starts at the directory from which the program was started |
+| `the image has no palette` | the pixels of the file contain colours or greys, and no indexes. You also get it if the file is not a PNG, a BMP or a GIF. Only `load_indexed` has this message | save the image as "indexed colour" in your program for drawing, or use `load` or `load_keyed` |
+| `the palette of the image has 4 entries and no index 7` | you gave an index that is not in the palette. The two numbers depend on your file and your call | use an index from 0 to one less than the number of entries |
+| `the image does not load` | the file is damaged, or its type is not supported. `load` also gives this message if the file does not exist | save the image again, as a PNG. For `load`, check the path too |
+| `no window is open` | you called the function before `graphics.open` | open the window first |
+| `a texture and a font load on the main thread alone` | the call was made on another thread. The error has the type `graphics.NotMainThread` | load the image on the main thread |
+
+### A walking figure
+
+In this program, a figure walks to the left and to the right with the arrow keys. It is animated while it walks. The artist only drew it walking to the right, so the program mirrors it when it walks to the left.
+
+You need an image file with the name `walker.png`. You can draw it yourself in a program for pixel art.
+
+- The image is 80 pixels wide and 24 pixels high. It contains five cells next to each other, each of 16 by 24 pixels.
+- In cell 0 the figure stands still. Cells 1 to 4 are the four pictures of a walk.
+- The figure looks to the right in all cells, and its feet touch the bottom of the cell.
+- The file is saved as a PNG with a palette. The background has index 0.
+
+```anti tested
+//! name: walker
+import anti.graphics.{Canvas, Key, Rect, Texture, Window, xy};
+import anti.math;
+
+const STEP: f32 = 1.0 / 60.0;
+const GROUND: f32 = 0.8;
+const WIDTH: f32 = 0.1;
+const SPEED: f32 = 0.3;
+const CELLS: int = 5;
+const WALKING: int = 4;
+const PER_SECOND: f64 = 8.0;
+
+struct Walker
+{
+	x: f32 = 0.45,
+	walks: bool = false,
+	to_left: bool = false,
+}
+
+fn read(w: Window) -> f32
+{
+	let push: f32 = 0.0;
+	if w.key_down(Key.LEFT) {
+		push -= 1.0;
+	}
+	if w.key_down(Key.RIGHT) {
+		push += 1.0;
+	}
+	return push;
+}
+
+fn step(p: *Walker, push: f32)
+{
+	p.walks = push != 0.0;
+	if p.walks {
+		p.to_left = push < 0.0;
+	}
+	p.x = math.clamp(p.x + push * SPEED * STEP, 0.0, 1.0 - WIDTH);
+}
+
+fn cell_of(p: *Walker, seconds: f64) -> int
+{
+	if !p.walks {
+		return 0;
+	}
+	return 1 + (seconds * PER_SECOND) as int % WALKING;
+}
+
+fn draw(c: Canvas, image: Texture, p: *Walker, seconds: f64)
+{
+	c.clear(graphics.SKYBLUE);
+	c.rect(Rect { x: c.bounds.x, y: GROUND, width: c.bounds.width, height: 1.0 }, graphics.DARKGREEN);
+	let picture = image.frame(cell_of(p, seconds), CELLS, 1);
+	if p.to_left {
+		picture = picture.flip_x();
+	}
+	let height = WIDTH * picture.height as f32 / picture.width as f32;
+	c.sprite(picture, xy(p.x, GROUND - height), WIDTH, graphics.WHITE);
+}
+
+fn main() -> int
+{
+	let w = graphics.open("Walker") catch fatal;
+	let image = Texture.load_indexed("walker.png") catch fatal;
+	let p = Walker { };
+	let left: f32 = 0.0;
+	for f in w.frames() {
+		let push = read(w);
+		left += math.min(w.frame_time(), 0.25);
+		while left >= STEP do {
+			step(&p, push);
+			left -= STEP;
+		}
+		draw(f, image, &p, w.time());
+	}
+	return 0;
+}
+
+tests
+{
+	fn a_figure_that_stands_still_shows_cell_0()
+	{
+		let p = Walker { };
+		step(&p, 0.0);
+		let cell = cell_of(&p, 0.3);
+		assert(cell == 0);
+	}
+
+	fn a_walk_starts_again_after_its_fourth_picture()
+	{
+		let p = Walker { };
+		step(&p, 1.0);
+		let last = cell_of(&p, 0.375);
+		let next = cell_of(&p, 0.5);
+		assert(last == 4 && next == 1);
+	}
+
+	fn a_figure_keeps_looking_to_the_left_when_it_stops()
+	{
+		let p = Walker { };
+		step(&p, -1.0);
+		step(&p, 0.0);
+		assert(p.to_left && !p.walks);
+	}
+
+	fn the_figure_stands_on_the_ground()
+	{
+		let w = graphics.open("Walker") catch fatal;
+		let image = Texture.load_indexed("walker.png") catch fatal;
+		let p = Walker { };
+		for f in w.frames() {
+			draw(f, image, &p, 0.0);
+		}
+		let figure = graphics.recorded()[2];
+		let gap = math.abs(figure.at.y + figure.size.y - GROUND);
+		assert(figure.shape == graphics.Shape.Texture && gap < 0.001);
+	}
+}
+```
+
+```text output
+ok walker.a_figure_that_stands_still_shows_cell_0
+ok walker.a_walk_starts_again_after_its_fourth_picture
+ok walker.a_figure_keeps_looking_to_the_left_when_it_stops
+ok walker.the_figure_stands_on_the_ground
+anti test: 4 tests in 1 modules, 0 modules failed
+```
+
+Build it with `antic walker.anti`. Put `walker.png` in the same directory and start `./walker` there.
+
+- `read` returns -1.0 for left, 1.0 for right, and 0.0 if no arrow key or both are held down.
+- `step` moves the figure. It also stores whether the figure walks and in which direction it looks. If the player releases the keys, `to_left` does not change, so the figure keeps looking in the same direction.
+- `cell_of` returns 0 when the figure stands still. Otherwise it calculates a number from 1 to 4 from the clock, because the pictures of the walk are in these cells.
+- `draw` gets the cell and mirrors it if the figure looks to the left. It calculates the height of the figure and draws it so that its feet are on the ground.
+- `main` loads the image once, before the loop.
+
+The program finds `walker.png` only if you start it from the directory of that file. [Images](#images) shows how to load an image that is next to the executable.
+
+### Sprites in a test
+
+`anti test` does not read image files, so these tests work without `walker.png`. The three functions to load an image return a square image there, and they only fail if the path is empty. A test therefore does not tell you whether a file has a palette or contains the index.
+
+Each sprite is one `Call` in the list of [Testing what you draw](#testing-what-you-draw), and its `shape` is `Shape.Texture`. The `Call` contains the place, the size and the tint. The size depends on how you made the sprite.
+
+- The whole image counts as a square, and so does each cell of a grid.
+- A `part` keeps the shape that its width and height give it.
+
+The list does not tell you which cell you drew, or whether the sprite was mirrored. For this reason, `walker` calculates the cell in a function of its own, `cell_of`, and two tests call that function. `anti test` makes a dev build, so a cell outside the grid stops the test.
+
+### How it works
+
+The whole image is one texture on the graphics card. A sprite only says which part of it to show. `c.sprite` draws a rectangle with four corners and tells the graphics card which point of the image belongs to each corner. For a mirrored sprite, these points are exchanged. The picture itself is not copied.
+
+raylib gives the colours of an image, but not the indexes. `load_indexed` therefore reads the file into memory and changes the palette there. The entry with your index gets a colour that no other entry has. raylib then decodes this changed copy, and every pixel with the new colour becomes transparent. The file on the disk does not change.
+
+`load_keyed` lets raylib decode the file as it is. It then makes every pixel with the given colour transparent.
+
+### What it costs
+
+| What | Cost |
+|---|---|
+| `load_indexed`, `load_keyed` | read the file and look at every pixel, once. They need memory for the file and the pixels for a short time, and keep one small struct on the heap |
+| Memory on the graphics card | 4 bytes per pixel. The transparent pixels count too |
+| A `Sprite` | 56 bytes, on the stack |
+| `t.part`, `s.flip_x`, `s.flip_y` | make a new struct. No lock |
+| `t.sprite`, `t.frame` | the same, and one lock of the table of handles. `frame` also does a few divisions |
+| `c.sprite` | 4 corners, and one lock of the table of handles |
+| Memory reserved in a frame | none |
+
+A sprite sheet also saves work for the graphics card. If you draw sprites from the same image one after the other, raylib can send them to the card together. If each picture is a separate file, the card must change to another image each time. [A frame](#a-frame) explains this.
+
+Which form to use: `frame` if all pictures are equally large, and `part` if they are not. Use `texture` if the file contains only one picture.
+
+### What to watch out for
+
+- Load the image before the loop, and make the sprites in the loop. A sprite is so small that you do not have to store it.
+- The first cell has number 0. In a grid with four columns and two rows, the last cell is 7. A release build draws nothing for cell 8, and `antic` makes a release build unless you add `--dev`. So test your program in a dev build.
+- `frame` first needs the number of columns and then the number of rows. If you exchange them, you see parts of two pictures.
+- `flip_x` mirrors a figure in its own place. Do not use `scale(-1.0)` for this. It mirrors in both directions, and around the corner of the canvas.
+- Some programs for drawing change the order of the palette when they save a file. If the wrong pixels become transparent, look up the index of the background in your program for drawing.
+- A sprite uses the image that it was made from. If you draw it after `unload` of that image, the program stops with the message `stale handle in`.
 
 ## Moving the canvas
 
@@ -1449,7 +1861,7 @@ Under `anti test` the surroundings are always the same, so a test gives the same
 | `time()` | 0.0 before the frame, and a 60th of a second during the frame |
 | Keys, buttons, wheel | no key or button is down, and the wheel does not turn |
 | `mouse()` | the top left corner of the square |
-| `Texture.load`, `Font.load` | return a square image and a font without reading the file. An empty path makes them fail |
+| `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Font.load` | return a square image and a font without reading the file. An empty path makes them fail |
 | `text_width`, `text_width_ex` | count every character as half as wide as the text is high |
 
 You do not need the recorder to test the rules of a game. Call `step` with an `Input`, as the tests in [Keys and mouse](#keys-and-mouse) do. Use the recorder to test the drawing.
@@ -1598,7 +2010,7 @@ For your own code in the frame, this order works for every game: first read the 
 
 | Do not do this in a frame | Do this instead |
 |---|---|
-| `Texture.load`, `Font.load`, `audio.load` | load before the loop |
+| `Texture.load`, `Texture.load_indexed`, `Texture.load_keyed`, `Font.load`, `audio.load` | load before the loop |
 | `text.format` for a score | pass the `f"..."` directly to `f.text` |
 | `alloc` for each object that appears | use an array with room for the largest number, and a count |
 | a `List` that grows without a limit | use the same array and count |
@@ -1625,7 +2037,7 @@ The library itself follows the rule that a frame reserves no memory. The test `s
 | What | Cost |
 |---|---|
 | Memory reserved on the heap in a frame | none |
-| Locks | the table of handles is locked once per `texture`, and twice for a `text_ex` of up to 255 bytes. Each piece of music that is playing locks the mixer once. The mixer is the part that adds all sounds together |
+| Locks | the table of handles is locked once per `texture` or `sprite`, once per `frame` of an image, and twice for a `text_ex` of up to 255 bytes. Each piece of music that is playing locks the mixer once. The mixer is the part that adds all sounds together |
 | A shape | one comparison, one multiplication of two matrices, and its corners |
 | A draw call | one more for each change of image or kind |
 | `frames()` between two turns | collecting the events, reading the clock, and the music that is playing |
@@ -1685,7 +2097,7 @@ The game is called Stars. Stars and rocks fall from above, and the player moves 
 - After three lost lives the game is over, and Enter starts a new game.
 - P pauses the game, and P again continues it.
 
-The program uses everything from this chapter except images and the mouse. It is easiest to read it from the end. `main` contains the loop, `draw` makes the picture, and the class `Game` contains the rules. In `main`, `f` is the frame. In the rest of the program, a `fall` is one star or one rock.
+The program uses everything from this chapter except images, sprites and the mouse. It is easiest to read it from the end. `main` contains the loop, `draw` makes the picture, and the class `Game` contains the rules. In `main`, `f` is the frame. In the rest of the program, a `fall` is one star or one rock.
 
 ```anti tested
 //! name: stars
