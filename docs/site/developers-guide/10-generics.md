@@ -19,9 +19,9 @@ Each section starts with a part called "In short". It explains what the feature 
 | write a function or a type once for many types | [Generic functions and classes](#generic-functions-and-classes) |
 | compare, add or print a value whose type you do not know | [Constraints](#constraints) |
 | store an object of a class inside a generic | [Classes as type arguments](#classes-as-type-arguments) |
-| know how much code a generic adds to your program | [Copies per use](#how-many-copies-the-compiler-makes) |
-| combine a generic with function values, errors or operators | [Generic declaration forms](#generics-with-other-features) |
-| write a generic that other modules can use | [Generics of library files](#generics-in-libraries) |
+| know how much code a generic adds to your program | [How many copies the compiler makes](#how-many-copies-the-compiler-makes) |
+| combine a generic with function values, errors or operators | [Generics with other features](#generics-with-other-features) |
+| write a generic that other modules can use | [Generics in libraries](#generics-in-libraries) |
 
 Three rules are true for the whole chapter.
 
@@ -484,7 +484,7 @@ define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 no
 
 `$3c` stands for `<` and `$3e` for `>`. Every byte that is not a letter, a digit, `_` or `.` is written as `$` and two hexadecimal digits. The complete symbol has 8 more hexadecimal digits at the end, after `$$`, as in `gen.largest$3cint$3e$$1f2e3d4c`. The excerpts in this manual leave them out. The digits are calculated from the code of the generic. Copies of two different versions of a generic therefore have different symbols.
 
-A debugger and a stack trace show the name as you write it, `gen.largest<int>`. The call goes directly to the copy for these type arguments. `weak_odr` is a mark for the linker, the program that combines the compiled modules into an executable. It says that more than one module may contain this copy. The section [Copies per use](#how-many-copies-the-compiler-makes) explains this.
+A debugger and a stack trace show the name as you write it, `gen.largest<int>`. The call goes directly to the copy for these type arguments. `weak_odr` is a mark for the linker, the program that combines the compiled modules into an executable. It says that more than one module may contain this copy. The section [How many copies the compiler makes](#how-many-copies-the-compiler-makes) explains this.
 
 A library file contains the checked syntax tree of each `pub` generic, with the type parameters still open. A module that uses the generic makes its copies from that tree. The name of the copy starts with the module that declares the generic. The [last section](#generics-in-libraries) of this chapter shows this.
 

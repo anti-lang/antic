@@ -18,11 +18,11 @@ Most examples are about one small problem. A shop rents out bikes. It wants to k
 |---|---|
 | turn a problem into types | [Start from the data](#start-from-the-data) |
 | choose between a struct, a class, an enum, a tuple, an interface and a generic | [Choosing the kind of type](#choosing-the-kind-of-type) |
-| get a compiler error for data that makes no sense | [Making a wrong state impossible](#types-that-rule-out-mistakes) |
+| get a compiler error for data that makes no sense | [Types that rule out mistakes](#types-that-rule-out-mistakes) |
 | decide on the parameters and the result of a function | [Functions](#functions) |
 | decide what happens when something goes wrong | [Errors as a part of the design](#errors-as-a-part-of-the-design) |
 | divide a program into files | [Modules](#modules) |
-| write code that you can test | [Logic apart from the outside world](#keep-calculations-apart-from-input-and-output) |
+| write code that you can test | [Keep calculations apart from input and output](#keep-calculations-apart-from-input-and-output) |
 | know the usual names, comments and layout | [Style](#style) |
 | see how a bad program becomes a better one | [A program improved in steps](#a-program-improved-in-steps) |
 | check a design before you write the code | [Questions before you write](#questions-before-you-write) |
@@ -61,7 +61,7 @@ Now choose a word for each line. The word tells you the type of the field:
 
 The bike shop needs the first two words. It would need the third word if customers could become members. Then each hire knows its member, and the shop owns its members in the same way as its bikes.
 
-If a thing only knows another thing, it never deletes it. The owner of that other thing must exist longer than everything that refers to it. If you cannot be sure of that, store a number instead of a pointer. [A number in place of a pointer]({{% relref "28-patterns#using-a-number-instead-of-a-pointer" %}}) shows how.
+If a thing only knows another thing, it never deletes it. The owner of that other thing must exist longer than everything that refers to it. If you cannot be sure of that, store a number instead of a pointer. [Using a number instead of a pointer]({{% relref "28-patterns#using-a-number-instead-of-a-pointer" %}}) shows how.
 
 ### The same in types
 
@@ -572,7 +572,7 @@ A function should do one job. You can test this with its name: the name should s
 
 It is useful to separate functions that calculate something from functions that change something. `cents_for` calculates: it gets values, returns a value and changes nothing else. `print_bill` changes something outside the function, because it prints.
 
-Functions that only calculate are the easiest to test. So try to put as much of your program as you can in such functions. The section [Logic apart from the outside world](#keep-calculations-apart-from-input-and-output) explains how.
+Functions that only calculate are the easiest to test. So try to put as much of your program as you can in such functions. The section [Keep calculations apart from input and output](#keep-calculations-apart-from-input-and-output) explains how.
 
 ### Choosing the parameters
 

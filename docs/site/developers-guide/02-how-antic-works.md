@@ -21,7 +21,7 @@ First read "The compiler in plain words". Then read the four sections from "Walk
 | You want to | Section |
 |---|---|
 | know what a compiler does, and learn the words for it | [The compiler in plain words](#the-compiler-in-plain-words) |
-| find a step in the source code of antic | [Passes from source to executable](#all-steps-from-source-to-executable) |
+| find a step in the source code of antic | [All steps from source to executable](#all-steps-from-source-to-executable) |
 | write comments, or know which names you cannot use | [Source text](#source-text) |
 | follow one function through every step | [Walk-through program](#walk-through-program) |
 | read the IR, the form that antic uses internally | [The IR of antic](#the-ir-of-antic) |
@@ -29,8 +29,8 @@ First read "The compiler in plain words". Then read the four sections from "Walk
 | read the instructions of the processor | [Machine code](#machine-code) |
 | know what is different in a release build | [Dev and release builds](#dev-and-release-builds) and [Whole-program compilation and LTO](#whole-program-compilation-and-lto) |
 | know what a program contains besides your own code | [The runtime archive and the allocator](#the-runtime-archive-and-the-allocator) and [Contents of an executable](#contents-of-an-executable) |
-| know where a variable is stored while the program runs | [Where a value lives](#where-a-value-is-stored) |
-| read an excerpt in a later chapter, or make one yourself | [Reading the excerpts](#reading-the-excerpts) and [Making your own](#printing-these-forms-for-your-own-program) |
+| know where a variable is stored while the program runs | [Where a value is stored](#where-a-value-is-stored) |
+| read an excerpt in a later chapter, or make one yourself | [Reading the excerpts](#reading-the-excerpts) and [Printing these forms for your own program](#printing-these-forms-for-your-own-program) |
 
 ## The compiler in plain words
 

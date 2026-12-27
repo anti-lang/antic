@@ -19,11 +19,11 @@ This chapter explains how memory works. [Chapter 26]({{% relref "26-choosing-mem
 | You want to | Section |
 |---|---|
 | know what `=`, a call and a `return` copy | [Values and addresses](#values-and-addresses) |
-| know where something is stored and how large it may be | [The places](#where-data-is-stored) |
+| know where something is stored and how large it may be | [Where data is stored](#where-data-is-stored) |
 | see how the memory of a program changes line by line | [A program, step by step](#a-program-step-by-step) |
-| know what a slice or a pointer consists of | [What each form is made of](#what-each-type-is-made-of) |
-| find the lines that reserve memory | [The lines that allocate](#the-lines-that-reserve-heap-memory) |
-| know when something is destroyed, and which mistakes are possible | [How long a thing lives](#how-long-an-object-exists) |
+| know what a slice or a pointer consists of | [What each type is made of](#what-each-type-is-made-of) |
+| find the lines that reserve memory | [The lines that reserve heap memory](#the-lines-that-reserve-heap-memory) |
+| know when something is destroyed, and which mistakes are possible | [How long an object exists](#how-long-an-object-exists) |
 | use memory from more than one thread | [Memory and threads](#memory-and-threads) |
 
 ## Values and addresses
@@ -118,7 +118,7 @@ object: score 20
 - The slice: `same` is a second slice, but a slice contains only an address and a length. Both slices refer to the elements of `row`. So the 70 appears in `row` and in `part` as well.
 - The object: `again` contains the address of `ann`, and `&ann` is the same address. Both calls of `reward` therefore change the same player, and the score becomes 20.
 
-An object of a class can never be copied. The reason is that an object may own memory. With two copies, both would free the same memory when they are destroyed. For `let copy = ann;` the compiler gives an error and tells you to pass `&x` instead. [Values and class values]({{% relref "11-ownership#what-is-copied-and-what-is-not" %}}) shows every place where such a copy is not allowed.
+An object of a class can never be copied. The reason is that an object may own memory. With two copies, both would free the same memory when they are destroyed. For `let copy = ann;` the compiler gives an error and tells you to pass `&x` instead. [What is copied and what is not]({{% relref "11-ownership#what-is-copied-and-what-is-not" %}}) shows every place where such a copy is not allowed.
 
 The next table shows how many bytes one copy moves, and what you have afterwards.
 
@@ -264,7 +264,7 @@ A module variable reserves no heap memory, and it is never destroyed. Its first 
 
 The heap is the memory that a program asks for while it runs. One piece of heap memory is called a block. The program gets a block from the allocator, and later gives it back. The allocator is the code that keeps track of which bytes are in use. It is a part of the C library, a set of basic functions that every Anti program uses.
 
-- **How you use it.** You write `alloc`, or you call a library function that reserves memory. [The lines that allocate](#the-lines-that-reserve-heap-memory) lists them.
+- **How you use it.** You write `alloc`, or you call a library function that reserves memory. [The lines that reserve heap memory](#the-lines-that-reserve-heap-memory) lists them.
 - **When it is freed.** The block is freed when `delete` is called for it, and never earlier. The end of a block of code does not free it, and neither does a `return`. This is why you use the heap: an object there can exist longer than the function that made it.
 - **Who frees it.** Either your program calls `delete`, or an object does it. An object deletes what its `own` fields point to. An `own` field is a field that is marked with the word `own`.
 - **What it costs.** One call of the allocator to get the block, and one call to give it back. The allocator also stores some information about each block, which uses a few extra bytes.
@@ -594,7 +594,7 @@ The same work is done however the program leaves the block. It may be a `return`
 
 There is one exception: a program that stops at once. This happens with `io.exit`, with a `catch fatal` that catches an error, with a failed check and with a crash. Then no teardown runs, and the operating system takes back all the memory of the program.
 
-The complete rules are in [Teardown]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}), [own]({{% relref "11-ownership#own-objects-that-belong-to-another-object" %}}) and [defer]({{% relref "04-flow#defer" %}}).
+The complete rules are in [Teardown: what happens when an object is destroyed]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}), [own]({{% relref "11-ownership#own-objects-that-belong-to-another-object" %}}) and [defer]({{% relref "04-flow#defer" %}}).
 
 ### Four ways an address goes wrong
 
@@ -699,7 +699,7 @@ But `room.hang(&lamp);` is not allowed. The word `keep` tells the compiler that 
 
 `keep` does not say who has to delete the lamp. You have to decide that yourself, and [chapter 26]({{% relref "26-choosing-memory#one-object-several-users" %}}) shows how.
 
-You find every rule of `keep` in [The rules at a call]({{% relref "11-ownership#passing-pointers-to-a-function" %}}). [What the compiler does not find]({{% relref "11-ownership#what-the-compiler-does-not-find" %}}) describes its limits.
+You find every rule of `keep` in [Passing pointers to a function]({{% relref "11-ownership#passing-pointers-to-a-function" %}}). [What the compiler does not find]({{% relref "11-ownership#what-the-compiler-does-not-find" %}}) describes its limits.
 
 ## Memory and threads
 

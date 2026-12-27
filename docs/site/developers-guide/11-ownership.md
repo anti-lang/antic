@@ -61,12 +61,12 @@ Each section starts with a part called "In short". It explains what the feature 
 
 | You want to | Section |
 |---|---|
-| know what `=` copies, and use one object under two names | [Values and class values](#what-is-copied-and-what-is-not) |
+| know what `=` copies, and use one object under two names | [What is copied and what is not](#what-is-copied-and-what-is-not) |
 | create something that still exists after the function has returned | [alloc and delete](#alloc-and-delete) |
-| run your own code when an object is destroyed | [Teardown](#teardown-what-happens-when-an-object-is-destroyed) |
+| run your own code when an object is destroyed | [Teardown: what happens when an object is destroyed](#teardown-what-happens-when-an-object-is-destroyed) |
 | let one object destroy another object | [own](#own-objects-that-belong-to-another-object) |
-| pass an object to a function, or store an object that you received | [The rules at a call](#passing-pointers-to-a-function) |
-| understand a compiler error that mentions `escaping-local` | [References to locals and uses after the end](#pointers-to-something-that-no-longer-exists) |
+| pass an object to a function, or store an object that you received | [Passing pointers to a function](#passing-pointers-to-a-function) |
+| understand a compiler error that mentions `escaping-local` | [Pointers to something that no longer exists](#pointers-to-something-that-no-longer-exists) |
 
 Three rules are true everywhere in this chapter.
 
@@ -231,7 +231,7 @@ end of main
 - `q` is a copy of `p`, so the assignment to `q.x` does not change `p.x`.
 - `w` is a copy of `v`. The copy contains the same slice and the same pointer. That is why `w.at.y = 20` changes `p`, and why the bytes of both are at the same address.
 - The program has boxes in all four places. They are the local `a`, the two elements of `row`, the field `held` of `s`, and one box on the heap. `bump` receives the address each time, so it works for every one of them.
-- At the end of `main` all objects are destroyed. The last lines of the output show the order, which the section [Teardown](#teardown-what-happens-when-an-object-is-destroyed) explains.
+- At the end of `main` all objects are destroyed. The last lines of the output show the order, which the section [Teardown: what happens when an object is destroyed](#teardown-what-happens-when-an-object-is-destroyed) explains.
 
 If a `let`, an `=`, an argument, a `return` or `*p` would copy an object, the compiler gives an error.
 
@@ -694,7 +694,7 @@ fn ends.end_wave(%0: agg []ends.Enemy) {
 ```
 
 - `%5` counts down, and `%9` is the address of the current element.
-- The comparison checks whether the table pointer of the element is zero. [Teardown](#teardown-what-happens-when-an-object-is-destroyed) explains why.
+- The comparison checks whether the table pointer of the element is zero. [Teardown: what happens when an object is destroyed](#teardown-what-happens-when-an-object-is-destroyed) explains why.
 - The call goes directly to the teardown of `Enemy`. No table is needed, because every element of the slice is an `Enemy`.
 - The `free` is in the block after the loop, which the excerpt does not show. If the elements need no teardown, there is no loop and only the `free` remains. This is the case for a `[]?*Enemy`, and it is why `delete` of such a slice does not delete the objects.
 

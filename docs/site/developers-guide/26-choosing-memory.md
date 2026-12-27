@@ -26,13 +26,13 @@ Read this table from the top and stop at the first line that describes your data
 
 | What you have | The type to use | Section |
 |---|---|---|
-| things that appear and disappear many times a second | a pool: an array made in advance, and a count | [Things that come and go](#objects-that-are-made-and-destroyed-all-the-time) |
+| things that appear and disappear many times a second | a pool: an array made in advance, and a count | [Objects that are made and destroyed all the time](#objects-that-are-made-and-destroyed-all-the-time) |
 | things that refer to each other, such as a tree or a family | one object for each, with pointers between them | [A tree](#a-tree) |
 | values that you look up by a key | a `Map`, or a `Set` if you only need the keys | [A collection](#a-collection) |
-| a row that keeps growing, of which you need only the last hundred | a ring: a row of a fixed length and a count | [The last ones of a row](#keeping-only-the-most-recent-elements) |
+| a row that keeps growing, of which you need only the last hundred | a ring: a row of a fixed length and a count | [Keeping only the most recent elements](#keeping-only-the-most-recent-elements) |
 | a row that grows | a `List` | [A collection](#a-collection) |
 | one text, or parts of one text that you already have | a `str`, a `[]str` or a `text.Builder` | [Texts](#texts) |
-| a row whose length you learn once, while the program runs | `alloc [n]T` | [A row of a computed length](#an-array-whose-length-is-known-only-at-run-time) |
+| a row whose length you learn once, while the program runs | `alloc [n]T` | [An array whose length is known only at run time](#an-array-whose-length-is-known-only-at-run-time) |
 | a short row whose length you know when you write the program | an array `[N]T` | [An array in the frame](#an-array-in-the-frame) |
 | one value or object | its own type, `T` | |
 
@@ -42,7 +42,7 @@ Read the second table in the same way.
 
 | Who uses it | Where you store it | Section |
 |---|---|---|
-| two or more threads | in an `Atomic` for one number, a `Locked` for data that all threads change, or a `Channel` for jobs that one thread passes to another. You make each of them with `alloc` | [Things that threads share](#data-that-threads-share) |
+| two or more threads | in an `Atomic` for one number, a `Locked` for data that all threads change, or a `Channel` for jobs that one thread passes to another. You make each of them with `alloc` | [Data that threads share](#data-that-threads-share) |
 | two or more objects, which store its address | in one object that owns it. The others have a plain pointer | [One object, several users](#one-object-several-users) |
 | functions in the whole program | in an object that `main` makes and passes to the functions. One number, one flag or a small struct of numbers can be a module variable | [Something the whole program uses](#something-the-whole-program-uses) |
 | one object, for as long as that object exists | in a field. Use an `own` field if it can be missing or can be replaced | [An inline field](#an-inline-field), [An own field](#an-own-field) |
@@ -1381,7 +1381,7 @@ radar empty: true
 
 To delete one ship, the program always calls the function `sink`. It does three things. It tells the radar to forget the ship, it removes the ship from the list, and it deletes the ship. After that call, the local variable `beagle` still contains the old address, so `main` does not use it again. The ships that are left, here the Argo, are deleted together with the fleet.
 
-The fleet itself is made with `alloc`, and the reason is the function `launch`. It returns a pointer, and the compiler does not know where that pointer leads. It could be to a ship on the heap, or to something inside the fleet. If the fleet is a local variable, the compiler assumes that it leads into the fleet. The second example of [Refused by the compiler](#mistakes-the-compiler-finds) shows the error you then get.
+The fleet itself is made with `alloc`, and the reason is the function `launch`. It returns a pointer, and the compiler does not know where that pointer leads. It could be to a ship on the heap, or to something inside the fleet. If the fleet is a local variable, the compiler assumes that it leads into the fleet. The second example of [Mistakes the compiler finds](#mistakes-the-compiler-finds) shows the error you then get.
 
 This works well if there are only a few borrowers and the owner knows all of them. If there are many, let them store a number instead of a pointer.
 

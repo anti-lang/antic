@@ -17,10 +17,10 @@ Each section starts with a part called "In short". It says what the feature is f
 | You want to | Section |
 |---|---|
 | write a function that can fail | [Failing functions](#failing-functions) |
-| pass an error on to the caller, or handle it | [try and handlers](#handling-an-error-with-try-and-catch) |
-| find out where an error came from | [Error origins and stack traces](#finding-where-an-error-came-from) |
-| stop the program at a mistake in your own code | [assert and the dev checks](#assert-and-the-checks-of-a-dev-build) |
-| understand a warning, or silence one | [Warnings and allow](#warnings-and-how-to-silence-them) |
+| pass an error on to the caller, or handle it | [Handling an error with try and catch](#handling-an-error-with-try-and-catch) |
+| find out where an error came from | [Finding where an error came from](#finding-where-an-error-came-from) |
+| stop the program at a mistake in your own code | [assert and the checks of a dev build](#assert-and-the-checks-of-a-dev-build) |
+| understand a warning, or silence one | [Warnings, and how to silence them](#warnings-and-how-to-silence-them) |
 
 Not every problem is an error in this sense. Anti has a different solution for each kind of problem. Which one you need depends on who has to do something about it:
 

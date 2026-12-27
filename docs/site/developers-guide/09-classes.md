@@ -21,9 +21,9 @@ Each section starts with a part called "In short". It explains what the feature 
 | make an object with fields and functions | [Classes and the object in memory](#classes-and-the-object-in-memory) |
 | run code when an object is made and when it is destroyed | [construct and destruct](#construct-and-destruct) |
 | write the functions of a class, or replace a function of its base class | [Fields and methods](#fields-and-methods) |
-| write one function that works with many types | [Interfaces and dispatch](#interfaces) |
+| write one function that works with many types | [Interfaces](#interfaces) |
 | use `+`, `==`, `<` or `[ ]` on your own type | [Operators](#operators) |
-| find out which class an object has | [Descriptors](#asking-an-object-for-its-class) |
+| find out which class an object has | [Asking an object for its class](#asking-an-object-for-its-class) |
 
 Three rules are true for the whole chapter.
 
@@ -1918,7 +1918,7 @@ Only the type of the left value decides which function is called. `a + b` means 
 
 In a class, `eq` and `lt` have a parameter `o: *T`, because an object is passed by its address. A class cannot have `add`, `sub`, `mul`, `div` or `neg`. These functions would have to return an object, and an object of a class is never returned.
 
-There are five more hooks that you declare with `operator fn`: `hash`, `index`, `set_index`, `iter` and `next`. Together that makes twelve names. `index` and `set_index` are for the brackets, and the end of this part explains them. For the other three, see "Walking a collection" and "Hashing and its seed" of [chapter 16]({{% relref "16-collections#going-through-a-collection" %}}).
+There are five more hooks that you declare with `operator fn`: `hash`, `index`, `set_index`, `iter` and `next`. Together that makes twelve names. `index` and `set_index` are for the brackets, and the end of this part explains them. For the other three, see "Going through a collection" and "Hashing and its seed" of [chapter 16]({{% relref "16-collections#going-through-a-collection" %}}).
 
 Some of these functions exist without your doing anything.
 

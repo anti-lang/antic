@@ -609,7 +609,7 @@ elseif(CASE STREQUAL "no_compile")
     expect("anti build" 1 ARGS build)
 elseif(CASE STREQUAL "guide")
     # The page names each file before the block that holds it. The files, the
-    # command and what it prints are those of the section "C code of your own
+    # command and what it prints are those of the section "C code in your own
     # project".
     file(READ "${GUIDE}" page)
     string(FIND "${page}" "\n## C code in your own project\n" start)

@@ -17,10 +17,10 @@ Each section starts with a part called "In short". It says what the feature is f
 | You want to | Read this section |
 |---|---|
 | call a function of a C library | [extern fn and C types](#extern-fn-and-c-types) |
-| let C call one of your functions | [The ABI of a call](#letting-c-call-your-functions) |
+| let C call one of your functions | [Letting C call your functions](#letting-c-call-your-functions) |
 | use a library with many functions | [anti bind](#anti-bind) |
 | use a framework of macOS | [link](#frameworks-of-macos) |
-| add C files to your project | [C code of your own project](#c-code-in-your-own-project) |
+| add C files to your project | [C code in your own project](#c-code-in-your-own-project) |
 | make a library for C programmers | [Libraries for C](#libraries-for-c) |
 
 You need four terms for this chapter.

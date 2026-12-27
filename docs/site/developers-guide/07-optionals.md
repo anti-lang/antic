@@ -16,7 +16,7 @@ Each section starts with a part called "In short". It says what the feature is f
 
 | You want to | Section |
 |---|---|
-| point to an object that can be missing, or end a chain of objects that point to each other | [Nullable pointers](#pointers-that-may-be-none) |
+| point to an object that can be missing, or end a chain of objects that point to each other | [Pointers that may be none](#pointers-that-may-be-none) |
 | return or store a number, a text or a struct that can be missing | [Optional values](#optional-values) |
 | use a default, leave early, or give the value a name | [Reading an optional](#reading-an-optional) |
 

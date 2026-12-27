@@ -17,7 +17,7 @@ Each section starts with a part called "In short". It says what the feature is f
 - [Declaration and parameters](#declaration-and-parameters)
 - [Defaults](#defaults)
 - [Anonymous functions and closures](#anonymous-functions-and-closures)
-- [Function values](#storing-a-function-in-a-variable)
+- [Storing a function in a variable](#storing-a-function-in-a-variable)
 
 The other three sections can wait until you need them. The parts after "In short" contain every rule, explain what the compiler makes of the feature, and give the exact cost.
 
@@ -26,10 +26,10 @@ The other three sections can wait until you need them. The parts after "In short
 | write a function and pass values to it | [Declaration and parameters](#declaration-and-parameters) |
 | leave out an argument that is almost always the same | [Defaults](#defaults) |
 | write a function that ends the program | [never](#never-functions-that-do-not-return) |
-| know how a value gets into a function, or call C | [The calling convention](#how-arguments-are-passed) |
+| know how a value gets into a function, or call C | [How arguments are passed](#how-arguments-are-passed) |
 | know what a small function costs | [Inlining](#inlining) |
 | write a function at the place where you use it | [Anonymous functions and closures](#anonymous-functions-and-closures) |
-| store a function in a variable or a table | [Function values](#storing-a-function-in-a-variable) |
+| store a function in a variable or a table | [Storing a function in a variable](#storing-a-function-in-a-variable) |
 
 Three rules are the same in the whole chapter:
 
@@ -37,7 +37,7 @@ Three rules are the same in the whole chapter:
 - A function receives a copy of each argument. To change a variable of its caller, it needs a pointer to that variable.
 - A call by itself reserves no memory, and neither does a function that you store in a variable.
 
-The compiler makes the same kind of function as a C compiler does. That is why a debugger, a profiler and a C program can work with your functions. [The calling convention](#how-arguments-are-passed) explains this.
+The compiler makes the same kind of function as a C compiler does. That is why a debugger, a profiler and a C program can work with your functions. [How arguments are passed](#how-arguments-are-passed) explains this.
 
 ## Declaration and parameters
 
@@ -403,7 +403,7 @@ In the source of the compiler: `parser_item.c` and `parser_decl.c` in `src/antic
 
 ### What it costs
 
-System V and AAPCS64 are the rules for calls on all targets except windows-x86_64. The section [The calling convention](#how-arguments-are-passed) explains them. The stack is the memory for local variables. The part that one call uses is called its frame.
+System V and AAPCS64 are the rules for calls on all targets except windows-x86_64. The section [How arguments are passed](#how-arguments-are-passed) explains them. The stack is the memory for local variables. The part that one call uses is called its frame.
 
 | Cost | Dev build | Release build |
 |---|---|---|

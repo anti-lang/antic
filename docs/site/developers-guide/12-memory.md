@@ -164,7 +164,7 @@ fn main() -> int
 - Before `delete` frees an object, it runs the teardown of the object. [Chapter 11]({{% relref "11-ownership" %}}) explains the teardown.
 - For a slice of objects from `alloc [n]T`, it runs the teardown of every element, from the last to the first.
 
-**Pointers that are no longer valid.** A pointer to a local must not be used after the local has disappeared. The check `escaping-local` finds this. It gives a compiler error if you return the address of a local, or if you store it somewhere that exists longer than the local. [References to locals and uses after the end]({{% relref "11-ownership#pointers-to-something-that-no-longer-exists" %}}) describes this check. The compiler does not check whether you use a pointer after its `delete`. That program compiles, but it is wrong. `--memory-checks` finds the mistake at run time.
+**Pointers that are no longer valid.** A pointer to a local must not be used after the local has disappeared. The check `escaping-local` finds this. It gives a compiler error if you return the address of a local, or if you store it somewhere that exists longer than the local. [Pointers to something that no longer exists]({{% relref "11-ownership#pointers-to-something-that-no-longer-exists" %}}) describes this check. The compiler does not check whether you use a pointer after its `delete`. That program compiles, but it is wrong. `--memory-checks` finds the mistake at run time.
 
 ```anti refused
 //! error: `&x` refers to the local `x`, which ends at line

@@ -705,7 +705,7 @@ The tool reads these tables.
 | | `objects` | compiled object files and archives to link with the program |
 | `[c.<target>]` | `compiler`, `flags`, `objects` | the same for one target. Each one replaces the entry with the same name in `[c]` |
 
-The section "C code of your own project" in [chapter 17]({{% relref "17-c-interop" %}}#c-code-in-your-own-project) shows a project with a `[c]` table.
+The section "C code in your own project" in [chapter 17]({{% relref "17-c-interop" %}}#c-code-in-your-own-project) shows a project with a `[c]` table.
 
 Each source file is one module. Its module path is its path below `src/`, with dots in place of the slashes, so `src/com/example/hello.anti` is `com.example.hello`. The module that contains `fn main` is the program. A project without `main` is a library project.
 

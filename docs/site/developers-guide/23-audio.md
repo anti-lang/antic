@@ -20,7 +20,7 @@ Each section opens with "In short", which tells what the feature is for, shows a
 |---|---|
 | hear a tone, or play a file | [Sounds](#sounds) |
 | play a long piece of music while the program runs | [Music](#music) |
-| check what a program plays, without hearing it | [Tests of a sound](#testing-what-you-play) |
+| check what a program plays, without hearing it | [Testing what you play](#testing-what-you-play) |
 | read a whole game with sound | [A complete game with sound](#a-complete-game-with-sound) |
 
 Three rules apply in the whole chapter.
@@ -154,7 +154,7 @@ anti test: 2 tests in 1 modules, 0 modules failed
 
 `hz_of` calculates the frequency of a note. `play_tune` makes a tone for each note, plays it, waits until it is over and frees it. The second test prints three frequencies. The last one belongs to a note of twelve half tones, and it is twice the first one.
 
-Under `anti test` every sound is silent and is over immediately, so the test takes no time. The first test uses `audio.recorded()` to see how many sounds were played. [Tests of a sound](#testing-what-you-play) describes that function.
+Under `anti test` every sound is silent and is over immediately, so the test takes no time. The first test uses `audio.recorded()` to see how many sounds were played. [Testing what you play](#testing-what-you-play) describes that function.
 
 A sound file can be missing, so `load` can fail. A game does not have to stop when one effect is missing. The next function prints a message in that case, and returns a tone of zero seconds instead. Such a sound can be used like any other, but you never hear it.
 

@@ -20,12 +20,12 @@ Each section adds one step. It opens with "In short", which tells what the step 
 |---|---|
 | open a window and choose its size | [A window](#a-window) |
 | draw a picture and choose its colours | [Shapes and colours](#shapes-and-colours) |
-| let something move at the same speed on every screen | [Movement with a fixed step](#movement-at-the-same-speed-on-every-computer) |
+| let something move at the same speed on every screen | [Movement at the same speed on every computer](#movement-at-the-same-speed-on-every-computer) |
 | react to the keyboard, the mouse or a gamepad | [Keys and mouse](#keys-and-mouse) |
 | write a score or a menu | [Text and fonts](#text-and-fonts) |
 | show a picture from a file | [Images](#images) |
 | draw an object at any place, size and angle | [Moving the canvas](#moving-the-canvas) |
-| check a drawing without a window | [Tests of a drawing](#testing-what-you-draw) |
+| check a drawing without a window | [Testing what you draw](#testing-what-you-draw) |
 | know what happens in a frame and what it costs | [A frame](#a-frame) |
 | read a whole game | [A complete game](#a-complete-game) |
 
@@ -38,7 +38,7 @@ Four rules apply in the whole chapter.
 
 The programs use structs from [chapter 8]({{% relref "08-structs-enums" %}}), arrays from [chapter 12]({{% relref "12-memory" %}}) and the `tests` blocks from [chapter 19]({{% relref "19-tests" %}}). Copy a program into a file with the name in its first line, such as `hello_window.anti`. Then build it with `antic hello_window.anti`.
 
-Many programs here end with a `tests` block. For example, `anti test flower.anti` runs the tests in `flower.anti`. `anti test` opens no window. Instead, it records what the program draws in a list. A test can read that list and check, for example, where a shape was drawn. [Tests of a drawing](#testing-what-you-draw) describes the list.
+Many programs here end with a `tests` block. For example, `anti test flower.anti` runs the tests in `flower.anti`. `anti test` opens no window. Instead, it records what the program draws in a list. A test can read that list and check, for example, where a shape was drawn. [Testing what you draw](#testing-what-you-draw) describes the list.
 
 ## A window
 

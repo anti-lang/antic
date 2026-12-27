@@ -16,10 +16,10 @@ The chapter gives the cost of a feature as numbers that you can count. These are
 
 | You want to | Section |
 |---|---|
-| judge a line while you write it | [Thinking about cost](#what-makes-a-program-slow) |
+| judge a line while you write it | [What makes a program slow](#what-makes-a-program-slow) |
 | make a slow program faster | [Finding what is slow](#finding-what-is-slow) |
 | look up one feature | [The cost of every feature](#the-cost-of-every-feature) |
-| compare Anti with C, or measure the time of your own code | [Anti beside C](#anti-compared-with-c) |
+| compare Anti with C, or measure the time of your own code | [Anti compared with C](#anti-compared-with-c) |
 | know what a release build does not check | [Checks of a release build](#checks-of-a-release-build) |
 
 Three rules are enough for most programs.
@@ -203,9 +203,9 @@ The first table contains the features that do no work while the program runs. Th
 | [Defaults]({{% relref "05-functions#defaults" %}}) | 0 |
 | [never]({{% relref "05-functions#never-functions-that-do-not-return" %}}) | 0 |
 | [Constraints]({{% relref "10-generics#constraints" %}}) | 0 |
-| [Warnings and allow]({{% relref "06-errors#warnings-and-how-to-silence-them" %}}) | 0. An `allow` adds no code and no data. The compiler does the work: a release build is refused if there is a warning, and every build is refused if a safety check fails |
-| [Nullable pointers]({{% relref "07-optionals#pointers-that-may-be-none" %}}) | a `*T` is 8 bytes and a `?*T` is 8 bytes. The only tests are the ones that you write yourself |
-| [References to locals and uses after the end]({{% relref "11-ownership#pointers-to-something-that-no-longer-exists" %}}) | 0. The compiler checks this with `escaping-local`, in every build |
+| [Warnings, and how to silence them]({{% relref "06-errors#warnings-and-how-to-silence-them" %}}) | 0. An `allow` adds no code and no data. The compiler does the work: a release build is refused if there is a warning, and every build is refused if a safety check fails |
+| [Pointers that may be none]({{% relref "07-optionals#pointers-that-may-be-none" %}}) | a `*T` is 8 bytes and a `?*T` is 8 bytes. The only tests are the ones that you write yourself |
+| [Pointers to something that no longer exists]({{% relref "11-ownership#pointers-to-something-that-no-longer-exists" %}}) | 0. The compiler checks this with `escaping-local`, in every build |
 | [Visibility across modules]({{% relref "18-the-tool#visibility-across-modules" %}}) | 0. Only the compiler checks this. A function with `self` in a class needs one table entry of 8 bytes, whether it is public or not |
 | [link]({{% relref "17-c-interop#frameworks-of-macos" %}}) | a `link` line adds no code and no data. A static Linux program contains musl and the code that reserves memory |
 | [-g and debugging]({{% relref "20-targets#-g-and-debugging" %}}) | the debug information in the file. No instruction changes |
@@ -229,40 +229,40 @@ The next table is about loops, blocks and functions. None of these features rese
 
 | Feature | Size in bytes | Calls into the runtime | Checks while the program runs | Copies of the code |
 |---|---|---|---|---|
-| [for over ranges and collections]({{% relref "04-flow#for-counting-and-going-through-a-collection" %}}) | the iterator on the stack, 40 for a `List<int>`. The iterator remembers where the loop is | 0 | dev: whether the collection changed during the loop | none |
+| [for: counting and going through a collection]({{% relref "04-flow#for-counting-and-going-through-a-collection" %}}) | the iterator on the stack, 40 for a `List<int>`. The iterator remembers where the loop is | 0 | dev: whether the collection changed during the loop | none |
 | [switch]({{% relref "04-flow#switch" %}}) | 0 | 0. A `switch` on a `str` with n values makes up to n calls of `anti_rt_same_bytes` | none | none |
 | [break and continue]({{% relref "04-flow#break-and-continue" %}}) | 0 | 0 | none | one copy of each deferred statement for each place where the block is left |
 | [defer]({{% relref "04-flow#defer" %}}) | 0 on the stack | 0 | none | one copy of a `defer` for each place where its block is left |
-| [Paths that end a function]({{% relref "04-flow#when-a-function-needs-a-return" %}}) | 0 | 0 | none of their own. `n as Dir` keeps its check in dev | none. If the compiler proves that code can never run, it leaves the code out |
+| [When a function needs a return]({{% relref "04-flow#when-a-function-needs-a-return" %}}) | 0 | 0 | none of their own. `n as Dir` keeps its check in dev | none. If the compiler proves that code can never run, it leaves the code out |
 | [Declaration and parameters]({{% relref "05-functions#declaration-and-parameters" %}}) | a struct of up to 16 bytes is passed in two registers. A larger one is passed as a copy | 0 | none | none |
-| [The calling convention]({{% relref "05-functions#how-arguments-are-passed" %}}) | one extra pointer argument for a function that can fail | 0 | none | none |
+| [How arguments are passed]({{% relref "05-functions#how-arguments-are-passed" %}}) | one extra pointer argument for a function that can fail | 0 | none | none |
 | [Inlining]({{% relref "05-functions#inlining" %}}) | 0 | with full LTO, the linker lld can inline a call of the runtime. LTO is the step in which the whole program is optimized together | none | one copy of an inlined function for each call |
 | [Anonymous functions and closures]({{% relref "05-functions#anonymous-functions-and-closures" %}}) | on the stack: 16, and 8 for each variable from outside that it uses | 0 | none | none |
-| [Function values]({{% relref "05-functions#storing-a-function-in-a-variable" %}}) | 8 in a field, a local variable or a result, 16 as a parameter | 0 | none | none |
+| [Storing a function in a variable]({{% relref "05-functions#storing-a-function-in-a-variable" %}}) | 8 in a field, a local variable or a result, 16 as a parameter | 0 | none | none |
 
 The next table is about errors. A call that does not fail reserves no memory for them. None of these features uses a lock.
 
 | Feature | Size in bytes | How often memory is reserved | Calls into the runtime | Checks or copies of the code |
 |---|---|---|---|---|
 | [Failing functions]({{% relref "06-errors#failing-functions" %}}) | an error: 112 on the heap, and its message | 0 for a call that does not fail. Twice for each new error, with `malloc` | for each new error `anti_rt_backtrace_on`, and `anti_rt_delete` when the error has been handled | none |
-| [try and handlers]({{% relref "06-errors#handling-an-error-with-try-and-catch" %}}) | 0 | 0 | `anti_rt_delete` when a handler runs | for each `try`, one copy of the `defer` statements of the blocks that it leaves |
-| [Error origins and stack traces]({{% relref "06-errors#finding-where-an-error-came-from" %}}) | in the error, 64 for the place of the `fail` and 8 for the stack trace. 64 of read-only data for each `fail` | twice for each stack trace: 40 bytes, and 48 bytes for each function in the trace. The first trace that contains a function of a certain executable or shared library reserves a few more. Only in dev, and in release with `--anti.backtrace` | `anti_rt_trace_walk`, and `anti_rt_trace_frame` for each function in the trace | none |
-| [assert and the dev checks]({{% relref "06-errors#assert-and-the-checks-of-a-dev-build" %}}) | one text in the read-only data for each assertion and each check, in a build that contains them | 0 | one call that does not return, only when a check fails | dev: all checks. Release: none |
+| [Handling an error with try and catch]({{% relref "06-errors#handling-an-error-with-try-and-catch" %}}) | 0 | 0 | `anti_rt_delete` when a handler runs | for each `try`, one copy of the `defer` statements of the blocks that it leaves |
+| [Finding where an error came from]({{% relref "06-errors#finding-where-an-error-came-from" %}}) | in the error, 64 for the place of the `fail` and 8 for the stack trace. 64 of read-only data for each `fail` | twice for each stack trace: 40 bytes, and 48 bytes for each function in the trace. The first trace that contains a function of a certain executable or shared library reserves a few more. Only in dev, and in release with `--anti.backtrace` | `anti_rt_trace_walk`, and `anti_rt_trace_frame` for each function in the trace | none |
+| [assert and the checks of a dev build]({{% relref "06-errors#assert-and-the-checks-of-a-dev-build" %}}) | one text in the read-only data for each assertion and each check, in a build that contains them | 0 | one call that does not return, only when a check fails | dev: all checks. Release: none |
 
 The next table is about structs, enums and classes. Only `alloc` reserves memory for them. None of these features uses an atomic operation or a lock, and none of them makes extra copies of code.
 
 | Feature | Size in bytes | How often memory is reserved | Calls into the runtime | Checks while the program runs |
 |---|---|---|---|---|
 | [Structs]({{% relref "08-structs-enums#structs" %}}) | the fields and the same unused bytes as in C, and nothing else. If something refers to it, also read-only data: a descriptor of 80, and 48 for each field | 0 | 0. The default `==` and the default hash make one call for each `str` field | none of its own |
-| [packed and align]({{% relref "08-structs-enums#controlling-the-layout-with-packed-and-align" %}}) | `Tight` 14, where `Loose` is 24. 64 for 8 bytes of fields with `align(64)` | 0 | 0 | none |
+| [Controlling the layout with packed and align]({{% relref "08-structs-enums#controlling-the-layout-with-packed-and-align" %}}) | `Tight` 14, where `Loose` is 24. 64 for 8 bytes of fields with `align(64)` | 0 | 0 | none |
 | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | a union: the size of its largest field. Bitfields: the bits, in units of the types of the fields. Writing a bitfield is not atomic | 0 | 0 | dev: one comparison each time you write a value that is not a constant. Release: none, and bits that do not fit are cut off |
 | [Enums]({{% relref "08-structs-enums#enums" %}}) | the size of the integer type that it uses: 1, 2, 4 or 8 | 0 | 0, unless a check fails | dev: whether the enum has a value for the number, when you convert with `as` |
 | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | 8 for the table pointer, then the fields. For each class, a table with 8 per entry, and a descriptor | 0 for an object in a variable. Once for each `alloc T { }`, with `malloc` | `anti_rt_delete` for each `delete` | all builds: the table check before a teardown. Dev: also before `as?` and before a call through the table |
 | [construct and destruct]({{% relref "09-classes#construct-and-destruct" %}}) | 0 | once for each `alloc T(args)`, with `malloc`. One `free` for each `delete` | `anti_rt_delete`, and one more for each `own` pointer field | all builds: the table check before each teardown. This includes objects in local variables and in fields |
 | [Fields and methods]({{% relref "09-classes#fields-and-methods" %}}) | 8 for each function with `self`, in the table of the class and of every class that extends it | 0 | 0 | dev: the table check before a call through the table |
-| [Interfaces and dispatch]({{% relref "09-classes#interfaces" %}}) | for each type and interface, a table of 16 and 8 for each function, and 8 in the table of a class. A pointer to an interface is 16 | 0 | 0 | dev: the table check when a pointer to a class is converted to a pointer to an interface |
+| [Interfaces]({{% relref "09-classes#interfaces" %}}) | for each type and interface, a table of 16 and 8 for each function, and 8 in the table of a class. A pointer to an interface is 16 | 0 | 0 | dev: the table check when a pointer to a class is converted to a pointer to an interface |
 | [Operators]({{% relref "09-classes#operators" %}}) | 0 | 0 | 0 | those of the arithmetic inside the function |
-| [Descriptors]({{% relref "09-classes#asking-an-object-for-its-class" %}}) | read-only for each class: a descriptor of 80, the name, and 8 for the class itself and each class that it extends. 0 for each object | 0 | 0 | none |
+| [Asking an object for its class]({{% relref "09-classes#asking-an-object-for-its-class" %}}) | read-only for each class: a descriptor of 80, the name, and 8 for the class itself and each class that it extends. 0 for each object | 0 | 0 | none |
 
 The next table is about generics. A generic function or class has the costs of the code that you write inside it. Generics themselves add no memory on the heap, no calls into the runtime, no locks and no checks. Their cost is the size of the program, because the compiler makes copies.
 
@@ -270,19 +270,19 @@ The next table is about generics. A generic function or class has the costs of t
 |---|---|---|
 | [Generic functions and classes]({{% relref "10-generics#generic-functions-and-classes" %}}) | depends on the type arguments: `Pair<u8, bool>` 2, `Pair<int, str>` 24 | one function for each different set of type arguments that the program uses |
 | [Classes as type arguments]({{% relref "10-generics#classes-as-type-arguments" %}}) | the table pointer and the fields of the object inside. Memory is only reserved by an `alloc` that you write yourself | the same as for every other type argument |
-| [Copies per use]({{% relref "10-generics#how-many-copies-the-compiler-makes" %}}) | for each copy of a class: one table, one descriptor, and 48 for each type argument | one for each set of type arguments. A release build joins copies that are identical. The example has 15 functions in dev and 3 in release |
-| [Generic declaration forms]({{% relref "10-generics#generics-with-other-features" %}}) | one entry in the table for each function with `self`, in each copy of a class | one copy for each set of type arguments that is used |
-| [Generics of library files]({{% relref "10-generics#generics-in-libraries" %}}) | the library file contains the code of its generics in the form of a tree. `shelf.antl` is 2,672 bytes | dev: one copy for each module that uses it, of which the linker keeps one. Release: one for the program |
+| [How many copies the compiler makes]({{% relref "10-generics#how-many-copies-the-compiler-makes" %}}) | for each copy of a class: one table, one descriptor, and 48 for each type argument | one for each set of type arguments. A release build joins copies that are identical. The example has 15 functions in dev and 3 in release |
+| [Generics with other features]({{% relref "10-generics#generics-with-other-features" %}}) | one entry in the table for each function with `self`, in each copy of a class | one copy for each set of type arguments that is used |
+| [Generics in libraries]({{% relref "10-generics#generics-in-libraries" %}}) | the library file contains the code of its generics in the form of a tree. `shelf.antl` is 2,672 bytes | dev: one copy for each module that uses it, of which the linker keeps one. Release: one for the program |
 
 The next table is about memory, and about who frees it. None of these features uses an atomic operation or a lock. Only teardown makes copies of code.
 
 | Feature | Size in bytes | How often memory is reserved or freed | Calls into the runtime | Checks while the program runs |
 |---|---|---|---|---|
 | [own]({{% relref "11-ownership#own-objects-that-belong-to-another-object" %}}) | the word `own` adds 0. An `own` pointer field is 8, an `own` slice field is 16 | reserved: 0 | for each teardown, one `anti_rt_delete` or none, with one `free` | all builds: the table check in `anti_rt_delete` |
-| [Values and class values]({{% relref "11-ownership#what-is-copied-and-what-is-not" %}}) | copying a value copies all its bytes. An object of a class is never copied | 0 | 0 | none |
+| [What is copied and what is not]({{% relref "11-ownership#what-is-copied-and-what-is-not" %}}) | copying a value copies all its bytes. An object of a class is never copied | 0 | 0 | none |
 | [alloc and delete]({{% relref "11-ownership#alloc-and-delete" %}}) | 0 in addition to the value | one `malloc` for each `alloc T { }`. One `malloc` or `calloc` for each `alloc [n]T`. One `free` for each `delete` | `anti_rt_delete` for each object, `anti_rt_delete_interface` for each pointer to an interface, `anti_rt_delete_text` for each `str` or `[]byte`, `anti_rt_alloc_aligned` for each `alloc [n]T` | all builds: the table check when you `delete` an object. Dev: the count in `alloc [n]T` |
-| [Teardown]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}) | an object contains no extra data for its teardown. For each local variable that owns something, there is one copy of its teardown at each place where the block is left | 0 | `anti_rt_delete` for each `delete` | all builds: the table check |
-| [The rules at a call]({{% relref "11-ownership#passing-pointers-to-a-function" %}}) | a parameter that is a value: one copy of the value. A pointer: one register | 0 | 0 for the call | none |
+| [Teardown: what happens when an object is destroyed]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}) | an object contains no extra data for its teardown. For each local variable that owns something, there is one copy of its teardown at each place where the block is left | 0 | `anti_rt_delete` for each `delete` | all builds: the table check |
+| [Passing pointers to a function]({{% relref "11-ownership#passing-pointers-to-a-function" %}}) | a parameter that is a value: one copy of the value. A pointer: one register | 0 | 0 for the call | none |
 | [Pointers]({{% relref "12-memory#pointers" %}}) | 8 | one `malloc` or `calloc` for each `alloc`, one `free` for each `delete`. The memory comes from the C library. On Linux with musl it comes from mimalloc | `anti_rt_alloc_aligned` for each `alloc [n]T`, and for each `alloc T { }` of a type whose `align(N)` is more than 16 | dev: the count in `alloc [n]T`. `*p` is not checked in any build |
 | [Slices and views]({{% relref "12-memory#slices-and-views" %}}) | a `[]T` 16, a `[N]T` `N` times the size of `T` | 0 | 0 | dev: two comparisons for each part `a[lo..hi]`. The next row counts the same two |
 | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | in a build with these checks, the text of each check. In the example this is 36 bytes | 0 | only when a check fails | dev: one comparison and one branch for each `s[i]` and `a[i]`, and two for each `s[lo..hi]`. Release: none |
@@ -305,7 +305,7 @@ The next table is about collections. A collection reserves memory when it grows,
 | [List]({{% relref "16-collections#list" %}}) | 104, and `size_of(T)` for each element that it has space for | 0 when it is empty. Once each time it grows. It starts with space for 8 and doubles | `anti_rt_alloc_aligned` each time it grows | dev: the index of `l[i]`, `set`, `insert` and `remove`, and the overflow checks inside | one copy for each type of element. In dev, these are 28 functions for `List<int>` and its iterators. Release keeps only functions that the program uses and that are not inlined |
 | [Map]({{% relref "16-collections#map" %}}) | 144. For each entry that it has space for, 56 in a `Map<int, int>` | 0 when it is empty. Three times each time it grows. None for a single entry | `anti_rt_alloc_aligned` three times when it grows. `anti_rt_hash_seed` when it first gets memory, with one atomic read. `anti_rt_hash_bytes` for each hash of a `str` key | dev: those of the arithmetic inside | one copy for each combination of `K` and `V` |
 | [Set]({{% relref "16-collections#set" %}}) | 144, and for each element the same bytes as a map | three times each time it grows | the same as a map, with the one atomic read | none of its own | one copy for each type of element |
-| [Walking a collection]({{% relref "16-collections#going-through-a-collection" %}}) | 40 on the stack for the iterator of a list. Every collection contains 72 to record its changes | 0 | 0 | dev: whether the collection changed, one comparison for each turn | none |
+| [Going through a collection]({{% relref "16-collections#going-through-a-collection" %}}) | 40 on the stack for the iterator of a list. Every collection contains 72 to record its changes | 0 | 0 | dev: whether the collection changed, one comparison for each turn | none |
 | [Hashing and its seed]({{% relref "16-collections#hashing-and-its-seed" %}}) | the seed: 8 for the program. The seed is a random number that is part of every hash | 0 | `anti_rt_hash_bytes` for each hash of a `str`. `anti_rt_hash_seed` when a map or a set first gets memory, with one atomic read | none | none |
 | [Order and equality]({{% relref "16-collections#order-and-equality" %}}) | 0 | 0, also for `sort` | 0. If a type defines `==` and `<` itself, these are calls of its functions `eq` and `lt` | none | none |
 
@@ -329,12 +329,12 @@ The last table is about calls between Anti and C, about modules and about the bu
 | Feature | Size in bytes | Work while the program runs | Checks while the program runs | Copies of the code |
 |---|---|---|---|---|
 | [extern fn and C types]({{% relref "17-c-interop#extern-fn-and-c-types" %}}) | a C type: 1, 2, 4 or 8 | 0. `text.from_c` is one call of `anti_rt_text_from_c`. A calculated float needs one comparison and one selection, as an argument and as a stored result | none | none. One `declare` for each function and module |
-| [The ABI of a call]({{% relref "17-c-interop#letting-c-call-your-functions" %}}) | the same sizes as in C | 0 for the call. When a `may fail` function fails, memory is reserved twice: for the error and its message. A calculated float result needs one comparison and one selection | none in a library for C, because it is always a release build | one function for each `export fn` |
+| [Letting C call your functions]({{% relref "17-c-interop#letting-c-call-your-functions" %}}) | the same sizes as in C | 0 for the call. When a `may fail` function fails, memory is reserved twice: for the error and its message. A calculated float result needs one comparison and one selection | none in a library for C, because it is always a release build | one function for each `export fn` |
 | [anti bind]({{% relref "17-c-interop#anti-bind" %}}) | a struct from C has the same layout as in C | 0. An inline function of C costs one more call, because it is called through a small extra C function | none | none |
 | [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | the example for linux-x86_64: the static library is 23,624, the shared library is 53,112 | 0 for a call. The runtime starts once: before `main`, or once for each shared library | none, because every library is a release build | none |
 | [Modules and imports]({{% relref "18-the-tool#modules-and-imports" %}}) | 0. An import adds no code and no data | 0. A call of a function in another module is a direct call. Dev never inlines it, and release can | none | none |
 | [Library files]({{% relref "18-the-tool#library-files" %}}) | 0 in the program. The file in the example: 903 bytes, or 739 with `--strip-docs`. One file works for all six targets | 0 | none | a generic in the file is compiled again in each module that uses it |
-| [tests blocks]({{% relref "19-tests#writing-tests" %}}) | 0 in a build without `--tests`. 16 in the runtime, for the name of the test that is running | no memory is reserved for running the tests. For each test, one call of `anti_rt_test_running` and one lock of the runtime | the assertions in a dev run. A run with `--release` has none | one function for each test, only in a test build |
+| [Writing tests]({{% relref "19-tests#writing-tests" %}}) | 0 in a build without `--tests`. 16 in the runtime, for the name of the test that is running | no memory is reserved for running the tests. For each test, one call of `anti_rt_test_running` and one lock of the runtime | the assertions in a dev run. A run with `--release` has none | one function for each test, only in a test build |
 | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) | a level does not change any size or layout | one check of the processor when the program starts. An atomic operation is one instruction with `armv8.2` and above | all builds: the level of the processor, when the program starts | the package contains one runtime for each target and level |
 
 ## Anti compared with C
@@ -399,18 +399,18 @@ Only a dev build contains these checks and the assertions. No option adds them t
 | The index of `s[i]` and `a[i]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | not checked | a wrong index reads or writes other memory |
 | The range of `s[lo..hi]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | not checked | the slice refers to memory outside its value |
 | The index of `l[i]`, `set`, `insert` and `remove` | [List]({{% relref "16-collections#list" %}}) | not checked | a wrong index reads or writes other memory |
-| A collection that changes during a loop over it | [Walking a collection]({{% relref "16-collections#going-through-a-collection" %}}) | not checked | the loop reads memory that was freed when the collection grew |
+| A collection that changes during a loop over it | [Going through a collection]({{% relref "16-collections#going-through-a-collection" %}}) | not checked | the loop reads memory that was freed when the collection grew |
 | The table check before `as?` and before a call through the table | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | not checked | the program reads through the zero pointer without a message |
 | A count below zero in `alloc [n]T` | [Pointers]({{% relref "12-memory#pointers" %}}) | not checked | the program ends in the same way as when there is no memory left |
 | The size of a chunk of `parallel` is below 1 | [Workers]({{% relref "13-threads#workers" %}}) | not checked | each chunk has one element |
 | A `with` on a lock that the thread already has, and the order of two locks | [Locks and channels]({{% relref "13-threads#locks-and-channels" %}}) | not checked | the thread waits forever, and a wrong order is not reported |
-| `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-checks-of-a-dev-build" %}}) | left out together with its condition | the condition is not calculated |
+| `assert` | [assert and the checks of a dev build]({{% relref "06-errors#assert-and-the-checks-of-a-dev-build" %}}) | left out together with its condition | the condition is not calculated |
 
 The next checks are in every build. No option of `antic` removes them.
 
 | What every build checks | Section |
 |---|---|
-| The table check in `delete` and before every teardown, also for a local object at the end of its block | [Teardown]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}) |
+| The table check in `delete` and before every teardown, also for a local object at the end of its block | [Teardown: what happens when an object is destroyed]({{% relref "11-ownership#teardown-what-happens-when-an-object-is-destroyed" %}}) |
 | A call of an abstract function that has no body. The `destruct` of a base class can make such a call | [construct and destruct]({{% relref "09-classes#construct-and-destruct" %}}) |
 | A call on a closed file, window, texture or sound, and a second `join` | [Files]({{% relref "14-files-time-system#files" %}}) |
 | A `send` on a closed channel | [Locks and channels]({{% relref "13-threads#locks-and-channels" %}}) |
@@ -422,7 +422,7 @@ A safety check is done by the compiler, so it costs nothing while the program ru
 
 | Safety check | Section | What is not allowed |
 |---|---|---|
-| `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#pointers-to-something-that-no-longer-exists" %}}) | a reference to a local variable that can exist longer than the variable, and storing a parameter that is not marked with `keep` |
+| `escaping-local` | [Pointers to something that no longer exists]({{% relref "11-ownership#pointers-to-something-that-no-longer-exists" %}}) | a reference to a local variable that can exist longer than the variable, and storing a parameter that is not marked with `keep` |
 
 ### A check in the code
 

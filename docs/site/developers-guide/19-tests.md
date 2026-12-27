@@ -16,7 +16,7 @@ Each section starts with a part called "In short". It says what the feature is f
 
 | What you want to do | Section |
 |---|---|
-| write a test | [tests blocks](#writing-tests) |
+| write a test | [Writing tests](#writing-tests) |
 | run the tests and read the report | [anti test](#anti-test) |
 | test a function that prints or returns a text | [Expected output](#expected-output) |
 | find memory that a test forgets to free, or uses after it is freed | [Memory checks in tests](#memory-checks-in-tests) |

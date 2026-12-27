@@ -21,10 +21,10 @@ Each section opens with "In short", which tells what the feature is for, shows a
 | save an object and load it again | [Saving and loading](#saving-and-loading) |
 | keep a saved game or a document in a file | [A saved game in a file](#a-saved-game-in-a-file) |
 | know how a list, an enum or a pointer is written | [What each field becomes](#what-each-field-becomes) |
-| read an old file after you changed a class | [A text of another version](#reading-a-text-from-an-older-version) |
+| read an old file after you changed a class | [Reading a text from an older version](#reading-a-text-from-an-older-version) |
 | read JSON from another program or a web service | [JSON of another program](#json-of-another-program) |
 | find out why a text does not load | [A read that fails](#a-read-that-fails) |
-| write a value in another way, such as a date as one text | [A form of its own](#choosing-the-json-form-of-a-type) |
+| write a value in another way, such as a date as one text | [Choosing the JSON form of a type](#choosing-the-json-form-of-a-type) |
 
 Three rules apply in the whole chapter.
 

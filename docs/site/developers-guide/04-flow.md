@@ -17,11 +17,11 @@ Each section starts with a part called "In short". It says what the feature is f
 | You want to | Section |
 |---|---|
 | run lines only if a condition is true, or repeat them as long as it is true | [if and while](#if-and-while) |
-| count, or do something with every element of a list or an array | [for over ranges and collections](#for-counting-and-going-through-a-collection) |
+| count, or do something with every element of a list or an array | [for: counting and going through a collection](#for-counting-and-going-through-a-collection) |
 | choose what to do by comparing one value with a list of values | [switch](#switch) |
 | stop a loop early, or skip the rest of one turn | [break and continue](#break-and-continue) |
 | clean something up, no matter how a block ends | [defer](#defer) |
-| understand why the compiler asks for a `return` | [Paths that end a function](#when-a-function-needs-a-return) |
+| understand why the compiler asks for a `return` | [When a function needs a return](#when-a-function-needs-a-return) |
 
 Three rules are the same in the whole chapter:
 
@@ -166,7 +166,7 @@ The word `export` before a function makes it available to C. Here it also keeps 
 
 When you compare a local variable or a parameter with `none`, the compiler remembers the result. In `length` the parameter `p` has the type `?*int`, which is a pointer or `none`. After `p != none &&`, and inside the block, `p` cannot be `none`. There its type is `*int`, so `*p` is allowed. This is called narrowing. [Chapter 7]({{% relref "07-optionals" %}}) contains the full rule. It also describes `if let` and `let ... else`, which give the checked value a new name.
 
-A function with a result must return a value on every path. A path is one way through the function, from its start to a place where it ends. To check this, the compiler looks at the kind of the last statement. An `if` is accepted as the last statement when it has an `else` and every block leaves the function. [Paths that end a function](#when-a-function-needs-a-return) lists all accepted statements, for every kind of function and handler.
+A function with a result must return a value on every path. A path is one way through the function, from its start to a place where it ends. To check this, the compiler looks at the kind of the last statement. An `if` is accepted as the last statement when it has an `else` and every block leaves the function. [When a function needs a return](#when-a-function-needs-a-return) lists all accepted statements, for every kind of function and handler.
 
 The compiler does not accept the following five examples. The first line of each one shows the error.
 
@@ -542,7 +542,7 @@ You can also make your own type work with `for`. Two functions with fixed names 
 - A collection has `operator fn iter(self)`. It returns a new iterator each time it is called.
 - An iterator has `operator fn next(self) -> ?T`. It returns the next element, or `none` when there are no more elements.
 
-`for x in c` calls `iter` once, and then `next` before each turn. If you write `for x in it` with an iterator, the loop uses that iterator itself and calls only `next`. "Walking a collection" in [chapter 16]({{% relref "16-collections#going-through-a-collection" %}}) shows an example.
+`for x in c` calls `iter` once, and then `next` before each turn. If you write `for x in it` with an iterator, the loop uses that iterator itself and calls only `next`. "Going through a collection" in [chapter 16]({{% relref "16-collections#going-through-a-collection" %}}) shows an example.
 
 The type that `next` returns decides what `x` is. For `?T` it is a copy of the element, and for `?*T` it is a pointer to the element. This is why `for x in &e` works only for a slice or an array: an iterator already decides what it returns.
 
@@ -711,7 +711,7 @@ This is `total_of`. A `slot` is a place in the frame. `%2` is the place for the 
 - `b5` calls `next`. The result is a `?int`, which has a flag that says whether there is a value. If the flag is 0, the loop ends.
 - `b2` reads the element.
 
-The count of the list is stored in an object called `Changes`. The iterator contains a `Watch`, which is a pointer to that `Changes` and the count at the start of the loop. "Walking a collection" in [chapter 16]({{% relref "16-collections" %}}) describes both, and what each change of a collection stores. If your own iterator has no field of the type `Watch`, the loop does not check for changes.
+The count of the list is stored in an object called `Changes`. The iterator contains a `Watch`, which is a pointer to that `Changes` and the count at the start of the loop. "Going through a collection" in [chapter 16]({{% relref "16-collections" %}}) describes both, and what each change of a collection stores. If your own iterator has no field of the type `Watch`, the loop does not check for changes.
 
 A release build removes `b4` and the comparison before it. `next` is a normal function, and `opt` can inline it. Inlining means that the body of a function replaces the call. `opt` does this if the function is small enough.
 

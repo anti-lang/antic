@@ -17,7 +17,7 @@ Each section starts with a part called "In short". It says what the feature is f
 | You want to | Section |
 |---|---|
 | group values that belong together | [Structs](#structs) |
-| follow a file format byte for byte, or store data at an address that is a multiple of some number | [packed and align](#controlling-the-layout-with-packed-and-align) |
+| follow a file format byte for byte, or store data at an address that is a multiple of some number | [Controlling the layout with packed and align](#controlling-the-layout-with-packed-and-align) |
 | read the same bytes as two different types, or store fields of a few bits | [Unions and bitfields](#unions-and-bitfields) |
 | name a fixed set of choices | [Enums](#enums) |
 

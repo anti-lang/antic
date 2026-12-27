@@ -16,13 +16,13 @@ Read the first five sections to get started. The other sections are for later, w
 
 | You want to | Section |
 |---|---|
-| install Anti and run a first program | [Hello](#install-anti-and-run-a-first-program) |
-| understand an error message of the compiler | [A first mistake](#reading-an-error-message) |
+| install Anti and run a first program | [Install Anti and run a first program](#install-anti-and-run-a-first-program) |
+| understand an error message of the compiler | [Reading an error message](#reading-an-error-message) |
 | read what a user types, or the contents of a file | [Reading input](#reading-input) |
 | read the words that a user types after the name of your program | [Reading arguments](#reading-arguments) |
 | write a program with more than one file | [A project](#a-project) |
 | know which files a build creates | [anti build and anti run](#anti-build-and-anti-run) |
-| choose between a dev build and a release build | [Dev and release](#dev-builds-and-release-builds) |
+| choose between a dev build and a release build | [Dev builds and release builds](#dev-builds-and-release-builds) |
 | look up an option of the compiler or a command of the tool | [antic and anti](#antic-and-anti) |
 | know what is installed, install Anti by hand or remove it | [The package](#the-package) |
 | find a file on your disk | [File locations](#file-locations) |

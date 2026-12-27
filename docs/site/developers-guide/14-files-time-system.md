@@ -21,7 +21,7 @@ Each section starts with a part called "In short". It says what the feature is f
 | throw dice or shuffle cards | [Time and random numbers](#time-and-random-numbers) |
 | read an environment variable, or save the settings of a user | [The environment and the user's directories](#the-environment-and-the-users-directories) |
 | read the options of a command line | [The command line](#the-command-line) |
-| see everything together in one program | [A whole tool](#a-complete-program) |
+| see everything together in one program | [A complete program](#a-complete-program) |
 
 Three rules apply in the whole chapter:
 

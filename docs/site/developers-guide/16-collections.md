@@ -23,7 +23,7 @@ Each section starts with a part "In short". It says what the feature is for, and
 | store values in a row, add values, sort them | [List](#list) |
 | find a value by a name or a number | [Map](#map) |
 | store each value only once | [Set](#set) |
-| go through all elements, or use `for` with your own type | [Walking a collection](#going-through-a-collection) |
+| go through all elements, or use `for` with your own type | [Going through a collection](#going-through-a-collection) |
 | use your own type as a key | [Hashing and its seed](#hashing-and-its-seed) |
 | compare two values, or put values in order | [Order and equality](#order-and-equality) |
 | compare the costs | [The cost of each operation](#the-cost-of-each-operation) |
@@ -516,7 +516,7 @@ b0:
 - The name in the first line belongs to the copy of the class for `int`. `$3c` and `$3e` stand for the brackets `<` and `>`, as [chapter 10]({{% relref "10-generics" %}}) explains.
 - The first `load` reads the number of elements at offset 16, and the second one reads the room at offset 24. The room is the number of elements that fit in the block. `icmp eq` compares the two. If they are equal, the block is full and the list must grow. If there is room, `push` makes no call for that.
 - The `store` writes the element into its slot.
-- `%v45` is the address at offset 32, where the count of changes is. The function adds one to this count. A loop over the list compares it, as "Walking a collection" explains.
+- `%v45` is the address at offset 32, where the count of changes is. The function adds one to this count. A loop over the list compares it, as "Going through a collection" explains.
 - The `memcpy` copies 64 bytes into the record of changes. They describe the place in the source where `push` was called. This is the `SourceLocation`, a hidden argument of `push`, and `%p2` is its address.
 
 Before the store, the function takes the whole block as a slice, `let slots = self.all();`. In a dev build the index is checked against the length of that slice. A release build has no such check, so you do not find one in the excerpt.

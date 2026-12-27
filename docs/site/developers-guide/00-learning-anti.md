@@ -428,7 +428,7 @@ What is new:
 
 Try: add a third rule that doubles the points. You do not need to change `play`.
 
-Read next: [Interfaces and dispatch]({{% relref "09-classes#interfaces" %}}). [Generics]({{% relref "10-generics" %}}) explains the other way to write code that works with many types.
+Read next: [Interfaces]({{% relref "09-classes#interfaces" %}}). [Generics]({{% relref "10-generics" %}}) explains the other way to write code that works with many types.
 
 ## Step 8. Saving and loading
 

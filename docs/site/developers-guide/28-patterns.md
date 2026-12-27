@@ -22,17 +22,17 @@ The costs mention two kinds of memory. The heap contains the memory that you res
 
 | You want to | Pattern |
 |---|---|
-| keep objects of different types in one list | [A list of several kinds](#a-list-with-objects-of-different-types) |
+| keep objects of different types in one list | [A list with objects of different types](#a-list-with-objects-of-different-types) |
 | store things inside other things, such as folders | [A tree with parents](#a-tree-with-parents) |
 | store things that can refer to each other in any way | [A graph by index](#a-graph-by-index) |
 | find an object by its name, and be able to remove it | [An index by name](#an-index-by-name) |
-| refer to an object that may be deleted in the meantime | [A number in place of a pointer](#using-a-number-instead-of-a-pointer) |
+| refer to an object that may be deleted in the meantime | [Using a number instead of a pointer](#using-a-number-instead-of-a-pointer) |
 | allow only certain steps, in a certain order | [A state machine](#a-state-machine) |
-| run code of the caller for each element | [A callback during the call](#passing-a-function-to-a-function) |
+| run code of the caller for each element | [Passing a function to a function](#passing-a-function-to-a-function) |
 | tell other parts of the program that something happened | [Events as values](#events-as-values) and [Listeners](#listeners) |
 | avoid computing the same result twice | [A cache](#a-cache) |
 | let the user undo a change | [Undo and redo](#undo-and-redo) |
-| read a formula or a small language | [A parser by descent](#a-parser-for-formulas) |
+| read a formula or a small language | [A parser for formulas](#a-parser-for-formulas) |
 | run a function when the user types its name | [A table of commands](#a-table-of-commands) |
 | read settings that have default values | [Settings of a user]({{% relref "14-files-time-system#settings-of-a-user" %}}) in chapter 14 |
 | pass many options to a function | [Options in a struct](#options-in-a-struct) |
@@ -40,7 +40,7 @@ The costs mention two kinds of memory. The heap contains the memory that you res
 | close or free something, even when an error occurs | [A resource that always closes](#a-resource-that-always-closes) |
 | build a text from parts | [Building a text](#building-a-text) |
 | calculate a total or make a list for each group | [Sort and group](#sort-and-group) |
-| use an object of a C library | [A handle of C](#an-object-of-a-c-library) |
+| use an object of a C library | [An object of a C library](#an-object-of-a-c-library) |
 | know which of your habits do not work in Anti | [Habits from other languages](#habits-from-other-languages) |
 
 This chapter often uses two words, own and borrow. An object owns a second object if it deletes that object when it is destroyed itself. An object borrows a second object if it only has a pointer to it, and other code deletes it. [Chapter 25]({{% relref "25-memory-model" %}}) explains both words from the beginning.
@@ -338,7 +338,7 @@ The function `stops` counts the stops between two stations. It first visits the 
 
 - When to use it: things refer to each other, and you cannot say which one owns which.
 - Cost: 8 bytes for each direction of a connection. Each step to a neighbour reads the list of stations once.
-- Avoid removing a station from the middle of the list. All stations after it would get another index, so the stored numbers would refer to the wrong stations. If things are often added and removed, use the pattern [A number in place of a pointer](#using-a-number-instead-of-a-pointer).
+- Avoid removing a station from the middle of the list. All stations after it would get another index, so the stored numbers would refer to the wrong stations. If things are often added and removed, use the pattern [Using a number instead of a pointer](#using-a-number-instead-of-a-pointer).
 
 ### An index by name
 
@@ -1880,6 +1880,6 @@ fn make(number: int) -> Bike
 }
 ```
 
-The standard library of Anti has nothing like `shared_ptr`, which counts how many pointers refer to an object. You will rarely need it if every object has one owner. In the pattern [A graph by index](#a-graph-by-index) the network is the owner. In [A number in place of a pointer](#using-a-number-instead-of-a-pointer) the world is the owner.
+The standard library of Anti has nothing like `shared_ptr`, which counts how many pointers refer to an object. You will rarely need it if every object has one owner. In the pattern [A graph by index](#a-graph-by-index) the network is the owner. In [Using a number instead of a pointer](#using-a-number-instead-of-a-pointer) the world is the owner.
 
 [Chapter 29]({{% relref "29-a-whole-program" %}}) uses several of these patterns in one program.

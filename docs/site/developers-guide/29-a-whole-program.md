@@ -23,7 +23,7 @@ It is best to read this chapter at your computer and to type the program yoursel
 |---|---|
 | [The idea](#the-idea) | what the program must do, written down before any code |
 | [A first version that works](#a-first-version-that-works) | one file that prints one number, and two problems in it |
-| [Money, with the tests first](#amounts-of-money-starting-with-the-tests) | a mistake that a test finds |
+| [Amounts of money, starting with the tests](#amounts-of-money-starting-with-the-tests) | a mistake that a test finds |
 | [Entries, and a memory mistake](#entries-and-a-memory-mistake) | which object owns the text of a file |
 | [Rules and the report](#rules-and-the-report) | the first version that does the whole job |
 | [The command line, and what users do wrong](#the-command-line-and-what-users-do-wrong) | options, error messages, and a mistake that the compiler finds |
