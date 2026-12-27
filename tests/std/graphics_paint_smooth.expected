@@ -1,0 +1,17 @@
+exit 0
+a circle: as when drawn directly true
+a circle of half alpha: as when drawn directly true
+slanted lines: as when drawn directly true
+straight edges: as when drawn directly true
+a text: as when drawn directly true
+an image of 61 by 30, cell 1 of 2: 30 by 30 from 30
+pixels in its unit: 30, height 1
+blue beside a cell at its size: 0
+blue beside a larger cell: 0
+blue beside a smaller cell: 0
+blue at the other edge of an image: 0
+cell 0: 255 0 0, 255 0 0
+cell 1: 0 0 255, 0 0 255
+cell 2: 255 255 255, 255 255 255
+cell 3: 0 0 0, 0 0 0
+a long image: 10000 pixels, 255 0

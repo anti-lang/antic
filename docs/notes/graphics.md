@@ -317,24 +317,41 @@ between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
   the window holds the number of the one that runs. One compare for each shape tells
   whether they agree. The canvas of a `paint` that ended is stale. The canvas around a
   `paint` that runs stops the program with a message of its own.
-- **Edges.** A render texture has one sample for each pixel, so `msaa` does not smooth
-  the edges of its shapes. The pixels of the image mix with their neighbours when it is
-  drawn turned or scaled, with `TEXTURE_FILTER_BILINEAR`, and one of a file shows the
-  nearest pixel. The edge does not mix with the opposite one, by
-  `TEXTURE_WRAP_CLAMP`. A part that reaches past the image takes
-  `TEXTURE_WRAP_REPEAT` for its draw, as an image of a file does.
+- **Edges.** A render texture has one sample for each pixel, so `msaa` does not reach
+  its shapes. In a window with `msaa` the image therefore holds 2 by 2 pixels for each
+  one that a program sees. `TEXTURE_FILTER_BILINEAR` gives their mean when the image is
+  drawn at its own size. The field `msaa` of the program decides, and not what
+  the window got, since raylib keeps the flag of a window before, T921. Where the display
+  does not take the doubled size, the image holds one pixel for each.
+  `TextureState.samples` holds the number, and `sprite`, `part`, `frame`, `c.pixel` and
+  `c.bounds` count without it.
+- **What stands beside a part.** The filter mixes a pixel at the edge of a part with the
+  one beside it. That one belongs to another cell or to the opposite edge. Under `msaa` a pixel at a
+  turned edge also reads the image outside the part. The shader `CLAMP_TO_PART` keeps
+  each place within the middles of the outermost pixels of the part. A part that reaches
+  past the image shows it again, as for an image of a file. The first `make` of a window
+  loads the shader, and the end of the window unloads it.
+- **Measured.** A circle 256 pixels wide was painted and drawn directly on a hidden
+  window with `msaa`. The two differ in 320 pixels, by 34 at most in a channel and by 27
+  on average. With one pixel for each they differed in 564, by 68 and 47. Lines at an
+  angle went from 169 and 85 to 62 and 27. Straight edges and a text on whole
+  pixels do not differ. A text whose pixels fall between those of the screen has soft
+  edges in the image and hard, uneven ones when it is drawn directly.
+- **Memory.** Colour and depth take 8 bytes for each pixel of the image, so 32 bytes for
+  each one that a program sees with `msaa`.
 - **Cost.** raylib sends the shapes that wait when the target or the blending changes.
   Each `paint` and each painted image that is drawn takes draw calls of its own.
-- **Blending of the program.** After a `paint` and after a painted image the blending is
-  the usual one. raylib does not tell which one a program set with `BeginBlendMode`, so
-  that one ends there.
+- **Blending and shader of the program.** raylib does not tell what a program set with
+  `BeginBlendMode` and `BeginShaderMode`. A `paint` ends the blending, and the drawing
+  of a painted image ends both.
 - **Failures.** raylib gives a render texture that the display refused as well, so
   `make` asks `rlFramebufferComplete`. The size in pixels is checked first, where it is
   no `int` yet.
 
 `std_graphics_paint_pixels` and `std_graphics_paint_points` compare shapes drawn
 through an image with the same shapes drawn directly, pixel by pixel.
-`std_graphics_paint_closed` closes the window inside a `paint`.
+`std_graphics_paint_smooth` measures the edges under `msaa` and looks for the colour of
+the neighbour of a cell. `std_graphics_paint_closed` closes the window inside a `paint`.
 
 ## Input
 

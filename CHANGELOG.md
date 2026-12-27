@@ -143,7 +143,8 @@ What is new:
   mirrored. `Texture.load_indexed` makes one index of the palette transparent
   and `Texture.load_keyed` one colour.
 - `Texture.make` gives an empty image, and `paint` draws into it with the functions of
-  a frame. The image is then drawn as any other. `graphics.painted()` gives a test the
+  a frame. The image is then drawn as any other, with smooth edges where the window has
+  `msaa`. `graphics.painted()` gives a test the
   calls that painted.
 - `json.write` and `json.read` take a struct as well as a class, each in one
   call.

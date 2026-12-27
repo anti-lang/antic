@@ -867,6 +867,10 @@ class WindowState
 	/// that the last one got.
 	pass: u32 = 0,
 	last_pass: u32 = 0,
+	/// The shader of `CLAMP_TO_PART`, once an image was made, and the place of
+	/// its `part`.
+	clamping: ?rl.Shader = none,
+	clamp_at: c.int = -1,
 	words: FrameText = FrameText { },
 	link: WindowLink = WindowLink { },
 
@@ -1020,8 +1024,8 @@ class WindowState
 		self.last_pass = next_pass(self.last_pass);
 		self.pass = self.last_pass;
 		image.pass = self.pass;
-		let camera = camera_of(size_of_image(image));
-		self.zoom = camera.zoom;
+		let shown = size_of_image(image);
+		self.zoom = math.min(shown.x, shown.y);
 		if self.record != none {
 			self.record = paints;
 			return outer;
@@ -1030,7 +1034,7 @@ class WindowState
 		// raylib draws the shapes that wait before it turns to the image.
 		rl.BeginTextureMode(target);
 		blend_to_paint();
-		rl.BeginMode2D(camera);
+		rl.BeginMode2D(camera_of(xy(image.image.width as f32, image.image.height as f32)));
 		return outer;
 	}
 
@@ -1157,6 +1161,9 @@ fn end_window(value: ?*byte)
 		flags_left = restored & MAXIMIZED & ~state.given;
 		rl.SetWindowOpacity(0.0);
 		clear_flags(CLEARED & ~own);
+		if let shader = state.clamping {
+			rl.UnloadShader(shader);
+		}
 		rl.CloseWindow();
 		// The end of `minimized` took `maximized` as well.
 		rl.SetConfigFlags((restored & own) as c.uint);
@@ -1623,13 +1630,8 @@ pub struct Canvas
 	pub fn texture(self, t: Texture, at: Vec2, width: f32, tint: Color)
 	{
 		let state = texture_on(t, self.window, "Canvas.texture");
-		let image = state.image;
-		let whole = rl.Rectangle {
-			x: 0.0,
-			y: 0.0,
-			width: image.width as f32,
-			height: image.height as f32,
-		};
+		let size = size_of_image(state);
+		let whole = rl.Rectangle { x: 0.0, y: 0.0, width: size.x, height: size.y };
 		self.draw("Canvas.texture", state, whole, at, width, tint);
 	}
 
@@ -1674,7 +1676,7 @@ pub struct Canvas
 			if shown {
 				let to = rl.Rectangle { x: at.x, y: at.y, width: width, height: height };
 				if image.target != none {
-					draw_painted(state, image.image, part, to, tint);
+					draw_painted(state, image, part, to, tint);
 				} else {
 					rl.DrawTexturePro(image.image, part, to, rl.Vector2 { x: 0.0, y: 0.0 },
 						0.0, raw(tint));
@@ -1685,43 +1687,56 @@ pub struct Canvas
 	}
 }
 
-/// Draw `part` of the image `image`, which the program painted, into `to`.
+/// The shader that draws a painted image: that of raylib, with each place in
+/// the image kept within the middles of the outermost pixels of the part.
+const CLAMP_TO_PART: str = "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nout vec4 finalColor;\nuniform sampler2D texture0;\nuniform vec4 colDiffuse;\nuniform vec4 part;\nvoid main()\n{\n\tvec2 at = clamp(fragTexCoord, part.xy, part.zw);\n\tfinalColor = texture(texture0, at)*colDiffuse*fragColor;\n}\n";
+
+/// Draw `part` of `image`, which the program painted, into `to`.
 ///
 /// DESIGN: a painted image holds its rows from the bottom up, as the window
 /// does, so the part is counted from the other side and turned over. Its
 /// colours are multiplied by their alpha, so the tint is as well, and the
 /// blending is that of `blend_to_paint`.
 ///
+/// DESIGN: the pixels of the image mix with their neighbours, and those beside
+/// a part are no neighbours of it: they belong to another cell or to the
+/// opposite edge. Under `msaa` a pixel at an edge that is turned also reads the
+/// image outside the part. No setting of a texture stops at a part, so a shader
+/// does.
+///
 /// PERF DECISION: raylib sends the shapes that wait at each change of the
-/// blending, so each painted image costs draw calls of its own. The blending
-/// goes back at once and not at the next shape, since a program may draw with
-/// `anti.raylib` in between.
-fn draw_painted(state: *WindowState, image: rl.Texture, part: rl.Rectangle, to: rl.Rectangle,
-	tint: Color)
+/// blending, so each painted image costs a draw call of its own. The shader
+/// changes at the same places and adds none. Both go back at once and not at
+/// the next shape, since a program may draw with `anti.raylib` in between.
+fn draw_painted(state: *WindowState, image: *TextureState, part: rl.Rectangle,
+	to: rl.Rectangle, tint: Color)
 {
-	let height = math.abs(part.height);
+	let k = image.samples as f32;
+	let w = image.image.width as f32;
+	let h = image.image.height as f32;
+	let wide = math.abs(part.width) * k;
+	let high = math.abs(part.height) * k;
 	let from = rl.Rectangle {
-		x: part.x,
-		y: image.height as f32 - part.y - height,
-		width: part.width,
-		height: -part.height,
+		x: part.x * k,
+		y: h - part.y * k - high,
+		width: part.width * k,
+		height: -part.height * k,
 	};
-	// Past the image the part shows it again, as for one of a file.
-	let past = part.x < 0.0 || part.y < 0.0 || part.x + math.abs(part.width) > image.width as f32
-		|| part.y + height > image.height as f32;
-	if past {
-		rl.SetTextureWrap(image, rl.TextureWrap.TEXTURE_WRAP_REPEAT as c.int);
-	}
 	rl.rlSetBlendMode(rl.BlendMode.BLEND_ALPHA_PREMULTIPLY as c.int);
-	rl.DrawTexturePro(image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
+	if let shader = state.clamping {
+		let within: [4]f32 = [(from.x + 0.5) / w, (from.y + 0.5) / h,
+			(from.x + wide - 0.5) / w, (from.y + high - 0.5) / h];
+		rl.SetShaderValue(shader, state.clamp_at, &within[0] as *byte,
+			rl.ShaderUniformDataType.SHADER_UNIFORM_VEC4 as c.int);
+		rl.BeginShaderMode(shader);
+	}
+	rl.DrawTexturePro(image.image, from, to, rl.Vector2 { x: 0.0, y: 0.0 }, 0.0,
 		raw(multiplied(tint)));
+	rl.EndShaderMode();
 	if state.image != none {
 		blend_to_paint();
 	} else {
 		rl.rlSetBlendMode(rl.BlendMode.BLEND_ALPHA as c.int);
-	}
-	if past {
-		rl.SetTextureWrap(image, rl.TextureWrap.TEXTURE_WRAP_CLAMP as c.int);
 	}
 }
 
@@ -1752,10 +1767,10 @@ fn at_rest(image: *TextureState, operation: str)
 	}
 }
 
-/// The size of `image` in pixels.
+/// The size of `image` in the pixels that a program sees.
 fn size_of_image(image: *TextureState) -> Vec2
 {
-	return xy(image.image.width as f32, image.image.height as f32);
+	return xy(image.width() as f32, image.height() as f32);
 }
 
 /// What a texture holds behind its handle.
@@ -1771,6 +1786,20 @@ struct TextureState
 	/// `paint` that one runs in.
 	pass: u32 = 0,
 	outer: ?*TextureState = none,
+	/// The pixels that it holds on each axis for one that a program sees.
+	samples: int = 1,
+
+	/// The width in the pixels that a program sees.
+	fn width(self) -> int
+	{
+		return self.image.width as int / self.samples;
+	}
+
+	/// The height in the pixels that a program sees.
+	fn height(self) -> int
+	{
+		return self.image.height as int / self.samples;
+	}
 }
 
 /// What a font holds behind its handle.
@@ -1872,10 +1901,14 @@ fn loading() -> *WindowState may fail
 }
 
 /// The handle of `image`, which was loaded for `window`, or of the image of
-/// `target` that the program paints.
-fn kept(window: *WindowState, image: rl.Texture, target: ?rl.RenderTexture = none) -> Texture
+/// `target` that the program paints, with `samples` pixels on each axis for
+/// one.
+fn kept(window: *WindowState, image: rl.Texture, target: ?rl.RenderTexture = none,
+	samples: int = 1) -> Texture
 {
-	let state = alloc TextureState { window: window.handle, image: image, target: target };
+	let state = alloc TextureState {
+		window: window.handle, image: image, target: target, samples: samples
+	};
 	let close: fn(?*byte) = end_texture;
 	return Texture { handle: textures.open(state as *byte, &close) };
 }
@@ -1906,13 +1939,18 @@ fn empty_target(window: *WindowState, width: c.int, height: c.int) -> ?rl.Render
 	if !complete {
 		return none;
 	}
+	if window.clamping == none {
+		let shader = rl.LoadShaderFromMemory(none, CLAMP_TO_PART.ptr);
+		window.clamping = shader;
+		window.clamp_at = rl.GetShaderLocation(shader, "part".ptr);
+	}
 	// DESIGN: an image of a file is drawn with the nearest pixel, which keeps
 	// pixel art sharp. A painted image holds round shapes and texts, whose edges
 	// would be jagged when it is turned or scaled, so its pixels are mixed with
-	// their neighbours. Drawn at its own size it looks the same either way. The
-	// pixels at its edge must not mix with those of the opposite edge.
+	// their neighbours. That also gives the mean of the 2 by 2 pixels that an
+	// image of a window with `msaa` has for one. `CLAMP_TO_PART` keeps the mix
+	// within a part.
 	rl.SetTextureFilter(target.texture, rl.TextureFilter.TEXTURE_FILTER_BILINEAR as c.int);
-	rl.SetTextureWrap(target.texture, rl.TextureWrap.TEXTURE_WRAP_CLAMP as c.int);
 	return target;
 }
 
@@ -1994,6 +2032,10 @@ pub struct Texture
 	/// Both are in units of the square of the window, also inside a `paint`.
 	/// The image has as many pixels as that part of the window has now, and one
 	/// at least on each axis. It keeps them when the window changes its size.
+	/// In a window with `msaa` it takes the memory of four times as many, which
+	/// smooth the edges of its shapes. `sprite`, `part` and `frame` count
+	/// without them.
+	///
 	/// The window must be open. It fails for a size that is not above 0.0, and
 	/// for one that the display does not take.
 	pub fn make(width: f32, height: f32) -> Texture may fail
@@ -2010,9 +2052,25 @@ pub struct Texture
 		let w = math.max(math.round(width * unit), 1.0);
 		let h = math.max(math.round(height * unit), 1.0);
 		let made: ?rl.RenderTexture = none;
+		let samples = 1;
 		if w as f64 * h as f64 <= MOST_PIXELS as f64 {
 			if window.record == none {
-				made = empty_target(window, w as c.int, h as c.int);
+				// DESIGN: a render texture of raylib has one sample for a pixel,
+				// so `msaa` does not reach the shapes in it. The image holds 2 by
+				// 2 pixels for each one instead, and drawn at its own size it
+				// shows their mean. What the program asked for decides, since
+				// raylib keeps `msaa` of a window before, T921 of
+				// docs/audit/tests-findings.md. Where the display does not take
+				// as many, the edges are not smooth and the image works.
+				let smooth = (window.flags & rl.ConfigFlags.FLAG_MSAA_4X_HINT as u32) != 0;
+				if smooth && 4.0 * w as f64 * h as f64 <= MOST_PIXELS as f64 {
+					samples = 2;
+					made = empty_target(window, 2 * w as c.int, 2 * h as c.int);
+				}
+				if made == none {
+					samples = 1;
+					made = empty_target(window, w as c.int, h as c.int);
+				}
 			} else {
 				let image = SQUARE;
 				image.width = w as c.int;
@@ -2026,7 +2084,7 @@ pub struct Texture
 		let target = made else {
 			fail f"an image of {width} by {height} is too large for the display";
 		};
-		let t = kept(window, target.texture, target);
+		let t = kept(window, target.texture, target, samples);
 		if window.record == none {
 			// The display gives memory that holds anything.
 			let outer = window.turn_to(texture_on(t, window.handle, "Texture.make"), target);
@@ -2073,7 +2131,7 @@ pub struct Texture
 	pub fn sprite(self) -> Sprite
 	{
 		let state = textures.get(self.handle, "Texture.sprite") as *TextureState;
-		return self.part(0, 0, state.image.width as int, state.image.height as int);
+		return self.part(0, 0, state.width(), state.height());
 	}
 
 	/// The part of the image from the pixel `x`, `y`, `width` by `height`
@@ -2101,8 +2159,8 @@ pub struct Texture
 		}
 		// A cell holds one pixel or more, so the square of a recorder has square
 		// cells.
-		let width = state.image.width as int / columns;
-		let height = state.image.height as int / rows;
+		let width = state.width() / columns;
+		let height = state.height() / rows;
 		if width == 0 { width = 1; }
 		if height == 0 { height = 1; }
 		return self.part(i % columns * width, i / columns * height, width, height);

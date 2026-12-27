@@ -1320,6 +1320,11 @@ if(ANTIC_HOST_OS STREQUAL "macos")
             TIMEOUT ${antic_window_limit}
             WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-paint-${scale}")
     endforeach()
+    # The smooth edges of a painted image, and what stands beside a part.
+    antic_program_test(std_graphics_paint_smooth
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_smooth.anti"
+        TIMEOUT ${antic_window_limit}
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     antic_program_test(std_graphics_paint_closed
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_paint_closed.anti"
         TIMEOUT ${antic_window_limit}

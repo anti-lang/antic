@@ -1,0 +1,238 @@
+//! Images that a program paints in a window with `msaa`, on a hidden window of
+//! raylib, which the suite opens on the screen of the Mac alone. Each shape is
+//! drawn through an image and directly beside it. The program finds the largest
+//! difference of a channel, and the mean one over the pixels that differ. It
+//! compares both with a limit, which an image without smooth edges exceeds. It
+//! then turns and enlarges a part, which shows nothing of what stands beside
+//! it. The argument `numbers` prints what it measured.
+// [LIB-36]
+import anti.c;
+import anti.graphics.{Canvas, Color, Rect, Texture, Vec2, WHITE, xy};
+import anti.io;
+import anti.lang;
+import anti.math;
+import anti.raylib as rl;
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+const SIDE: f32 = 0.25;
+const RED: Color = Color { r: 255, g: 0, b: 0, a: 255 };
+const BLUE: Color = Color { r: 0, g: 0, b: 255, a: 255 };
+
+fn part(x: f32, y: f32, width: f32, height: f32) -> Rect
+{
+	return Rect { x: x, y: y, width: width, height: height };
+}
+
+fn circle(c: Canvas)
+{
+	c.circle(xy(0.5, 0.5), 0.4, graphics.PINK);
+}
+
+fn half_circle(c: Canvas)
+{
+	let maroon = graphics.MAROON;
+	c.circle(xy(0.5, 0.5), 0.4, maroon.fade(0.5));
+}
+
+// Edges that stand on whole pixels.
+fn straight(c: Canvas)
+{
+	c.rect(part(0.1, 0.1, 0.5, 0.5), graphics.MAROON);
+	c.rect(part(0.4, 0.4, 0.5, 0.5), graphics.LIME);
+	c.rect_lines(part(0.0, 0.0, 1.0, 1.0), c.pixel, graphics.BLACK);
+	c.line(xy(0.0, 0.85), xy(1.0, 0.85), 2.0 * c.pixel, graphics.BLACK);
+}
+
+// The default font, whose characters are 10 pixels high, at 40 pixels.
+fn text(c: Canvas)
+{
+	c.text(xy(0.0, 0.1), 40.0 * c.pixel, "Score 42", graphics.BLACK);
+}
+
+// The same at a size at which its pixels fall between those of the screen.
+fn odd_text(c: Canvas)
+{
+	c.text(xy(0.0, 0.1), 47.0 * c.pixel, "Score 42", graphics.BLACK);
+}
+
+fn slanted(c: Canvas)
+{
+	c.line(xy(0.1, 0.2), xy(0.9, 0.6), 4.0 * c.pixel, graphics.BLACK);
+	c.triangle(xy(0.1, 0.9), xy(0.5, 0.4), xy(0.8, 0.95), graphics.VIOLET);
+}
+
+fn colour(screen: rl.Image, f: Canvas, at: Vec2, x: int, y: int) -> rl.Color
+{
+	let left = math.round((at.x - f.bounds.x) / f.pixel) as int;
+	let top = math.round((at.y - f.bounds.y) / f.pixel) as int;
+	return rl.GetImageColor(screen, (left + x) as c.int, (top + y) as c.int);
+}
+
+fn apart(a: c.uchar, b: c.uchar) -> int
+{
+	let d = a as int - b as int;
+	if d < 0 {
+		return -d;
+	}
+	return d;
+}
+
+struct Difference
+{
+	most: int = 0,
+	total: int = 0,
+	pixels: int = 0,
+}
+
+// Draw `shape` through an image at the left and directly at the right. The mean
+// is over the pixels in which the two differ.
+fn measure(f: Canvas, what: str, numbers: bool, most: int, mean: int, shape: fn(Canvas))
+{
+	f.clear(graphics.RAYWHITE);
+	let t = Texture.make(SIDE, SIDE) catch fatal;
+	t.paint(shape);
+	f.texture(t, xy(0.0, 0.0), SIDE, WHITE);
+	shape(f.move(0.5, 0.0).scale(SIDE));
+	rl.rlDrawRenderBatchActive();
+	let screen = rl.LoadImageFromScreen();
+	let d = Difference { };
+	let side = t.sprite().width;
+	for y in 0..side {
+		for x in 0..side {
+			let p = colour(screen, f, xy(0.0, 0.0), x, y);
+			let q = colour(screen, f, xy(0.5, 0.0), x, y);
+			let largest = apart(p.r, q.r);
+			if apart(p.g, q.g) > largest { largest = apart(p.g, q.g); }
+			if apart(p.b, q.b) > largest { largest = apart(p.b, q.b); }
+			if largest > 0 {
+				d.total += largest;
+				d.pixels += 1;
+			}
+			if largest > d.most { d.most = largest; }
+		}
+	}
+	let average = 0.0;
+	if d.pixels > 0 {
+		average = d.total as f64 / d.pixels as f64;
+	}
+	if numbers {
+		line(f"{what}: most {d.most}, mean {average:.1f} over {d.pixels} pixels");
+	} else {
+		line(f"{what}: as when drawn directly {d.most <= most && average <= mean as f64}");
+	}
+	rl.UnloadImage(screen);
+	t.unload();
+}
+
+// Count the pixels with blue in `s`, drawn `width` wide and turned by `degrees`,
+// in the first `share` of its width. Its place is no whole pixel.
+fn blue(f: Canvas, s: graphics.Sprite, width: f32, degrees: f32, share: f32) -> int
+{
+	f.clear(graphics.BLACK);
+	let at = xy(0.5 + 0.3 * f.pixel, 0.3 + 0.4 * f.pixel);
+	f.move(at.x, at.y).turn(degrees).sprite(s, xy(0.0, 0.0), width, WHITE);
+	rl.rlDrawRenderBatchActive();
+	let screen = rl.LoadImageFromScreen();
+	let cs = math.cos(degrees * math.DEG2RAD);
+	let sn = math.sin(degrees * math.DEG2RAD);
+	let found = 0;
+	for y in 0..screen.height as int {
+		for x in 0..screen.width as int {
+			let dx = f.bounds.x + (x as f32 + 0.5) * f.pixel - at.x;
+			let dy = f.bounds.y + (y as f32 + 0.5) * f.pixel - at.y;
+			if dx * cs + dy * sn < share * width
+				&& rl.GetImageColor(screen, x as c.int, y as c.int).b as int > 2 {
+				found += 1;
+			}
+		}
+	}
+	rl.UnloadImage(screen);
+	return found;
+}
+
+fn main(args: []str) -> int
+{
+	// raylib writes its log to the standard output.
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_FATAL as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let numbers = args.len > 1 && args[1] == "numbers";
+	let w = graphics.Window { width: 800, height: 640 };
+	w.start("Smooth") catch fatal;
+	for f in w.frames() {
+		measure(f, "a circle", numbers, 48, 32, circle);
+		measure(f, "a circle of half alpha", numbers, 36, 20, half_circle);
+		measure(f, "slanted lines", numbers, 80, 40, slanted);
+		measure(f, "straight edges", numbers, 0, 0, straight);
+		measure(f, "a text", numbers, 0, 0, text);
+		if numbers {
+			measure(f, "a text between the pixels", numbers, 0, 0, odd_text);
+		}
+		// What a program sees counts one pixel for the 2 by 2 of the image.
+		let odd = Texture.make(61.0 * f.pixel, 30.0 * f.pixel) catch fatal;
+		let whole = odd.sprite();
+		let second = odd.frame(1, 2, 1);
+		line(f"an image of {whole.width} by {whole.height}, cell 1 of 2: {second.width} by {second.height} from {second.x}");
+		odd.paint(fn(c) {
+			line(f"pixels in its unit: {math.round(1.0 / c.pixel)}, height {c.bounds.height}");
+		});
+		odd.unload();
+		// A red cell beside a blue one, 30 pixels wide each.
+		let sheet = Texture.make(60.0 * f.pixel, 30.0 * f.pixel) catch fatal;
+		sheet.paint(fn(c) {
+			c.clear(BLUE);
+			c.rect(part(-0.5, 0.0, 1.0, 1.0), RED);
+		});
+		let cell = sheet.frame(0, 2, 1);
+		let turned = 0;
+		for i in 0..12 {
+			turned += blue(f, cell, 30.0 * f.pixel, i as f32 * 7.0, 2.0);
+		}
+		line(f"blue beside a cell at its size: {turned}");
+		line(f"blue beside a larger cell: {blue(f, cell, 0.31, 0.0, 2.0) + blue(f, cell, 0.31, 33.0, 2.0)}");
+		line(f"blue beside a smaller cell: {blue(f, cell, 0.013, 0.0, 2.0) + blue(f, cell, 0.013, 33.0, 2.0)}");
+		line(f"blue at the other edge of an image: {blue(f, sheet.sprite(), 0.31, 0.0, 0.4) + blue(f, sheet.sprite(), 0.31, 33.0, 0.4)}");
+		sheet.unload();
+		// The four cells of an image whose quarters are red, blue, white and black.
+		let four = Texture.make(40.0 * f.pixel, 40.0 * f.pixel) catch fatal;
+		four.paint(fn(c) {
+			c.clear(graphics.BLACK);
+			c.rect(part(0.0, 0.0, 0.5, 0.5), RED);
+			c.rect(part(0.5, 0.0, 0.5, 0.5), BLUE);
+			c.rect(part(0.0, 0.5, 0.5, 0.5), WHITE);
+		});
+		f.clear(graphics.GOLD);
+		for i in 0..4 {
+			f.sprite(four.frame(i, 2, 2), xy(0.1 * i as f32, 0.0), 20.0 * f.pixel, WHITE);
+		}
+		rl.rlDrawRenderBatchActive();
+		let cells = rl.LoadImageFromScreen();
+		for i in 0..4 {
+			let first = colour(cells, f, xy(0.1 * i as f32, 0.0), 0, 0);
+			let last = colour(cells, f, xy(0.1 * i as f32, 0.0), 19, 19);
+			line(f"cell {i}: {first.r as int} {first.g as int} {first.b as int}, {last.r as int} {last.g as int} {last.b as int}");
+		}
+		rl.UnloadImage(cells);
+		four.unload();
+		// A size of which the display takes the pixels and not twice as many.
+		let long = Texture.make(10000.0 * f.pixel, 4.0 * f.pixel) catch fatal;
+		long.paint(fn(c) {
+			c.clear(RED);
+		});
+		f.sprite(long.part(9990, 0, 10, 4), xy(0.0, 0.0), 10.0 * f.pixel, WHITE);
+		rl.rlDrawRenderBatchActive();
+		let screen = rl.LoadImageFromScreen();
+		let end = colour(screen, f, xy(0.0, 0.0), 9, 3);
+		line(f"a long image: {long.sprite().width} pixels, {end.r as int} {end.b as int}");
+		if numbers {
+			rl.ExportImage(screen, "smooth.png".ptr);
+		}
+		rl.UnloadImage(screen);
+		break;
+	}
+	return 0;
+}

@@ -1881,8 +1881,13 @@ each, until Eddie reviews them.
   `count` keep their meaning, and a test that paints one image needs no more.
 - `[provisional]` `LIB-36`: a painted image mixes its pixels when it is turned or scaled, and
   an image of a file shows the nearest one. Reason: it holds round shapes and texts,
-  whose edges would be jagged. `msaa` does not reach its edges, since raylib makes no
-  image with more than one sample for each pixel.
+  whose edges would be jagged. The mix ends at the edge of the part that is drawn, so a
+  cell shows nothing of the one beside it.
+- `[provisional]` `LIB-36`: in a window whose field `msaa` is on, a painted image holds 2 by 2
+  pixels for each one, and takes four times the memory. Where the display does not take
+  as many it holds one, and its edges are not smooth. Reason: `msaa` is on by default,
+  and raylib makes no image with more than one sample for each pixel, so a painted circle
+  stood jagged beside a smooth one.
 - `[provisional]` `LIB-36`: `paint` works inside the `paint` of another image. An image that is
   being painted is neither painted, drawn nor unloaded, also where another `paint` runs
   in between, and no frame starts. The canvas around a `paint` waits for its end.
