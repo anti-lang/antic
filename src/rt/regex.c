@@ -107,20 +107,58 @@ static int may_be_extended(const unsigned char *bytes, int64_t length)
     return 0;
 }
 
-/* Whether one of the letters signs may stand at the place at, as PCRE2 reads
-   the pattern on from there. A `(?#`, a `\Q` and an `\E` count as a sign, since
-   one may stand behind them. With the flag `x` on, extended, blanks may stand
-   before the sign, and a `#` or a blank outside ASCII counts as one. Without
-   the flag each of these is text. */
+/* Whether the word stands in the pattern at the place at. */
+static int stands_at(const unsigned char *bytes, int64_t length, int64_t at,
+                     const char *word)
+{
+    size_t size = strlen(word);
+
+    return (uint64_t)(length - at) >= size &&
+           memcmp(bytes + at, word, size) == 0;
+}
+
+/* The place of the first byte at or after at that PCRE2 does not leave out
+   before it looks for a repeat or its `+`. parse_regex leaves out a comment
+   `(?#c)`, which ends at the first `)`, an `\E` alone and an empty `\Q\E`. With
+   the flag `x` on, extended, it leaves out blanks as well. A `\Q` before
+   anything else starts text, and no sign stands there. */
+static int64_t past_nothing(const unsigned char *bytes, int64_t length,
+                            int64_t at, int extended)
+{
+    while (at < length) {
+        if (extended &&
+            (bytes[at] == ' ' || (bytes[at] >= '\t' && bytes[at] <= '\r'))) {
+            at++;
+        } else if (stands_at(bytes, length, at, "\\E")) {
+            at += 2;
+        } else if (stands_at(bytes, length, at, "\\Q\\E")) {
+            at += 4;
+        } else if (stands_at(bytes, length, at, "(?#")) {
+            const unsigned char *end =
+                memchr(bytes + at, ')', (size_t)(length - at));
+
+            if (end == NULL) {
+                return length;
+            }
+            at = end + 1 - bytes;
+        } else {
+            break;
+        }
+    }
+    return at;
+}
+
+/* Whether one of the letters signs may stand at the place at, behind what
+   past_nothing leaves out. With the flag `x` on, extended, a `#` or a blank
+   outside ASCII counts as a sign, since one may stand behind it. The setting of
+   the line ends says where a comment after `#` ends. Without the flag each of
+   these is text. */
 static int sign_follows(const unsigned char *bytes, int64_t length, int64_t at,
                         const char *signs, int extended)
 {
     unsigned char next;
 
-    while (extended && at < length &&
-           (bytes[at] == ' ' || (bytes[at] >= '\t' && bytes[at] <= '\r'))) {
-        at++;
-    }
+    at = past_nothing(bytes, length, at, extended);
     if (at == length || bytes[at] == '\0') {
         return 0;
     }
@@ -129,25 +167,18 @@ static int sign_follows(const unsigned char *bytes, int64_t length, int64_t at,
                      (bytes[at] == 0xe2 && next == 0x80))) {
         return 1;
     }
-    if (bytes[at] == '(') {
-        return next == '?' && at + 2 < length && bytes[at + 2] == '#';
-    }
-    if (bytes[at] == '\\') {
-        return next == 'Q' || next == 'E';
-    }
     return strchr(signs, bytes[at]) != NULL;
 }
 
-/* Whether a `+` may follow one of the letters repeats, the last ones of a
-   repeat, which makes it possessive. */
-static int repeats_possessively(const unsigned char *bytes, int64_t length,
-                                const char *repeats)
+/* Whether a `+` may follow a `?` or a `}`, the last letters of a repeat, which
+   makes it possessive. */
+static int repeats_possessively(const unsigned char *bytes, int64_t length)
 {
     int extended = may_be_extended(bytes, length);
     int64_t i;
 
     for (i = 0; i < length; i++) {
-        if (bytes[i] != '\0' && strchr(repeats, bytes[i]) != NULL &&
+        if ((bytes[i] == '?' || bytes[i] == '}') &&
             sign_follows(bytes, length, i + 1, "+", extended)) {
             return 1;
         }
@@ -182,15 +213,41 @@ static int repeats_zero_times(const unsigned char *bytes, int64_t length)
     return 0;
 }
 
-/* Whether a repeat may follow a `)`. */
-static int repeats_group(const unsigned char *bytes, int64_t length)
+/* Whether a group may repeat zero times or possessively. The repeat of a group
+   stands right behind its `)`, and the `+` of a possessive one right behind the
+   repeat, with nothing between but what past_nothing leaves out. A `)` in a
+   class or in quoted text is none of a group and costs time at most. */
+static int group_is_lost(const unsigned char *bytes, int64_t length)
 {
     int extended = may_be_extended(bytes, length);
     int64_t i;
 
     for (i = 0; i < length; i++) {
-        if (bytes[i] == ')' &&
-            sign_follows(bytes, length, i + 1, "?*+{", extended)) {
+        int64_t at = i + 1;
+
+        if (bytes[i] != ')') {
+            continue;
+        }
+        at = past_nothing(bytes, length, at, extended);
+        if (sign_follows(bytes, length, at, "", extended)) {
+            return 1;
+        }
+        if (at < length && bytes[at] == '{') {
+            const unsigned char *end =
+                memchr(bytes + at, '}', (size_t)(length - at));
+
+            if (end == NULL) {
+                continue;
+            }
+            if (repeats_zero_times(bytes + at, end + 1 - (bytes + at))) {
+                return 1;
+            }
+            at = end - bytes;
+        } else if (at == length || (bytes[at] != '?' && bytes[at] != '*' &&
+                                    bytes[at] != '+')) {
+            continue;
+        }
+        if (sign_follows(bytes, length, at + 1, "+", extended)) {
             return 1;
         }
     }
@@ -302,7 +359,7 @@ static uint32_t possess_option(const unsigned char *bytes, int64_t length)
     static const char *const FORMS[] = {
         "(?>", "(*a", "(*s", "(*NUL", "\\R", "\\p", "\\P",
     };
-    int lost = repeats_possessively(bytes, length, "?}") ||
+    int lost = repeats_possessively(bytes, length) ||
                (holds(bytes, length, "\\S") && (holds(bytes, length, "\\h") ||
                                                 holds(bytes, length, "\\v"))) ||
                (holds(bytes, length, "(*UCP") && holds(bytes, length, "\\w"));
@@ -328,7 +385,8 @@ static uint32_t possess_option(const unsigned char *bytes, int64_t length)
      bytes.
    - a group that repeats zero times. PCRE2 skips its first alternative alone
      and takes a `.*` in the second one for the start of the pattern.
-     Both ask for a repeat behind a `)`. In 10.50 compile_branch puts
+     Both stand right behind the `)` of the group, since parse_regex takes a
+     repeat for the item before it alone. In 10.50 compile_branch puts
      OP_SKIPZERO before a group and leaves any other item out, so what follows
      one starts the pattern. A possessive item that is no group, as the `\w++`
      of `.*\w++ \d`, holds no `.*`. The one before it still reaches each place
@@ -342,9 +400,7 @@ static uint32_t possess_option(const unsigned char *bytes, int64_t length)
 static uint32_t line_option(const unsigned char *bytes, int64_t length)
 {
     return holds_verb(bytes, length) ||
-                   (repeats_group(bytes, length) &&
-                    (repeats_possessively(bytes, length, "?}*+") ||
-                     repeats_zero_times(bytes, length))) ||
+                   group_is_lost(bytes, length) ||
                    asks_lookaround(bytes, length)
                ? PCRE2_NO_DOTSTAR_ANCHOR
                : 0;
