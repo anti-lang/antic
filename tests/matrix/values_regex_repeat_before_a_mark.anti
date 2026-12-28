@@ -1,0 +1,23 @@
+//! With `(*UCP)` a `\w` takes a combining mark and U+203F as well, so `\w+`
+//! gives one back to what follows. PCRE2 takes that away as a speed-up, and the
+//! runtime turns it off. perl gives the same matches [R-3] [R-4].
+
+import anti.io;
+
+fn show(name: str, r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println(f"{name}: none");
+		return;
+	};
+	io.println(f"{name}: {m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show("mark", re"(*UCP)\w+\x{301}", "e\u{301}");
+	show("mark in a class", re"(*UCP)\w+[\x{301}]", "e\u{301}");
+	show("connector", re"(*UCP)\w+\x{203f}", "e\u{203f}");
+	show("mark before", re"(*UCP)\x{301}*\w", "\u{301}");
+	return 0;
+}

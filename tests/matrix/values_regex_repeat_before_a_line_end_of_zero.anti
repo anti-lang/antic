@@ -1,0 +1,26 @@
+//! With the setting `(*NUL)` a zero byte ends a line, and `(?m)$` holds before
+//! it. A repeat that takes zero bytes gives one back there. PCRE2 takes that
+//! away as a speed-up, and the runtime turns it off [R-4].
+
+import anti.io;
+import anti.text;
+
+fn show(name: str, r: *Regex, bytes: []byte)
+{
+	let b = text.Builder { };
+	b.write(bytes);
+	let m = r.find(b.text()) else {
+		io.println(f"{name}: none");
+		return;
+	};
+	io.println(f"{name}: {m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	let line: [3]byte = [0x61, 0x00, 0x0a];
+	let zeros: [3]byte = [0x00, 0x00, 0x61];
+	show("no blank", re"(*NUL)(?m)\S+$", line[0..3]);
+	show("zero", re"(*NUL)(?m)\x00+$", zeros[0..3]);
+	return 0;
+}

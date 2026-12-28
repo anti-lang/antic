@@ -1661,8 +1661,9 @@ each, until Eddie reviews them.
   takes much code for two rare verbs, so most warnings are needless.
 - `[provisional]` `R-4`: a pattern compiles without the speed-up of PCRE2 that makes a
   repeat possessive when it holds one of these: `(?>...)`, a `?+` or `{n,m}+`, a scan of a
-  substring, a script run, `\R`, `\p`, `\P`, or `\S` together with `\h` or `\v`.
-  Reason: the speed-up loses matches there, T1703, and PCRE2 is not
+  substring, a script run, `(*NUL)`, `\R`, `\p`, `\P`, `\S` together with `\h` or `\v`, or
+  `(*UCP)` together with `\w`.
+  Reason: the speed-up loses matches there, T1703, T1753 and T1754, and PCRE2 is not
   patched. Without it a walk over a log file takes 1.0 to 3.4 times as long, so every other
   pattern keeps it. The runtime looks for the letters, so quoted text may cost a pattern
   the speed-up.

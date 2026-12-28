@@ -73,7 +73,7 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   which they lose a match. Both compiles of the runtime use it, and the check of a literal
   calls the first. The second compile of `src/antic/pattern.c` searches nothing and needs no
   option.
-- `possess_option` sets `PCRE2_NO_AUTO_POSSESS`, T1703. The list of
+- `possess_option` sets `PCRE2_NO_AUTO_POSSESS`, T1703, T1753 and T1754. The list of
   constructs comes from the source of PCRE2 that makes repeats possessive, with its table of
   pairs. 10.50 mended two of them. A repeat at the end of a pattern that calls itself is no
   longer possessive, so `(?R)` left the list. Two different `\P` are no longer apart, but
@@ -82,7 +82,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `is_anchored` and `is_startline` of `pcre2_compile.c`.
 - A new release of PCRE2 needs the random run of `options_of` again, against a compile with
   both options always set. Its texts must mix scripts, since a script run loses its match in
-  no other.
+  no other, and hold zero bytes and marks. For 10.50 a run of 183 million
+  random patterns, each over ten texts, gave no difference. Two more of 9 and 7 million held
+  line ends with zero bytes, and marks under `(*UCP)`. They gave none either, where the lists
+  of 10.48 gave 160 and 156.
 - `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
   walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit

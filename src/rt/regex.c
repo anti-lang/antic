@@ -108,14 +108,19 @@ static int repeats_possessively(const unsigned char *bytes, int64_t length)
 
 /* DESIGN: PCRE2 makes a repeat possessive when it finds that what follows
    cannot start with what the repeat gives back. It finds that wrongly in some
-   patterns and loses a match, T1703 of docs/audit/tests-findings.md. A pattern
-   with one of these therefore compiles without the speed-up:
+   patterns and loses a match, T1703, T1753 and T1754 of
+   docs/audit/tests-findings.md. A pattern with one of these therefore compiles
+   without the speed-up:
    - an atomic group, also the one PCRE2 writes for a group with `?+` or
      `{n,m}+`. A repeat before it is compared with the group alone.
    - a scan of a substring, whose groups a later `\2` compares.
    - a script run, `(*sr:.a?)`, which may have to give back its last character.
    - `\R` after `.`, `\h` or `\v` after `\S`, and two properties, which PCRE2
      takes for sets without a common character.
+   - `\w` under `(*UCP)`, which takes a mark such as U+0301 or a connector such
+     as U+203F. The speed-up counts neither as a letter of a word.
+   - the setting `(*NUL)`. The speed-up counts the newlines of the others alone as
+     what a `$` may stand before.
    PERF DECISION: not for every pattern. Without the speed-up a walk over a log
    file took 1.0 to 3.4 times as long, `[^ ]+ \d+` 58 ms for 17 and `\w+\s*:` 36
    ms for 17. The check looks for letters, so quoted text and an escaped `\`
@@ -123,11 +128,12 @@ static int repeats_possessively(const unsigned char *bytes, int64_t length)
 static uint32_t possess_option(const unsigned char *bytes, int64_t length)
 {
     static const char *const FORMS[] = {
-        "(?>", "(*a", "(*s", "\\R", "\\p", "\\P",
+        "(?>", "(*a", "(*s", "(*NUL", "\\R", "\\p", "\\P",
     };
     int lost = repeats_possessively(bytes, length) ||
                (holds(bytes, length, "\\S") && (holds(bytes, length, "\\h") ||
-                                                holds(bytes, length, "\\v")));
+                                                holds(bytes, length, "\\v"))) ||
+               (holds(bytes, length, "(*UCP") && holds(bytes, length, "\\w"));
     size_t i;
 
     for (i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
