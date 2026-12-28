@@ -1,8 +1,8 @@
 //! The warning `pattern-verb` comes for a verb with a group beside it and not
 //! for their letters. Quoted text, a class, a comment, an escape and the name
 //! of a verb hold none. Neither does a pattern with a verb alone, or one with a
-//! lookaround, a repeat or a call that cannot take the verb. A release build
-//! refuses a warning, so this program shows that none comes [B-5] [R-1].
+//! lookaround, a repeat, a call or a `.*` that cannot take the verb. A release
+//! build refuses a warning, so this program shows that none comes [B-5] [R-1].
 
 import anti.io;
 
@@ -48,6 +48,13 @@ fn main() -> int
 	show("accept and a call", re"(b(*ACCEPT)c)(?1)", "bb");
 	show("alternatives without a repeat", re"(?:ab|a)(*THEN)c", "abc");
 	show("anchored star", re"^.*(*THEN)b|c", "cb");
+	show("star at the start", re".*?(*THEN)b|.*c", "xbaa");
+	show("star at the start of the text", re"(?s)(?:.*?(*THEN)b)", "xb");
+	show("groups given back", re"(?1(1))(b(*ACCEPT))", "bb");
+	show("groups given back by name", re"(?P>n(<n>))(?<n>b(*ACCEPT))", "bb");
+	show("called ahead", re"(?!(a(*ACCEPT)b))?(?!(?1)c)b", "acb");
+	show("called behind", re"(*nlb:(?<n>a(*ACCEPT)b))?(*nlb:(?&n)c)b", "ab");
+	show("called in a condition", re"(?!(a(*ACCEPT)b))?(?(?=\g'1'c)a|x)", "ac");
 	show("bar in a class", re"(?:a(*THEN)[|])+", "a|a|");
 	show("bar escaped", re"(?:a(*THEN)\|)+", "a|a|");
 	show("bar in a comment", re"(?:a(*THEN)(?#|))+", "aa");

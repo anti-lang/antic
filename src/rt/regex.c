@@ -40,12 +40,13 @@ static void compile_failed(int error, int64_t length)
 }
 
 /* DESIGN: a pattern whose newline is `(*ANY)` or `(*ANYCRLF)` is refused, by
-   R-1 of docs/v2-spec.md. PCRE2 then reads the character beside a place at its
-   full length, also where a bad byte cuts it. In a text with bad UTF-8 it so
-   reads outside the text and may take a cut character for a newline. The other
-   newlines are compared byte by byte inside the text. PCRE2 says which newline
-   the pattern has, so the same letters in the middle of a pattern are text.
-   The settings stand at its start, so the first of that name is the setting.
+   R-1 of docs/v2-spec.md. PCRE2 10.48 read outside a text with bad UTF-8 for
+   them. 10.50 looks at no byte before the place where the search of such a text
+   starts, so a `(?m)^` misses the start of a line there, its issue 1209. The
+   other newlines are compared byte by byte inside the text, and neither fault
+   shows with them. PCRE2 says which newline the pattern has, so the same letters
+   in the middle of a pattern are text. The settings stand at its start, so the
+   first of that name is the setting.
    Gives the number of the refusal, or 0. */
 static int32_t refused_newline(const pcre2_code *compiled,
                                const unsigned char *bytes, int64_t *offset)
@@ -81,41 +82,274 @@ static int holds(const unsigned char *bytes, int64_t length, const char *part)
     return 0;
 }
 
-/* Whether a `?` or a `}` has a `+` behind it, which makes a repeat possessive.
-   Blanks, comments, `\Q` and `\E` may stand between the two. A comment or a
-   blank outside ASCII counts as a `+`. */
-static int repeats_possessively(const unsigned char *bytes, int64_t length)
+/* Whether the pattern may switch the flag `x` on, as `(?x)`, `(?^xx)` or
+   `(?i-m:` with an `x` among the letters. A `(?-x)` counts as well. */
+static int may_be_extended(const unsigned char *bytes, int64_t length)
 {
     int64_t i;
-    int behind = 0;
 
-    for (i = 0; i < length; i++) {
-        unsigned char c = bytes[i];
+    for (i = 0; i + 1 < length; i++) {
+        int64_t at = i + 2;
 
-        if (behind && (c == '+' || c == '#' || c == 0xc2 || c == 0xe2 ||
-                       (c == '(' && i + 2 < length && bytes[i + 1] == '?' &&
-                        bytes[i + 2] == '#') ||
-                       (c == '\\' && i + 1 < length &&
-                        (bytes[i + 1] == 'Q' || bytes[i + 1] == 'E')))) {
-            return 1;
+        if (bytes[i] != '(' || bytes[i + 1] != '?') {
+            continue;
         }
-        behind = c == '?' || c == '}' ||
-                 (behind && (c == ' ' || (c >= '\t' && c <= '\r')));
+        while (at < length &&
+               (bytes[at] == '^' || bytes[at] == '-' ||
+                (bytes[at] >= 'a' && bytes[at] <= 'z') ||
+                (bytes[at] >= 'A' && bytes[at] <= 'Z'))) {
+            if (bytes[at] == 'x') {
+                return 1;
+            }
+            at++;
+        }
     }
     return 0;
 }
 
+/* Whether the word stands in the pattern at the place at. */
+static int stands_at(const unsigned char *bytes, int64_t length, int64_t at,
+                     const char *word)
+{
+    size_t size = strlen(word);
+
+    return (uint64_t)(length - at) >= size &&
+           memcmp(bytes + at, word, size) == 0;
+}
+
+/* The place of the first byte at or after at that PCRE2 does not leave out
+   before it looks for a repeat or its `+`. parse_regex leaves out a comment
+   `(?#c)`, which ends at the first `)`, an `\E` alone and an empty `\Q\E`. With
+   the flag `x` on, extended, it leaves out blanks as well. A `\Q` before
+   anything else starts text, and no sign stands there. */
+static int64_t past_nothing(const unsigned char *bytes, int64_t length,
+                            int64_t at, int extended)
+{
+    while (at < length) {
+        if (extended &&
+            (bytes[at] == ' ' || (bytes[at] >= '\t' && bytes[at] <= '\r'))) {
+            at++;
+        } else if (stands_at(bytes, length, at, "\\E")) {
+            at += 2;
+        } else if (stands_at(bytes, length, at, "\\Q\\E")) {
+            at += 4;
+        } else if (stands_at(bytes, length, at, "(?#")) {
+            const unsigned char *end =
+                memchr(bytes + at, ')', (size_t)(length - at));
+
+            if (end == NULL) {
+                return length;
+            }
+            at = end + 1 - bytes;
+        } else {
+            break;
+        }
+    }
+    return at;
+}
+
+/* Whether one of the letters signs may stand at the place at, behind what
+   past_nothing leaves out. With the flag `x` on, extended, a `#` or a blank
+   outside ASCII counts as a sign, since one may stand behind it. The setting of
+   the line ends says where a comment after `#` ends. Without the flag each of
+   these is text. */
+static int sign_follows(const unsigned char *bytes, int64_t length, int64_t at,
+                        const char *signs, int extended)
+{
+    unsigned char next;
+
+    at = past_nothing(bytes, length, at, extended);
+    if (at == length || bytes[at] == '\0') {
+        return 0;
+    }
+    next = at + 1 < length ? bytes[at + 1] : '\0';
+    if (extended && (bytes[at] == '#' || (bytes[at] == 0xc2 && next == 0x85) ||
+                     (bytes[at] == 0xe2 && next == 0x80))) {
+        return 1;
+    }
+    return strchr(signs, bytes[at]) != NULL;
+}
+
+/* Whether a `+` may follow a `?` or a `}`, the last letters of a repeat, which
+   makes it possessive. */
+static int repeats_possessively(const unsigned char *bytes, int64_t length)
+{
+    int extended = may_be_extended(bytes, length);
+    int64_t i;
+
+    for (i = 0; i < length; i++) {
+        if ((bytes[i] == '?' || bytes[i] == '}') &&
+            sign_follows(bytes, length, i + 1, "+", extended)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether the pattern may hold a repeat of zero times, as `{0}`, `{,0}` or
+   `{ 0, 0 }`. The `{0}` of a `\x{0}` counts as one. A `{0,}` does not, since
+   PCRE2 compiles it with the numbers of a `*` and only a maximum of zero puts
+   an OP_SKIPZERO before a group. */
+static int repeats_zero_times(const unsigned char *bytes, int64_t length)
+{
+    int64_t i;
+
+    for (i = 0; i < length; i++) {
+        int zero = 0; /* the last number so far is zero */
+
+        if (bytes[i] != '{') {
+            continue;
+        }
+        while (i + 1 < length &&
+               (bytes[i + 1] == '0' || bytes[i + 1] == ',' ||
+                bytes[i + 1] == ' ' || bytes[i + 1] == '\t')) {
+            i++;
+            zero = bytes[i] == '0' || (zero && bytes[i] != ',');
+        }
+        if (zero && i + 1 < length && bytes[i + 1] == '}') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether a group may repeat zero times or possessively. The repeat of a group
+   stands right behind its `)`, and the `+` of a possessive one right behind the
+   repeat, with nothing between but what past_nothing leaves out. A `)` in a
+   class or in quoted text is none of a group and costs time at most. */
+static int group_is_lost(const unsigned char *bytes, int64_t length)
+{
+    int extended = may_be_extended(bytes, length);
+    int64_t i;
+
+    for (i = 0; i < length; i++) {
+        int64_t at = i + 1;
+
+        if (bytes[i] != ')') {
+            continue;
+        }
+        at = past_nothing(bytes, length, at, extended);
+        if (sign_follows(bytes, length, at, "", extended)) {
+            return 1;
+        }
+        if (at < length && bytes[at] == '{') {
+            const unsigned char *end =
+                memchr(bytes + at, '}', (size_t)(length - at));
+
+            if (end == NULL) {
+                continue;
+            }
+            if (repeats_zero_times(bytes + at, end + 1 - (bytes + at))) {
+                return 1;
+            }
+            at = end - bytes;
+        } else if (at == length || (bytes[at] != '?' && bytes[at] != '*' &&
+                                    bytes[at] != '+')) {
+            continue;
+        }
+        if (sign_follows(bytes, length, at + 1, "+", extended)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether the condition of a `(?(` may be a lookaround. The other conditions
+   start with a letter, a digit, a sign or the quote of a name. */
+static int asks_lookaround(const unsigned char *bytes, int64_t length)
+{
+    int64_t i;
+
+    for (i = 0; i + 3 < length; i++) {
+        if (memcmp(bytes + i, "(?(", 3) == 0 &&
+            (bytes[i + 3] == '?' || bytes[i + 3] == '*')) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether a back reference may repeat zero times, as `\1?` or `\k<n>*`. */
+static int reference_may_be_empty(const unsigned char *bytes, int64_t length)
+{
+    int extended = may_be_extended(bytes, length);
+    int64_t i;
+
+    for (i = 0; i + 1 < length; i++) {
+        int64_t at = i + 2;
+
+        if (bytes[i] == '\\' && bytes[i + 1] >= '1' && bytes[i + 1] <= '9') {
+            while (at < length && bytes[at] >= '0' && bytes[at] <= '9') {
+                at++;
+            }
+        } else if (bytes[i] == '\\' &&
+                   (bytes[i + 1] == 'k' || bytes[i + 1] == 'g')) {
+            /* The name or the number ends at a bracket, a quote or, without
+               one, at its last digit. */
+            int bare = at < length && bytes[at] != '{' && bytes[at] != '<' &&
+                       bytes[at] != '\'';
+
+            at++;
+            while (at < length &&
+                   (bare ? bytes[at] >= '0' && bytes[at] <= '9'
+                         : bytes[at] != '}' && bytes[at] != '>' &&
+                               bytes[at] != '\'')) {
+                at++;
+            }
+            at += !bare;
+        } else if (i + 3 < length && memcmp(bytes + i, "(?P=", 4) == 0) {
+            while (at < length && bytes[at] != ')') {
+                at++;
+            }
+            at++;
+        } else {
+            continue;
+        }
+        if (at < length && sign_follows(bytes, length, at, "?*{", extended)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether the pattern holds a `(*` behind the settings at its start. The
+   settings `(*CRLF)` and those that this list lacks count as one. */
+static int holds_verb(const unsigned char *bytes, int64_t length)
+{
+    static const char *const SETTINGS[] = {
+        "(*UCP)", "(*UTF)", "(*LF)", "(*CR)", "(*NUL)", "(*BSR_ANYCRLF)",
+    };
+    size_t i = 0;
+
+    while (i < sizeof SETTINGS / sizeof SETTINGS[0]) {
+        size_t n = strlen(SETTINGS[i]);
+
+        if (n <= (size_t)length && memcmp(bytes, SETTINGS[i], n) == 0) {
+            bytes += n;
+            length -= (int64_t)n;
+            i = 0;
+        } else {
+            i++;
+        }
+    }
+    return holds(bytes, length, "(*");
+}
+
 /* DESIGN: PCRE2 makes a repeat possessive when it finds that what follows
    cannot start with what the repeat gives back. It finds that wrongly in some
-   patterns and loses a match, T1703 of docs/audit/tests-findings.md. A pattern
-   with one of these therefore compiles without the speed-up:
+   patterns and loses a match, T1703, T1753 and T1754 of
+   docs/audit/tests-findings.md. A pattern with one of these therefore compiles
+   without the speed-up:
    - an atomic group, also the one PCRE2 writes for a group with `?+` or
      `{n,m}+`. A repeat before it is compared with the group alone.
-   - a call of the whole pattern. A repeat at the end counts as the last item.
    - a scan of a substring, whose groups a later `\2` compares.
    - a script run, `(*sr:.a?)`, which may have to give back its last character.
    - `\R` after `.`, `\h` or `\v` after `\S`, and two properties, which PCRE2
      takes for sets without a common character.
+   - `\w` under `(*UCP)`, which takes a mark such as U+0301 or a connector such
+     as U+203F. The speed-up counts neither as a letter of a word.
+   - the setting `(*NUL)`. The speed-up counts the newlines of the others alone as
+     what a `$` may stand before.
    PERF DECISION: not for every pattern. Without the speed-up a walk over a log
    file took 1.0 to 3.4 times as long, `[^ ]+ \d+` 58 ms for 17 and `\w+\s*:` 36
    ms for 17. The check looks for letters, so quoted text and an escaped `\`
@@ -123,18 +357,84 @@ static int repeats_possessively(const unsigned char *bytes, int64_t length)
 static uint32_t possess_option(const unsigned char *bytes, int64_t length)
 {
     static const char *const FORMS[] = {
-        "(?>", "(*a", "(*s", "(?R", "(?0", "\\g<0", "\\g'0", "\\R", "\\p",
-        "\\P",
+        "(?>", "(*a", "(*s", "(*NUL", "\\R", "\\p", "\\P",
     };
     int lost = repeats_possessively(bytes, length) ||
                (holds(bytes, length, "\\S") && (holds(bytes, length, "\\h") ||
-                                                holds(bytes, length, "\\v")));
+                                                holds(bytes, length, "\\v"))) ||
+               (holds(bytes, length, "(*UCP") && holds(bytes, length, "\\w"));
     size_t i;
 
     for (i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
         lost = lost || holds(bytes, length, FORMS[i]);
     }
     return lost ? PCRE2_NO_AUTO_POSSESS : 0;
+}
+
+/* DESIGN: PCRE2 tries a pattern that starts with `.*` at the start of a line
+   alone, or of the text under `(?s)`, since the `.*` reaches every later start
+   from there. That loses a match, T1701, T1755 and T1757 of
+   docs/audit/tests-findings.md, in some patterns. The speed-up stays for a
+   pattern that holds none of these, so that an unknown spelling is slow and
+   not wrong:
+   - a `(*`, but for the settings of holds_verb. A `(*THEN)` ends a try before
+     the `.*` has gone everywhere, a scan of a substring may read the group of
+     the `.*`, and with `(*CRLF)` a match may start between the two bytes of a
+     line end, before which the `.*` stops.
+   - a possessive repeat of a group. The `.*` of `(?:.*?)++` takes no more
+     bytes.
+   - a group that repeats zero times. PCRE2 skips its first alternative alone
+     and takes a `.*` in the second one for the start of the pattern.
+     Both stand right behind the `)` of the group, since parse_regex takes a
+     repeat for the item before it alone. In 10.50 compile_branch puts
+     OP_SKIPZERO before a group and leaves any other item out, so what follows
+     one starts the pattern. A possessive item that is no group, as the `\w++`
+     of `.*\w++ \d`, holds no `.*`. The one before it still reaches each place
+     where the item starts, and from there the match is the same. A possessive
+     `.*+` ends at the same place from every start in its line.
+   - a condition that is a lookaround. PCRE2 looks at its first branch alone.
+   PERF DECISION: the option changes no pattern without a `.*` at the start. One
+   with both now tries each place, which takes the square of the length of a
+   line without a match: `.*(*THEN)absent` over a log file of lines of 118 bytes
+   took 116 ms for 3, and one line of 20,000 bytes 213 ms. */
+static uint32_t line_option(const unsigned char *bytes, int64_t length)
+{
+    return holds_verb(bytes, length) ||
+                   group_is_lost(bytes, length) ||
+                   asks_lookaround(bytes, length)
+               ? PCRE2_NO_DOTSTAR_ANCHOR
+               : 0;
+}
+
+/* DESIGN: before a search PCRE2 looks for the byte that a match starts with, a
+   byte that it holds and its shortest length. It finds these wrongly, T1757 and
+   T1759 of docs/audit/tests-findings.md, in a pattern with one of these, which
+   therefore compiles without that study:
+   - a repeat of zero times and a condition that is a lookaround, as above. The
+     `^` of a branch that PCRE2 passes over is then the start of a line.
+   - an `(*ACCEPT)`, behind which nothing has to match.
+   - a back reference that may be empty. Where it stands in its own group, PCRE2
+     leaves the branch out of the shortest length. The check does not look
+     where it stands.
+   A pattern with a `(*COMMIT)` keeps the study. PCRE2 tries `(*COMMIT)b` over
+   `ab` at the `b` first with it, and gives the match that perl gives. Without
+   it the first try at the `a` ends the search. */
+static uint32_t study_option(const unsigned char *bytes, int64_t length)
+{
+    return !holds(bytes, length, "(*COMMIT") &&
+                   (holds(bytes, length, "(*ACCEPT") ||
+                    repeats_zero_times(bytes, length) ||
+                    asks_lookaround(bytes, length) ||
+                    reference_may_be_empty(bytes, length))
+               ? PCRE2_NO_START_OPTIMIZE
+               : 0;
+}
+
+/* The options of a pattern of text, which both of its forms take. */
+static uint32_t options_of(const unsigned char *bytes, int64_t length)
+{
+    return TEXT_OPTIONS | possess_option(bytes, length) |
+           line_option(bytes, length) | study_option(bytes, length);
 }
 
 void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
@@ -144,9 +444,8 @@ void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
     int32_t refused;
     PCRE2_SIZE at = 0;
     pcre2_code *compiled =
-        pcre2_compile(bytes, (PCRE2_SIZE)length,
-                      TEXT_OPTIONS | possess_option(bytes, length), &error, &at,
-                      NULL);
+        pcre2_compile(bytes, (PCRE2_SIZE)length, options_of(bytes, length),
+                      &error, &at, NULL);
 
     if (compiled == NULL) {
         compile_failed(error, length);
@@ -170,8 +469,7 @@ void *anti_rt_regex_compile_lenient(const unsigned char *bytes,
     PCRE2_SIZE at = 0;
     pcre2_code *compiled = pcre2_compile(
         bytes, (PCRE2_SIZE)length,
-        TEXT_OPTIONS | PCRE2_MATCH_INVALID_UTF | possess_option(bytes, length),
-        &error, &at, NULL);
+        options_of(bytes, length) | PCRE2_MATCH_INVALID_UTF, &error, &at, NULL);
 
     if (compiled == NULL) {
         compile_failed(error, length);

@@ -1,0 +1,27 @@
+//! A group that repeats zero times starts no match, however its count is
+//! written. A `.*` in it so does not bind the match to the start of a line, as
+//! PCRE2 takes it [R-4].
+
+import anti.io;
+
+fn show(r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println("none");
+		return;
+	};
+	io.println(f"{m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show(re"(?:a|.*){0,0}b", "ab");
+	show(re"(?:a|.*){ 0 }b", "ab");
+	show(re"(?:a|.*){,0}b", "ab");
+	show(re"(?:a|.*){00}b", "ab");
+	show(re"(?:a|.*)\E{0}b", "ab");
+	show(re"(?s)(?:a|.*){ 0, 0 }b", "ab");
+	show(re"(?x)(?:a|.*) {0}b", "ab");
+	show(re"(?:a|.*)(?#c){0}b", "ab");
+	return 0;
+}

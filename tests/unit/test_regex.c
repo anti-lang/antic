@@ -16,6 +16,11 @@
 #include "pattern.h"
 #include "regex.h"
 
+/* The 8-bit library, linked statically, as src/native/ builds it. */
+#define PCRE2_CODE_UNIT_WIDTH 8
+#define PCRE2_STATIC
+#include <pcre2.h>
+
 /* The trap of src/rt/trap.c, without its frames. */
 void anti_rt_trap(const char *format, ...)
 {
@@ -53,6 +58,62 @@ static int compiles(const char *text, size_t length)
     anti_rt_regex_free(compiled);
     free(bytes);
     return compiled != NULL;
+}
+
+/* The speed-ups that the compile of a pattern turns off: PCRE2's line start
+   for a `.*` and its study of the first byte and the shortest match. */
+static uint32_t turned_off(const char *text)
+{
+    int32_t code = 0;
+    int64_t offset = 0;
+    uint32_t options = 0;
+    void *compiled = anti_rt_regex_compile((const unsigned char *)text,
+                                           (int64_t)strlen(text), &code,
+                                           &offset);
+
+    CHECK(compiled != NULL);
+    CHECK(pcre2_pattern_info(compiled, PCRE2_INFO_ARGOPTIONS, &options) == 0);
+    anti_rt_regex_free(compiled);
+    return options & (PCRE2_NO_DOTSTAR_ANCHOR | PCRE2_NO_START_OPTIMIZE);
+}
+
+/* A blank and a `#` are text without the flag `x`, so an ordinary pattern
+   keeps both speed-ups. With the flag they may stand before a `+` or a `?`. */
+static void speed_ups_kept(void)
+{
+    static const char *const KEPT[] = {
+        ".* +x", ".*\\w+ +x", "(\\d)\\1 *x", ".* +(\\d+)$", ".*#+x", ".*\\d+#x",
+        ".*(\\d+ )?[*+/-]\\d", ".*(\\d+\\.)?\\d+ [*+]", ".*(\\d+ )+\\w++q",
+        ".*(a)*b++", ".*(a){2,}[?+]", "(?x).*(a) + b++", "(?x).*(a) {2} b",
+        ".*(\\d+)\\Q.\\E\\d", ".*\\Q(a)\\E\\d+", ".*(\\d+ )?\\Q*\\E\\d",
+        ".*(\\d+)(?#c)z", ".*(a)*(?#c)b++", ".*\\w++ \\d", ".*[0-9]++x", ".*(\\d{0,})z", ".*(a){ 0 , }z", ".*(a){00,}z",
+        ".*(a){,}z", ".*ab++(c)z", "(a)\\1 ?x", "(?i).* +x", "(?<x>.*) +y", "(?P<x>.*) +(?P=x)y",
+    };
+    static const char *const LINE[] = {
+        "(?x)(?:.*?)+ +x", "(?xx)(?:.*?)+ +x", "(?i-m:(?x-s:(?:.*?)+ +x))",
+        "(?^x)(?:.*?)+ +x", "(?x)(?:.*?)+#c\n+x", "(?:.*?)+(?#c)+x",
+        "(?:.*?)+\\E+x", "(?:.*?)+\\Q\\E+x", "(?:.*?)++b", "(?:.*?){1,}+b",
+        "(?:.*?)?+b", "(?:.*?)*+b", "(?:.*?){2}+b", "(?:.*?){ 0 , }+b",
+        "(?x)(?:.*?) { 1 , 3 } +b", "(?:.*?)(?#c)++b", "(?:.*?)\\E++b",
+        "(?:.*?){2}(?#c)+b", "(?x)(?:.*?) #c\n+ +b", "(?x)(?:.*?)+\xC2\x85+b",
+        "(?:(a)|.*?(?#c))++b", "(?x)(a|.*)#c\n{0}b",
+        "(?:a|.*){0,0}b", "(?:a|.*){,0}b", "(?:a|.*)\\E{ 0 }b", "(?x)(a|.*) {0}b",
+    };
+    static const char *const STUDY[] = {
+        "(?x)(a|\\1 ?)x", "(?ix:(a|\\1 #c\n?)x)", "(a|\\1(?#c)?)x",
+        "(a|\\1\\E?)x",
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof KEPT / sizeof KEPT[0]; i++) {
+        CHECK(turned_off(KEPT[i]) == 0);
+    }
+    for (i = 0; i < sizeof LINE / sizeof LINE[0]; i++) {
+        CHECK((turned_off(LINE[i]) & PCRE2_NO_DOTSTAR_ANCHOR) != 0);
+    }
+    for (i = 0; i < sizeof STUDY / sizeof STUDY[0]; i++) {
+        CHECK((turned_off(STUDY[i]) & PCRE2_NO_START_OPTIMIZE) != 0);
+    }
 }
 
 static void every_prefix(void)
@@ -195,6 +256,7 @@ static void doubtful_verbs_at_the_end(void)
 void test_regex(void)
 {
     every_prefix();
+    speed_ups_kept();
     refusals();
     template_names();
     walks_to_the_end();

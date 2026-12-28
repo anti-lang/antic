@@ -3,7 +3,7 @@
 # library of each target compile the same sources the same way. It sets
 # variables alone, so a script run with cmake -P includes it as well.
 
-# The sources of the 8-bit library, the list of NON-AUTOTOOLS-BUILD.
+# The sources of the 8-bit library, the list of NON-AUTOTOOLS-BUILD.md.
 # pcre2_jit_compile.c is one of them with JIT off, when it holds the stubs
 # of the JIT functions.
 set(ANTIC_PCRE2_SOURCES auto_possess chkdint compile compile_cgroup

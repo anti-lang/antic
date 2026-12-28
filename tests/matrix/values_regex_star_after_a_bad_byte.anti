@@ -1,0 +1,27 @@
+//! A `.*` takes no bad byte, so a match may start behind one in the middle of a
+//! line. PCRE2 tries the start of a line alone, and the runtime turns that off
+//! [R-4].
+
+import anti.io;
+import anti.text;
+
+fn show(r: *Regex, bytes: []byte)
+{
+	let b = text.Builder { };
+	b.write(bytes);
+	for m in r.find_all(b.text()) {
+		io.print(f" {m.start}-{m.end}");
+	}
+	io.println("");
+}
+
+fn main() -> int
+{
+	let bytes: [6]byte = [0xff, 0x78, 0x62, 0xff, 0x79, 0x62];
+	show(re".*b", bytes[0..6]);
+	show(re"(?s).*b", bytes[0..6]);
+	show(re".*?b", bytes[0..6]);
+	let slash: [5]byte = [0xff, 0x78, 0x5c, 0x47, 0x62];
+	show(re".*\\Gb", slash[0..5]);
+	return 0;
+}

@@ -16,7 +16,7 @@ antic_get_source(ANTIC_PCRE2_SOURCE pcre2 "${ANTIC_PCRE2_DIR}" SHA256
     src/pcre2.h.generic)
 
 # The three files a build without autotools writes first, as
-# NON-AUTOTOOLS-BUILD of the release describes: config.h and pcre2.h from
+# NON-AUTOTOOLS-BUILD.md of the release describes: config.h and pcre2.h from
 # their generic forms and the character tables from their default.
 set(ANTIC_PCRE2_WORK "${CMAKE_BINARY_DIR}/native/pcre2")
 set(ANTIC_PCRE2_INCLUDE "${ANTIC_PCRE2_WORK}/include")

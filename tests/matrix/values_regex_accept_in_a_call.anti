@@ -1,7 +1,7 @@
-//! A call of a group whose `(*ACCEPT)` stands in a lookaround, and a call that
-//! gives back the groups of one with an `(*ACCEPT)`, end a search with an error
-//! inside PCRE2. The search then gives no match, and the program goes on [R-6].
-//! The same groups match where no such call is reached.
+//! An `(*ACCEPT)` ends the call that it runs in, and the match goes on after
+//! the call. That holds for a group that stands in a lookaround, and for a call
+//! that gives back the groups of one with an `(*ACCEPT)`. perl finds the same
+//! matches for the calls that it has [R-4].
 
 import anti.io;
 import anti.text;

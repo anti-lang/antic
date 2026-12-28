@@ -467,8 +467,8 @@ The target of what Anti delivers, recorded on 2026-09-27. The steps of `docs/wor
 
 ### PCRE2
 
-- PCRE2 10.48 is pinned in `tools/pcre2-pin` by version and by the SHA-256 of
-  `pcre2-10.48.tar.gz`, the digest that the release page of `PCRE2Project/pcre2`
+- PCRE2 10.50 is pinned in `tools/pcre2-pin` by version and by the SHA-256 of
+  `pcre2-10.50.tar.gz`, the digest that the release page of `PCRE2Project/pcre2`
   publishes. `antic_get_source` of `src/native/get-source.cmake` downloads the archive
   over HTTPS into `build/deps/pcre2/`, checks the digest and unpacks it there. An archive already on
   disk with the pinned digest is not downloaded again, so a configure without a network
@@ -476,7 +476,7 @@ The target of what Anti delivers, recorded on 2026-09-27. The steps of `docs/wor
   of the version or the digest in the script or the recipes.
 - The library is the 8-bit build with UTF support and JIT off, as "Runtime archive" in
   `docs/decisions.md` settles. `src/native/pcre2.cmake` compiles the 31 sources of the
-  list in `NON-AUTOTOOLS-BUILD` of the release with the pinned clang, and llvm-ar writes
+  list in `NON-AUTOTOOLS-BUILD.md` of the release with the pinned clang, and llvm-ar writes
   `lib/<target>/libpcre2-8.a`, or `lib/<target>/pcre2-8.lib` on Windows, in the runtime
   tree. Every target with a sysroot is built, at the default level of the target.
 - [provisional] `src/native/` is a subdirectory of the build of antic, which the

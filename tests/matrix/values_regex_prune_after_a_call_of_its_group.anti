@@ -4,6 +4,7 @@
 import anti.io;
 
 fn main() -> int
+	allow(pattern-verb, "the test holds what PCRE2 gives here")
 {
 	let found = re"b(((?R))(*PRUNE)c){0,2}".find("abbcbb") else {
 		io.println("none");

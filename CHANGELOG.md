@@ -226,9 +226,11 @@ fn main() -> int
 Known faults:
 
 - PCRE2 gives a wrong match for some rare patterns with `(*ACCEPT)`,
-  `(*THEN)` or `(*PRUNE)`. The warning `pattern-verb` covers the first two in
-  a literal. There is no warning for `(*PRUNE)`, for `regex.compile` or for a
-  literal of about 9,500 letters or more.
+  `(*THEN)`, `(*PRUNE)`, `(*SKIP)` or `(*COMMIT)`. A literal gets the warning
+  `pattern-verb`. There is no warning for `regex.compile` or for a literal of
+  about 9,500 letters or more.
+- PCRE2 finds no match where a group with `{0}` has an alternative that starts
+  with `^`, `\A` or `\G`, as `(a|^b){0}c`. Chapter 3 of the manual shows how to write it.
 - The compiler does not find every pointer that outlives its object. One
   case is a function that stores the reference under a condition alone.
   Chapter 11 of the manual lists the cases.

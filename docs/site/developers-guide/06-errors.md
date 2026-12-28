@@ -1588,7 +1588,7 @@ Both show their name in brackets at the end of the message, as in `` `e` shadows
 | `unused-allow` | warning | an `allow` that silences nothing | 6 |
 | `nothing-exported` | warning | a module without exports is built with `--lib static` | 17 |
 | `single-segment-path` | warning | the module path of a library has only one part | 18 |
-| `pattern-verb` | warning | a pattern contains `(*ACCEPT)` or `(*THEN)` in a place where PCRE2, the library for patterns, may find a wrong match or miss one | 3 |
+| `pattern-verb` | warning | a pattern contains a verb such as `(*ACCEPT)`, `(*THEN)` or `(*PRUNE)` in a place where PCRE2, the library for patterns, may find a wrong match or miss one | 3 |
 | `escaping-local` | safety check | a reference to a local variable that would exist longer than the variable | 11 |
 
 A dev build prints a warning and continues, and antic exits with 0. A release build treats every warning as an error, with the same message and name. So a program that compiles in release mode has no warnings. The option `--warnings-as-errors` makes a dev build do the same, and `anti check` uses it. A safety check stops every build.

@@ -1,0 +1,26 @@
+//! A possessive group gives nothing back, so a `.*?` in it takes no more bytes
+//! and the match starts in the middle of a line. The `+` that makes it so may
+//! stand behind a blank, a comment or an `\E` [R-4].
+
+import anti.io;
+
+fn show(r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println("none");
+		return;
+	};
+	io.println(f"{m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show(re"(?:.*?){01,}+b", "ab");
+	show(re"(?:.*?){ 1, }+b", "ab");
+	show(re"(?:.*?)+\E+b", "ab");
+	show(re"(?:.*?)\E++b", "ab");
+	show(re"(?:.*?)+(?#c)+b", "ab");
+	show(re"(?x)(?:.*?)+ +b", "ab");
+	show(re"(?:.*?)+\Q\E+b", "ab");
+	return 0;
+}

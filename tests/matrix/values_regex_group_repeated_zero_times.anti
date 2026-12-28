@@ -1,0 +1,14 @@
+//! A group with `{0}` matches nothing itself, so a `^` in it does not bind the
+//! match to the start of the text. perl finds the same [R-4].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"(a|^b){0}c".find("xca") else {
+		io.println("none");
+		return 0;
+	};
+	io.println(f"{found.start} {found.end}");
+	return 0;
+}

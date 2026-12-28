@@ -33,5 +33,6 @@ fn main() -> int
 	show("blank downwards", re"\S+\v", "a\u{85}");
 	show("no property", re"\P{L}+\P{N}", "--");
 	show("property", re"\p{scx:Latin}+\p{scx:Greek}", "\u{301}\u{301}");
+	show("letters and digits", re"\P{L&}+\p{Xan}", "11");
 	return 0;
 }
