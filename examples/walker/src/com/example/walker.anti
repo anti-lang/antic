@@ -1,8 +1,11 @@
-//! A figure that walks with the arrow keys. Its pictures come from one image
-//! file, whose palette index 0 is transparent. It is mirrored when it walks to
-//! the left.
+//! A figure that walks with the arrow keys past trees, clouds and hills. It
+//! walks across the window until it reaches a side. If it goes on from there,
+//! it stays where it is and the scenery scrolls.
+//!
+//! The pictures come from two image files, in which index 0 of the palette is
+//! transparent. The figure is mirrored when it walks to the left.
 
-import anti.graphics.{Canvas, Key, Rect, Texture, Window, xy};
+import anti.graphics.{Canvas, Color, Key, Rect, Texture, Window, xy};
 import anti.math;
 
 const STEP: f32 = 1.0 / 60.0;
@@ -13,9 +16,78 @@ const CELLS: int = 5;
 const WALKING: int = 4;
 const PER_SECOND: f64 = 8.0;
 
+// The figure is 16 pixels wide in its file. The scenery uses pixels of the same
+// size, so that the two fit together.
+const PIXEL: f32 = WIDTH / 16.0;
+
+// The place of a picture in scenery.png, in pixels.
+struct Picture
+{
+	x: int,
+	y: int,
+	width: int,
+	height: int,
+}
+
+const TREE: Picture = Picture { x: 1, y: 3, width: 32, height: 46 };
+const PINE: Picture = Picture { x: 35, y: 3, width: 22, height: 46 };
+const CLOUD: Picture = Picture { x: 62, y: 2, width: 29, height: 12 };
+const BUSH: Picture = Picture { x: 59, y: 16, width: 24, height: 14 };
+const FLOWER: Picture = Picture { x: 61, y: 35, width: 3, height: 9 };
+const GRASS: Picture = Picture { x: 70, y: 38, width: 7, height: 6 };
+
+// Things that stand next to each other at the same distance from the viewer.
+// `pace` is how fast they scroll: 1.0 as fast as the ground, and less for things
+// that are far away.
+struct Layer
+{
+	pictures: [4]Picture,
+	pace: f32,
+	spacing: f32,
+	size: f32,
+	bottom: f32,
+	tint: Color,
+}
+
+const CLOUDS: Layer = Layer {
+	pictures: [CLOUD, CLOUD, CLOUD, CLOUD],
+	pace: 0.1,
+	spacing: 0.45,
+	size: 1.0,
+	bottom: 0.2,
+	tint: Color { r: 255, g: 255, b: 255, a: 230 },
+};
+const FAR: Layer = Layer {
+	pictures: [PINE, TREE, PINE, PINE],
+	pace: 0.45,
+	spacing: 0.19,
+	size: 0.55,
+	bottom: GROUND,
+	tint: Color { r: 150, g: 180, b: 190, a: 255 },
+};
+const NEAR: Layer = Layer {
+	pictures: [TREE, BUSH, PINE, BUSH],
+	pace: 1.0,
+	spacing: 0.42,
+	size: 1.0,
+	bottom: GROUND + 0.005,
+	tint: Color { r: 255, g: 255, b: 255, a: 255 },
+};
+const MEADOW: Layer = Layer {
+	pictures: [GRASS, FLOWER, GRASS, GRASS],
+	pace: 1.25,
+	spacing: 0.13,
+	size: 1.3,
+	bottom: 0.94,
+	tint: Color { r: 255, g: 255, b: 255, a: 255 },
+};
+
+// `x` is the place of the figure in the window. `scrolled` is how far the
+// scenery has moved to the left.
 struct Walker
 {
 	x: f32 = 0.45,
+	scrolled: f32 = 0.0,
 	walks: bool = false,
 	to_left: bool = false,
 }
@@ -32,13 +104,17 @@ fn read(w: Window) -> f32
 	return push;
 }
 
+// The figure walks as far as the side of the window. What is left of its step
+// moves the scenery.
 fn step(p: *Walker, push: f32)
 {
 	p.walks = push != 0.0;
 	if p.walks {
 		p.to_left = push < 0.0;
 	}
-	p.x = math.clamp(p.x + push * SPEED * STEP, 0.0, 1.0 - WIDTH);
+	let wanted = p.x + push * SPEED * STEP;
+	p.x = math.clamp(wanted, 0.0, 1.0 - WIDTH);
+	p.scrolled += wanted - p.x;
 }
 
 fn cell_of(p: *Walker, seconds: f64) -> int
@@ -49,11 +125,60 @@ fn cell_of(p: *Walker, seconds: f64) -> int
 	return 1 + (seconds * PER_SECOND) as int % WALKING;
 }
 
-fn draw(c: Canvas, image: Texture, p: *Walker, seconds: f64)
+// The place of thing `i` of a layer. Every second one stands a little further, so
+// that the distances differ.
+fn place_of(layer: *Layer, i: int, scrolled: f32) -> f32
+{
+	let further = (i & 1) as f32 * 0.3;
+	return (i as f32 + further) * layer.spacing - scrolled * layer.pace;
+}
+
+// Draw the things of a layer that are in the window. The four pictures repeat, so
+// the scenery never ends.
+fn draw_layer(c: Canvas, scenery: Texture, layer: *Layer, scrolled: f32)
+{
+	let pixel = PIXEL * layer.size;
+	let left = c.bounds.x + scrolled * layer.pace;
+	let first = math.floor(left / layer.spacing) as int - 2;
+	let count = (c.bounds.width / layer.spacing) as int + 4;
+	for i in first..first + count {
+		let p = layer.pictures[i & 3];
+		let at = xy(place_of(layer, i, scrolled), layer.bottom - p.height as f32 * pixel);
+		c.sprite(scenery.part(p.x, p.y, p.width, p.height), at, p.width as f32 * pixel,
+			layer.tint);
+	}
+}
+
+fn draw_hills(c: Canvas, scrolled: f32)
+{
+	let shift = scrolled * 0.2;
+	let first = math.floor((c.bounds.x + shift) / 0.5) as int - 1;
+	let count = (c.bounds.width / 0.5) as int + 4;
+	for i in first..first + count {
+		let height = 0.2 + 0.08 * (i & 1) as f32;
+		c.ellipse(xy(i as f32 * 0.5 - shift, GROUND), 0.42, height, graphics.hex(0x7FB69EFF));
+	}
+}
+
+fn draw(c: Canvas, figure: Texture, scenery: Texture, p: *Walker, seconds: f64)
 {
 	c.clear(graphics.SKYBLUE);
+	let clouds = CLOUDS;
+	let far = FAR;
+	let near = NEAR;
+	let meadow = MEADOW;
+	draw_layer(c, scenery, &clouds, p.scrolled);
+	draw_hills(c, p.scrolled);
+	draw_layer(c, scenery, &far, p.scrolled);
 	c.rect(Rect { x: c.bounds.x, y: GROUND, width: c.bounds.width, height: 1.0 }, graphics.DARKGREEN);
-	let picture = image.frame(cell_of(p, seconds), CELLS, 1);
+	draw_layer(c, scenery, &near, p.scrolled);
+	draw_figure(c, figure, p, seconds);
+	draw_layer(c, scenery, &meadow, p.scrolled);
+}
+
+fn draw_figure(c: Canvas, figure: Texture, p: *Walker, seconds: f64)
+{
+	let picture = figure.frame(cell_of(p, seconds), CELLS, 1);
 	if p.to_left {
 		picture = picture.flip_x();
 	}
@@ -61,20 +186,34 @@ fn draw(c: Canvas, image: Texture, p: *Walker, seconds: f64)
 	c.sprite(picture, xy(p.x, GROUND - height), WIDTH, graphics.WHITE);
 }
 
+// The figure between the last two steps. A frame seldom falls exactly on a step,
+// and without this the scenery would move in small jerks.
+fn between(old: Walker, new: Walker, part: f32) -> Walker
+{
+	let p = new;
+	p.x = old.x + (new.x - old.x) * part;
+	p.scrolled = old.scrolled + (new.scrolled - old.scrolled) * part;
+	return p;
+}
+
 fn main() -> int
 {
 	let w = graphics.open("Walker") catch fatal;
-	let image = Texture.load_indexed("walker.png") catch fatal;
+	let figure = Texture.load_indexed("walker.png") catch fatal;
+	let scenery = Texture.load_indexed("scenery.png") catch fatal;
 	let p = Walker { };
+	let old = p;
 	let left: f32 = 0.0;
 	for f in w.frames() {
 		let push = read(w);
 		left += math.min(w.frame_time(), 0.25);
 		while left >= STEP do {
+			old = p;
 			step(&p, push);
 			left -= STEP;
 		}
-		draw(f, image, &p, w.time());
+		let shown = between(old, p, left / STEP);
+		draw(f, figure, scenery, &shown, w.time());
 	}
 	return 0;
 }
@@ -106,16 +245,65 @@ tests
 		assert(p.to_left && !p.walks);
 	}
 
+	fn the_scenery_stands_still_while_the_figure_crosses_the_window()
+	{
+		let p = Walker { x: 0.0 };
+		walk(&p, 1.0, 100);
+		assert(p.x > 0.4 && p.scrolled == 0.0);
+	}
+
+	fn the_scenery_scrolls_when_the_figure_is_at_the_right_side()
+	{
+		let p = Walker { x: 1.0 - WIDTH };
+		walk(&p, 1.0, 100);
+		assert(p.x == 1.0 - WIDTH && p.scrolled > 0.4);
+	}
+
+	fn the_scenery_scrolls_back_only_from_the_left_side()
+	{
+		let p = Walker { x: 1.0 - WIDTH };
+		walk(&p, 1.0, 100);
+		let far = p.scrolled;
+		walk(&p, -1.0, 100);
+		assert(p.scrolled == far && p.x < 0.5);
+		walk(&p, -1.0, 200);
+		assert(p.scrolled < far && p.x == 0.0);
+	}
+
+	fn the_scenery_fills_the_window_however_far_it_scrolled()
+	{
+		let near = NEAR;
+		for scrolled in [-50.0 as f32, 0.0, 50.0] {
+			let w = graphics.open("Walker") catch fatal;
+			let scenery = Texture.load_indexed("scenery.png") catch fatal;
+			let bounds = Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+			for f in w.frames() {
+				bounds = f.bounds;
+				draw_layer(f, scenery, &near, scrolled);
+			}
+			let calls = graphics.recorded();
+			assert(calls[0].at.x + calls[0].size.x < bounds.x);
+			assert(calls[calls.len - 1].at.x > bounds.x + bounds.width);
+		}
+	}
+
 	fn the_figure_stands_on_the_ground()
 	{
 		let w = graphics.open("Walker") catch fatal;
-		let image = Texture.load_indexed("walker.png") catch fatal;
+		let figure = Texture.load_indexed("walker.png") catch fatal;
 		let p = Walker { };
 		for f in w.frames() {
-			draw(f, image, &p, 0.0);
+			draw_figure(f, figure, &p, 0.0);
 		}
-		let figure = graphics.recorded()[2];
-		let gap = math.abs(figure.at.y + figure.size.y - GROUND);
-		assert(figure.shape == graphics.Shape.Texture && gap < 0.001);
+		let drawn = graphics.recorded()[0];
+		let gap = math.abs(drawn.at.y + drawn.size.y - GROUND);
+		assert(gap < 0.001);
+	}
+}
+
+fn walk(p: *Walker, push: f32, steps: int)
+{
+	for 0..steps {
+		step(p, push);
 	}
 }
