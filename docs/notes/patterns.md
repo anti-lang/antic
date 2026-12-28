@@ -46,36 +46,43 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   of `src/rt/patterns.c`. So does one in which PCRE2 finds a mistake of a valid pattern.
   That is a group that calls itself in place, or a `\K` that a call reaches in a
   lookaround. Memory that runs out stops the program.
-- `pcre2_match` of 10.48 loses an `(*ACCEPT)` in a called group in two ways. In a group of
-  a lookaround it gives -999, and in a call that takes groups back, `(?1(1))`, it gives
-  `PCRE2_ERROR_INTERNAL`. `search_failed` takes both for no match, so a walk ends there as
-  at the match limit. A run of 11 million random patterns with verbs, lookarounds and
-  calls gave no other error.
-- `pcre2_match` gives a wrong result without an error for two verbs. A positive lookaround
-  that has finished stays on its frame chain and takes a later `(*ACCEPT)` or `(*THEN)` as
-  its own. So does a lookaround around the call of a group with an `(*ACCEPT)`. T1671 and
-  T1672 hold the patterns. A finished group with alternatives takes a `(*THEN)` too, when
-  the verb stands before the end of the alternative in the text and runs after it, in the
-  next round of a repeat or after a call. A finished call takes one that runs in a call of
-  the same group. T1700 holds both, and T1701 a `(*THEN)` after a `.*` at the start. A
-  `(*PRUNE)` is lost to a finished call as well, T1702, and gets no warning. The
-  interpreter of 10.49 has the defects of T1671 and T1672 too. The JIT of PCRE2 gave the
-  right result for every form of T1671, T1672 and T1700 tried. `pattern_doubtful_verb` of
-  `src/antic/pattern.c` finds such a pattern for the warning `pattern-verb`. It compiles
-  the pattern again with `PCRE2_AUTO_CALLOUT`, and `pcre2_callout_enumerate` gives the
-  place and the length of each item. A letter of quoted text is an item of length 1, so the
-  length keeps it apart from a verb. The rule asks which items the pattern holds and not
-  how they nest. A run of 5.7 million random patterns against a matcher written after the
-  manual found no wrong match without the warning. A literal without the letters of a verb
+- `pcre2_match` of 10.48 left a search with an error for an `(*ACCEPT)` in a called group,
+  T1670. 10.50 mended that, its changes 67 and 70. In its source every way to
+  `PCRE2_ERROR_INTERNAL` is one that it calls unreachable, and the code of a lost
+  `(*ACCEPT)` turns into that error. Random runs of 178 million searches with verbs, calls and
+  lookarounds gave neither, where 10.48 gave 5,482 in 4 million. `search_failed` therefore
+  takes neither for no match any more.
+- `pcre2_match` of 10.50 gives a wrong result without an error for two verbs. A positive
+  lookaround that has finished stays on its frame chain and takes a later `(*ACCEPT)` or
+  `(*THEN)` as its own, T1671 and T1672. A finished group with alternatives takes a
+  `(*THEN)` too, when the verb stands before the end of the alternative in the text and runs
+  after it, in the next round of a repeat or after a call. A finished call takes one that
+  runs in a call of the same group. T1700 holds both. A `(*PRUNE)` is lost to a finished call
+  as well, T1702, and gets no warning. The JIT of PCRE2 gave the right result for every form
+  of T1671, T1672 and T1700 tried.
+- `pattern_doubtful_verb` of `src/antic/pattern.c` finds such a pattern for the warning
+  `pattern-verb`. It compiles the pattern again with `PCRE2_AUTO_CALLOUT`, and
+  `pcre2_callout_enumerate` gives the place and the length of each item. A letter of quoted
+  text is an item of length 1, so the length keeps it apart from a verb. The rule asks which
+  items the pattern holds and not how they nest. A literal without the letters of a verb
   skips that compile, which takes two to three times as long as the first.
-- `possess_option` of `src/rt/regex.c` sets `PCRE2_NO_AUTO_POSSESS` for the patterns in
-  which PCRE2 loses a match, T1703. Both compiles of the runtime use it, and the check of a
-  literal calls the first. The second compile of `src/antic/pattern.c` searches nothing and
-  needs no option. The list of constructs comes from the source of PCRE2 that makes repeats
-  possessive, with its table of pairs. In a run of 60 million random patterns the compile
-  of the runtime and the option always set gave the same matches. Its texts must mix
-  scripts, since a script run loses its match in no other. A new release of PCRE2 needs
-  that run again.
+- With 10.50 an `(*ACCEPT)` is safe beside a call and beside a negative lookaround, so the
+  warning names neither. A run of 547,000 random patterns with one, with calls and without a
+  positive lookaround, gave the matches of the JIT. 10.48 gave 89 wrong ones in as many.
+- `options_of` of `src/rt/regex.c` turns two speed-ups of PCRE2 off for the patterns in
+  which they lose a match. Both compiles of the runtime use it, and the check of a literal
+  calls the first. The second compile of `src/antic/pattern.c` searches nothing and needs no
+  option.
+- `possess_option` sets `PCRE2_NO_AUTO_POSSESS`, T1703. The list of
+  constructs comes from the source of PCRE2 that makes repeats possessive, with its table of
+  pairs. 10.50 mended two of them. A repeat at the end of a pattern that calls itself is no
+  longer possessive, so `(?R)` left the list. Two different `\P` are no longer apart, but
+  `\P{L&}` and `\p{Xan}` still are, so `\P` stays.
+- `start_option` sets `PCRE2_NO_DOTSTAR_ANCHOR`, T1701 and T1755. Its list comes from
+  `is_anchored` and `is_startline` of `pcre2_compile.c`.
+- A new release of PCRE2 needs the random run of `options_of` again, against a compile with
+  both options always set. Its texts must mix scripts, since a script run loses its match in
+  no other.
 - `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
   walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit
@@ -95,8 +102,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
 - The compile refuses `\C`, whose match would cut a character.
 - `refused_newline` of `src/rt/regex.c` refuses `(*ANY)` and `(*ANYCRLF)` for antic and for
   `compile`. It asks PCRE2 for the newline of the compiled pattern, so `[(*ANY)]` is text.
-  The two alone make PCRE2 call `_pcre2_is_newline_8` and `_pcre2_was_newline_8`, which
-  read a cut character at its full length.
+  With the two alone PCRE2 10.48 read a cut character at its full length, outside the text.
+  A run of 10.50 under AddressSanitizer found no such read. In a text with bad UTF-8 it now
+  looks at no byte before the start of a search, so a `(?m)^` there misses the line, issue
+  1209 of PCRE2. The refusal stays.
 - `compile` hands the runtime a record of the heap for the code and the offset. By `M-11`
   the result of a call that took the address of a local counts as a reference to it.
 - `Regex.literal` marks its object as kept, and the runtime the pattern of PCRE2, so

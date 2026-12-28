@@ -5256,8 +5256,8 @@ antic_warnings_test(warning_assert_call
 # the release build with every form. [B-5] [R-1] [S-25]
 antic_warnings_test(warning_pattern_verb
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/pattern_verb.s,pattern_verb.anti"
-    "pattern_verb.anti:10:11: warning: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb];pattern_verb.anti:53:2: warning: `allow(pattern-verb)` silences nothing [unused-allow]"
-    "pattern_verb.anti:56:")
+    "pattern_verb.anti:8:11: warning: PCRE2 may give a wrong match for `(*THEN)` beside the lookaround `(?=`, test the pattern [pattern-verb];pattern_verb.anti:43:2: warning: `allow(pattern-verb)` silences nothing [unused-allow]"
+    "pattern_verb.anti:46:")
 # A clause may name `unused-allow`, and the second round lets it silence
 # the warning of a clause inside it. One that silences nothing is a warning
 # of its own.

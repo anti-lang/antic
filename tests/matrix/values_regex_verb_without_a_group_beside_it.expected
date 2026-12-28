@@ -28,6 +28,13 @@ star after the start: 0 1
 accept and a call: 0 1
 alternatives without a repeat: 0 3
 anchored star: 0 1
+star at the start: 1 2
+star at the start of the text: 1 2
+groups given back: 0 2
+groups given back by name: 0 2
+called ahead: 2 3
+called behind: 1 2
+called in a condition: 0 1
 bar in a class: 0 4
 bar escaped: 0 4
 bar in a comment: 0 2

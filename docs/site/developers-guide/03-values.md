@@ -2014,11 +2014,9 @@ The rest of this part is about rare patterns: groups that call each other, and t
 
 A lookaround is a part of a pattern that looks at the text before or after a place, without making that text part of the match. For example, `a(?=b)` matches an `a` only if a `b` follows it. `(?=...)` and `(?<=...)` are positive: the text must be there. `(?!...)` and `(?<!...)` are negative: the text must not be there.
 
-A pattern can also call a group. `(?1)` uses the pattern of group 1 again at that place, and `(?R)` uses the whole pattern. Four cases of this give no match, also without a message:
+A pattern can also call a group. `(?1)` uses the pattern of group 1 again at that place, and `(?R)` uses the whole pattern. Two cases of this give no match, also without a message:
 
 - a group that calls itself without moving forward in the text, as `(?R)` does when nothing comes before it
-- a call such as `(?1)`, if that group contains `(*ACCEPT)` and is inside a lookaround
-- a call that keeps the text of groups, such as `(?1(1))`, if the called group contains `(*ACCEPT)`
 - a call inside a lookaround, if the called group contains `\K`, which moves the start of the match to the place where it is written
 
 `(*ACCEPT)` and `(*THEN)` are called verbs, which are instructions to PCRE2 inside a pattern. `(*ACCEPT)` ends the match at that place with success. In a lookaround or a called group it only ends that part. `(*THEN)` tells PCRE2 what to do if the rest of the pattern does not match: go to the next alternative after a `|`. Without a `|`, PCRE2 gives up at this starting position and tries the next one.
@@ -2037,9 +2035,6 @@ The word "beside" in the message means that both are in the same pattern. You ge
 - for both verbs, beside `(*scs:(1)...)`, which searches again in the text of a group
 - for `(*THEN)`, beside a call of a group, such as `(?1)`
 - for `(*THEN)`, beside a repeated group if the pattern also contains a `|`, as in `(?:-(*THEN)(?:ab|a))+b`
-- for `(*THEN)`, after a `.*` at the start of the pattern
-- for `(*ACCEPT)` in a pattern that calls a group, beside every lookaround. This includes a negative one, and one that is the condition of `(?(?=...)a|b)`
-- for `(*ACCEPT)`, beside a call that keeps the text of groups, `(?1(1))`
 
 Many of these patterns work well, but the compiler cannot tell which ones. That is why you must test them. If you can, write the pattern without the verb. Otherwise test it with the texts that your program must handle, and write in an `allow` that you did:
 

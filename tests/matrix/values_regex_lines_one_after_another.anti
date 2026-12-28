@@ -1,0 +1,34 @@
+//! `find_all` finds each of the lines that follow one another, since `(?m)^`
+//! holds at the place where the match before ended. That is so for each line
+//! end that a pattern may set, and in a text with a bad byte [R-4].
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+fn show(pattern: str, s: str) may fail
+{
+	let r = try regex.compile(pattern);
+	defer delete(r);
+	for m in r.find_all(s) {
+		io.print(f" {m.start}-{m.end}");
+	}
+	io.println("");
+}
+
+fn run() may fail
+{
+	try show(r"(?m)^#.\n", "#1\n#2\n#3\nk\n");
+	try show(r"(*CR)(?m)^#.\r", "#1\r#2\r#3\rk\r");
+	try show(r"(*CRLF)(?m)^#.\r\n", "#1\r\n#2\r\n#3\r\n");
+	let bytes: [10]byte = [0xff, 0x0a, 0x23, 0x31, 0x0a, 0x23, 0x32, 0x0a, 0x23, 0xff];
+	let bad = text.Builder { };
+	bad.write(bytes[0..10]);
+	try show(r"(?m)^#.\n", bad.text());
+}
+
+fn main() -> int
+{
+	run() catch fatal;
+	return 0;
+}

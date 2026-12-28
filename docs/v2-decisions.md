@@ -1653,28 +1653,25 @@ each, until Eddie reviews them.
   without moving on, and where a `\K` that a call reaches in a lookaround moves the start of
   the match out of its text. Reason: PCRE2 finds the two in the search alone, and `R-2`
   lets no literal fail at run time.
-- `[provisional]` `R-6`: a search gives no match as well where the pattern calls a group
-  whose `(*ACCEPT)` stands in a lookaround, as `(?=(a(*ACCEPT)))(?1)`, or calls a group with
-  an `(*ACCEPT)` and takes its groups back, as `(?1(1))(a(*ACCEPT))`. Reason: PCRE2 ends
-  such a search with an error of its own where the match should go on, and its sources are
-  not patched. A match made up from there could be a wrong one. `find_all` and `split` stop
-  there, as at the match limit, also where a match stands further on.
 - `[provisional]` `R-1`, `B-5`: the warning `pattern-verb` looks at what else the pattern
   holds. A `(*THEN)` gets it beside a positive lookaround, a scan of a substring, a call of
-  a group, a repeated group together with a `|`, or a `.*` at the start. An `(*ACCEPT)`
-  gets it beside the first two. Where the pattern calls a group, it gets it beside any
-  lookaround and beside a call that takes groups back, `(?1(1))`. A literal gets one
-  warning, at the first such verb. Reason: PCRE2 gives a wrong match in each of these, T1670
-  to T1672, T1700 and T1701. antic does not look how the groups nest, which takes much code
-  for two rare verbs, so most warnings are needless. In a random run 68% of the patterns
-  with a `(*THEN)` and no call or lookaround got one, and 98% of those with a call. Fewer
-  than 1 in 400 of these gave a wrong match on 25 short texts.
+  a group, or a repeated group together with a `|`. An `(*ACCEPT)` gets it beside the first
+  two. A literal gets one warning, at the first such verb. Reason: PCRE2 gives a wrong match
+  in each of these, T1671, T1672 and T1700. antic does not look how the groups nest, which
+  takes much code for two rare verbs, so most warnings are needless.
 - `[provisional]` `R-4`: a pattern compiles without the speed-up of PCRE2 that makes a
-  repeat possessive when it holds one of these: `(?>...)`, a `?+` or `{n,m}+`, a call of the
-  whole pattern, a scan of a substring, a script run, `\R`, `\p`, `\P`, or `\S` together with `\h` or `\v`.
-  Reason: the speed-up loses matches there, T1703, and PCRE2 is not patched. Without it a
-  walk over a log file takes 1.0 to 3.4 times as long, so every other pattern keeps it.
-  The runtime looks for the letters, so quoted text may cost a pattern the speed-up.
+  repeat possessive when it holds one of these: `(?>...)`, a `?+` or `{n,m}+`, a scan of a
+  substring, a script run, `\R`, `\p`, `\P`, or `\S` together with `\h` or `\v`.
+  Reason: the speed-up loses matches there, T1703, and PCRE2 is not
+  patched. Without it a walk over a log file takes 1.0 to 3.4 times as long, so every other
+  pattern keeps it. The runtime looks for the letters, so quoted text may cost a pattern
+  the speed-up.
+- `[provisional]` `R-4`: PCRE2 tries a pattern that starts with `.*` at the start of each
+  line alone. A pattern compiles without that speed-up when it holds a `(*THEN)`, a scan of
+  a substring, `(*CRLF)`, a possessive group or a group with `{0}`. Reason: the speed-up
+  loses matches there, T1701 and T1755. A pattern with one of these and a `.*` at the start
+  then tries each place. That takes the square of the length of a line without a match, 45
+  times as long over a log file.
 - `[provisional]` `R-1`: a long literal gets no warning `pattern-verb`. Reason: antic
   finds the verbs in a second compile, whose callouts take the pattern past the size limit
   of PCRE2. A literal of 8,000 letters gets the warning, and one of 9,500 does not.

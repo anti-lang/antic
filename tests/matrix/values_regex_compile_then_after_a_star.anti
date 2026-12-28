@@ -1,0 +1,27 @@
+//! `regex.compile` tries every start of a text for a pattern with a `(*THEN)`
+//! after a `.*`, as a literal does, also in a text with a bad byte [R-4] [R-7].
+
+import anti.io;
+import anti.regex;
+import anti.text;
+
+fn run() may fail
+{
+	let r = try regex.compile(r".*?(*THEN)b|.*c");
+	defer delete(r);
+	for m in r.find_all("xbaa") {
+		io.println(f"{m.start} {m.end}");
+	}
+	let bytes: [5]byte = [0xff, 0x78, 0x62, 0x61, 0x61];
+	let bad = text.Builder { };
+	bad.write(bytes[0..5]);
+	for m in r.find_all(bad.text()) {
+		io.println(f"bad: {m.start} {m.end}");
+	}
+}
+
+fn main() -> int
+{
+	run() catch fatal;
+	return 0;
+}

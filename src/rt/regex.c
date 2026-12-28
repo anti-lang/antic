@@ -40,12 +40,13 @@ static void compile_failed(int error, int64_t length)
 }
 
 /* DESIGN: a pattern whose newline is `(*ANY)` or `(*ANYCRLF)` is refused, by
-   R-1 of docs/v2-spec.md. PCRE2 then reads the character beside a place at its
-   full length, also where a bad byte cuts it. In a text with bad UTF-8 it so
-   reads outside the text and may take a cut character for a newline. The other
-   newlines are compared byte by byte inside the text. PCRE2 says which newline
-   the pattern has, so the same letters in the middle of a pattern are text.
-   The settings stand at its start, so the first of that name is the setting.
+   R-1 of docs/v2-spec.md. PCRE2 10.48 read outside a text with bad UTF-8 for
+   them. 10.50 looks at no byte before the place where the search of such a text
+   starts, so a `(?m)^` misses the start of a line there, its issue 1209. The
+   other newlines are compared byte by byte inside the text, and neither fault
+   shows with them. PCRE2 says which newline the pattern has, so the same letters
+   in the middle of a pattern are text. The settings stand at its start, so the
+   first of that name is the setting.
    Gives the number of the refusal, or 0. */
 static int32_t refused_newline(const pcre2_code *compiled,
                                const unsigned char *bytes, int64_t *offset)
@@ -111,7 +112,6 @@ static int repeats_possessively(const unsigned char *bytes, int64_t length)
    with one of these therefore compiles without the speed-up:
    - an atomic group, also the one PCRE2 writes for a group with `?+` or
      `{n,m}+`. A repeat before it is compared with the group alone.
-   - a call of the whole pattern. A repeat at the end counts as the last item.
    - a scan of a substring, whose groups a later `\2` compares.
    - a script run, `(*sr:.a?)`, which may have to give back its last character.
    - `\R` after `.`, `\h` or `\v` after `\S`, and two properties, which PCRE2
@@ -123,8 +123,7 @@ static int repeats_possessively(const unsigned char *bytes, int64_t length)
 static uint32_t possess_option(const unsigned char *bytes, int64_t length)
 {
     static const char *const FORMS[] = {
-        "(?>", "(*a", "(*s", "(?R", "(?0", "\\g<0", "\\g'0", "\\R", "\\p",
-        "\\P",
+        "(?>", "(*a", "(*s", "\\R", "\\p", "\\P",
     };
     int lost = repeats_possessively(bytes, length) ||
                (holds(bytes, length, "\\S") && (holds(bytes, length, "\\h") ||
@@ -137,6 +136,47 @@ static uint32_t possess_option(const unsigned char *bytes, int64_t length)
     return lost ? PCRE2_NO_AUTO_POSSESS : 0;
 }
 
+/* DESIGN: PCRE2 tries a pattern that starts with `.*` at the start of a line
+   alone, or of the text under `(?s)`, since the `.*` reaches every later start
+   from there. That loses a match, T1701 and T1755 of
+   docs/audit/tests-findings.md, in a pattern with one of these:
+   - a `(*THEN)`, which ends a try before the `.*` has gone everywhere. PCRE2
+     leaves the speed-up out for a `(*PRUNE)` and a `(*SKIP)` itself.
+   - a scan of a substring, which may read the group that the `.*` stands in.
+   - the setting `(*CRLF)`. A `.*` stops before the line end, and a match may
+     start between its two bytes.
+   - a possessive group, `(?:.*?)++`, from which the `.*` takes no more bytes.
+     PCRE2 leaves the speed-up out for an atomic one itself.
+   - a group with `{0}`. PCRE2 skips its first alternative alone and takes a `.*`
+     in the second one for the start of the pattern.
+   The check looks for the letters of each, so a blank or a comment between the
+   `)` and the repeat hides the last two.
+   The option changes no pattern without a `.*` at the start. One with both now
+   tries each place, which takes the square of the length of a line without a
+   match: `.*(*THEN)absent` over a log file of lines of 118 bytes took 116 ms for
+   3, and one line of 20,000 bytes 213 ms. */
+static uint32_t start_option(const unsigned char *bytes, int64_t length)
+{
+    static const char *const FORMS[] = {
+        "(*THEN", "(*s", "(*CRLF)", ")++", "){1,}+", "){0}",
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof FORMS / sizeof FORMS[0]; i++) {
+        if (holds(bytes, length, FORMS[i])) {
+            return PCRE2_NO_DOTSTAR_ANCHOR;
+        }
+    }
+    return 0;
+}
+
+/* The options of a pattern of text, which both of its forms take. */
+static uint32_t options_of(const unsigned char *bytes, int64_t length)
+{
+    return TEXT_OPTIONS | possess_option(bytes, length) |
+           start_option(bytes, length);
+}
+
 void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
                             int32_t *code, int64_t *offset)
 {
@@ -144,9 +184,8 @@ void *anti_rt_regex_compile(const unsigned char *bytes, int64_t length,
     int32_t refused;
     PCRE2_SIZE at = 0;
     pcre2_code *compiled =
-        pcre2_compile(bytes, (PCRE2_SIZE)length,
-                      TEXT_OPTIONS | possess_option(bytes, length), &error, &at,
-                      NULL);
+        pcre2_compile(bytes, (PCRE2_SIZE)length, options_of(bytes, length),
+                      &error, &at, NULL);
 
     if (compiled == NULL) {
         compile_failed(error, length);
@@ -170,8 +209,7 @@ void *anti_rt_regex_compile_lenient(const unsigned char *bytes,
     PCRE2_SIZE at = 0;
     pcre2_code *compiled = pcre2_compile(
         bytes, (PCRE2_SIZE)length,
-        TEXT_OPTIONS | PCRE2_MATCH_INVALID_UTF | possess_option(bytes, length),
-        &error, &at, NULL);
+        options_of(bytes, length) | PCRE2_MATCH_INVALID_UTF, &error, &at, NULL);
 
     if (compiled == NULL) {
         compile_failed(error, length);

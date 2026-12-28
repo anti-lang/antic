@@ -1409,10 +1409,10 @@ quotes inside. antic compiles every literal with the pinned PCRE2 in UTF
 mode. A malformed one is refused at the byte PCRE2 names: "the pattern
 misses a closing parenthesis at byte 4". The settings `(*ANY)` and
 `(*ANYCRLF)` are refused at their byte, and the message names what matches
-the same line ends. An `(*ACCEPT)` or a `(*THEN)` beside a
-lookaround, a scan of a substring or a call of a group is the warning
-`pattern-verb` where PCRE2 may give a wrong match. So is a `(*THEN)` beside a
-repeated group and a `|`, or after a `.*` at the start.
+the same line ends. An `(*ACCEPT)` or a `(*THEN)` beside a positive
+lookaround or a scan of a substring is the warning `pattern-verb`, since
+PCRE2 may give a wrong match there. So is a `(*THEN)` beside a call of a
+group, or beside a repeated group and a `|`.
 
 `R-2`. Each module compiles its literals once, before `main`. A literal
 never fails at run time and lives until the program exits.

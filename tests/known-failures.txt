@@ -20,9 +20,6 @@
 no_llvm_cov_packed T138 The test matches the refusal of check-llvm on its text as CMake wraps it, which breaks at the length of the path of the VM. host=windows
 std_graphics_second_window T921 raylib keeps highdpi and msaa of the window before, and no function of it takes them away.
 matrix_ownership_element_of_an_iterator_passed_on_refused T1105 antic takes the element that an iterator made of a local gives as an argument, and the callee stores the reference in it. The facts of a body say nothing of a loop.
-matrix_values_regex_accept_called_in_a_lookahead_dev T1671 PCRE2 lets an `(*ACCEPT)` in a called group end the lookahead around the call, and not the group alone.
-matrix_values_regex_accept_called_in_a_lookahead_release T1671 PCRE2 lets an `(*ACCEPT)` in a called group end the lookahead around the call, and not the group alone.
-matrix_values_regex_accept_called_in_a_lookahead_memory_checks T1671 PCRE2 lets an `(*ACCEPT)` in a called group end the lookahead around the call, and not the group alone.
 matrix_values_regex_accept_after_a_lookahead_dev T1671 PCRE2 lets an `(*ACCEPT)` end a lookahead that has finished before it, and not the one it stands in.
 matrix_values_regex_accept_after_a_lookahead_release T1671 PCRE2 lets an `(*ACCEPT)` end a lookahead that has finished before it, and not the one it stands in.
 matrix_values_regex_accept_after_a_lookahead_memory_checks T1671 PCRE2 lets an `(*ACCEPT)` end a lookahead that has finished before it, and not the one it stands in.
@@ -38,9 +35,6 @@ matrix_values_regex_then_after_a_called_alternation_memory_checks T1700 PCRE2 le
 matrix_values_regex_then_after_a_call_of_its_group_dev T1700 PCRE2 lets a finished call take a `(*THEN)` that runs in the call around it, which then fails as a whole.
 matrix_values_regex_then_after_a_call_of_its_group_release T1700 PCRE2 lets a finished call take a `(*THEN)` that runs in the call around it, which then fails as a whole.
 matrix_values_regex_then_after_a_call_of_its_group_memory_checks T1700 PCRE2 lets a finished call take a `(*THEN)` that runs in the call around it, which then fails as a whole.
-matrix_values_regex_then_after_a_star_at_the_start_dev T1701 PCRE2 tries a pattern that starts with `.*` at the start of a line alone, also where a `(*THEN)` ends that try.
-matrix_values_regex_then_after_a_star_at_the_start_release T1701 PCRE2 tries a pattern that starts with `.*` at the start of a line alone, also where a `(*THEN)` ends that try.
-matrix_values_regex_then_after_a_star_at_the_start_memory_checks T1701 PCRE2 tries a pattern that starts with `.*` at the start of a line alone, also where a `(*THEN)` ends that try.
 matrix_values_regex_prune_after_a_call_of_its_group_dev T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
 matrix_values_regex_prune_after_a_call_of_its_group_release T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
 matrix_values_regex_prune_after_a_call_of_its_group_memory_checks T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.

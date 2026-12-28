@@ -1,7 +1,6 @@
 //! The warning `pattern-verb` names what stands beside the verb. PCRE2 may lose
-//! a `(*THEN)` where the pattern holds a repeated group and a `|`, a call of a
-//! group or a `.*` at the start. It loses an `(*ACCEPT)` in a call that takes
-//! groups back. antic does not look how the groups nest [B-5] [R-1].
+//! a `(*THEN)` where the pattern holds a repeated group and a `|`, or a call of
+//! a group. antic does not look how the groups nest [B-5] [R-1].
 
 fn repeated()
 {
@@ -27,25 +26,9 @@ fn called()
 	re"(?:a(?R)|a+)(*THEN)b".find("");
 }
 
-fn started()
-{
-	re".*?(*THEN)b|.*c".find("");
-	re"(?s)(?:.*(*THEN)b)".find("");
-}
-
-fn taken_back()
-{
-	re"(?1(1))(b(*ACCEPT))".find("");
-	re"(?R(1))?(b(*ACCEPT))".find("");
-	re"(?&n(1))(?<n>b(*ACCEPT))".find("");
-	re"(?P>n(<n>))(?<n>b(*ACCEPT))".find("");
-}
-
 fn main() -> int
 {
 	repeated();
 	called();
-	started();
-	taken_back();
 	return 0;
 }
