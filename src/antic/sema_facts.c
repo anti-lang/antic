@@ -1065,15 +1065,14 @@ static struct value outside(struct facts_walk *w)
     return out;
 }
 
-/* Whether the place to lies in the object of the `self` of the function, with no
-   other pointer between. */
-static bool lies_in_self(const struct facts_walk *w, const struct expr *to)
+/* Whether the place e lies in the object of self itself, with no other pointer
+   between. */
+static bool lies_in_object(const struct symbol *self, const struct expr *e)
 {
-    while (to->kind == EXPR_FIELD || to->kind == EXPR_INDEX) {
-        to = base_of(to);
-        if (is_address(to->type)) {
-            return to->kind == EXPR_NAME && w->node->it->has_self &&
-                   to->symbol == w->node->it->self;
+    while (e->kind == EXPR_FIELD || e->kind == EXPR_INDEX) {
+        e = base_of(e);
+        if (is_address(e->type)) {
+            return e->kind == EXPR_NAME && e->symbol == self;
         }
     }
     return false;
@@ -1092,7 +1091,8 @@ static void assign(struct facts_walk *w, const struct expr *to,
     size_t first = w->found_count;
 
     if (is_number(w->g, to)) {
-        if (lies_in_self(w, to)) {
+        if (w->node->it->has_self &&
+            lies_in_object(w->node->it->self, to)) {
             w->writes = true;
         } else if (!lies_in_name(to) || is_variable(root_of(to))) {
             w->writes_more = true;
@@ -1506,9 +1506,10 @@ static bool lies_inline(const struct type *t, const struct fact_path *p)
 /* The references to a local that each element of the loop s surely holds, where
    it walks an iterator by its hooks. DESIGN: every turn must give the same, since
    a later one could take the store of an earlier one back. So the iterator is a
-   value in the hidden local of the loop, which no body can name, the reference
-   lies in that value itself, and its `next` changes nothing but numbers in it. An
-   iterator in a place or behind a pointer, a reference that it leads to, and a
+   value in the hidden local of the loop and the reference lies in that value
+   itself. Its `next` changes nothing but numbers in it and hands its address to
+   nothing, see lends_itself, so no body reaches the reference. An iterator in a
+   place or behind a pointer, a reference that it leads to, and a
    place in the iterator give nothing. */
 static struct value element_of(struct facts_walk *w, const struct stmt *s)
 {
@@ -1797,6 +1798,113 @@ static void note(struct fact *all, size_t *count, const struct fact *f,
     all[(*count)++] = *f;
 }
 
+/* The search of lends_itself. */
+struct lending {
+    const struct symbol *self;
+    bool lends;
+};
+
+/* Whether the argument or the receiver e may reach its function by address, as
+   one of a generic or a hook does. */
+static bool lends_place(const struct lending *l, const struct expr *e)
+{
+    return lies_in_object(l->self, e) && !is_address(e->type) &&
+           !is_simple(e->type);
+}
+
+static bool visit_lending(void *data, const struct expr *e)
+{
+    struct lending *l = data;
+    struct ast_visitor v = {visit_lending, NULL, l, NULL};
+    const struct type *type = unwrapped(e->type);
+    const struct expr *in;
+    size_t i;
+
+    switch (e->kind) {
+    case EXPR_NAME:
+        l->lends = l->lends || e->symbol == l->self;
+        return false;
+    case EXPR_FIELD:
+    case EXPR_INDEX:
+        if (!lies_in_object(l->self, e)) {
+            return true;
+        }
+        /* An array may become a slice, and no class value is copied. */
+        l->lends = l->lends || is_its_address(e) || type == NULL ||
+                   type->kind == TYPE_ARRAY || type->kind == TYPE_CLASS;
+        for (in = e; in->kind != EXPR_NAME; in = base_of(in)) {
+            if (in->kind == EXPR_INDEX) {
+                ast_walk_expr(&v, in->as.index.index);
+            }
+        }
+        return false;
+    case EXPR_UNARY:
+        l->lends = l->lends || (e->as.unary.op == TOKEN_AMP &&
+                                lies_in_object(l->self, e->as.unary.operand));
+        return true;
+    case EXPR_SLICE:
+        l->lends = l->lends || lends_place(l, e->as.slice.base);
+        return true;
+    case EXPR_CALL:
+        in = e->as.call.callee;
+        l->lends = l->lends || (in->kind == EXPR_FIELD &&
+                                lies_in_object(l->self, in));
+        for (i = 0; i < e->as.call.arg_count; i++) {
+            l->lends = l->lends || lends_place(l, e->as.call.args[i]);
+        }
+        return true;
+    default:
+        return true;
+    }
+}
+
+/* Whether the body of it uses its `self` as anything but the object of a field
+   that it reads or writes. DESIGN: the loop alone names the iterator, so its
+   address reaches the body of the loop through `next` or not at all. An element
+   with that address lets the body change the reference that the next turn gives.
+   So `self` as a value, an argument or a receiver, the address of a part, and a
+   slice of one all count, whatever becomes of them. What an element holds does
+   not decide, since a function may give the address in some turns only. */
+static bool lends_itself(const struct item *it)
+{
+    struct lending l = {it->self, false};
+    struct ast_visitor v = {visit_lending, NULL, &l, NULL};
+
+    ast_walk_block(&v, it->body);
+    return l.lends;
+}
+
+/* What each value that a `next` gives holds, behind the count facts of all.
+   DESIGN: a fact of a result costs no such one, so where not all fit there is
+   none. An importer may view a type as another one, which this module does not
+   see. It names no iterator that a loop holds, so numbers in there are the one
+   write that no module can take for one of a pointer. */
+static void note_walked(const struct facts_walk *w, struct fact *all,
+                        size_t *count)
+{
+    const struct item *it = w->node->it;
+    size_t before = *count;
+    bool over = false;
+    size_t i;
+
+    if (!it->is_operator || !it->has_self ||
+        !sema_name_is(&it->name, LANG_HOOK_NEXT) || w->harmful || w->late ||
+        w->writes_more || w->given.count == 0 || lends_itself(it)) {
+        return;
+    }
+    for (i = 0; i < w->given.count; i++) {
+        const struct atom *a = &w->given.items[i];
+        struct fact f = {.param = 0, .walked = true, .from = a->from,
+                         .in = a->in};
+        if (a->param == 0 && !a->inside && a->from.count > 0) {
+            note(all, count, &f, &over);
+        }
+    }
+    if (over) {
+        *count = before;
+    }
+}
+
 /* What the walk found that no event followed. DESIGN: a function of more facts
    than FACTS_MAX has none, so the order of the source decides nothing. */
 static void settle(struct facts_walk *w, struct sema_leak **leaks)
@@ -1830,21 +1938,8 @@ static void settle(struct facts_walk *w, struct sema_leak **leaks)
     }
     n->harmless = !w->harmful;
     n->writes = w->writes || w->writes_more;
-    /* DESIGN: an importer may view a type as another one, which this module does
-       not see. It names no iterator that a loop holds, so numbers in there are
-       the one write that no module can take for one of a pointer. */
-    for (i = 0; n->it->is_operator && n->it->has_self &&
-                sema_name_is(&n->it->name, LANG_HOOK_NEXT) && !w->harmful &&
-                !w->late && !w->writes_more && i < w->given.count;
-         i++) {
-        const struct atom *a = &w->given.items[i];
-        struct fact f = {.param = 0, .walked = true, .from = a->from,
-                         .in = a->in};
-        if (a->param == 0 && !a->inside && a->from.count > 0) {
-            note(all, &count, &f, &over);
-        }
-    }
     n->facts = NULL;
+    note_walked(w, all, &count);
     if (!over && count > 0) {
         qsort(all, count, sizeof *all, fact_order);
         n->facts = arena_alloc(w->c->arena, sizeof *n->facts);

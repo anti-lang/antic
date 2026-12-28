@@ -13,6 +13,12 @@ other reference: 90
 by the iterator: none
 chain: 90
 shared object: 90
+iterator in its element: 90
+field in its element: 90
+iterator in one element: 90
+under a name: 90
+slice of the iterator: 90
+part as a receiver: 90
 in a place: 90
 numbers: 3
 field: 3

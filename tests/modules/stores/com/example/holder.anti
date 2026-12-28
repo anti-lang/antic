@@ -88,3 +88,32 @@ pub fn counted(n: int, p: *int, t: *Tally) -> Counted
 {
 	return Counted { left: n, p: p, tally: t };
 }
+
+/// Gives itself beside the reference.
+pub struct Walk
+{
+	left: int,
+	p: *int,
+	then: *int,
+
+	pub operator fn next(self) -> ?Entry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Entry { it: self, p: self.p };
+	}
+}
+
+pub struct Entry
+{
+	it: *Walk,
+	p: *int,
+}
+
+/// An iterator that gives `a` until a caller puts `b` in its place.
+pub fn walk(a: *int, b: *int) -> Walk
+{
+	return Walk { left: 2, p: a, then: b };
+}

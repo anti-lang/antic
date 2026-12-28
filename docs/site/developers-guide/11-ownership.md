@@ -2963,6 +2963,8 @@ The compiler checks one function at a time. For the functions that you call, it 
 - You write an iterator whose elements contain the reference, and the loop passes each element to a function that stores it. Take a function `once` that returns such an iterator. If its `next` puts the address in every element and changes only numbers in the iterator, you get an error for `for h in once(&x) { stash(h); }`. The compiler finds nothing in these cases:
   - The iterator is in a local, as in `let it = once(&x); for h in it { stash(h); }`.
   - The iterator contains a pointer to the object with the reference, instead of the reference itself.
+  - `next` uses `self` for more than its fields. An example is `return Entry { it: self, p: self.p };`, which gives the loop a pointer to the iterator. Others are `&self.p` and a call such as `self.part.get()`.
+  - A function in another module makes the iterator from a struct that contains the reference, as in `for h in repeat(2, held(&x)) { stash(h); }`.
   - `next` also changes a pointer or an object outside the iterator, or only some elements contain the reference.
   - The loop is inside another loop, or its body has a second statement that could change a pointer.
 - The called function stores the part only under a condition, as in `if h.live { self.seen = h.p; }`. Or the reference is in the result of a function in which only one of two `return` statements returns it.

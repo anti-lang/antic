@@ -1111,7 +1111,10 @@ each, until Eddie reviews them.
   in the iterator and in its own locals. A store in the loop then leaks where it is the
   one event of the whole loop. So each turn does the same store or none, and nothing after
   the last one takes it back. The iterator has to be the value of a call or a literal,
-  since the hidden local that holds it is out of reach of the body. The reference has to
+  since the program names no other holder of it. The `next` uses `self` as the object of a
+  field that it reads or writes and for nothing else. Otherwise an element may hold the
+  address of the iterator, and the body may put another reference in it for the next
+  turn. The reference has to
   lie in that value with no pointer between, since a body may change what a pointer leads
   to. A loop that may run no turn is no way out, as a condition is none. Such a loop gives
   no fact of the function around it. Reason: a later turn may take the store of an earlier
@@ -1151,7 +1154,11 @@ each, until Eddie reviews them.
   collection of the library, an iterator in a place, `let it = once(&x); for h in it`, or
   behind a pointer, and one that leads to the holder, as `repeat(2, hold(&x))` does. It is
   a `next` that changes a pointer, calls a function that does or gives a place of the
-  iterator, and one that shows the reference in some elements alone. It is a loop inside
+  iterator, and one that shows the reference in some elements alone. It is a `next` that
+  uses `self` in another way than for a field, as `Entry { it: self, p: self.p }`,
+  `&self.p`, a slice of an array in it and a call on a part of it do. It is an iterator
+  that a function of another module makes of a struct, `repeat(2, held(&x))`, since that
+  function may change what the struct leads to. It is a loop inside
   another one, with two stores or with another statement that may change a pointer. It is
   also a parameter without `keep` in the elements. Then a call after the store that
   antic does not know as harmless. Then a store under a condition, a value of a handler

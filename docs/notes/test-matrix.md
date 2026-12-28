@@ -970,7 +970,8 @@ places a value goes. `tests/matrix/` holds its sources under the names
   over an iterator whose elements hold a local that the body stores, by the facts of
   `M-14`. `error_modules_element_of_an_iterator_of_a_library` does so across a library
   file. `matrix/ownership_elements_of_iterators_that_pass` holds the correct loops, where
-  a later turn, the body, the iterator or the end takes the store back.
+  a later turn, the body, the iterator or the end takes the store back. In some of them
+  the element leads to the iterator, and `modules_stores` has one of a library.
 - `matrix/types_tuple_that_leads_to_its_own_type` holds the types that lead to
   themselves through a tuple, one of them from another module.
 - `matrix/ownership_teardown_order` holds the order of the teardown over three

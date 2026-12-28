@@ -108,7 +108,8 @@ struct fact_path {
    it lies at the path in of the result, or with stores set goes to memory that
    the parameter to leads to, or a module variable for FACT_OUTSIDE. With walked
    set it is one of an `operator fn next`: each value that is not `none` holds
-   it, and no run writes more than numbers in the iterator itself. */
+   it, and no run writes more than numbers in the iterator or gives its
+   address away. */
 struct fact {
     uint8_t param;
     bool stores;

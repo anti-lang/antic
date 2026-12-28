@@ -235,6 +235,232 @@ fn bare(n: int, p: *int) -> Bare
 	return Bare { left: n, p: p };
 }
 
+/// Gives itself beside the reference, so the body can change it.
+struct Walk
+{
+	left: int,
+	p: *int,
+	then: *int,
+
+	operator fn next(self) -> ?Entry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Entry { it: self, p: self.p };
+	}
+}
+
+struct Entry
+{
+	it: *Walk,
+	p: *int,
+}
+
+fn walk(a: *int, b: *int) -> Walk
+{
+	return Walk { left: 2, p: a, then: b };
+}
+
+fn take(e: Entry)
+{
+	let p = e.p;
+	e.it.p = e.it.then;
+	seen = p;
+}
+
+/// Gives the address of the field with the reference.
+struct Slots
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Slot
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Slot { at: &self.p, p: self.p };
+	}
+}
+
+struct Slot
+{
+	at: **int,
+	p: *int,
+}
+
+fn slots(p: *int) -> Slots
+{
+	return Slots { left: 2, p: p };
+}
+
+fn take_slot(s: Slot)
+{
+	let p = s.p;
+	*s.at = &anchor;
+	seen = p;
+}
+
+/// Gives itself in the first turn alone, through a function.
+struct Picks
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Pick
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Pick { it: pick(self.left == 1, self), p: self.p };
+	}
+}
+
+struct Pick
+{
+	it: ?*Picks,
+	p: *int,
+}
+
+fn pick(first: bool, it: *Picks) -> ?*Picks
+{
+	if first {
+		return it;
+	}
+	return none;
+}
+
+fn picks(p: *int) -> Picks
+{
+	return Picks { left: 2, p: p };
+}
+
+fn take_pick(e: Pick)
+{
+	let p = e.p;
+	if let it = e.it {
+		it.p = &anchor;
+	}
+	seen = p;
+}
+
+/// Gives itself under another name.
+struct Named
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?NamedEntry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		let me = self;
+		return NamedEntry { it: me, p: me.p };
+	}
+}
+
+struct NamedEntry
+{
+	it: *Named,
+	p: *int,
+}
+
+fn named(p: *int) -> Named
+{
+	return Named { left: 2, p: p };
+}
+
+fn take_named(e: NamedEntry)
+{
+	let p = e.p;
+	e.it.p = &anchor;
+	seen = p;
+}
+
+/// Gives a slice of the array that holds the reference.
+struct Row
+{
+	left: int,
+	all: [2]*int,
+
+	operator fn next(self) -> ?Cut
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Cut { all: self.all[0..2], p: self.all[0] };
+	}
+}
+
+struct Cut
+{
+	all: []*int,
+	p: *int,
+}
+
+fn row(p: *int) -> Row
+{
+	return Row { left: 2, all: [p, p] };
+}
+
+fn take_cut(c: Cut)
+{
+	let p = c.p;
+	c.all[0] = &anchor;
+	seen = p;
+}
+
+/// Gives what a function of its own part gives, which is the part.
+struct Inner
+{
+	p: *int,
+
+	fn me(self) -> *Inner
+	{
+		return self;
+	}
+}
+
+struct Outer
+{
+	left: int,
+	part: Inner,
+
+	operator fn next(self) -> ?InnerEntry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return InnerEntry { of: self.part.me(), p: self.part.p };
+	}
+}
+
+struct InnerEntry
+{
+	of: *Inner,
+	p: *int,
+}
+
+fn outer(p: *int) -> Outer
+{
+	return Outer { left: 2, part: Inner { p: p } };
+}
+
+fn take_inner(e: InnerEntry)
+{
+	let p = e.p;
+	e.of.p = &anchor;
+	seen = p;
+}
+
 /// Gives numbers beside a reference that it holds.
 struct Count
 {
@@ -472,6 +698,54 @@ fn object_that_the_body_changes()
 	}
 }
 
+fn iterator_in_its_element()
+{
+	let x = 1;
+	for e in walk(&x, &anchor) {
+		take(e);
+	}
+}
+
+fn field_in_its_element()
+{
+	let x = 1;
+	for s in slots(&x) {
+		take_slot(s);
+	}
+}
+
+fn iterator_in_one_element()
+{
+	let x = 1;
+	for e in picks(&x) {
+		take_pick(e);
+	}
+}
+
+fn iterator_under_a_name()
+{
+	let x = 1;
+	for e in named(&x) {
+		take_named(e);
+	}
+}
+
+fn slice_of_the_iterator()
+{
+	let x = 1;
+	for c in row(&x) {
+		take_cut(c);
+	}
+}
+
+fn part_as_a_receiver()
+{
+	let x = 1;
+	for e in outer(&x) {
+		take_inner(e);
+	}
+}
+
 fn iterator_in_a_place()
 {
 	let x = 1;
@@ -636,6 +910,18 @@ fn main() -> int
 	show("chain");
 	object_that_the_body_changes();
 	show("shared object");
+	iterator_in_its_element();
+	show("iterator in its element");
+	field_in_its_element();
+	show("field in its element");
+	iterator_in_one_element();
+	show("iterator in one element");
+	iterator_under_a_name();
+	show("under a name");
+	slice_of_the_iterator();
+	show("slice of the iterator");
+	part_as_a_receiver();
+	show("part as a receiver");
 	iterator_in_a_place();
 	show("in a place");
 	numbers();
