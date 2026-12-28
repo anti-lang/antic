@@ -343,6 +343,7 @@ reads as well says so in its row.
 | `src/rt/platform_stdio.c` | The printf and scanf families and `atexit` of a Windows target, weak and never bitcode. |
 | `src/rt/platform_windows.c` | The platform layer on Windows, and the static part of the C runtime. |
 | `src/rt/process.c` | The arguments of the program and the directory of its executable, for `anti.os`. |
+| `src/rt/raylib_core.c` | `rcore.c` of raylib as released, with the function that takes the flags of a closed window away, which `src/native/raylib.cmake` compiles for libraylib. |
 | `src/rt/regex.c` | The compile of a pattern with PCRE2, the words of a refusal and the pieces of a template. |
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the refusal, the template pieces, the literals and the layouts of `Match` and `Matches`. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |

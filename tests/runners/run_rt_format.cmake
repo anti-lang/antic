@@ -1,5 +1,5 @@
-# Compile every C file of src/rt with the warnings of our own code and
-# the one of ANTIC_FORMAT_ATTRIBUTE_WARNINGS, and refuse a warning. A
+# Compile every C file of src/rt but raylib_core.c with the warnings of our
+# own code and the one of ANTIC_FORMAT_ATTRIBUTE_WARNINGS, and refuse a warning. A
 # function that formats like printf then carries the format attribute of
 # platform.h, and clang checks the arguments of every call of it. Run
 # with cmake -P and these values:
@@ -13,6 +13,9 @@ cmake_minimum_required(VERSION 3.21)
 
 file(MAKE_DIRECTORY "${WORK}")
 file(GLOB files "${SOURCES}/*.c")
+# raylib_core.c includes a source of raylib and is no file of anti_rt. The build
+# of libraylib in src/native/raylib.cmake reads it under our warnings.
+list(FILTER files EXCLUDE REGEX "/raylib_core\\.c$")
 set(failures "")
 foreach(file IN LISTS files)
     execute_process(

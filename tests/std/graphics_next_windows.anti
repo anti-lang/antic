@@ -1,0 +1,75 @@
+//! `highdpi` and `msaa` of hidden windows of raylib one after the other, which
+//! the suite opens on the screen of the Mac alone. Each window has the two that
+//! its fields name and those the program gave raylib itself, whatever a window
+//! before had. What the window draws tells the same: without `highdpi` it draws
+//! in its points, and the edge of a slanted shape has mixed colours with `msaa`
+//! alone.
+// [LIB-17]
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+const HIGHDPI: c.uint = rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as c.uint;
+const MSAA: c.uint = rl.ConfigFlags.FLAG_MSAA_4X_HINT as c.uint;
+
+// Whether a slanted black shape on white has a pixel that is neither.
+fn smooth(f: graphics.Canvas) -> bool
+{
+	f.clear(graphics.WHITE);
+	f.triangle(graphics.xy(0.1, 0.9), graphics.xy(0.5, 0.3), graphics.xy(0.8, 0.95), graphics.BLACK);
+	rl.rlDrawRenderBatchActive();
+	let screen = rl.LoadImageFromScreen();
+	let mixed = false;
+	for y in 0..screen.height {
+		for x in 0..screen.width {
+			let c = rl.GetImageColor(screen, x, y);
+			mixed = mixed || (c.r as int > 0 && (c.r as int) < 255);
+		}
+	}
+	rl.UnloadImage(screen);
+	return mixed;
+}
+
+// Open a window with the two fields, and print the flags that raylib holds.
+fn show(highdpi: bool, msaa: bool)
+{
+	let w = graphics.Window { highdpi: highdpi, msaa: msaa, width: 200, height: 160 };
+	w.start("Next") catch fatal;
+	let held = rl.IsWindowState(HIGHDPI);
+	let sized = held || rl.GetRenderWidth() == rl.GetScreenWidth();
+	let edges = false;
+	for f in w.frames() {
+		edges = smooth(f);
+		break;
+	}
+	io.println(f"asked {highdpi} {msaa}: highdpi {held}, size {sized}, msaa {rl.IsWindowState(MSAA)}, smooth {edges}, hidden {rl.IsWindowHidden()}");
+	w.close();
+}
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	io.println("both");
+	show(false, false);
+	show(true, true);
+	show(false, false);
+	show(true, true);
+	io.println("one of the two");
+	show(true, false);
+	show(false, true);
+	show(true, false);
+	show(false, false);
+	io.println("the program gives msaa");
+	rl.SetConfigFlags(MSAA);
+	show(false, false);
+	show(true, true);
+	show(false, false);
+	io.println("the program gives highdpi as well");
+	rl.SetConfigFlags(HIGHDPI);
+	show(false, false);
+	show(true, true);
+	show(false, false);
+	return 0;
+}

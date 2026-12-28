@@ -19,6 +19,8 @@ const X11: c.int = 0x60004;
 
 const VSYNC: c.uint = rl.ConfigFlags.FLAG_VSYNC_HINT as c.uint;
 const RESIZABLE: c.uint = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
+const HIGHDPI: c.uint = rl.ConfigFlags.FLAG_WINDOW_HIGHDPI as c.uint;
+const MSAA: c.uint = rl.ConfigFlags.FLAG_MSAA_4X_HINT as c.uint;
 
 fn main() -> int
 {
@@ -33,10 +35,22 @@ fn main() -> int
 	}
 	glfwInitHint(PLATFORM, ANY_PLATFORM);
 	for i in 0..2 {
-		let w = graphics.Window { vsync: false, resizable: false };
+		let w = graphics.Window { vsync: false, resizable: false, highdpi: false, msaa: false };
 		w.start("Next") catch fatal;
 		io.println(f"vsync {rl.IsWindowState(VSYNC)}, resizable {rl.IsWindowState(RESIZABLE)}, hidden {rl.IsWindowHidden()}");
+		io.println(f"highdpi {rl.IsWindowState(HIGHDPI)}, msaa {rl.IsWindowState(MSAA)}");
 		w.close();
 	}
+	glfwInitHint(PLATFORM, X11);
+	graphics.open("None") catch e {
+		io.println(f"no display: {(e as? *graphics.NoDisplay) != none}");
+		yield graphics.Window { };
+	};
+	glfwInitHint(PLATFORM, ANY_PLATFORM);
+	rl.SetConfigFlags(VSYNC);
+	let asked = graphics.Window { vsync: false };
+	asked.start("Asked") catch fatal;
+	io.println(f"after the program asked for vsync: vsync {rl.IsWindowState(VSYNC)}");
+	asked.close();
 	return 0;
 }

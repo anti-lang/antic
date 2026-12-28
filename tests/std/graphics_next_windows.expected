@@ -1,0 +1,19 @@
+exit 0
+both
+asked false false: highdpi false, size true, msaa false, smooth false, hidden true
+asked true true: highdpi true, size true, msaa true, smooth true, hidden true
+asked false false: highdpi false, size true, msaa false, smooth false, hidden true
+asked true true: highdpi true, size true, msaa true, smooth true, hidden true
+one of the two
+asked true false: highdpi true, size true, msaa false, smooth false, hidden true
+asked false true: highdpi false, size true, msaa true, smooth true, hidden true
+asked true false: highdpi true, size true, msaa false, smooth false, hidden true
+asked false false: highdpi false, size true, msaa false, smooth false, hidden true
+the program gives msaa
+asked false false: highdpi false, size true, msaa true, smooth true, hidden true
+asked true true: highdpi true, size true, msaa true, smooth true, hidden true
+asked false false: highdpi false, size true, msaa true, smooth true, hidden true
+the program gives highdpi as well
+asked false false: highdpi true, size true, msaa true, smooth true, hidden true
+asked true true: highdpi true, size true, msaa true, smooth true, hidden true
+asked false false: highdpi true, size true, msaa true, smooth true, hidden true

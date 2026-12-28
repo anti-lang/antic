@@ -133,8 +133,13 @@ add_dependencies(graphics_module raylib_module)
 set(ANTIC_STD_NATIVE_MODULES raylib audio graphics PARENT_SCOPE)
 
 # The seven modules of the library. rglfw.c holds GLFW, and raudio.c the
-# audio module over miniaudio.
+# audio module over miniaudio. ANTIC_RAYLIB_CORE is compiled for rcore: it
+# includes rcore.c of the release and adds the function that anti.graphics
+# takes the flags of a closed window away with. Its header says why. It ends up
+# in the programs of a user, so it stands in src/rt/ under 0BSD, and this
+# recipe alone compiles it.
 set(ANTIC_RAYLIB_SOURCES rcore rshapes rtextures rtext rmodels raudio rglfw)
+set(ANTIC_RAYLIB_CORE "${PROJECT_SOURCE_DIR}/src/rt/raylib_core.c")
 
 # DESIGN: raylib takes the ma_ functions from libminiaudio of the runtime
 # tree, so a program that calls raylib's audio and miniaudio of its own
@@ -218,6 +223,21 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
             set(module -x objective-c
                 -fno-objc-msgsend-class-selector-stubs)
         endif()
+        set(depends "${input}")
+        set(check "")
+        if(source STREQUAL "rcore")
+            list(APPEND depends "${ANTIC_RAYLIB_CORE}")
+            set(input "${ANTIC_RAYLIB_CORE}")
+            # DESIGN: raylib compiles with its own warning flags, and the
+            # lines of ours in the same file must be clean under ours. A
+            # second reading of the file takes raylib as a system header,
+            # which clang gives no warning for, and writes nothing.
+            set(check COMMAND ${compile} ${ANTIC_C_WARNINGS}
+                ${ANTIC_RAYLIB_OPTIONS} ${ANTIC_RAYLIB_DEFINES} ${platform}
+                -isystem "${ANTIC_RAYLIB_SOURCE}/src"
+                -isystem "${ANTIC_RAYLIB_SOURCE}/src/external/glfw/include"
+                -fsyntax-only "${input}")
+        endif()
         set(command ${compile} ${ANTIC_RAYLIB_WARNINGS} ${ANTIC_RAYLIB_OPTIONS}
             ${ANTIC_RAYLIB_DEFINES} ${platform}
             -I "${ANTIC_RAYLIB_SOURCE}/src"
@@ -226,8 +246,9 @@ foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
         antic_native_compiled(raylib "${target}" ${command})
         add_custom_command(OUTPUT "${object}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${work}"
+            ${check}
             COMMAND ${command}
-            DEPENDS "${input}" ${pins}
+            DEPENDS ${depends} ${pins}
             VERBATIM)
         list(APPEND objects "${object}")
     endforeach()
