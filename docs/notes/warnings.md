@@ -23,7 +23,7 @@ A name stands at the end of its message, `` `e` shadows the outer `e`
 | `single-segment-path` | A library's module path has one segment, which is for a program's own files. | Give the module a path under the package, `com.example.geometry`. |
 | `unused-allow` | An `allow` silences nothing. | Remove the clause. |
 | `nothing-exported` | `--lib static` builds a module without an exported item, so C finds nothing in the library, by R131 of "Rules of 2026-10-13". | Export what C calls, or allow it where the library is linked for its module alone. |
-| `pattern-verb` | A pattern literal holds an `(*ACCEPT)` or a `(*THEN)` where PCRE2 may lose it: beside a positive lookaround or a scan of a substring. For a `(*THEN)` also beside a call, or a repeated group with a `|` in the pattern. | Write the pattern without the verb, or test it and allow it. |
+| `pattern-verb` | A pattern literal holds an `(*ACCEPT)` or a `(*THEN)` where PCRE2 may lose it: beside a positive lookaround or a scan of a substring. For a `(*THEN)` also beside a call, or a repeated group with a `|` in the pattern. A `(*PRUNE)`, `(*SKIP)` or `(*COMMIT)` beside a call. | Write the pattern without the verb, or test it and allow it. |
 
 ## Safety checks
 

@@ -40,6 +40,7 @@ bool pattern_compiles(const char *bytes, size_t length, size_t *offset,
 enum item_kind {
     ITEM_ACCEPT,
     ITEM_THEN,
+    ITEM_CUTS,  /* a `(*PRUNE)`, a `(*SKIP)` or a `(*COMMIT)` */
     ITEM_KEEPS, /* a group that stays on the frames of PCRE2 when it ends */
     ITEM_CALL,  /* a call of a group */
     ITEM_KINDS
@@ -58,6 +59,9 @@ static const struct {
 } FORMS[] = {
     {"(*ACCEPT", "(*ACCEPT)", ITEM_ACCEPT},
     {"(*THEN", "(*THEN)", ITEM_THEN},
+    {"(*PRUNE", "(*PRUNE)", ITEM_CUTS},
+    {"(*SKIP", "(*SKIP)", ITEM_CUTS},
+    {"(*COMMIT", "(*COMMIT)", ITEM_CUTS},
     KEEPS("(?="), KEEPS("(?<="), KEEPS("(?*"), KEEPS("(?<*"),
     KEEPS("(*pla:"), KEEPS("(*plb:"), KEEPS("(*napla:"), KEEPS("(*naplb:"),
     KEEPS("(*positive_lookahead:"), KEEPS("(*positive_lookbehind:"),
@@ -146,36 +150,40 @@ static void read_items(struct items *items, size_t length)
     pcre2_code_free(code);
 }
 
-/* DESIGN: a pattern that holds one of the two verbs beside something that may
-   take it gets the warning `pattern-verb`, by Eddie's answer of 2026-12-25.
-   docs/audit/tests-findings.md holds the defects, T1671, T1672 and T1700.
+/* DESIGN: a pattern that holds a verb beside something that may take it gets
+   the warning `pattern-verb`, by Eddie's answer of 2026-12-25.
+   docs/audit/tests-findings.md holds the defects, T1671, T1672, T1700 and T1702.
    The rule asks which items the pattern holds and not how they nest, since that
-   takes much code for two rare verbs. */
+   takes much code for rare verbs. The first verb with such an item gets it. */
 bool pattern_doubtful_verb(const char *bytes, size_t length,
                            struct pattern_verb *found)
 {
     struct items items = {.bytes = bytes, .size = length};
     const char **text = items.text;
-    const char *accept;
-    const char *then;
-    enum item_kind verb = ITEM_THEN;
+    const char *beside[ITEM_KEEPS]; /* what each verb stands beside */
+    size_t i;
 
-    if (!holds(bytes, length, "(*ACCEPT") && !holds(bytes, length, "(*THEN")) {
+    found->verb = NULL;
+    if (!holds(bytes, length, "(*ACCEPT") && !holds(bytes, length, "(*THEN") &&
+        !holds(bytes, length, "(*PRUNE") && !holds(bytes, length, "(*SKIP") &&
+        !holds(bytes, length, "(*COMMIT")) {
         return false;
     }
     read_items(&items, length);
-    accept = text[ITEM_KEEPS];
-    then = accept != NULL ? accept : text[ITEM_CALL];
-    if (then == NULL && items.repeats && items.bar) {
-        then = "a `|` and a repeated group";
+    beside[ITEM_ACCEPT] = text[ITEM_KEEPS];
+    beside[ITEM_CUTS] = text[ITEM_CALL];
+    beside[ITEM_THEN] =
+        text[ITEM_KEEPS] != NULL ? text[ITEM_KEEPS] : text[ITEM_CALL];
+    if (beside[ITEM_THEN] == NULL && items.repeats && items.bar) {
+        beside[ITEM_THEN] = "a `|` and a repeated group";
     }
-    if (text[ITEM_THEN] == NULL || then == NULL ||
-        (text[ITEM_ACCEPT] != NULL && accept != NULL &&
-         items.at[ITEM_ACCEPT] < items.at[ITEM_THEN])) {
-        verb = ITEM_ACCEPT;
+    for (i = 0; i < ITEM_KEEPS; i++) {
+        if (text[i] != NULL && beside[i] != NULL &&
+            (found->verb == NULL || items.at[i] < found->offset)) {
+            found->offset = items.at[i];
+            found->verb = text[i];
+            found->beside = beside[i];
+        }
     }
-    found->offset = items.at[verb];
-    found->verb = text[verb];
-    found->beside = verb == ITEM_THEN ? then : accept;
-    return found->verb != NULL && found->beside != NULL;
+    return found->verb != NULL;
 }

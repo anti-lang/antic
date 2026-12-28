@@ -1415,8 +1415,9 @@ misses a closing parenthesis at byte 4". The settings `(*ANY)` and
 `(*ANYCRLF)` are refused at their byte, and the message names what matches
 the same line ends. An `(*ACCEPT)` or a `(*THEN)` beside a positive
 lookaround or a scan of a substring is the warning `pattern-verb`, since
-PCRE2 may give a wrong match there. So is a `(*THEN)` beside a call of a
-group, or beside a repeated group and a `|`.
+PCRE2 may give a wrong match there. So is a `(*THEN)`, a `(*PRUNE)`, a
+`(*SKIP)` or a `(*COMMIT)` beside a call of a group, and a `(*THEN)` beside a
+repeated group and a `|`.
 
 `R-2`. Each module compiles its literals once, before `main`. A literal
 never fails at run time and lives until the program exits.
