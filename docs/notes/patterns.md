@@ -79,7 +79,7 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   longer possessive, so `(?R)` left the list. Two different `\P` are no longer apart, but
   `\P{L&}` and `\p{Xan}` still are, so `\P` stays.
 - `line_option` sets `PCRE2_NO_DOTSTAR_ANCHOR`, T1701, T1755 and T1757. It asks what
-  `is_anchored` and `is_startline` of `pcre2_compile.c` get wrong. A list of spellings missed
+  `is_anchored` and `is_startline` of the compiler of PCRE2 get wrong. A list of spellings missed
   `{0,0}` and `+\E+`, so the check now finds everything that may be one, and an error costs
   time. T1756 is a neighbour that no option turns off.
 - `study_option` sets `PCRE2_NO_START_OPTIMIZE`, T1757 and T1759. `(*COMMIT)b` over `ab`

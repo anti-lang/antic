@@ -1560,3 +1560,8 @@ alone, 2010 tests in 351 s, and no `asan` suite ran.
 The batch of 2026-12-28, with the sprites and the manual in plain language, ran the
 suites on the commit 93e78d0a0. `host` ran 7868 tests in 465 s. `ubsan` ran the changed
 areas alone, 500 tests in 229 s. All passed. Other programs of the Mac ran beside both.
+The batch of 2026-12-28 with the examples ran `host` on the commit 33cd5a49f, 7869 tests in
+430 s. The batch of that day with the known faults ran the suites on the commit 49d098c14,
+beside other programs of the Mac. `host` ran 7918 tests in 562 s. `ubsan` ran the changed
+areas alone, 1262 tests in 308 s. Two pinned files and one note were mended after it, and
+the tests that need them passed alone.
