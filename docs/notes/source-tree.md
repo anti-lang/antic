@@ -76,7 +76,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and each parameter without `keep`, and refuses one that is stored where it would outlive the call. |
 | `src/antic/sema_export.c` | The checks of what crosses to C, export items and the pointers of an `extern fn`, and the interface of a checked module. |
 | `src/antic/sema_expr.c` | Checks expressions and the conversions a value makes where it stands, and dispatches over the kinds of expression. |
-| `src/antic/sema_facts.c` | What every run of a body does with its parameters: where its result holds one, and which part of one it stores past the call. A library file carries it. The same walk finds the references to a local that a caller loses by it, and `sema_escape.c` reports them. |
+| `src/antic/sema_facts.c` | What every run of a body does with its parameters: where its result holds one, and which part of one it stores past the call. For a `next` it is what each element holds. A library file carries it. The same walk finds the references to a local that a caller loses by it, and `sema_escape.c` reports them. |
 | `src/antic/sema_json.c` | The types that `json.write` and `json.read` refuse. |
 | `src/antic/sema_place.c` | How each generic uses its type parameters, in place or by copy, by `G-7`. |
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
@@ -343,6 +343,7 @@ reads as well says so in its row.
 | `src/rt/platform_stdio.c` | The printf and scanf families and `atexit` of a Windows target, weak and never bitcode. |
 | `src/rt/platform_windows.c` | The platform layer on Windows, and the static part of the C runtime. |
 | `src/rt/process.c` | The arguments of the program and the directory of its executable, for `anti.os`. |
+| `src/rt/raylib_core.c` | `rcore.c` of raylib as released, with the function that takes the flags of a closed window away, which `src/native/raylib.cmake` compiles for libraylib. |
 | `src/rt/regex.c` | The compile of a pattern with PCRE2, the words of a refusal and the pieces of a template. |
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the refusal, the template pieces, the literals and the layouts of `Match` and `Matches`. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |

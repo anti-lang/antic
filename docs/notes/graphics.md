@@ -77,13 +77,26 @@ the prefix: `w.time()` is `GetTime`, `w.frame_time()` is `GetFrameTime`,
 raylib keeps the flags that a program gave its `SetConfigFlags` before the
 window opens. A program reaches the flags that `Window` leaves out that way,
 through `anti.raylib`. One that asks for `FLAG_WINDOW_HIDDEN` gets a window that
-stays hidden, which the tests of the suite use. raylib also keeps the flags of a
-window that closed. The module takes `vsync`, `resizable`, `fullscreen`,
-`borderless`, `maximized` and `minimized` away with `ClearWindowState`, and leaves
-those the program gave raylib. A close first makes the window transparent, so the
-switch back does not show. It leaves `maximized` to the next window, which loses it
-while it is hidden. No function of raylib takes `highdpi` or `msaa` away, so
-a second window cannot turn them off again, T921 of `docs/audit/tests-findings.md`.
+stays hidden, which the tests of the suite use.
+
+raylib also keeps the flags of a window that closed, and of one that the system
+refused. The module takes them away, and leaves those the program gave raylib before
+the window opened. So each window has the flags of its fields and those of the
+program. A close first makes the window transparent, so the switch back does not
+show. `ClearWindowState` then takes `vsync`, `resizable`, `fullscreen`, `borderless`
+and `minimized` away. The others go after `CloseWindow`: `highdpi`, `msaa`,
+`maximized` and the flag of a window without the focus.
+
+No function of raylib takes `highdpi` or `msaa` away. `src/rt/raylib_core.c`
+includes `rcore.c` of the release and adds `anti_rt_raylib_clear_flags`, and
+libraylib is built from that file in the place of `rcore.c`. The source of raylib
+stays as released. `anti.raylib` does not hold the function, since no header of
+raylib names it. T921 of `docs/audit/tests-findings.md`. A program of `anti.graphics`
+cannot link a raylib archive of its own, since `rcore.o` of ours holds the added
+function.
+
+raylib takes `FLAG_WINDOW_MAXIMIZED` away itself before it makes the window. One that
+the program gave is lost where GLFW starts but the window or its context fails.
 
 raylib keeps the address of a title past `CloseWindow` and reads it at the next
 `InitWindow`. The module hands it a copy and frees that one when the next title
@@ -360,9 +373,9 @@ between `BeginTextureMode` and `EndTextureMode` with a canvas of the image.
 - **Edges.** A render texture has one sample for each pixel, so `msaa` does not reach
   its shapes. In a window with `msaa` the image therefore holds 2 by 2 pixels for each
   one that a program sees. `TEXTURE_FILTER_BILINEAR` gives their mean when the image is
-  drawn at its own size. The field `msaa` of the program decides, and not what
-  the window got, since raylib keeps the flag of a window before, T921. Where the display
-  does not take the doubled size, the image holds one pixel for each.
+  drawn at its own size. The field `msaa` of the window decides, and not a flag that
+  the program gave raylib. Where the display does not take the doubled size, the image
+  holds one pixel for each.
   `TextureState.samples` holds the number, and `sprite`, `part`, `frame`, `c.pixel` and
   `c.bounds` count without it.
 - **What stands beside a part.** The filter mixes a pixel at the edge of a part with the

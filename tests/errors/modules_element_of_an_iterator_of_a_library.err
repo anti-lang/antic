@@ -1,0 +1,2 @@
+modules_element_of_an_iterator_of_a_library.anti:14:15: error: `com.example.keeper.note` stores `h.at.p`, which is `&x`, and `x` ends at line 16, put `x` in an object of `alloc` [escaping-local]
+modules_element_of_an_iterator_of_a_library.anti:27:15: error: `com.example.keeper.note` stores `h.at.p`, which is `&x`, and `x` ends at line 29, put `x` in an object of `alloc` [escaping-local]

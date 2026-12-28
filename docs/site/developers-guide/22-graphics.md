@@ -260,7 +260,7 @@ A `Window` is a struct that contains the flags, the size and a handle. A handle 
 
 If you copy an open window, the copy refers to the same window. If you use a window that was already closed, the program stops. The message starts with `stale handle in`, followed by the name of the function. This happens in dev builds and in release builds.
 
-raylib draws with OpenGL, the interface through which programs talk to the graphics card. raylib can only have one window at a time, so your program can have only one as well. After the window has closed, you can open another one. One restriction applies then. If the first window had `highdpi` or `msaa` turned on, the next window cannot turn it off, because raylib keeps both settings. When the program ends, it closes everything that is still open.
+raylib draws with OpenGL, the interface through which programs talk to the graphics card. raylib can only have one window at a time, so your program can have only one as well. After the window has closed, you can open another one, with its own settings. When the program ends, it closes everything that is still open.
 
 raylib writes messages about what it does to the standard output. These lines start with `INFO:` or `WARNING:`. Call the next function before you open the window to hide the `INFO:` lines. Use `LOG_NONE` instead of `LOG_WARNING` if you want to hide the warnings too.
 

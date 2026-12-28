@@ -229,11 +229,9 @@ Known faults:
   `(*THEN)` or `(*PRUNE)`. The warning `pattern-verb` covers the first two in
   a literal. There is no warning for `(*PRUNE)`, for `regex.compile` or for a
   literal of about 9,500 letters or more.
-- A second window keeps `highdpi` and `msaa` of the first one, also where it
-  turns them off. raylib has no way to take them back.
 - The compiler does not find every pointer that outlives its object. One
-  case is a reference that a loop over an iterator of your own gives, and
-  that a function then stores. Chapter 11 of the manual lists the cases.
+  case is a function that stores the reference under a condition alone.
+  Chapter 11 of the manual lists the cases.
   Chapter 13 lists those of a value behind a `Locked`.
 
 ## 0.2.0 - 2026-10-10

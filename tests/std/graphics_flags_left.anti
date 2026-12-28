@@ -1,0 +1,27 @@
+//! What a closed window leaves in raylib beside the flags of its fields, on the
+//! screen of the Mac alone. A window that lost the focus holds a flag of its
+//! own, with which the next one would open without the focus. raylib has no
+//! window at each line, so the flags are those that the next one gets.
+// [LIB-17]
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+const UNFOCUSED: c.uint = rl.ConfigFlags.FLAG_WINDOW_UNFOCUSED as c.uint;
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	let first = graphics.open("First") catch fatal;
+	// raylib sets the flag as well when the user turns to another window.
+	rl.SetWindowState(UNFOCUSED);
+	first.close();
+	io.println(f"after a window without the focus: unfocused {rl.IsWindowState(UNFOCUSED)}");
+	rl.SetConfigFlags(UNFOCUSED);
+	let second = graphics.open("Second") catch fatal;
+	second.close();
+	io.println(f"after the program asked for it: unfocused {rl.IsWindowState(UNFOCUSED)}");
+	return 0;
+}

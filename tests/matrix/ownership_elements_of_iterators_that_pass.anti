@@ -1,0 +1,940 @@
+//! [M-11] [M-14] Correct programs that hand the elements of an iterator made of
+//! a local reference to a function that stores a part of them. A later turn,
+//! the body, the end of the loop or the iterator takes each store back, or the
+//! element holds no local. No call here may be refused.
+
+import anti.collection.{List, Map};
+import anti.io;
+
+let anchor: int = 90;
+
+let seen: ?*int = none;
+
+struct Holder
+{
+	p: *int,
+}
+
+fn stash(h: Holder)
+{
+	seen = h.p;
+}
+
+fn stash_object(h: *Holder)
+{
+	seen = h.p;
+}
+
+/// Stores the pointer and gives the object another one.
+fn swap_out(h: *Holder)
+{
+	let p = h.p;
+	h.p = &anchor;
+	seen = p;
+}
+
+fn held(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+fn object(p: *int) -> *Holder
+{
+	return alloc Holder { p: p };
+}
+
+fn stash_big(h: Holder)
+{
+	if *h.p > 50 {
+		seen = h.p;
+	}
+}
+
+fn drop()
+{
+	seen = none;
+}
+
+fn show(name: str)
+{
+	if let p = seen {
+		io.println(f"{name}: {*p}");
+	} else {
+		io.println(f"{name}: none");
+	}
+	seen = none;
+}
+
+/// Gives `left` elements that hold `p`.
+struct Same
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Holder { p: self.p };
+	}
+}
+
+fn same(n: int, p: *int) -> Same
+{
+	return Same { left: n, p: p };
+}
+
+/// Gives `first` and then `second`, by a number.
+struct Either
+{
+	turn: int,
+	first: *int,
+	second: *int,
+
+	operator fn next(self) -> ?Holder
+	{
+		self.turn += 1;
+		if self.turn == 1 {
+			return Holder { p: self.first };
+		}
+		if self.turn == 2 {
+			return Holder { p: self.second };
+		}
+		return none;
+	}
+}
+
+fn either(a: *int, b: *int) -> Either
+{
+	return Either { turn: 0, first: a, second: b };
+}
+
+/// Gives what stands in `now`, which each turn replaces.
+struct Shift
+{
+	left: int,
+	now: *int,
+	then: *int,
+
+	operator fn next(self) -> ?Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		let p = self.now;
+		self.now = self.then;
+		return Holder { p: p };
+	}
+}
+
+fn shift(a: *int, b: *int) -> Shift
+{
+	return Shift { left: 2, now: a, then: b };
+}
+
+/// Takes the store back when it ends.
+struct Clears
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Holder
+	{
+		if self.left > 0 {
+			self.left = 0;
+			return Holder { p: self.p };
+		}
+		drop();
+		return none;
+	}
+}
+
+fn clears(p: *int) -> Clears
+{
+	return Clears { left: 1, p: p };
+}
+
+struct Chain
+{
+	p: *int,
+	next: ?*Chain,
+}
+
+fn chain(p: *int, next: ?*Chain) -> *Chain
+{
+	return alloc Chain { p: p, next: next };
+}
+
+/// Walks a chain, whose first link alone holds the local.
+struct Links
+{
+	at: ?*Chain,
+
+	operator fn next(self) -> ?*Chain
+	{
+		let c = self.at else {
+			return none;
+		};
+		self.at = c.next;
+		return c;
+	}
+}
+
+fn links(c: *Chain) -> Links
+{
+	return Links { at: c };
+}
+
+fn stash_link(c: *Chain)
+{
+	seen = c.p;
+}
+
+/// Gives the one object that it leads to, which the body changes.
+struct Shared
+{
+	left: int,
+	h: *Holder,
+
+	operator fn next(self) -> ?*Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return self.h;
+	}
+}
+
+fn shared(h: *Holder) -> Shared
+{
+	return Shared { left: 2, h: h };
+}
+
+/// Gives the reference itself.
+struct Bare
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?*int
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return self.p;
+	}
+}
+
+fn bare(n: int, p: *int) -> Bare
+{
+	return Bare { left: n, p: p };
+}
+
+/// Gives itself beside the reference, so the body can change it.
+struct Walk
+{
+	left: int,
+	p: *int,
+	then: *int,
+
+	operator fn next(self) -> ?Entry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Entry { it: self, p: self.p };
+	}
+}
+
+struct Entry
+{
+	it: *Walk,
+	p: *int,
+}
+
+fn walk(a: *int, b: *int) -> Walk
+{
+	return Walk { left: 2, p: a, then: b };
+}
+
+fn take(e: Entry)
+{
+	let p = e.p;
+	e.it.p = e.it.then;
+	seen = p;
+}
+
+/// Gives the address of the field with the reference.
+struct Slots
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Slot
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Slot { at: &self.p, p: self.p };
+	}
+}
+
+struct Slot
+{
+	at: **int,
+	p: *int,
+}
+
+fn slots(p: *int) -> Slots
+{
+	return Slots { left: 2, p: p };
+}
+
+fn take_slot(s: Slot)
+{
+	let p = s.p;
+	*s.at = &anchor;
+	seen = p;
+}
+
+/// Gives itself in the first turn alone, through a function.
+struct Picks
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Pick
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Pick { it: pick(self.left == 1, self), p: self.p };
+	}
+}
+
+struct Pick
+{
+	it: ?*Picks,
+	p: *int,
+}
+
+fn pick(first: bool, it: *Picks) -> ?*Picks
+{
+	if first {
+		return it;
+	}
+	return none;
+}
+
+fn picks(p: *int) -> Picks
+{
+	return Picks { left: 2, p: p };
+}
+
+fn take_pick(e: Pick)
+{
+	let p = e.p;
+	if let it = e.it {
+		it.p = &anchor;
+	}
+	seen = p;
+}
+
+/// Gives itself under another name.
+struct Named
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?NamedEntry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		let me = self;
+		return NamedEntry { it: me, p: me.p };
+	}
+}
+
+struct NamedEntry
+{
+	it: *Named,
+	p: *int,
+}
+
+fn named(p: *int) -> Named
+{
+	return Named { left: 2, p: p };
+}
+
+fn take_named(e: NamedEntry)
+{
+	let p = e.p;
+	e.it.p = &anchor;
+	seen = p;
+}
+
+/// Gives a slice of the array that holds the reference.
+struct Row
+{
+	left: int,
+	all: [2]*int,
+
+	operator fn next(self) -> ?Cut
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Cut { all: self.all[0..2], p: self.all[0] };
+	}
+}
+
+struct Cut
+{
+	all: []*int,
+	p: *int,
+}
+
+fn row(p: *int) -> Row
+{
+	return Row { left: 2, all: [p, p] };
+}
+
+fn take_cut(c: Cut)
+{
+	let p = c.p;
+	c.all[0] = &anchor;
+	seen = p;
+}
+
+/// Gives what a function of its own part gives, which is the part.
+struct Inner
+{
+	p: *int,
+
+	fn me(self) -> *Inner
+	{
+		return self;
+	}
+}
+
+struct Outer
+{
+	left: int,
+	part: Inner,
+
+	operator fn next(self) -> ?InnerEntry
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return InnerEntry { of: self.part.me(), p: self.part.p };
+	}
+}
+
+struct InnerEntry
+{
+	of: *Inner,
+	p: *int,
+}
+
+fn outer(p: *int) -> Outer
+{
+	return Outer { left: 2, part: Inner { p: p } };
+}
+
+fn take_inner(e: InnerEntry)
+{
+	let p = e.p;
+	e.of.p = &anchor;
+	seen = p;
+}
+
+/// Gives numbers beside a reference that it holds.
+struct Count
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?int
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return *self.p + self.left;
+	}
+}
+
+fn count(p: *int) -> Count
+{
+	return Count { left: 2, p: p };
+}
+
+/// Gives the address of its own field.
+struct Own
+{
+	n: int,
+	p: *int,
+
+	operator fn next(self) -> ?*int
+	{
+		if self.n == 2 {
+			return none;
+		}
+		self.n += 1;
+		return &self.n;
+	}
+}
+
+fn own_field(p: *int) -> Own
+{
+	return Own { n: 0, p: p };
+}
+
+/// Gives each value that it was made of.
+struct Each<T>
+{
+	left: int,
+	a: T,
+	b: T,
+
+	operator fn next(self) -> ?T
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		if self.left == 0 {
+			return self.b;
+		}
+		return self.a;
+	}
+}
+
+fn each<T>(a: T, b: T) -> Each<T>
+{
+	return Each<T> { left: 2, a: a, b: b };
+}
+
+struct Cell
+{
+	n: int,
+}
+
+struct Box
+{
+	p: ?*int = none,
+}
+
+fn put(b: *Box, h: Holder)
+{
+	b.p = h.p;
+}
+
+fn reset_after()
+{
+	let x = 1;
+	for h in same(2, &x) {
+		stash(h);
+	}
+	seen = none;
+}
+
+fn reset_in_the_body()
+{
+	let x = 1;
+	for h in same(2, &x) {
+		stash(h);
+		seen = none;
+	}
+}
+
+fn reset_in_a_branch()
+{
+	let x = 1;
+	let i = 0;
+	for h in same(2, &x) {
+		if i == 0 {
+			stash(h);
+		} else {
+			drop();
+		}
+		i += 1;
+	}
+}
+
+fn reset_before_a_break()
+{
+	let x = 1;
+	for h in same(5, &x) {
+		if seen != none {
+			drop();
+			break;
+		}
+		stash(h);
+		continue;
+	}
+}
+
+fn reset_before_the_store()
+{
+	let x = 1;
+	for p in bare(5, &x) {
+		if seen != none {
+			drop();
+			break;
+		}
+		stash(held(p));
+	}
+}
+
+/// Leaves its object behind, so it has to compile alone. A `delete` would hide
+/// what it checks.
+fn object_that_the_function_changes()
+{
+	let x = 1;
+	let h = object(&x);
+	for e in shared(h) {
+		swap_out(e);
+	}
+}
+
+fn reset_by_a_defer()
+{
+	let x = 1;
+	defer drop();
+	for h in same(1, &x) {
+		stash(h);
+	}
+}
+
+fn reset_by_a_defer_in_the_body()
+{
+	let x = 1;
+	for h in same(1, &x) {
+		defer drop();
+		stash(h);
+	}
+}
+
+fn reset_by_the_loop_around()
+{
+	let x = 1;
+	for i in 0..3 {
+		for h in same(i, &x) {
+			stash(h);
+		}
+		drop();
+	}
+}
+
+fn reset_by_a_later_loop()
+{
+	let x = 1;
+	for h in same(1, &x) {
+		stash(h);
+	}
+	for h in same(1, &anchor) {
+		stash(h);
+	}
+}
+
+fn other_element_last()
+{
+	let x = 1;
+	for h in either(&x, &anchor) {
+		stash(h);
+	}
+}
+
+fn other_reference_last()
+{
+	let x = 1;
+	for h in shift(&x, &anchor) {
+		stash(h);
+	}
+}
+
+fn reset_by_the_iterator()
+{
+	let x = 1;
+	for h in clears(&x) {
+		stash(h);
+	}
+}
+
+fn chain_that_ends_elsewhere()
+{
+	let x = 1;
+	let last = chain(&anchor, none);
+	defer delete(last);
+	let first = chain(&x, last);
+	defer delete(first);
+	for c in links(first) {
+		stash_link(c);
+	}
+}
+
+fn object_that_the_body_changes()
+{
+	let x = 1;
+	let h = object(&x);
+	defer delete(h);
+	for e in shared(h) {
+		e.p = &anchor;
+		stash_object(e);
+	}
+}
+
+fn iterator_in_its_element()
+{
+	let x = 1;
+	for e in walk(&x, &anchor) {
+		take(e);
+	}
+}
+
+fn field_in_its_element()
+{
+	let x = 1;
+	for s in slots(&x) {
+		take_slot(s);
+	}
+}
+
+fn iterator_in_one_element()
+{
+	let x = 1;
+	for e in picks(&x) {
+		take_pick(e);
+	}
+}
+
+fn iterator_under_a_name()
+{
+	let x = 1;
+	for e in named(&x) {
+		take_named(e);
+	}
+}
+
+fn slice_of_the_iterator()
+{
+	let x = 1;
+	for c in row(&x) {
+		take_cut(c);
+	}
+}
+
+fn part_as_a_receiver()
+{
+	let x = 1;
+	for e in outer(&x) {
+		take_inner(e);
+	}
+}
+
+fn iterator_in_a_place()
+{
+	let x = 1;
+	let it = same(2, &x);
+	for h in it {
+		stash(h);
+		it.p = &anchor;
+	}
+}
+
+fn numbers()
+{
+	let x = 1;
+	let sum = 0;
+	for n in count(&x) {
+		sum += n;
+	}
+	io.println(f"numbers: {sum}");
+}
+
+fn field_of_the_iterator()
+{
+	let x = 1;
+	let sum = 0;
+	for p in own_field(&x) {
+		sum += *p;
+	}
+	io.println(f"field: {sum}");
+}
+
+fn under_a_condition()
+{
+	let x = 1;
+	for h in same(2, &x) {
+		stash_big(h);
+	}
+}
+
+fn generic_values()
+{
+	let x = 1;
+	for h in each(held(&x), held(&anchor)) {
+		stash(h);
+	}
+}
+
+fn box_that_ends_first()
+{
+	let x = 1;
+	let b = Box { };
+	for h in same(2, &x) {
+		put(&b, h);
+	}
+	if let p = b.p {
+		io.println(f"box: {*p}");
+	}
+}
+
+fn box_of_a_turn()
+{
+	let x = 1;
+	for h in same(2, &x) {
+		let b = Box { };
+		put(&b, h);
+	}
+}
+
+fn box_that_is_emptied()
+{
+	let b = Box { };
+	{
+		let x = 1;
+		for h in same(2, &x) {
+			put(&b, h);
+		}
+		b.p = none;
+	}
+	io.println(f"emptied: {b.p == none}");
+}
+
+fn heap_and_module()
+{
+	let c = alloc Cell { n: 7 };
+	defer delete(c);
+	for h in same(1, &c.n) {
+		stash(h);
+	}
+	show("heap");
+	for h in same(1, &anchor) {
+		stash(h);
+	}
+}
+
+fn library()
+{
+	let y = 2;
+	let l = List<Holder> { };
+	l.push(Holder { p: &anchor });
+	l.push(Holder { p: &anchor });
+	for h in l {
+		stash(h);
+	}
+	show("list");
+	let m = Map<int, Holder> { };
+	m.set(1, Holder { p: &anchor });
+	for (k, h) in m {
+		y += k;
+		stash(h);
+	}
+	show("map");
+	let a = [Holder { p: &anchor }, Holder { p: &anchor }];
+	for h in a {
+		stash(h);
+	}
+	show("array");
+	for h in &a {
+		stash(*h);
+	}
+	show("array by pointer");
+	for h in a[0..2] {
+		stash(h);
+	}
+	show("slice");
+	for i, h in a {
+		y += i;
+		stash(h);
+	}
+	show("index");
+	io.println(f"y: {y}");
+}
+
+fn main() -> int
+{
+	reset_after();
+	show("after");
+	reset_in_the_body();
+	show("in the body");
+	reset_in_a_branch();
+	show("in a branch");
+	reset_before_a_break();
+	show("before a break");
+	reset_before_the_store();
+	show("before the store");
+	if anchor == 0 {
+		object_that_the_function_changes();
+	}
+	reset_by_a_defer();
+	show("by a defer");
+	reset_by_a_defer_in_the_body();
+	show("by a defer in the body");
+	reset_by_the_loop_around();
+	show("by the loop around");
+	reset_by_a_later_loop();
+	show("by a later loop");
+	other_element_last();
+	show("other element");
+	other_reference_last();
+	show("other reference");
+	reset_by_the_iterator();
+	show("by the iterator");
+	chain_that_ends_elsewhere();
+	show("chain");
+	object_that_the_body_changes();
+	show("shared object");
+	iterator_in_its_element();
+	show("iterator in its element");
+	field_in_its_element();
+	show("field in its element");
+	iterator_in_one_element();
+	show("iterator in one element");
+	iterator_under_a_name();
+	show("under a name");
+	slice_of_the_iterator();
+	show("slice of the iterator");
+	part_as_a_receiver();
+	show("part as a receiver");
+	iterator_in_a_place();
+	show("in a place");
+	numbers();
+	field_of_the_iterator();
+	under_a_condition();
+	show("condition");
+	generic_values();
+	show("generic");
+	box_that_ends_first();
+	box_of_a_turn();
+	box_that_is_emptied();
+	heap_and_module();
+	show("module");
+	library();
+	return 0;
+}

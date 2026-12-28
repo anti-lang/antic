@@ -233,6 +233,7 @@ src/rt/platform_posix.c programs rt-handle rt-platform rt-start std-fs core
 src/rt/platform_stdio.c programs rt-platform text
 src/rt/platform_windows.c programs rt-handle rt-platform rt-start
 src/rt/process.c programs std-os rt-start
+src/rt/raylib_core.c packaging std-audio std-graphics
 src/rt/regex.* programs std-regex patterns
 src/rt/rt.h programs core
 src/rt/shape.h programs std-json

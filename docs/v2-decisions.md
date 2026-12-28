@@ -1105,6 +1105,20 @@ each, until Eddie reviews them.
   after every store. A name with an `=` gives no fact. Reason: a list of what takes a
   store back is never complete, and a correct program that is refused is worse than an
   open form that stands here. The list grows for no single program.
+- `[provisional]` `M-14`: a loop over an iterator counts, T1105. A third fact says what
+  each element holds. The `next` of a struct or a class has it where every `return` but
+  a `none` shows the same part of the iterator, and where no run writes more than numbers
+  in the iterator and in its own locals. A store in the loop then leaks where it is the
+  one event of the whole loop. So each turn does the same store or none, and nothing after
+  the last one takes it back. The iterator has to be the value of a call or a literal,
+  since the program names no other holder of it. The `next` uses `self` as the object of a
+  field that it reads or writes and for nothing else. Otherwise an element may hold the
+  address of the iterator, and the body may put another reference in it for the next
+  turn. The reference has to
+  lie in that value with no pointer between, since a body may change what a pointer leads
+  to. A loop that may run no turn is no way out, as a condition is none. Such a loop gives
+  no fact of the function around it. Reason: a later turn may take the store of an earlier
+  one back, so a store counts where every turn is the same.
 - `[provisional]` `M-14`: answer 4 of "Answers of 2026-12-26, second set" holds for an
   `=` and a compound `=` to a name, a field and an element. Behind a pointer or a slice
   it holds for a field of a struct or a class alone. So `*p = 0;` and `xs[i] = 0;` of a
@@ -1136,7 +1150,17 @@ each, until Eddie reviews them.
 - `[provisional]` `M-14`: open are the forms that these rules leave out. First a list,
   `l.push(h.p);`, whether it is a parameter or in a field of `self`, a holder that lies
   in a list, `stash(l[0])`, and a function literal that stores. Then the element of a
-  loop, also where `next` gives a place of the iterator, and a call after the store that
+  loop in every form but the one above. That is a walk of a slice, an array or a
+  collection of the library, an iterator in a place, `let it = once(&x); for h in it`, or
+  behind a pointer, and one that leads to the holder, as `repeat(2, hold(&x))` does. It is
+  a `next` that changes a pointer, calls a function that does or gives a place of the
+  iterator, and one that shows the reference in some elements alone. It is a `next` that
+  uses `self` in another way than for a field, as `Entry { it: self, p: self.p }`,
+  `&self.p`, a slice of an array in it and a call on a part of it do. It is an iterator
+  that a function of another module makes of a struct, `repeat(2, held(&x))`, since that
+  function may change what the struct leads to. It is a loop inside
+  another one, with two stores or with another statement that may change a pointer. It is
+  also a parameter without `keep` in the elements. Then a call after the store that
   antic does not know as harmless. Then a store under a condition, a value of a handler
   or of `as?`, a call through an interface or a function value, an `extern fn`, a public
   method called through a pointer, and a function that calls itself. Then a neighbour,
@@ -1924,3 +1948,8 @@ each, until Eddie reviews them.
   stay one draw call. raylib's default font changes between whole pixels, and is closer to
   the mean of 8 by 8 pixels in four of five texts. A shader for sprites alone would take
   the place of one that the program set.
+- `[provisional]` `LIB-17`: a window has the flags of its fields and those that the
+  program gave raylib before it opened, whatever a window before it had. libraylib is
+  built from `src/rt/raylib_core.c`, which includes `rcore.c` as released and adds
+  the one function that takes flags away. Reason: raylib has no such function, and a
+  copy of the layout of its state could be wrong after a new release without a message.

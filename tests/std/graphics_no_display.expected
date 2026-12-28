@@ -2,4 +2,8 @@ exit 0
 no display: true
 no display: true
 vsync false, resizable false, hidden true
+highdpi false, msaa false
 vsync false, resizable false, hidden true
+highdpi false, msaa false
+no display: true
+after the program asked for vsync: vsync true

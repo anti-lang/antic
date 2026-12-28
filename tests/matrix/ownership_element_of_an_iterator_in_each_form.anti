@@ -1,0 +1,194 @@
+//! [M-11] [M-14] The element of an iterator that holds a local reference in
+//! each form that antic sees: by value, out of a tuple, of a generic iterator,
+//! of the `iter` of a collection, before a `break`, under a condition, under an
+//! outer block, and after another call made a new object of it.
+
+struct Holder
+{
+	p: *int,
+}
+
+let seen: ?*int = none;
+
+fn held(p: *int) -> Holder
+{
+	return Holder { p: p };
+}
+
+fn stash(h: Holder)
+{
+	seen = h.p;
+}
+
+struct Same
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Holder { p: self.p };
+	}
+}
+
+fn same(p: *int) -> Same
+{
+	return Same { left: 2, p: p };
+}
+
+struct Pairs
+{
+	left: int,
+	p: *int,
+
+	operator fn next(self) -> ?(int, Holder)
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return (self.left, Holder { p: self.p });
+	}
+}
+
+fn pairs(p: *int) -> Pairs
+{
+	return Pairs { left: 2, p: p };
+}
+
+struct Repeat<T>
+{
+	left: int,
+	value: T,
+
+	operator fn next(self) -> ?T
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return self.value;
+	}
+}
+
+fn repeat<T>(n: int, value: T) -> Repeat<T>
+{
+	return Repeat<T> { left: n, value: value };
+}
+
+struct Bag
+{
+	p: *int,
+
+	operator fn iter(self) -> Same
+	{
+		return Same { left: 2, p: self.p };
+	}
+}
+
+fn bag(p: *int) -> Bag
+{
+	return Bag { p: p };
+}
+
+struct Box
+{
+	p: ?*int = none,
+}
+
+fn put(b: *Box, h: Holder)
+{
+	b.p = h.p;
+}
+
+fn by_value()
+{
+	let x = 1;
+	for h in same(&x) {
+		stash(h);
+	}
+}
+
+fn out_of_a_tuple()
+{
+	let x = 1;
+	for (i, h) in pairs(&x) {
+		if i > 0 {
+			stash(h);
+		}
+	}
+}
+
+fn of_a_generic()
+{
+	let x = 1;
+	for h in repeat(2, held(&x)) {
+		stash(h);
+	}
+}
+
+fn of_a_collection()
+{
+	let x = 1;
+	for h in bag(&x) {
+		stash(h);
+	}
+}
+
+fn before_a_break()
+{
+	let x = 1;
+	for h in same(&x) {
+		stash(h);
+		break;
+	}
+}
+
+fn after_a_continue()
+{
+	let x = 1;
+	let i = 0;
+	for h in same(&x) {
+		i += 1;
+		if i == 1 {
+			continue;
+		}
+		stash(h);
+	}
+}
+
+fn into_a_block_around()
+{
+	let b = Box { };
+	{
+		let x = 1;
+		for h in same(&x) {
+			put(&b, h);
+		}
+	}
+}
+
+fn in_a_new_object()
+{
+	let x = 1;
+	for h in same(&x) {
+		stash(held(h.p));
+	}
+}
+
+fn main() -> int
+{
+	by_value();
+	out_of_a_tuple();
+	of_a_generic();
+	of_a_collection();
+	before_a_break();
+	after_a_continue();
+	into_a_block_around();
+	in_a_new_object();
+	return 0;
+}

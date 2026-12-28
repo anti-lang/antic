@@ -287,8 +287,9 @@ static void read_facts(struct reader *r, struct symbol *sym)
         kind = antl_get_u8(r);
         f->stores = kind == 1;
         f->inside = kind == 2;
+        f->walked = kind == 3;
         f->to = f->stores ? antl_get_u8(r) : 0;
-        if (!r->failed && (kind > 2 || f->param >= params ||
+        if (!r->failed && (kind > 3 || f->param >= params ||
                            (f->stores && f->to != FACT_OUTSIDE &&
                             f->to >= params))) {
             antl_damaged(r);

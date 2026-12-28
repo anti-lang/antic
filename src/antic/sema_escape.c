@@ -1526,7 +1526,8 @@ static bool gives_it(const struct expr *e, size_t i)
     size_t k;
 
     for (k = 0; f != NULL && k < f->count; k++) {
-        if (!f->items[k].stores && f->items[k].param == i &&
+        if (!f->items[k].stores && !f->items[k].walked &&
+            f->items[k].param == i &&
             f->items[k].from.count == 0 && f->items[k].in.count == 0) {
             return true;
         }
