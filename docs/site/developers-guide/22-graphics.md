@@ -3,7 +3,7 @@ title: "Graphics"
 description: "How to open a window and draw in it with anti.graphics: shapes, colours, movement, input, text, images, sprites, images that the program draws itself, tests of a drawing, and a complete game."
 summary: "How to draw in a window with `anti.graphics`, step by step. You learn to draw shapes and texts, to move them, to read the keyboard and the mouse, to draw animated figures from an image file, to draw in an image of your own, and to test a drawing without a window. The chapter ends with one complete small game."
 date: 2026-12-23T12:00:00+01:00
-lastmod: 2026-12-27T22:00:00+01:00
+lastmod: 2026-12-28T10:00:00+01:00
 draft: true
 weight: 220
 tags: [compilers, programming-languages]
@@ -1548,6 +1548,105 @@ Build it with `antic walker.anti`. Put `walker.png` in the same directory and st
 - `main` loads the image once, before the loop.
 
 The program finds `walker.png` only if you start it from the directory of that file. [Images](#images) shows how to load an image that is next to the executable.
+
+### Scenery that scrolls
+
+The figure of `walker` stops at the side of the window. Many games continue there: the figure stays where it is, and the scenery moves past it. It then looks as if the figure walks on.
+
+Two things are needed for this. The program must know when to move the figure and when to move the scenery. It must also draw scenery that never ends. The next module does both.
+
+```anti tested
+//! name: scroll
+import anti.graphics.{Canvas, Texture, xy};
+import anti.io;
+import anti.math;
+
+const WIDTH: f32 = 0.1;
+const SPACING: f32 = 0.3;
+
+struct Walker
+{
+	x: f32 = 0.0,
+	scrolled: f32 = 0.0,
+}
+
+fn move(p: *Walker, distance: f32)
+{
+	let wanted = p.x + distance;
+	p.x = math.clamp(wanted, 0.0, 1.0 - WIDTH);
+	p.scrolled += wanted - p.x;
+}
+
+fn draw_trees(c: Canvas, tree: Texture, scrolled: f32, pace: f32)
+{
+	let shift = scrolled * pace;
+	let first = math.floor((c.bounds.x + shift) / SPACING) as int - 1;
+	let count = (c.bounds.width / SPACING) as int + 3;
+	for i in first..first + count {
+		c.sprite(tree.sprite(), xy(i as f32 * SPACING - shift, 0.6), 0.2, graphics.WHITE);
+	}
+}
+
+tests
+{
+	fn the_scenery_moves_only_at_a_side()
+	{
+		let p = Walker { x: 0.5 };
+		for distance in [0.3 as f32, 0.3, 0.3, -0.3, -0.3, -0.3, -0.3] {
+			move(&p, distance);
+			io.println(f"figure at {p.x:.1f}, scenery at {p.scrolled:.1f}");
+		}
+	}
+
+	fn the_trees_fill_the_window_after_a_long_walk()
+	{
+		let w = graphics.open("Trees") catch fatal;
+		let tree = Texture.load_indexed("tree.png") catch fatal;
+		let right: f32 = 0.0;
+		for f in w.frames() {
+			right = f.bounds.x + f.bounds.width;
+			draw_trees(f, tree, 100.0, 1.0);
+		}
+		let calls = graphics.recorded();
+		assert(calls[calls.len - 1].at.x > right);
+	}
+}
+```
+
+```text output
+figure at 0.8, scenery at 0.0
+figure at 0.9, scenery at 0.2
+figure at 0.9, scenery at 0.5
+figure at 0.6, scenery at 0.5
+figure at 0.3, scenery at 0.5
+figure at 0.0, scenery at 0.5
+figure at 0.0, scenery at 0.2
+ok scroll.the_scenery_moves_only_at_a_side
+ok scroll.the_trees_fill_the_window_after_a_long_walk
+anti test: 2 tests in 1 modules, 0 modules failed
+```
+
+`move` first calculates the place where the figure wants to be. `clamp` keeps the figure inside the window. The part of the distance that the figure could not walk is `wanted - p.x`, and this part moves the scenery. As long as the figure is between the two sides, that part is 0.0 and the scenery stands still.
+
+The output shows this. In the first three lines, the figure walks to the right. It reaches the side at 0.9, and from there the scenery moves. Then the figure turns around. The scenery stands still while the figure crosses the window. In the last line, the figure is at the left side and still walks to the left, so the scenery moves back.
+
+`draw_trees` calculates the number of the first tree that can be visible, and draws only the trees that fit in the window. Tree `i` is at `i * SPACING`, minus the distance that the scenery has moved. The numbers can go on for ever in both directions, so the row of trees never ends. The program does not need a list of trees.
+
+The parameter `pace` gives the drawing depth. If you look out of a train, the trees next to the track pass quickly, and the hills far away hardly move. You get the same effect by drawing the scenery in layers, one after the other.
+
+| Layer, drawn in this order | Pace |
+|---|---|
+| clouds and hills | 0.1 to 0.2 |
+| small trees at the back | 0.45 |
+| trees next to the figure | 1.0 |
+| the figure itself | does not scroll |
+| flowers in front of the figure | 1.25 |
+
+The things that are far away come first, because each layer covers the ones before it. A pace of 1.0 is the speed of the figure. This way of drawing is often called parallax scrolling.
+
+The complete game is in the directory `examples/walker` of the Anti repository, with both image files. It repeats a row of four different pictures in each layer, so the trees do not all look the same.
+
+The game does one more thing. As [Movement at the same speed on every computer](#movement-at-the-same-speed-on-every-computer) explains, it moves in fixed steps. A frame seldom falls exactly on a step, and on a large moving background you see that as small jerks. The function `between` of the game therefore calculates a place between the last two steps, and the game draws the scenery there.
 
 ### Sprites in a test
 
