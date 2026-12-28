@@ -1356,11 +1356,14 @@ if(ANTIC_HOST_OS STREQUAL "macos")
         TIMEOUT ${antic_window_limit}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     # The flags of a hidden window after another one, T921 of
-    # docs/audit/tests-findings.md.
-    antic_program_test(std_graphics_second_window
-        "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_second_window.anti"
-        TIMEOUT ${antic_window_limit}
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    # docs/audit/tests-findings.md, and what else a closed one leaves, T1760
+    # there.
+    foreach(name second_window next_windows flags_left)
+        antic_program_test(std_graphics_${name}
+            "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti"
+            TIMEOUT ${antic_window_limit}
+            WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
+    endforeach()
     # The size of a maximized window, T935 of docs/audit/tests-findings.md.
     antic_program_test(std_graphics_maximized
         "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_maximized.anti"

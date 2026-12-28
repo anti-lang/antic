@@ -1,0 +1,3 @@
+exit 0
+after a window without the focus: unfocused false
+after the program asked for it: unfocused true

@@ -1926,3 +1926,8 @@ each, until Eddie reviews them.
   stay one draw call. raylib's default font changes between whole pixels, and is closer to
   the mean of 8 by 8 pixels in four of five texts. A shader for sprites alone would take
   the place of one that the program set.
+- `[provisional]` `LIB-17`: a window has the flags of its fields and those that the
+  program gave raylib before it opened, whatever a window before it had. libraylib is
+  built from `src/native/raylib_core.c`, which includes `rcore.c` as released and adds
+  the one function that takes flags away. Reason: raylib has no such function, and a
+  copy of the layout of its state could be wrong after a new release without a message.

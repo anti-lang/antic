@@ -411,6 +411,7 @@ The sources are downloaded under `build/deps/` and never tracked.
 | `src/native/pcre2.cmake` | Builds PCRE2 and the regex code of the runtime for every target, with their tests. |
 | `src/native/raylib-source.cmake` | Fetches the pinned raylib source as `ANTIC_RAYLIB_SOURCE` before `tests/` and `src/native/` read it. |
 | `src/native/raylib.cmake` | Builds raylib for every media target and writes `anti.raylib`, `anti.audio` and `anti.graphics` into the runtime archive, with their tests and the audio link test. |
+| `src/native/raylib_core.c` | `rcore.c` of raylib as released, with the function that takes the flags of a closed window away. |
 | `src/native/sqlite.cmake` | Builds SQLite for every target, with its tests. |
 | `src/native/warnings.cmake` | Holds the warning flags of each third-party library. |
 
