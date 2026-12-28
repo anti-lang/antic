@@ -570,7 +570,11 @@ refused where every run of both bodies stores the reference past the local. The
 message is "`stash` stores `h.p`, which is `&x`, and `x` ends at line 12, make `x`
 with `alloc`", or "put `x` in an object of `alloc`" for a local that is no class,
 struct or array. A body that antic does not see, and a store under a condition or in a
-loop, refuse nothing. After a store, and after a value is made, everything takes it
+loop, refuse nothing. One loop is an exception: `for h in once(&x) { stash(h); }` is
+refused as well. It walks an iterator that a call or a literal gives by value and that
+holds the reference itself. Its `next` puts the reference in every element, changes
+nothing but numbers in the iterator, and uses `self` for the fields alone. The store is the one statement of the loop that
+may change a pointer. After a store, and after a value is made, everything takes it
 back but a statement that surely changes no pointer in an object. That is a read, a
 new object, an `=` or a compound `=` to a place whose type can hold no pointer, and a
 call of a function of the module that holds no other statement. So is a text that

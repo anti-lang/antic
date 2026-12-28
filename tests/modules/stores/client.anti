@@ -1,9 +1,11 @@
 //! A class of this module stands below one of a library and stores nothing. The
 //! library file says of no call through the table of `Widget` that it stores,
-//! so a local reaches the class below. [M-14]
+//! so a local reaches the class below. An iterator of a library that gives
+//! itself in its element says nothing of it, since the body may put another
+//! reference in it. [M-14]
 
 import anti.io;
-import com.example.holder.{Holder, hold};
+import com.example.holder.{Entry, Holder, hold, walk};
 import com.example.keeper.{Widget};
 
 class Label inherits Widget
@@ -30,8 +32,31 @@ fn give(w: *Widget)
 	delete(h);
 }
 
+let anchor: int = 9;
+
+let seen: ?*int = none;
+
+fn take(e: Entry)
+{
+	let p = e.p;
+	e.it.p = e.it.then;
+	seen = p;
+}
+
+fn walked()
+{
+	let x = 1;
+	for e in walk(&x, &anchor) {
+		take(e);
+	}
+}
+
 fn main() -> int
 {
+	walked();
+	if let p = seen {
+		io.println(f"seen {*p}");
+	}
 	let l = Label { };
 	send(&l);
 	give(&l);

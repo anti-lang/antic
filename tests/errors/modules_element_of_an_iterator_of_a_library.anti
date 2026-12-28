@@ -1,0 +1,52 @@
+//! The library file says what each element of an iterator holds. So a local
+//! reference in the elements is refused at a function of another library that
+//! stores it, also of a generic iterator. An iterator that writes into another
+//! object passes, since that object may lie over the pointer stored. [M-14]
+//! [M-16]
+
+import com.example.holder.{Holder, Repeat, Tally, counted, held, holders};
+import com.example.keeper;
+
+fn walked()
+{
+	let x = 1;
+	for h in holders(2, &x) {
+		keeper.note(h);
+	}
+}
+
+fn twice(h: Holder) -> Repeat<Holder>
+{
+	return Repeat<Holder> { left: 2, value: h };
+}
+
+fn repeated()
+{
+	let x = 1;
+	for h in twice(held(&x)) {
+		keeper.note(h);
+	}
+}
+
+fn taken_back()
+{
+	let x = 1;
+	for h in holders(2, &x) {
+		keeper.note(h);
+	}
+	keeper.seen = none;
+}
+
+fn counts(t: *Tally)
+{
+	let x = 1;
+	for h in counted(2, &x, t) {
+		keeper.note(h);
+	}
+}
+
+fn main() -> int
+{
+	walked();
+	return 0;
+}

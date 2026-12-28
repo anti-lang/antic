@@ -325,7 +325,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte but for its checksum. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 176, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 177, 0, 0, 0,               /* magic, version */
     172, 1, 0, 0, 0, 0, 0, 0,                        /* the length */
     0, 0, 0, 0, 0, 0, 0, 0,                         /* the checksum */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
@@ -2472,10 +2472,10 @@ static void damaged_facts(void)
         compilation_close(&reader);
         if (damages[i] == NULL) {
             /* One fact, of the parameter 1: a store into the parameter 0 of
-               what one step reads. A fact is a result, a store or a place, so
-               its kind is 2 at most. */
+               what one step reads. A fact is a result, a store, a place or
+               the element of a `next`, so its kind is 3 at most. */
             const uint8_t fact[] = {1, 1, 1, 0, 1};
-            const uint8_t kind = 3;
+            const uint8_t kind = 4;
             size_t at = bytes_at(&bytes, fact, sizeof fact);
             CHECK(at < bytes.length);
             refuses_poke(&bytes, at + 2, &kind, 1);

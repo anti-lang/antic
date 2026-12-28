@@ -819,7 +819,7 @@ void antl_put_facts(struct writer *w, const struct symbol *sym)
     for (i = 0; i < count; i++) {
         const struct fact *f = &sym->facts->items[i];
         antl_put_u8(w, f->param);
-        antl_put_u8(w, f->stores ? 1 : f->inside ? 2 : 0);
+        antl_put_u8(w, f->stores ? 1 : f->inside ? 2 : f->walked ? 3 : 0);
         if (f->stores) {
             antl_put_u8(w, f->to);
         }

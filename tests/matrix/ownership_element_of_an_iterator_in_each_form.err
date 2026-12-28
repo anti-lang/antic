@@ -1,0 +1,8 @@
+ownership_element_of_an_iterator_in_each_form.anti:112:9: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 114, put `x` in an object of `alloc` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:121:10: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 124, put `x` in an object of `alloc` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:130:9: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 132, put `x` in an object of `alloc` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:138:9: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 140, put `x` in an object of `alloc` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:146:9: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 149, put `x` in an object of `alloc` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:160:9: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 162, put `x` in an object of `alloc` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:170:12: error: `put` stores `h.p`, which is `&x`, and `x` ends at line 172, put `x` in an object of `alloc` and `defer` its `delete` before `b` [escaping-local]
+ownership_element_of_an_iterator_in_each_form.anti:179:9: error: `stash` stores `h.p`, which is `&x`, and `x` ends at line 181, put `x` in an object of `alloc` [escaping-local]

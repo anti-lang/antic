@@ -290,6 +290,7 @@ struct atom {
                                        or FROM_LOCAL */
     bool inside;                    /* the address of a place inside the object,
                                        which lives as long */
+    bool walked;                    /* an element of the loop around has it */
     const struct symbol *local;
     const struct expr *made;        /* the `&x` that gave the address */
     struct fact_path from;
@@ -335,6 +336,7 @@ struct node {
     size_t waits;                   /* calls of functions not walked yet */
     bool walked;
     bool harmless;                  /* no run of it brings an event */
+    bool writes;                    /* one writes more than a local of its own */
     struct fn_facts *facts;
 };
 
@@ -371,8 +373,14 @@ struct facts_walk {
     bool late;                      /* one runs at the end of a block */
     struct value result;            /* what every `return` so far gives */
     bool returned;
+    struct value given;             /* what every `return` so far gives that
+                                       does not say `none` */
+    bool gave;
+    bool writes;                    /* the body writes a number behind self */
+    bool writes_more;               /* or in another object */
     size_t level;                   /* the conditions around */
     size_t loops;
+    bool walks;                     /* the loop around is one of element_of */
     bool deferred;                  /* the walk is in a `defer` */
     bool left;                      /* a way out stands before */
     bool over;                      /* a value was too large to follow */
@@ -954,6 +962,18 @@ static struct value value_of(struct facts_walk *w, const struct expr *e)
     }
 }
 
+/* Whether the place e lies in the value of a name, with no pointer between. */
+static bool lies_in_name(const struct expr *e)
+{
+    while (e->kind == EXPR_FIELD || e->kind == EXPR_INDEX) {
+        e = base_of(e);
+        if (is_address(e->type)) {
+            return false;
+        }
+    }
+    return e->kind == EXPR_NAME;
+}
+
 /* The name that the place e starts with, where lies_in_name holds. */
 static const struct symbol *root_of(const struct expr *e)
 {
@@ -967,20 +987,26 @@ static const struct symbol *root_of(const struct expr *e)
    stands. DESIGN: a parameter without `keep` is stored nowhere, by `M-14`, so
    what it is itself gives no fact. The store of a fact stands under no condition
    and after no way out. A leak needs no more than that the function gets to it.
-   A loop runs its body again after a store, so none in it counts. */
+   A loop runs its body again after a store, so none in it counts but one of
+   what each element holds, see walk_elements. */
 static void store(struct facts_walk *w, struct value objects, struct value v,
                   const struct sema_leak *leak)
 {
     size_t i;
     size_t j;
 
-    for (i = 0; w->loops == 0 && !w->deferred && i < objects.count; i++) {
+    for (i = 0; (w->loops == 0 || (w->loops == 1 && w->walks)) &&
+                !w->deferred && i < objects.count;
+         i++) {
         const struct atom *o = &objects.items[i];
         const struct slot *to = o->param == FROM_LOCAL ? slot_of(w, o->local)
                                                        : NULL;
         for (j = 0; o->in.count == 0 && j < v.count; j++) {
             const struct atom *a = &v.items[j];
             struct candidate c = {.events = w->events};
+            if (w->loops > 0 && !(a->walked && a->param == FROM_LOCAL)) {
+                continue;
+            }
             if (a->param == FROM_LOCAL) {
                 const struct slot *n = slot_of(w, a->local);
                 if (n == NULL || (o->param == FROM_LOCAL &&
@@ -1039,6 +1065,19 @@ static struct value outside(struct facts_walk *w)
     return out;
 }
 
+/* Whether the place e lies in the object of self itself, with no other pointer
+   between. */
+static bool lies_in_object(const struct symbol *self, const struct expr *e)
+{
+    while (e->kind == EXPR_FIELD || e->kind == EXPR_INDEX) {
+        e = base_of(e);
+        if (is_address(e->type)) {
+            return e->kind == EXPR_NAME && e->symbol == self;
+        }
+    }
+    return false;
+}
+
 /* DESIGN: an `=` or a compound `=` to a place that can hold no pointer takes no
    store of one back, by answer 4 of "Answers of 2026-12-26, second set" in
    docs/v2-decisions.md. Any other is an event, that to a name included, since
@@ -1052,6 +1091,12 @@ static void assign(struct facts_walk *w, const struct expr *to,
     size_t first = w->found_count;
 
     if (is_number(w->g, to)) {
+        if (w->node->it->has_self &&
+            lies_in_object(w->node->it->self, to)) {
+            w->writes = true;
+        } else if (!lies_in_name(to) || is_variable(root_of(to))) {
+            w->writes_more = true;
+        }
         return;
     }
     /* The object that the place lies in decides where the value goes. */
@@ -1116,6 +1161,7 @@ static int fact_order(const void *x, const void *y)
     int by = (a->param > b->param) - (a->param < b->param);
 
     by = by != 0 ? by : (int)a->stores - (int)b->stores;
+    by = by != 0 ? by : (int)a->walked - (int)b->walked;
     by = by != 0 ? by : (a->to > b->to) - (a->to < b->to);
     by = by != 0 ? by : path_order(&a->from, &b->from);
     by = by != 0 ? by : path_order(&a->in, &b->in);
@@ -1180,7 +1226,7 @@ static struct value result_of(struct facts_walk *w, const struct expr *e,
         const struct fact *it = &f->items[i];
         struct value v;
         size_t j;
-        if (it->stores || it->param >= e->as.call.arg_count) {
+        if (it->stores || it->walked || it->param >= e->as.call.arg_count) {
             continue;
         }
         v = moved(w, value_of(w, e->as.call.args[it->param]), &it->from,
@@ -1246,6 +1292,7 @@ static void walk_call(struct facts_walk *w, const struct expr *e)
     const struct fn_facts *f = sema_facts_of(e);
     bool harmless = is_harmless(w, e, sym);
     struct made out;
+    uint32_t at;
     size_t first;
     size_t i;
 
@@ -1258,6 +1305,9 @@ static void walk_call(struct facts_walk *w, const struct expr *e)
     stores_of(w, e, sym, f);
     if (!harmless) {
         event(w);
+    } else if (sym->home == NULL &&
+               ptr_index_get(&w->g->by_item, sym->item, &at)) {
+        w->writes_more = w->writes_more || w->g->nodes[at].writes;
     }
     stored(w, first);
     out.events = w->events;
@@ -1423,20 +1473,125 @@ static void enter_loop(struct facts_walk *w)
     w->loops++;
 }
 
+/* Whether each step of p before the last leads to a part that lies in the value
+   of type t itself, behind no pointer. */
+static bool lies_inline(const struct type *t, const struct fact_path *p)
+{
+    size_t i;
+
+    for (i = 0; i < p->count; i++) {
+        const struct fact_step *s = &p->steps[i];
+        t = unwrapped(t);
+        if (s->of == NULL) {
+            if (t == NULL || (t->kind != TYPE_ARRAY &&
+                              (t->kind != TYPE_TUPLE || s->index == 0 ||
+                               s->index > t->param_count))) {
+                return false;
+            }
+            t = t->kind == TYPE_ARRAY ? t->element : t->params[s->index - 1];
+            continue;
+        }
+        while (t != NULL &&
+               (t->generic != NULL ? t->generic : t) != s->of) {
+            t = t->kind == TYPE_CLASS ? t->base : NULL;
+        }
+        if (t == NULL || s->index >= t->field_count) {
+            return false;
+        }
+        t = t->fields[s->index].type;
+    }
+    return true;
+}
+
+/* The references to a local that each element of the loop s surely holds, where
+   it walks an iterator by its hooks. DESIGN: every turn must give the same, since
+   a later one could take the store of an earlier one back. So the iterator is a
+   value in the hidden local of the loop and the reference lies in that value
+   itself. Its `next` changes nothing but numbers in it and hands its address to
+   nothing, see lends_itself, so no body reaches the reference. An iterator in a
+   place or behind a pointer, a reference that it leads to, and a
+   place in the iterator give nothing. */
+static struct value element_of(struct facts_walk *w, const struct stmt *s)
+{
+    const struct iteration *it = &s->as.for_loop.hooks;
+    const struct fn_facts *f;
+    struct value out = {0};
+    struct value held;
+    size_t i;
+    size_t j;
+
+    if (it->cursor == NULL || it->start == NULL || it->step == NULL ||
+        it->step->kind != EXPR_CALL || s->as.for_loop.by_pointer ||
+        it->step->as.call.handler.kind != HANDLE_NONE ||
+        is_address(it->cursor->type) || sema_needs_teardown(it->cursor->type)) {
+        return out;
+    }
+    f = sema_facts_of(it->step);
+    held = value_of(w, it->start);
+    for (i = 0; f != NULL && i < f->count; i++) {
+        const struct fact *of = &f->items[i];
+        for (j = 0; of->walked && of->param == 0 && j < held.count; j++) {
+            struct atom a = held.items[j];
+            struct fact_path in = of->in;
+            if (a.param == FROM_LOCAL && a.in.count >= of->from.count &&
+                leads(&a.in, &of->from) &&
+                lies_inline(it->cursor->type, &a.in) &&
+                append(&in, &a.in, of->from.count)) {
+                a.in = in;
+                a.walked = true;
+                put(w, &out, &a);
+            }
+        }
+    }
+    return out;
+}
+
+/* Walk the loop s whose elements hold element. DESIGN: a store in it counts where
+   it is the one event of the whole loop. The next turn then does the same store
+   again or none, and the end of the loop runs nothing. */
+static void walk_elements(struct facts_walk *w, const struct stmt *s,
+                          struct value element)
+{
+    const struct binding *names = s->as.for_loop.names;
+    int ends = s->as.for_loop.body->end.line;
+    size_t first = w->found_count;
+    size_t events;
+
+    if (s->as.for_loop.pattern) {
+        declare_parts(w, names, s->as.for_loop.name_count, element,
+                      w->depth + 1, ends);
+    } else if (s->as.for_loop.name_count == 1) {
+        declare(w, names[0].symbol, element, w->depth + 1, ends);
+    }
+    events = w->events;
+    w->walks = w->loops == 1;
+    walk_nest(w, s->as.for_loop.body);
+    w->walks = false;
+    if (w->events != events + 1) {
+        w->found_count = first;
+    }
+}
+
 static void walk_for(struct facts_walk *w, const struct stmt *s)
 {
     struct ast_visitor v = visitor_of(w);
     const struct iteration *it = &s->as.for_loop.hooks;
     struct value none = {0};
+    struct value element;
 
     ast_walk_expr(&v, s->as.for_loop.low);
     ast_walk_expr(&v, s->as.for_loop.high);
     ast_walk_expr(&v, it->start != NULL ? it->start : s->as.for_loop.over);
+    element = element_of(w, s);
     enter_loop(w);
-    ast_walk_expr(&v, it->step);
-    declare_parts(w, s->as.for_loop.names, s->as.for_loop.name_count, none,
-                  w->depth + 1, s->as.for_loop.body->end.line);
-    walk_nest(w, s->as.for_loop.body);
+    if (element.count > 0) {
+        walk_elements(w, s, element);
+    } else {
+        ast_walk_expr(&v, it->step);
+        declare_parts(w, s->as.for_loop.names, s->as.for_loop.name_count, none,
+                      w->depth + 1, s->as.for_loop.body->end.line);
+        walk_nest(w, s->as.for_loop.body);
+    }
     w->loops--;
 }
 
@@ -1470,31 +1625,54 @@ static bool same_atom(const struct atom *a, const struct atom *b)
            same_path(&a->in, &b->in);
 }
 
+/* The atoms of a that b has too. */
+static struct value common(struct facts_walk *w, struct value a, struct value b)
+{
+    struct value both = {0};
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < a.count; i++) {
+        for (j = 0; j < b.count; j++) {
+            if (same_atom(&a.items[i], &b.items[j])) {
+                put(w, &both, &b.items[j]);
+            }
+        }
+    }
+    return both;
+}
+
+static bool says_none(const struct expr *e)
+{
+    while (e->kind == EXPR_CAST) {
+        e = e->as.cast.operand;
+    }
+    return e->kind == EXPR_NONE;
+}
+
 /* The value of e leaves by a `return`. DESIGN: a fact of the result is one that
-   every `return` shows. */
+   every `return` shows. A loop gets no element of a `none`, so what each element
+   holds is what every other `return` shows. */
 static void leave(struct facts_walk *w, const struct expr *e)
 {
     struct value v = value_of(w, e);
     struct value locals = {0};
-    struct value both = {0};
     struct sema_leak leak = {.at = e};
     size_t i;
-    size_t j;
 
     for (i = 0; i < v.count; i++) {
         if (v.items[i].param == FROM_LOCAL) {
             put(w, &locals, &v.items[i]);
         }
     }
-    store(w, outside(w), locals, &leak);
-    for (i = 0; w->returned && i < w->result.count; i++) {
-        for (j = 0; j < v.count; j++) {
-            if (same_atom(&w->result.items[i], &v.items[j])) {
-                put(w, &both, &v.items[j]);
-            }
-        }
+    if (w->loops == 0) {
+        store(w, outside(w), locals, &leak);
     }
-    w->result = w->returned ? both : v;
+    w->result = w->returned ? common(w, w->result, v) : v;
+    if (!says_none(e)) {
+        w->given = w->gave ? common(w, w->given, v) : v;
+        w->gave = true;
+    }
     w->returned = true;
     w->left = true;
 }
@@ -1620,6 +1798,113 @@ static void note(struct fact *all, size_t *count, const struct fact *f,
     all[(*count)++] = *f;
 }
 
+/* The search of lends_itself. */
+struct lending {
+    const struct symbol *self;
+    bool lends;
+};
+
+/* Whether the argument or the receiver e may reach its function by address, as
+   one of a generic or a hook does. */
+static bool lends_place(const struct lending *l, const struct expr *e)
+{
+    return lies_in_object(l->self, e) && !is_address(e->type) &&
+           !is_simple(e->type);
+}
+
+static bool visit_lending(void *data, const struct expr *e)
+{
+    struct lending *l = data;
+    struct ast_visitor v = {visit_lending, NULL, l, NULL};
+    const struct type *type = unwrapped(e->type);
+    const struct expr *in;
+    size_t i;
+
+    switch (e->kind) {
+    case EXPR_NAME:
+        l->lends = l->lends || e->symbol == l->self;
+        return false;
+    case EXPR_FIELD:
+    case EXPR_INDEX:
+        if (!lies_in_object(l->self, e)) {
+            return true;
+        }
+        /* An array may become a slice, and no class value is copied. */
+        l->lends = l->lends || is_its_address(e) || type == NULL ||
+                   type->kind == TYPE_ARRAY || type->kind == TYPE_CLASS;
+        for (in = e; in->kind != EXPR_NAME; in = base_of(in)) {
+            if (in->kind == EXPR_INDEX) {
+                ast_walk_expr(&v, in->as.index.index);
+            }
+        }
+        return false;
+    case EXPR_UNARY:
+        l->lends = l->lends || (e->as.unary.op == TOKEN_AMP &&
+                                lies_in_object(l->self, e->as.unary.operand));
+        return true;
+    case EXPR_SLICE:
+        l->lends = l->lends || lends_place(l, e->as.slice.base);
+        return true;
+    case EXPR_CALL:
+        in = e->as.call.callee;
+        l->lends = l->lends || (in->kind == EXPR_FIELD &&
+                                lies_in_object(l->self, in));
+        for (i = 0; i < e->as.call.arg_count; i++) {
+            l->lends = l->lends || lends_place(l, e->as.call.args[i]);
+        }
+        return true;
+    default:
+        return true;
+    }
+}
+
+/* Whether the body of it uses its `self` as anything but the object of a field
+   that it reads or writes. DESIGN: the loop alone names the iterator, so its
+   address reaches the body of the loop through `next` or not at all. An element
+   with that address lets the body change the reference that the next turn gives.
+   So `self` as a value, an argument or a receiver, the address of a part, and a
+   slice of one all count, whatever becomes of them. What an element holds does
+   not decide, since a function may give the address in some turns only. */
+static bool lends_itself(const struct item *it)
+{
+    struct lending l = {it->self, false};
+    struct ast_visitor v = {visit_lending, NULL, &l, NULL};
+
+    ast_walk_block(&v, it->body);
+    return l.lends;
+}
+
+/* What each value that a `next` gives holds, behind the count facts of all.
+   DESIGN: a fact of a result costs no such one, so where not all fit there is
+   none. An importer may view a type as another one, which this module does not
+   see. It names no iterator that a loop holds, so numbers in there are the one
+   write that no module can take for one of a pointer. */
+static void note_walked(const struct facts_walk *w, struct fact *all,
+                        size_t *count)
+{
+    const struct item *it = w->node->it;
+    size_t before = *count;
+    bool over = false;
+    size_t i;
+
+    if (!it->is_operator || !it->has_self ||
+        !sema_name_is(&it->name, LANG_HOOK_NEXT) || w->harmful || w->late ||
+        w->writes_more || w->given.count == 0 || lends_itself(it)) {
+        return;
+    }
+    for (i = 0; i < w->given.count; i++) {
+        const struct atom *a = &w->given.items[i];
+        struct fact f = {.param = 0, .walked = true, .from = a->from,
+                         .in = a->in};
+        if (a->param == 0 && !a->inside && a->from.count > 0) {
+            note(all, count, &f, &over);
+        }
+    }
+    if (over) {
+        *count = before;
+    }
+}
+
 /* What the walk found that no event followed. DESIGN: a function of more facts
    than FACTS_MAX has none, so the order of the source decides nothing. */
 static void settle(struct facts_walk *w, struct sema_leak **leaks)
@@ -1652,7 +1937,9 @@ static void settle(struct facts_walk *w, struct sema_leak **leaks)
         }
     }
     n->harmless = !w->harmful;
+    n->writes = w->writes || w->writes_more;
     n->facts = NULL;
+    note_walked(w, all, &count);
     if (!over && count > 0) {
         qsort(all, count, sizeof *all, fact_order);
         n->facts = arena_alloc(w->c->arena, sizeof *n->facts);
@@ -1660,18 +1947,6 @@ static void settle(struct facts_walk *w, struct sema_leak **leaks)
         memcpy(n->facts->items, all, count * sizeof *all);
         n->facts->count = count;
     }
-}
-
-/* Whether the place e lies in the value of a name, with no pointer between. */
-static bool lies_in_name(const struct expr *e)
-{
-    while (e->kind == EXPR_FIELD || e->kind == EXPR_INDEX) {
-        e = base_of(e);
-        if (is_address(e->type)) {
-            return false;
-        }
-    }
-    return e->kind == EXPR_NAME;
 }
 
 /* Note the names that the body, with its function literals, gives another
