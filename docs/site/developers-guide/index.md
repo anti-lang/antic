@@ -3,7 +3,7 @@ title: "The Anti programmer's manual"
 description: "What Anti is, a tour of its features with examples, how to learn the language, and a list of the chapters."
 summary: "An introduction to Anti: what the language is, a tour of its features with examples you can run, how to start learning, and what each chapter is about."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-12-27T12:00:00+01:00
+lastmod: 2026-12-28T18:00:00+01:00
 draft: true
 weight: 1
 tags: [compilers, programming-languages]
@@ -26,7 +26,8 @@ Learning a language takes time, so you want to know what you get in return. Thes
 - **You spend less time searching for bugs.** The compiler refuses a program that ignores an error or uses a value that may be missing. In many languages you find these mistakes when a user reports a crash. In Anti you find them before the program runs for the first time.
 - **You know what your code costs.** This manual tells you for every feature how much memory and work it takes. When a program is too slow, you can find out why.
 - **You can give your program to anyone.** The result is one executable file, and the user normally installs nothing else. You can also build it for macOS, Linux and Windows from one computer.
-- **You can start right away.** One download contains the compiler, the build tool, the test tool and the standard library. That library also has graphics and sound, so your first game needs no other packages.
+- **Graphics and sound are part of Anti.** With `import anti.graphics;` your program opens a window and draws shapes, text, images and animated figures. You do not search for a graphics library, install it or set it up. You can build the same source code for macOS, Linux and Windows, and the result is a native program without a virtual machine. Read more in [Graphics]({{% relref "22-graphics" %}}).
+- **You can start right away.** One download contains the compiler, the build tool, the test tool and the standard library. Your first game needs no other packages.
 - **You can use what you already know.** Classes, interfaces, generics and closures work much as in Java and C++. You can also call existing C libraries.
 
 Here is a call that ignores an error. The function `save` can fail, but `main` does nothing with that. The program does not compile.
@@ -82,6 +83,7 @@ The block after `catch` runs only if `save` fails. It prints the message of the 
 
 ### What you do not find in any of the three
 
+- **A native program can draw in a window with only the standard library.** Java has graphics too, but its programs need a virtual machine. The standard libraries of C and C++ have no graphics, so there you choose a library and add it to your build for each system.
 - **The compiler refuses every ignored error.** Java checks this for some exceptions, but not for a `RuntimeException`.
 - **A function declares that it stores a pointer.** It does so with the word `keep`. If you pass the address of a local variable to such a function, the compiler gives an error. In C and C++ this mistake often shows up later, as a crash. Read more in [Ownership]({{% relref "11-ownership#passing-pointers-to-a-function" %}}).
 - **The compiler checks text patterns.** A mistake in a regular expression such as `re"[0-9+"` is a compiler error. In the other languages you normally find out when the program runs.
@@ -127,6 +129,7 @@ Anti is also a young language. Java, C and C++ have far more libraries, tools an
 | A missing value | `null`, possible for every reference | `NULL`, possible for every pointer | `nullptr` or `std::optional` | `none`, only possible if the type starts with `?` |
 | An error | an exception | often a return value that you can forget to check | an exception | a result that you must handle |
 | An `int` that becomes too large | starts again at the lowest value | undefined behaviour | undefined behaviour | stops a dev build, starts again at the lowest value in a release build |
+| Graphics in a window | in the libraries of Java, on the virtual machine | a separate library | a separate library | in the standard library, in native code |
 | Generic code | one copy that works on references | macros | one copy for each type, checked for each type | one copy for each type, checked once |
 
 ## A first look

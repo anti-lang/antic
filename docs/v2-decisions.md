@@ -344,6 +344,14 @@ the examples in the lang project".
    is `examples/pythagoras-tree/`. The test `example_<name>` runs `anti check`, `anti test`
    and `anti build` in each.
 
+## Answers of 2026-12-28
+
+1. Anti lives with the faults of PCRE2 that are left, for now. No report goes to the PCRE2
+   project.
+2. Graphics are part of Anti itself. That a program of `anti.graphics` cannot link a raylib
+   of its own is intended and no defect. Eddie said: "Not including your own raylib is
+   exactly the point of integrating the graphics in the language itself."
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line

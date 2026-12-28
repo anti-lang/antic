@@ -93,7 +93,8 @@ libraylib is built from that file in the place of `rcore.c`. The source of rayli
 stays as released. `anti.raylib` does not hold the function, since no header of
 raylib names it. T921 of `docs/audit/tests-findings.md`. A program of `anti.graphics`
 cannot link a raylib archive of its own, since `rcore.o` of ours holds the added
-function.
+function. That is intended, by answer 2 of "Answers of 2026-12-28" in
+`docs/v2-decisions.md`.
 
 raylib takes `FLAG_WINDOW_MAXIMIZED` away itself before it makes the window. One that
 the program gave is lost where GLFW starts but the window or its context fails.
