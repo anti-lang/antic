@@ -1,0 +1,121 @@
+//! A figure that walks with the arrow keys. Its pictures come from one image
+//! file, whose palette index 0 is transparent. It is mirrored when it walks to
+//! the left.
+
+import anti.graphics.{Canvas, Key, Rect, Texture, Window, xy};
+import anti.math;
+
+const STEP: f32 = 1.0 / 60.0;
+const GROUND: f32 = 0.8;
+const WIDTH: f32 = 0.1;
+const SPEED: f32 = 0.3;
+const CELLS: int = 5;
+const WALKING: int = 4;
+const PER_SECOND: f64 = 8.0;
+
+struct Walker
+{
+	x: f32 = 0.45,
+	walks: bool = false,
+	to_left: bool = false,
+}
+
+fn read(w: Window) -> f32
+{
+	let push: f32 = 0.0;
+	if w.key_down(Key.LEFT) {
+		push -= 1.0;
+	}
+	if w.key_down(Key.RIGHT) {
+		push += 1.0;
+	}
+	return push;
+}
+
+fn step(p: *Walker, push: f32)
+{
+	p.walks = push != 0.0;
+	if p.walks {
+		p.to_left = push < 0.0;
+	}
+	p.x = math.clamp(p.x + push * SPEED * STEP, 0.0, 1.0 - WIDTH);
+}
+
+fn cell_of(p: *Walker, seconds: f64) -> int
+{
+	if !p.walks {
+		return 0;
+	}
+	return 1 + (seconds * PER_SECOND) as int % WALKING;
+}
+
+fn draw(c: Canvas, image: Texture, p: *Walker, seconds: f64)
+{
+	c.clear(graphics.SKYBLUE);
+	c.rect(Rect { x: c.bounds.x, y: GROUND, width: c.bounds.width, height: 1.0 }, graphics.DARKGREEN);
+	let picture = image.frame(cell_of(p, seconds), CELLS, 1);
+	if p.to_left {
+		picture = picture.flip_x();
+	}
+	let height = WIDTH * picture.height as f32 / picture.width as f32;
+	c.sprite(picture, xy(p.x, GROUND - height), WIDTH, graphics.WHITE);
+}
+
+fn main() -> int
+{
+	let w = graphics.open("Walker") catch fatal;
+	let image = Texture.load_indexed("walker.png") catch fatal;
+	let p = Walker { };
+	let left: f32 = 0.0;
+	for f in w.frames() {
+		let push = read(w);
+		left += math.min(w.frame_time(), 0.25);
+		while left >= STEP do {
+			step(&p, push);
+			left -= STEP;
+		}
+		draw(f, image, &p, w.time());
+	}
+	return 0;
+}
+
+tests
+{
+	fn a_figure_that_stands_still_shows_cell_0()
+	{
+		let p = Walker { };
+		step(&p, 0.0);
+		let cell = cell_of(&p, 0.3);
+		assert(cell == 0);
+	}
+
+	fn a_walk_starts_again_after_its_fourth_picture()
+	{
+		let p = Walker { };
+		step(&p, 1.0);
+		let last = cell_of(&p, 0.375);
+		let next = cell_of(&p, 0.5);
+		assert(last == 4 && next == 1);
+	}
+
+	fn a_figure_keeps_looking_to_the_left_when_it_stops()
+	{
+		let p = Walker { };
+		step(&p, -1.0);
+		step(&p, 0.0);
+		assert(p.to_left && !p.walks);
+	}
+
+	fn the_figure_stands_on_the_ground()
+	{
+		let w = graphics.open("Walker") catch fatal;
+		let image = Texture.load_indexed("walker.png") catch fatal;
+		let p = Walker { };
+		for f in w.frames() {
+			draw(f, image, &p, 0.0);
+		}
+		let figure = graphics.recorded()[2];
+		let gap = math.abs(figure.at.y + figure.size.y - GROUND);
+		assert(figure.shape == graphics.Shape.Texture && gap < 0.001);
+	}
+}

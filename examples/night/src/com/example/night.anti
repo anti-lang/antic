@@ -1,0 +1,112 @@
+//! A night sky of 400 stars above a row of hills. They are painted once into an
+//! image, and a balloon floats past them.
+
+import anti.graphics.{Canvas, Rect, Texture, Vec2, Window, xy};
+import anti.math;
+import anti.random;
+
+const STARS: int = 400;
+const HILLS: int = 6;
+const CROSSING: f64 = 40.0;
+
+fn sky(c: Canvas, chance: *random.Random)
+{
+	let all = c.bounds;
+	c.rect_gradient_v(all, graphics.BLACK, graphics.DARKBLUE);
+	let white = graphics.WHITE;
+	for 0..STARS {
+		let at = xy(all.x + all.width * chance.fraction() as f32, chance.fraction() as f32);
+		let radius = 0.001 + 0.002 * chance.fraction() as f32;
+		c.circle(at, radius, white.fade(0.3 + 0.7 * chance.fraction() as f32));
+	}
+	for i in 0..HILLS {
+		let x = all.x + all.width * (i as f32 + 0.5) / HILLS as f32;
+		let height = 0.12 + 0.12 * chance.fraction() as f32;
+		c.ellipse(xy(x, 1.0), 0.25, height, graphics.DARKGREEN);
+	}
+}
+
+fn make_sky(w: Window) -> Texture may fail
+{
+	let width = w.screen_width() as f32;
+	let height = w.screen_height() as f32;
+	let side = math.min(width, height);
+	let image = try Texture.make(width / side, height / side);
+	let chance = random.Random(1);
+	image.paint(fn(c) {
+		sky(c, &chance);
+	});
+	return image;
+}
+
+fn balloon_at(seconds: f64) -> Vec2
+{
+	let part = math.fmod(seconds / CROSSING, 1.0) as f32;
+	return xy(-0.4 + 1.8 * part, 0.4 + 0.03 * math.sin(seconds) as f32);
+}
+
+fn balloon(c: Canvas)
+{
+	c.line(xy(-0.03, 0.05), xy(-0.015, 0.12), 0.003, graphics.BEIGE);
+	c.line(xy(0.03, 0.05), xy(0.015, 0.12), 0.003, graphics.BEIGE);
+	c.rect(Rect { x: -0.02, y: 0.12, width: 0.04, height: 0.03 }, graphics.BROWN);
+	c.ellipse(xy(0.0, 0.0), 0.06, 0.07, graphics.RED);
+	c.ellipse(xy(0.0, 0.0), 0.02, 0.07, graphics.GOLD);
+}
+
+fn draw(c: Canvas, image: Texture, seconds: f64)
+{
+	c.texture(image, xy(c.bounds.x, c.bounds.y), c.bounds.width, graphics.WHITE);
+	let at = balloon_at(seconds);
+	balloon(c.move(at.x, at.y));
+}
+
+fn main() -> int
+{
+	let w = Window { width: 900, height: 600, resizable: false };
+	w.start("Night") catch fatal;
+	let image = make_sky(w) catch fatal;
+	for f in w.frames() {
+		draw(f, image, w.time());
+	}
+	return 0;
+}
+
+tests
+{
+	fn the_sky_has_all_its_stars()
+	{
+		let w = Window { width: 900, height: 600 };
+		w.start("Night") catch fatal;
+		make_sky(w) catch fatal;
+		for f in w.frames() { }
+		let stars = 0;
+		for call in graphics.painted() {
+			if call.shape == graphics.Shape.Circle {
+				stars += 1;
+			}
+		}
+		assert(stars == STARS);
+	}
+
+	fn a_frame_draws_the_image_and_the_balloon()
+	{
+		let w = Window { width: 900, height: 600 };
+		w.start("Night") catch fatal;
+		let image = make_sky(w) catch fatal;
+		for f in w.frames() {
+			draw(f, image, w.time());
+		}
+		let calls = graphics.recorded();
+		assert(calls.len == 6);
+		assert(calls[0].size.x == 1.5 && calls[0].size.y == 1.0);
+	}
+
+	fn the_balloon_starts_again_on_the_left()
+	{
+		let start = balloon_at(0.0);
+		let middle = balloon_at(CROSSING / 2.0);
+		let again = balloon_at(CROSSING);
+		assert(start.x == -0.4 && middle.x > start.x && again.x == start.x);
+	}
+}

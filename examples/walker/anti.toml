@@ -1,0 +1,4 @@
+[package]
+name = "com.example.walker"
+version = "0.1.0"
+license = "MIT"

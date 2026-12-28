@@ -1,0 +1,67 @@
+//! A small paint program. What you draw stays in an image, so the program does
+//! not have to remember the lines. Hold the left mouse button to draw, and
+//! press C to start again.
+
+import anti.graphics.{Canvas, Key, Mouse, Texture, Vec2, xy};
+
+const THICK: f32 = 0.01;
+
+/// Make the image empty again.
+fn wipe(c: Canvas)
+{
+	c.clear(graphics.RAYWHITE);
+}
+
+/// Draw one piece of a line. The circle makes its end round.
+fn stroke(c: Canvas, from: Vec2, to: Vec2)
+{
+	c.line(from, to, THICK, graphics.DARKBLUE);
+	c.circle(to, THICK / 2.0, graphics.DARKBLUE);
+}
+
+fn main() -> int
+{
+	let w = graphics.open("Brush") catch fatal;
+	let paper = Texture.make(1.0, 1.0) catch fatal;
+	paper.paint(wipe);
+	let last = w.mouse();
+	for f in w.frames() {
+		let now = w.mouse();
+		if w.key_pressed(Key.C) {
+			paper.paint(wipe);
+		}
+		if w.mouse_down(Mouse.LEFT) {
+			paper.paint(fn(c) { stroke(c, last, now); });
+		}
+		last = now;
+		f.clear(graphics.GRAY);
+		f.texture(paper, xy(0.0, 0.0), 1.0, graphics.WHITE);
+	}
+	return 0;
+}
+
+tests
+{
+	fn a_stroke_is_a_line_with_a_round_end()
+	{
+		let w = graphics.open("Brush") catch fatal;
+		let paper = Texture.make(1.0, 1.0) catch fatal;
+		let end = xy(0.6, 0.4);
+		paper.paint(fn(c) { stroke(c, xy(0.2, 0.2), end); });
+		for f in w.frames() { }
+		let calls = graphics.painted();
+		assert(calls.len == 2);
+		assert(calls[0].shape == graphics.Shape.Line && calls[0].thick == THICK);
+		assert(calls[1].shape == graphics.Shape.Circle && calls[1].at == end);
+	}
+
+	fn a_wipe_covers_the_whole_image()
+	{
+		let w = graphics.open("Brush") catch fatal;
+		let paper = Texture.make(1.0, 1.0) catch fatal;
+		paper.paint(wipe);
+		for f in w.frames() { }
+		let calls = graphics.painted();
+		assert(calls.len == 1 && calls[0].shape == graphics.Shape.Clear);
+	}
+}
