@@ -2019,7 +2019,7 @@ A pattern can also call a group. `(?1)` uses the pattern of group 1 again at tha
 - a group that calls itself without moving forward in the text, as `(?R)` does when nothing comes before it
 - a call inside a lookaround, if the called group contains `\K`, which moves the start of the match to the place where it is written
 
-A group that repeats zero times, `{0}`, only exists to be called. If one of its alternatives starts with `^`, PCRE2 may take that `^` for the start of the whole pattern. For example, `(a|^b){0}c` does not find the `c` in `xca`. Write the alternatives in a group of their own, as in `((?:a|^b)){0}c`.
+A group that repeats zero times, `{0}`, only exists to be called. If one of its alternatives starts with `^`, `\A` or `\G`, PCRE2 may take that for the start of the whole pattern. For example, `(a|^b){0}c` does not find the `c` in `xca`. Write the alternatives in a group of their own, as in `((?:a|^b)){0}c`.
 
 `(*ACCEPT)` and `(*THEN)` are called verbs, which are instructions to PCRE2 inside a pattern. `(*ACCEPT)` ends the match at that place with success. In a lookaround or a called group it only ends that part. `(*THEN)` tells PCRE2 what to do if the rest of the pattern does not match: go to the next alternative after a `|`. Without a `|`, PCRE2 gives up at this starting position and tries the next one.
 

@@ -85,8 +85,16 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
 - `study_option` sets `PCRE2_NO_START_OPTIMIZE`, T1757 and T1759. `(*COMMIT)b` over `ab`
   gives `b` with the study and nothing without it. perl gives `b`, so the option stays off
   beside a `(*COMMIT)`.
-- Neither costs an ordinary pattern. `.*total`, `.*?total`, `(?:.*?)total`, `(\w+ )+`,
-  `(?:x)?host`, `(\d|-)*:` and `\d{2,5}` over a log file of 940 KB take what they took.
+- `study_option` misses one fault. `(?m).*a($|(.*(ac??1).{,2}|\1)){1,2}(?2)` over `aab`, a
+  LF and `aa` finds nothing, where 4 to 6 is right. The `\1` stands in its own group without
+  a repeat, and the call reaches it after the group took nothing. `PCRE2_NO_START_OPTIMIZE`
+  mends it. The check does not look whether a reference stands in its own group.
+- An ordinary pattern gets neither option, and `unit_regex` holds that for ten of them. A
+  blank, a comment or an `\E` behind a repeat may hide the `+` of a possessive one. A blank
+  and a `#` do so with the flag `x` alone. A pattern with that flag and a `+` or a comment
+  behind the blank of a repeat may so lose the speed-up needlessly. So may one with a
+  possessive repeat, as `.*x++`. That costs time with a `.*` at the start alone. A `{0,}`
+  reads as a repeat of zero times and costs the study as well, where a `*` does not.
 - A new release of PCRE2 needs the random run of `options_of` again, against a compile with
   the three options always set. Its texts must mix scripts, since a script run loses its match
   in no other, and hold zero bytes and marks. Its patterns must spell counts, signs and back

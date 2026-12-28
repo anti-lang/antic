@@ -82,36 +82,60 @@ static int holds(const unsigned char *bytes, int64_t length, const char *part)
     return 0;
 }
 
+/* Whether the pattern may switch the flag `x` on, as `(?x)`, `(?^xx)` or
+   `(?i-m:` with an `x` among the letters. A `(?-x)` counts as well. */
+static int may_be_extended(const unsigned char *bytes, int64_t length)
+{
+    int64_t i;
+
+    for (i = 0; i + 1 < length; i++) {
+        int64_t at = i + 2;
+
+        if (bytes[i] != '(' || bytes[i + 1] != '?') {
+            continue;
+        }
+        while (at < length &&
+               (bytes[at] == '^' || bytes[at] == '-' ||
+                (bytes[at] >= 'a' && bytes[at] <= 'z') ||
+                (bytes[at] >= 'A' && bytes[at] <= 'Z'))) {
+            if (bytes[at] == 'x') {
+                return 1;
+            }
+            at++;
+        }
+    }
+    return 0;
+}
+
 /* Whether one of the letters signs may stand at the place at, as PCRE2 reads
-   the pattern on from there. Blanks, comments, `\Q` and `\E` may stand before
-   it. A comment, a `\Q`, an `\E` and a blank outside ASCII count as a sign. */
+   the pattern on from there. A `(?#`, a `\Q` and an `\E` count as a sign, since
+   one may stand behind them. With the flag `x` on, extended, blanks may stand
+   before the sign, and a `#` or a blank outside ASCII counts as one. Without
+   the flag each of these is text. */
 static int sign_follows(const unsigned char *bytes, int64_t length, int64_t at,
-                        const char *signs)
+                        const char *signs, int extended)
 {
     unsigned char next;
 
-    while (at < length && (bytes[at] == ' ' ||
-                           (bytes[at] >= '\t' && bytes[at] <= '\r'))) {
+    while (extended && at < length &&
+           (bytes[at] == ' ' || (bytes[at] >= '\t' && bytes[at] <= '\r'))) {
         at++;
     }
     if (at == length || bytes[at] == '\0') {
         return 0;
     }
     next = at + 1 < length ? bytes[at + 1] : '\0';
-    switch (bytes[at]) {
-    case '#':
+    if (extended && (bytes[at] == '#' || (bytes[at] == 0xc2 && next == 0x85) ||
+                     (bytes[at] == 0xe2 && next == 0x80))) {
         return 1;
-    case '(':
-        return next == '?' && at + 2 < length && bytes[at + 2] == '#';
-    case '\\':
-        return next == 'Q' || next == 'E';
-    case 0xc2:
-        return next == 0x85;
-    case 0xe2:
-        return next == 0x80;
-    default:
-        return strchr(signs, bytes[at]) != NULL;
     }
+    if (bytes[at] == '(') {
+        return next == '?' && at + 2 < length && bytes[at + 2] == '#';
+    }
+    if (bytes[at] == '\\') {
+        return next == 'Q' || next == 'E';
+    }
+    return strchr(signs, bytes[at]) != NULL;
 }
 
 /* Whether a `+` may follow one of the letters repeats, the last ones of a
@@ -119,11 +143,12 @@ static int sign_follows(const unsigned char *bytes, int64_t length, int64_t at,
 static int repeats_possessively(const unsigned char *bytes, int64_t length,
                                 const char *repeats)
 {
+    int extended = may_be_extended(bytes, length);
     int64_t i;
 
     for (i = 0; i < length; i++) {
         if (bytes[i] != '\0' && strchr(repeats, bytes[i]) != NULL &&
-            sign_follows(bytes, length, i + 1, "+")) {
+            sign_follows(bytes, length, i + 1, "+", extended)) {
             return 1;
         }
     }
@@ -173,6 +198,7 @@ static int asks_lookaround(const unsigned char *bytes, int64_t length)
 /* Whether a back reference may repeat zero times, as `\1?` or `\k<n>*`. */
 static int reference_may_be_empty(const unsigned char *bytes, int64_t length)
 {
+    int extended = may_be_extended(bytes, length);
     int64_t i;
 
     for (i = 0; i + 1 < length; i++) {
@@ -205,7 +231,7 @@ static int reference_may_be_empty(const unsigned char *bytes, int64_t length)
         } else {
             continue;
         }
-        if (at < length && sign_follows(bytes, length, at, "?*{")) {
+        if (at < length && sign_follows(bytes, length, at, "?*{", extended)) {
             return 1;
         }
     }

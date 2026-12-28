@@ -1698,7 +1698,8 @@ each, until Eddie reviews them.
   repeat of zero times, and for a condition that is a lookaround. Reason: the speed-up
   loses matches there, T1701, T1755 and T1757. A pattern with one of these and a `.*` at the
   start then tries each place. That takes the square of the length of a line without a
-  match, 45 times as long over a log file. `.*x`, `(..)+` and `x{2,5}` pay nothing.
+  match, 45 times as long over a log file. `.*x`, `.* +x`, `(..)+`
+  and `x{2,5}` keep the speed-up. A possessive repeat such as `x++` loses it needlessly.
 - `[provisional]` `R-4`: a pattern compiles without the study of its first byte and its
   shortest match when it holds a repeat of zero times, a condition that is a lookaround, an
   `(*ACCEPT)` or a back reference that may repeat zero times. One with a `(*COMMIT)` keeps
