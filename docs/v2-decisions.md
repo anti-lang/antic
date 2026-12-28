@@ -1694,12 +1694,13 @@ each, until Eddie reviews them.
   the speed-up.
 - `[provisional]` `R-4`: PCRE2 tries a pattern that starts with `.*` at the start of each
   line alone. A pattern keeps that speed-up only when it surely needs no other start. It
-  loses it for a `(*` that is no known setting, for what may be a possessive repeat or a
-  repeat of zero times, and for a condition that is a lookaround. Reason: the speed-up
+  loses it for a `(*` that is no known setting, for what may be a possessive group or a
+  group that repeats zero times, and for a condition that is a lookaround. Reason: the speed-up
   loses matches there, T1701, T1755 and T1757. A pattern with one of these and a `.*` at the
   start then tries each place. That takes the square of the length of a line without a
-  match, 45 times as long over a log file. `.*x`, `.* +x`, `(..)+`
-  and `x{2,5}` keep the speed-up. A possessive repeat such as `x++` loses it needlessly.
+  match, 45 times as long over a log file. `.*x`, `.* +x`, `(..)+`,
+  `x{2,5}`, `x++` and `x{0,}` keep the speed-up. `x++` beside a group that repeats loses it
+  needlessly.
 - `[provisional]` `R-4`: a pattern compiles without the study of its first byte and its
   shortest match when it holds a repeat of zero times, a condition that is a lookaround, an
   `(*ACCEPT)` or a back reference that may repeat zero times. One with a `(*COMMIT)` keeps

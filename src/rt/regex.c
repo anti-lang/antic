@@ -156,13 +156,15 @@ static int repeats_possessively(const unsigned char *bytes, int64_t length,
 }
 
 /* Whether the pattern may hold a repeat of zero times, as `{0}`, `{,0}` or
-   `{ 0, 0 }`. A `{0,}` and the `{0}` of a `\x{0}` count as one. */
+   `{ 0, 0 }`. The `{0}` of a `\x{0}` counts as one. A `{0,}` does not, since
+   PCRE2 compiles it with the numbers of a `*` and only a maximum of zero puts
+   an OP_SKIPZERO before a group. */
 static int repeats_zero_times(const unsigned char *bytes, int64_t length)
 {
     int64_t i;
 
     for (i = 0; i < length; i++) {
-        int zero = 0;
+        int zero = 0; /* the last number so far is zero */
 
         if (bytes[i] != '{') {
             continue;
@@ -171,9 +173,24 @@ static int repeats_zero_times(const unsigned char *bytes, int64_t length)
                (bytes[i + 1] == '0' || bytes[i + 1] == ',' ||
                 bytes[i + 1] == ' ' || bytes[i + 1] == '\t')) {
             i++;
-            zero = zero || bytes[i] == '0';
+            zero = bytes[i] == '0' || (zero && bytes[i] != ',');
         }
         if (zero && i + 1 < length && bytes[i + 1] == '}') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Whether a repeat may follow a `)`. */
+static int repeats_group(const unsigned char *bytes, int64_t length)
+{
+    int extended = may_be_extended(bytes, length);
+    int64_t i;
+
+    for (i = 0; i < length; i++) {
+        if (bytes[i] == ')' &&
+            sign_follows(bytes, length, i + 1, "?*+{", extended)) {
             return 1;
         }
     }
@@ -307,9 +324,16 @@ static uint32_t possess_option(const unsigned char *bytes, int64_t length)
      the `.*` has gone everywhere, a scan of a substring may read the group of
      the `.*`, and with `(*CRLF)` a match may start between the two bytes of a
      line end, before which the `.*` stops.
-   - a possessive repeat. The `.*` of `(?:.*?)++` takes no more bytes.
-   - a repeat of zero times. PCRE2 skips the first alternative of such a group
-     alone and takes a `.*` in the second one for the start of the pattern.
+   - a possessive repeat of a group. The `.*` of `(?:.*?)++` takes no more
+     bytes.
+   - a group that repeats zero times. PCRE2 skips its first alternative alone
+     and takes a `.*` in the second one for the start of the pattern.
+     Both ask for a repeat behind a `)`. In 10.50 compile_branch puts
+     OP_SKIPZERO before a group and leaves any other item out, so what follows
+     one starts the pattern. A possessive item that is no group, as the `\w++`
+     of `.*\w++ \d`, holds no `.*`. The one before it still reaches each place
+     where the item starts, and from there the match is the same. A possessive
+     `.*+` ends at the same place from every start in its line.
    - a condition that is a lookaround. PCRE2 looks at its first branch alone.
    PERF DECISION: the option changes no pattern without a `.*` at the start. One
    with both now tries each place, which takes the square of the length of a
@@ -318,8 +342,9 @@ static uint32_t possess_option(const unsigned char *bytes, int64_t length)
 static uint32_t line_option(const unsigned char *bytes, int64_t length)
 {
     return holds_verb(bytes, length) ||
-                   repeats_possessively(bytes, length, "?}*+") ||
-                   repeats_zero_times(bytes, length) ||
+                   (repeats_group(bytes, length) &&
+                    (repeats_possessively(bytes, length, "?}*+") ||
+                     repeats_zero_times(bytes, length))) ||
                    asks_lookaround(bytes, length)
                ? PCRE2_NO_DOTSTAR_ANCHOR
                : 0;
