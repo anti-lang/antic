@@ -2010,7 +2010,7 @@ PCRE2 therefore stops a search after 10 million steps. This is called the match 
 
 You can prevent much of this work. Write `a++` instead of `a+`, which is called a possessive quantifier, or put a part of the pattern in an atomic group `(?>...)`. After PCRE2 has matched such a part, it does not go back to try other ways to match it. If the rest of the pattern needs one of those characters, there is then no match. For example, `a++ab` never matches.
 
-The rest of this part is about rare patterns: groups that call each other, and the two instructions `(*ACCEPT)` and `(*THEN)`. If you do not use them, continue at the paragraph that starts with "The text that you search". Come back if the compiler gives you the warning `pattern-verb`.
+The rest of this part is about rare patterns: groups that call each other, and instructions such as `(*ACCEPT)` and `(*THEN)`. If you do not use them, continue at the paragraph that starts with "The text that you search". Come back if the compiler gives you the warning `pattern-verb`.
 
 A lookaround is a part of a pattern that looks at the text before or after a place, without making that text part of the match. For example, `a(?=b)` matches an `a` only if a `b` follows it. `(?=...)` and `(?<=...)` are positive: the text must be there. `(?!...)` and `(?<!...)` are negative: the text must not be there.
 
@@ -2019,9 +2019,13 @@ A pattern can also call a group. `(?1)` uses the pattern of group 1 again at tha
 - a group that calls itself without moving forward in the text, as `(?R)` does when nothing comes before it
 - a call inside a lookaround, if the called group contains `\K`, which moves the start of the match to the place where it is written
 
+A group that repeats zero times, `{0}`, only exists to be called. If one of its alternatives starts with `^`, PCRE2 may take that `^` for the start of the whole pattern. For example, `(a|^b){0}c` does not find the `c` in `xca`. Write the alternatives in a group of their own, as in `((?:a|^b)){0}c`.
+
 `(*ACCEPT)` and `(*THEN)` are called verbs, which are instructions to PCRE2 inside a pattern. `(*ACCEPT)` ends the match at that place with success. In a lookaround or a called group it only ends that part. `(*THEN)` tells PCRE2 what to do if the rest of the pattern does not match: go to the next alternative after a `|`. Without a `|`, PCRE2 gives up at this starting position and tries the next one.
 
-Both verbs can go wrong together with a positive lookaround. PCRE2 may then find a wrong match or miss one, because it treats the verb as a part of the lookaround. This can happen even when the lookaround is already finished. For example, `re"a+(?=)(*THEN)ab"` matches `aaab`, but the same pattern without `(?=)` does not. No match is the correct result here, because `a+` takes every `a` and `(*THEN)` does not let it give one back.
+Three other verbs stop PCRE2 from going back to the text before them. They differ in what happens if the rest of the pattern does not match. `(*PRUNE)` tries the next starting position, and `(*SKIP)` tries the place where it stands. `(*COMMIT)` ends the search without a match.
+
+`(*ACCEPT)` and `(*THEN)` can go wrong together with a positive lookaround. PCRE2 may then find a wrong match or miss one, because it treats the verb as a part of the lookaround. This can happen even when the lookaround is already finished. For example, `re"a+(?=)(*THEN)ab"` matches `aaab`, but the same pattern without `(?=)` does not. No match is the correct result here, because `a+` takes every `a` and `(*THEN)` does not let it give one back.
 
 If a literal contains such a combination, the compiler gives the warning `pattern-verb`. A release build does not accept code with this warning, unless you allow it as shown below.
 
@@ -2032,8 +2036,8 @@ let found = re"a+(?=)(*THEN)ab".find("aaab");
 
 The word "beside" in the message means that both are in the same pattern. You get the warning in more cases. The message names the two parts, so you only need this list to understand why:
 
-- for both verbs, beside `(*scs:(1)...)`, which searches again in the text of a group
-- for `(*THEN)`, beside a call of a group, such as `(?1)`
+- for `(*ACCEPT)` and `(*THEN)`, beside `(*scs:(1)...)`, which searches again in the text of a group
+- for `(*THEN)`, `(*PRUNE)`, `(*SKIP)` and `(*COMMIT)`, beside a call of a group, such as `(?1)`
 - for `(*THEN)`, beside a repeated group if the pattern also contains a `|`, as in `(?:-(*THEN)(?:ab|a))+b`
 
 Many of these patterns work well, but the compiler cannot tell which ones. That is why you must test them. If you can, write the pattern without the verb. Otherwise test it with the texts that your program must handle, and write in an `allow` that you did:
@@ -2058,17 +2062,17 @@ fn main() -> int
 em false
 ```
 
-`regex.compile` compiles a pattern while the program runs, so it gives no warning. If such a pattern contains one of the two verbs, test it in the same way.
+`regex.compile` compiles a pattern while the program runs, so it gives no warning. If such a pattern contains one of these verbs, test it in the same way.
 
 The text that you search may contain bytes that are not UTF-8, for example a line from a file with another encoding. Such a byte matches nothing, not even `.` or `[^a]`. The text before and after it is searched as usual, but no match goes across it. `replace` copies the byte unchanged.
 
-This also has an effect on speed. In a long text with such bytes, going through all matches can be slow for some patterns. These are patterns that start with `.*` or `(?m)^`, or that contain `\A`, `\G`, `\z`, `\Z` or a `(*`. For them, each search checks the text again.
+This also has an effect on speed. In a long text with such bytes, going through all matches can be slow for some patterns. These are patterns that contain `\A`, `\G`, `\z`, `\Z` or a `(*`. For them, each search checks the text again.
 
 Use `regex.compile(text)` of `anti.regex` if the pattern is only known when the program runs, for example because the user types it. It returns a `*Regex` that you must delete. If the pattern has a mistake, it fails with `regex.BadPattern`. The message of that error names the byte.
 
 `\d`, `\w` and `\s` only match ASCII characters. If the pattern starts with `(*UCP)`, they match the characters that Unicode gives for them. You write flags inside the pattern as in PCRE2, for example `(?i)` to ignore the difference between upper and lower case.
 
-A pattern can start with a setting that says which characters end a line. The compiler and `regex.compile` do not accept two of these settings, `(*ANY)` and `(*ANYCRLF)`. With them PCRE2 may read outside a text that contains invalid UTF-8. You can write the line ends in the pattern instead. `\r` is the character CR and `\n` is the character LF. Some files end each line with both, and others with only an LF.
+A pattern can start with a setting that says which characters end a line. The compiler and `regex.compile` do not accept two of these settings, `(*ANY)` and `(*ANYCRLF)`. With them PCRE2 may miss the start of a line in a text that contains invalid UTF-8. You can write the line ends in the pattern instead. `\r` is the character CR and `\n` is the character LF. Some files end each line with both, and others with only an LF.
 
 - `\R` matches every line end that `(*ANY)` knows.
 - `(?:\r\n|\n|\r)` matches the three line ends of `(*ANYCRLF)`.

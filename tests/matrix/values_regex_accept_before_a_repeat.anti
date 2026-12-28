@@ -1,0 +1,19 @@
+//! An `(*ACCEPT)` ends the match, so nothing behind it has to stand in the
+//! text. perl finds the same [R-4].
+
+import anti.io;
+
+fn show(r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println("none");
+		return;
+	};
+	io.println(f"{m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show(re"(?i)(*ACCEPT)s*1", "c");
+	return 0;
+}

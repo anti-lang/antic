@@ -1,0 +1,26 @@
+//! A back reference in its own group may take nothing, and the group is then
+//! empty. PCRE2 leaves that branch out of the shortest match, and the runtime
+//! turns the count off. perl finds the same for the first two [R-4].
+
+import anti.io;
+
+fn show(r: *Regex, s: str)
+{
+	let m = r.find(s) else {
+		io.println("none");
+		return;
+	};
+	io.println(f"{m.start} {m.end}");
+}
+
+fn main() -> int
+{
+	show(re"(a|\1?)b", "b");
+	show(re"(a|\1*)b", "b");
+	show(re"(a|\1{0,2})b", "b");
+	show(re"(a|\g{1}?)b", "b");
+	show(re"(?<n>a|\k<n>?)b", "b");
+	show(re"(?<n>a|(?P=n)?)b", "b");
+	show(re"(?x)(a|\1 ?)b", "b");
+	return 0;
+}

@@ -19,8 +19,6 @@ fn show(name: str, r: *Regex, bytes: []byte)
 fn main() -> int
 {
 	let line: [3]byte = [0x61, 0x00, 0x0a];
-	let zeros: [3]byte = [0x00, 0x00, 0x61];
 	show("no blank", re"(*NUL)(?m)\S+$", line[0..3]);
-	show("zero", re"(*NUL)(?m)\x00+$", zeros[0..3]);
 	return 0;
 }

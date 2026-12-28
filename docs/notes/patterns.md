@@ -52,13 +52,13 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `(*ACCEPT)` turns into that error. Random runs of 178 million searches with verbs, calls and
   lookarounds gave neither, where 10.48 gave 5,482 in 4 million. `search_failed` therefore
   takes neither for no match any more.
-- `pcre2_match` of 10.50 gives a wrong result without an error for two verbs. A positive
+- `pcre2_match` of 10.50 gives a wrong result without an error for some verbs. A positive
   lookaround that has finished stays on its frame chain and takes a later `(*ACCEPT)` or
   `(*THEN)` as its own, T1671 and T1672. A finished group with alternatives takes a
   `(*THEN)` too, when the verb stands before the end of the alternative in the text and runs
   after it, in the next round of a repeat or after a call. A finished call takes one that
   runs in a call of the same group. T1700 holds both. A `(*PRUNE)` is lost to a finished call
-  as well, T1702, and gets no warning. The JIT of PCRE2 gave the right result for every form
+  as well, T1702, and so may be a `(*SKIP)` and a `(*COMMIT)`. The JIT of PCRE2 gave the right result for every form
   of T1671, T1672 and T1700 tried.
 - `pattern_doubtful_verb` of `src/antic/pattern.c` finds such a pattern for the warning
   `pattern-verb`. It compiles the pattern again with `PCRE2_AUTO_CALLOUT`, and
@@ -69,7 +69,7 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
 - With 10.50 an `(*ACCEPT)` is safe beside a call and beside a negative lookaround, so the
   warning names neither. A run of 547,000 random patterns with one, with calls and without a
   positive lookaround, gave the matches of the JIT. 10.48 gave 89 wrong ones in as many.
-- `options_of` of `src/rt/regex.c` turns two speed-ups of PCRE2 off for the patterns in
+- `options_of` of `src/rt/regex.c` turns three speed-ups of PCRE2 off for the patterns in
   which they lose a match. Both compiles of the runtime use it, and the check of a literal
   calls the first. The second compile of `src/antic/pattern.c` searches nothing and needs no
   option.
@@ -78,15 +78,22 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   pairs. 10.50 mended two of them. A repeat at the end of a pattern that calls itself is no
   longer possessive, so `(?R)` left the list. Two different `\P` are no longer apart, but
   `\P{L&}` and `\p{Xan}` still are, so `\P` stays.
-- `start_option` sets `PCRE2_NO_DOTSTAR_ANCHOR`, T1701 and T1755. Its list comes from
-  `is_anchored` and `is_startline` of `pcre2_compile.c`. T1756 is a neighbour that no option
-  turns off.
+- `line_option` sets `PCRE2_NO_DOTSTAR_ANCHOR`, T1701, T1755 and T1757. It asks what
+  `is_anchored` and `is_startline` of `pcre2_compile.c` get wrong. A list of spellings missed
+  `{0,0}` and `+\E+`, so the check now finds everything that may be one, and an error costs
+  time. T1756 is a neighbour that no option turns off.
+- `study_option` sets `PCRE2_NO_START_OPTIMIZE`, T1757 and T1759. `(*COMMIT)b` over `ab`
+  gives `b` with the study and nothing without it. perl gives `b`, so the option stays off
+  beside a `(*COMMIT)`.
+- Neither costs an ordinary pattern. `.*total`, `.*?total`, `(?:.*?)total`, `(\w+ )+`,
+  `(?:x)?host`, `(\d|-)*:` and `\d{2,5}` over a log file of 940 KB take what they took.
 - A new release of PCRE2 needs the random run of `options_of` again, against a compile with
-  both options always set. Its texts must mix scripts, since a script run loses its match in
-  no other, and hold zero bytes and marks. For 10.50 a run of 183 million
-  random patterns, each over ten texts, gave no difference. Two more of 9 and 7 million held
-  line ends with zero bytes, and marks under `(*UCP)`. They gave none either, where the lists
-  of 10.48 gave 160 and 156.
+  the three options always set. Its texts must mix scripts, since a script run loses its match
+  in no other, and hold zero bytes and marks. Its patterns must spell counts, signs and back
+  references in every way. For 10.50 three runs over 84 million patterns, one of
+  them against the JIT, gave no lost and no wrong match. The runtime found a match in some
+  patterns where the other compile met a group that calls itself in place. A `(*COMMIT)` was
+  left out, for the reason above.
 - `struct pattern` of `src/rt/patterns.c` holds the two compiled forms. The first search of a
   walk checks its text. Where it finds bad UTF-8, `lenient_of` compiles the second form with
   `PCRE2_MATCH_INVALID_UTF`, and one atomic exchange publishes it for every thread. The bit
@@ -99,6 +106,10 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   `search_lenient` gives the rest of the text to the second form after a run without a match.
   A search over parts of a run with `PCRE2_PARTIAL_HARD` was tried. It turned the check for a
   required character off and made `(a+)+b` backtrack in each part.
+- A pattern that PCRE2 tries at the start of a line alone, as `.*b`, goes through a bad text
+  by `search_each_run`, T1758. The second form sees one run and the bad byte behind it. It
+  gives an empty match behind that byte, which the walk drops. `.*total` over the log file
+  with one bad byte took 995 ms before, since each search checked the text again, and takes 5.
 - PCRE2 looks past a bad byte by itself, also in a search bound to one place. After an empty
   match `search_at_place` therefore hands it the text up to the next bad byte and that byte.
   The walk then steps on by one character and finds the empty match before the bad byte.

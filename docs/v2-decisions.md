@@ -1680,9 +1680,10 @@ each, until Eddie reviews them.
 - `[provisional]` `R-1`, `B-5`: the warning `pattern-verb` looks at what else the pattern
   holds. A `(*THEN)` gets it beside a positive lookaround, a scan of a substring, a call of
   a group, or a repeated group together with a `|`. An `(*ACCEPT)` gets it beside the first
-  two. A literal gets one warning, at the first such verb. Reason: PCRE2 gives a wrong match
-  in each of these, T1671, T1672 and T1700. antic does not look how the groups nest, which
-  takes much code for two rare verbs, so most warnings are needless.
+  two. A `(*PRUNE)`, a `(*SKIP)` and a `(*COMMIT)` get it beside a call of a group. A
+  literal gets one warning, at the first such verb. Reason: PCRE2 may give a wrong match in
+  each of these, T1671, T1672, T1700 and T1702. antic does not look how the groups nest,
+  which takes much code for rare verbs, so most warnings are needless.
 - `[provisional]` `R-4`: a pattern compiles without the speed-up of PCRE2 that makes a
   repeat possessive when it holds one of these: `(?>...)`, a `?+` or `{n,m}+`, a scan of a
   substring, a script run, `(*NUL)`, `\R`, `\p`, `\P`, `\S` together with `\h` or `\v`, or
@@ -1692,11 +1693,17 @@ each, until Eddie reviews them.
   pattern keeps it. The runtime looks for the letters, so quoted text may cost a pattern
   the speed-up.
 - `[provisional]` `R-4`: PCRE2 tries a pattern that starts with `.*` at the start of each
-  line alone. A pattern compiles without that speed-up when it holds a `(*THEN)`, a scan of
-  a substring, `(*CRLF)`, a possessive group or a group with `{0}`. Reason: the speed-up
-  loses matches there, T1701 and T1755. A pattern with one of these and a `.*` at the start
-  then tries each place. That takes the square of the length of a line without a match, 45
-  times as long over a log file.
+  line alone. A pattern keeps that speed-up only when it surely needs no other start. It
+  loses it for a `(*` that is no known setting, for what may be a possessive repeat or a
+  repeat of zero times, and for a condition that is a lookaround. Reason: the speed-up
+  loses matches there, T1701, T1755 and T1757. A pattern with one of these and a `.*` at the
+  start then tries each place. That takes the square of the length of a line without a
+  match, 45 times as long over a log file. `.*x`, `(..)+` and `x{2,5}` pay nothing.
+- `[provisional]` `R-4`: a pattern compiles without the study of its first byte and its
+  shortest match when it holds a repeat of zero times, a condition that is a lookaround, an
+  `(*ACCEPT)` or a back reference that may repeat zero times. One with a `(*COMMIT)` keeps
+  it. Reason: the study is wrong there, T1757 and T1759. With a `(*COMMIT)` it decides where
+  the search starts, and perl does the same.
 - `[provisional]` `R-1`: a long literal gets no warning `pattern-verb`. Reason: antic
   finds the verbs in a second compile, whose callouts take the pattern past the size limit
   of PCRE2. A literal of 8,000 letters gets the warning, and one of 9,500 does not.
@@ -1711,8 +1718,9 @@ each, until Eddie reviews them.
   walk comes there, and the matches before it stand. Reason: a valid text gives the same.
 - `[provisional]` `R-1`, `R-6`, `R-7`: a pattern with the setting `(*ANY)` or `(*ANYCRLF)`
   is refused, by antic and by `compile`, whose code is 1 or 2. The message names `\R` or
-  `(?:\r\n|\n|\r)`, which match the same line ends. Reason: PCRE2 then reads outside a text
-  with bad UTF-8 and may find a match in the wrong place, and its sources are not patched.
+  `(?:\r\n|\n|\r)`, which match the same line ends. Reason: in a text with bad UTF-8
+  PCRE2 10.48 then read outside it and 10.50 misses the start of a line, and its sources are
+  not patched.
 - `[provisional]` `B-2`: the values of a check stand before its place, as in
   `trap: index out of bounds: index 4, length 2 at f.anti:3:9`. The place is the
   start of the expression that fails, the index of an index and the `for` of a
