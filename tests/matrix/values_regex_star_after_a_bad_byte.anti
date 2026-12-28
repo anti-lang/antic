@@ -21,5 +21,7 @@ fn main() -> int
 	show(re".*b", bytes[0..6]);
 	show(re"(?s).*b", bytes[0..6]);
 	show(re".*?b", bytes[0..6]);
+	let slash: [5]byte = [0xff, 0x78, 0x5c, 0x47, 0x62];
+	show(re".*\\Gb", slash[0..5]);
 	return 0;
 }

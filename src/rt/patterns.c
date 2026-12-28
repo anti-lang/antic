@@ -111,7 +111,8 @@ static bool searches_in_runs(const struct pattern *p)
    speed-up needs no runs, but it tries each byte of the text.
    `(?s).*absent` over 940 KB with one bad byte ran for more than a minute, and
    takes 8 ms so. A `\G` holds where the search starts, so such a pattern
-   keeps to one search. */
+   keeps to one search. So does one with `\Q\G\E`, whose letters are text, and
+   it still loses the match behind a bad byte. */
 static bool stops_at_bad_bytes(const struct pattern *p)
 {
     uint32_t first = 0;
@@ -124,7 +125,7 @@ static bool stops_at_bad_bytes(const struct pattern *p)
         return false;
     }
     for (i = 0; i + 1 < p->length; i++) {
-        if (p->bytes[i] == '\\' && p->bytes[i + 1] == 'G') {
+        if (p->bytes[i] == '\\' && p->bytes[++i] == 'G') {
             return false;
         }
     }
