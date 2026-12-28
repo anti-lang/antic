@@ -1928,6 +1928,6 @@ each, until Eddie reviews them.
   the place of one that the program set.
 - `[provisional]` `LIB-17`: a window has the flags of its fields and those that the
   program gave raylib before it opened, whatever a window before it had. libraylib is
-  built from `src/native/raylib_core.c`, which includes `rcore.c` as released and adds
+  built from `src/rt/raylib_core.c`, which includes `rcore.c` as released and adds
   the one function that takes flags away. Reason: raylib has no such function, and a
   copy of the layout of its state could be wrong after a new release without a message.

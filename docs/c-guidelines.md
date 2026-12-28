@@ -15,7 +15,7 @@ The bar differs by where the code runs.
 
 - Our own code compiles with warnings as errors everywhere. That is antic, anti, the runtime and the glue code around the native libraries. It is also the tests and anything the packer or the release script builds. A part of our code built without them is a gap to close.
 - Fixing a warning means changing the code so it is correct. Silencing it is not a fix: no pragma, no `-Wno-` flag, no cast or `(void)` whose only purpose is to hide it. A warning that is genuinely wrong is silenced at that one line, with a comment giving the reason.
-- The third-party sources in `src/native/` compile with the warning flags their own projects use, not ours, and are never patched to silence a warning. Our glue code around them stays under our flags, and it includes their headers with `-isystem`. `src/native/raylib_core.c` includes `rcore.c` of raylib itself, so it compiles with raylib's flags. The build reads it a second time with ours, where the source of raylib is a system header.
+- The third-party sources in `src/native/` compile with the warning flags their own projects use, not ours, and are never patched to silence a warning. Our glue code around them stays under our flags, and it includes their headers with `-isystem`. `src/rt/raylib_core.c` includes `rcore.c` of raylib itself, so it compiles with raylib's flags. The build reads it a second time with ours, where the source of raylib is a system header.
 - The flags have one definition each. `tools/warnings.cmake` holds ours and `src/native/warnings.cmake` those of the third-party projects. The test `warning_set` refuses a warning flag spelled anywhere else.
 
 ## Severity

@@ -135,9 +135,11 @@ set(ANTIC_STD_NATIVE_MODULES raylib audio graphics PARENT_SCOPE)
 # The seven modules of the library. rglfw.c holds GLFW, and raudio.c the
 # audio module over miniaudio. ANTIC_RAYLIB_CORE is compiled for rcore: it
 # includes rcore.c of the release and adds the function that anti.graphics
-# takes the flags of a closed window away with. Its header says why.
+# takes the flags of a closed window away with. Its header says why. It ends up
+# in the programs of a user, so it stands in src/rt/ under 0BSD, and this
+# recipe alone compiles it.
 set(ANTIC_RAYLIB_SOURCES rcore rshapes rtextures rtext rmodels raudio rglfw)
-set(ANTIC_RAYLIB_CORE "${CMAKE_CURRENT_LIST_DIR}/raylib_core.c")
+set(ANTIC_RAYLIB_CORE "${PROJECT_SOURCE_DIR}/src/rt/raylib_core.c")
 
 # DESIGN: raylib takes the ma_ functions from libminiaudio of the runtime
 # tree, so a program that calls raylib's audio and miniaudio of its own

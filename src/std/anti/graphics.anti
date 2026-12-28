@@ -35,7 +35,7 @@ import anti.raylib as rl;
 
 extern fn anti_rt_main_thread() -> c.int;
 extern fn anti_rt_test_is_running() -> c.int;
-// `src/native/raylib_core.c`, in libraylib.
+// `src/rt/raylib_core.c`, in libraylib.
 extern fn anti_rt_raylib_clear_flags(flags: c.uint);
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 

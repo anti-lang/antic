@@ -87,11 +87,16 @@ show. `ClearWindowState` then takes `vsync`, `resizable`, `fullscreen`, `borderl
 and `minimized` away. The others go after `CloseWindow`: `highdpi`, `msaa`,
 `maximized` and the flag of a window without the focus.
 
-No function of raylib takes `highdpi` or `msaa` away. `src/native/raylib_core.c`
+No function of raylib takes `highdpi` or `msaa` away. `src/rt/raylib_core.c`
 includes `rcore.c` of the release and adds `anti_rt_raylib_clear_flags`, and
 libraylib is built from that file in the place of `rcore.c`. The source of raylib
 stays as released. `anti.raylib` does not hold the function, since no header of
-raylib names it. T921 of `docs/audit/tests-findings.md`.
+raylib names it. T921 of `docs/audit/tests-findings.md`. A program of `anti.graphics`
+cannot link a raylib archive of its own, since `rcore.o` of ours holds the added
+function.
+
+raylib takes `FLAG_WINDOW_MAXIMIZED` away itself before it makes the window. One that
+the program gave is lost where GLFW starts but the window or its context fails.
 
 raylib keeps the address of a title past `CloseWindow` and reads it at the next
 `InitWindow`. The module hands it a copy and frees that one when the next title
