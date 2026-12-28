@@ -2960,6 +2960,11 @@ The compiler checks one function at a time. For the functions that you call, it 
 - You put a parameter without `keep` into a struct and pass the struct on, as in `use(Pair { a: p, b: p })`. Another example is `store(&h)` for a local `h` that contains the parameter. The called function stores that part inside an `if`, or in another way that leaves the compiler uncertain. If the store is certain, you get an error.
 - The called function puts the part into a list. That can be a list that it received, as in `l.push(h.p);`, or a list of its own object, as in `self.parts.push(h.p);`.
 - The object with the reference comes out of a list, as in `stash(l[0])` or in `for h in l { stash(h); }`. The same is true if a function literal stores the part.
+- You write an iterator whose elements contain the reference, and the loop passes each element to a function that stores it. Take a function `once` that returns such an iterator. If its `next` puts the address in every element and changes only numbers in the iterator, you get an error for `for h in once(&x) { stash(h); }`. The compiler finds nothing in these cases:
+  - The iterator is in a local, as in `let it = once(&x); for h in it { stash(h); }`.
+  - The iterator contains a pointer to the object with the reference, instead of the reference itself.
+  - `next` also changes a pointer or an object outside the iterator, or only some elements contain the reference.
+  - The loop is inside another loop, or its body has a second statement that could change a pointer.
 - The called function stores the part only under a condition, as in `if h.live { self.seen = h.p; }`. Or the reference is in the result of a function in which only one of two `return` statements returns it.
 - You pass `hold(&x)` to a function whose body the compiler does not know. There are three such cases:
   - a call through an interface or a function value, as `leaves` below shows

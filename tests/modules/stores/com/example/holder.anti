@@ -15,3 +15,76 @@ pub fn hold(p: *int) -> *Holder
 {
 	return alloc Holder { at: Place { p: p } };
 }
+
+/// A holder of `p` as a value.
+pub fn held(p: *int) -> Holder
+{
+	return Holder { at: Place { p: p } };
+}
+
+/// Gives `left` objects that hold `p`.
+pub struct Holders
+{
+	left: int,
+	p: *int,
+
+	pub operator fn next(self) -> ?Holder
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Holder { at: Place { p: self.p } };
+	}
+}
+
+/// An iterator over `n` objects that hold `p`.
+pub fn holders(n: int, p: *int) -> Holders
+{
+	return Holders { left: n, p: p };
+}
+
+/// Gives `value` as often as `left` says.
+pub struct Repeat<T>
+{
+	left: int,
+	value: T,
+
+	pub operator fn next(self) -> ?T
+	{
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return self.value;
+	}
+}
+
+/// Counts its turns in an object of the program, which may lie over a pointer.
+pub struct Tally
+{
+	turns: i64,
+}
+
+pub struct Counted
+{
+	left: int,
+	p: *int,
+	tally: *Tally,
+
+	pub operator fn next(self) -> ?Holder
+	{
+		self.tally.turns = 0;
+		if self.left == 0 {
+			return none;
+		}
+		self.left -= 1;
+		return Holder { at: Place { p: self.p } };
+	}
+}
+
+/// An iterator over `n` objects that hold `p`, which counts in `t`.
+pub fn counted(n: int, p: *int, t: *Tally) -> Counted
+{
+	return Counted { left: n, p: p, tally: t };
+}

@@ -1,0 +1,31 @@
+exit 0
+after: none
+in the body: none
+in a branch: none
+before a break: none
+before the store: none
+by a defer: none
+by a defer in the body: none
+by the loop around: none
+by a later loop: 90
+other element: 90
+other reference: 90
+by the iterator: none
+chain: 90
+shared object: 90
+in a place: 90
+numbers: 3
+field: 3
+condition: none
+generic: 90
+box: 1
+emptied: true
+heap: 7
+module: 90
+list: 90
+map: 90
+array: 90
+array by pointer: 90
+slice: 90
+index: 90
+y: 4

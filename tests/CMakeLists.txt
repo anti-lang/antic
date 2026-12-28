@@ -4307,6 +4307,7 @@ foreach(case
         "modules_export_function_named_as_a_body_function|exports"
         "modules_body_function_named_as_an_export|exports"
         "modules_body_function_named_as_an_export_function|exports"
+        "modules_element_of_an_iterator_of_a_library|stores"
         "modules_enum_value_named_as_an_export_function|exports"
         "modules_export_struct_under_a_constant|exports"
         "modules_export_struct_named_as_a_function|exports"

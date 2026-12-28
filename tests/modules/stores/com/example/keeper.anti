@@ -28,6 +28,12 @@ pub fn stash(h: *Holder)
 	seen = h.at.p;
 }
 
+/// Stores the pointer of a copy in a module variable.
+pub fn note(h: Holder)
+{
+	seen = h.at.p;
+}
+
 /// What an event brings, the pointer of `h`.
 pub class Widget
 {

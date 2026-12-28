@@ -106,13 +106,16 @@ struct fact_path {
 
 /* What every run of a body does with a parameter: what the path from reads of
    it lies at the path in of the result, or with stores set goes to memory that
-   the parameter to leads to, or a module variable for FACT_OUTSIDE. */
+   the parameter to leads to, or a module variable for FACT_OUTSIDE. With walked
+   set it is one of an `operator fn next`: each value that is not `none` holds
+   it, and no run writes more than numbers in the iterator itself. */
 struct fact {
     uint8_t param;
     bool stores;
     uint8_t to;
     bool inside;                    /* the result is the address of a place in
                                        the object, which lives as long */
+    bool walked;
     struct fact_path from;
     struct fact_path in;
 };
