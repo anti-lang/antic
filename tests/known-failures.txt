@@ -38,3 +38,6 @@ matrix_values_regex_then_after_a_call_of_its_group_memory_checks T1700 PCRE2 let
 matrix_values_regex_prune_after_a_call_of_its_group_dev T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
 matrix_values_regex_prune_after_a_call_of_its_group_release T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
 matrix_values_regex_prune_after_a_call_of_its_group_memory_checks T1702 PCRE2 lets a finished call take a `(*PRUNE)` that runs in the call around it, which then fails as a whole.
+matrix_values_regex_group_repeated_zero_times_dev T1756 PCRE2 skips the first alternative alone of a group with `{0}`, and takes a `^` in the second one for the start of the pattern.
+matrix_values_regex_group_repeated_zero_times_release T1756 PCRE2 skips the first alternative alone of a group with `{0}`, and takes a `^` in the second one for the start of the pattern.
+matrix_values_regex_group_repeated_zero_times_memory_checks T1756 PCRE2 skips the first alternative alone of a group with `{0}`, and takes a `^` in the second one for the start of the pattern.

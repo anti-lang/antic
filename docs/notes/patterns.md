@@ -79,7 +79,8 @@ Choices made for the pattern literal, `Regex` and `anti.regex` in each pass, for
   longer possessive, so `(?R)` left the list. Two different `\P` are no longer apart, but
   `\P{L&}` and `\p{Xan}` still are, so `\P` stays.
 - `start_option` sets `PCRE2_NO_DOTSTAR_ANCHOR`, T1701 and T1755. Its list comes from
-  `is_anchored` and `is_startline` of `pcre2_compile.c`.
+  `is_anchored` and `is_startline` of `pcre2_compile.c`. T1756 is a neighbour that no option
+  turns off.
 - A new release of PCRE2 needs the random run of `options_of` again, against a compile with
   both options always set. Its texts must mix scripts, since a script run loses its match in
   no other, and hold zero bytes and marks. For 10.50 a run of 183 million

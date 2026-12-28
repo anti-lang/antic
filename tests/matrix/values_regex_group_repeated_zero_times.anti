@@ -1,0 +1,15 @@
+//! A group with `{0}` stands for a later call and matches nothing itself, so a
+//! `^` in it binds no match to the start of the text. perl finds the same
+//! [R-4].
+
+import anti.io;
+
+fn main() -> int
+{
+	let found = re"(?<n>a|^b){0}c(?&n)".find("xca") else {
+		io.println("none");
+		return 0;
+	};
+	io.println(f"{found.start} {found.end}");
+	return 0;
+}
