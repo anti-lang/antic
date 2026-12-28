@@ -89,6 +89,15 @@ What is written differently:
   printed the numbers.
 - `anti symbols` takes the directory of the project in place of `--conf`.
 - The JSON of an object names its class under `$type`, which was `type`.
+- A pattern with the setting `(*ANY)` or `(*ANYCRLF)` is refused. The message
+  says what to write instead.
+- The warning `pattern-verb` stands at an `(*ACCEPT)` or a `(*THEN)` in a
+  pattern where PCRE2 may give a wrong match. A release build refuses it,
+  unless `allow(pattern-verb, "reason")` stands before it.
+- An `export fn` cannot take the name of a C function that the runtime or a
+  linked library calls.
+- A name in the C header that is a reserved word of C23 or C++20, such as
+  `requires`, gets a `_` at its end.
 
 A 0.2.0 program with a shape class, an interface and a list looks like
 this now:
@@ -158,6 +167,20 @@ What is new:
 - A struct has functions, constants and defaults for its fields, and
   implements interfaces.
 - A field that is an array takes the default of each element.
+- The table `[c]` of `anti.toml` names C files of the project. `anti build`,
+  `anti run` and `anti test` compile them with the C compiler that the table
+  names. They also link the objects and archives that it lists.
+- The compiler refuses more pointers that would outlive what they point to.
+  It follows what a function stores of its arguments, also across modules.
+- A dev build that stops on a failed check names the function, the file and
+  the line of each call.
+- `antic --dev` links the standard library as it stands in the package, so
+  nothing has to be compiled for it first.
+- The programmer's manual is new. It explains every feature, what it costs
+  and how to design a program in Anti.
+- The directory `examples/` of the repository holds four complete programs.
+  They are a moving tree, a walking figure with scenery that scrolls, a night
+  sky and a small paint program.
 
 This program shares a count between two threads, and saves and loads an enemy:
 
@@ -199,6 +222,19 @@ fn main() -> int
 	return 0;
 }
 ```
+
+Known faults:
+
+- PCRE2 gives a wrong match for some rare patterns with `(*ACCEPT)`,
+  `(*THEN)` or `(*PRUNE)`. The warning `pattern-verb` covers the first two in
+  a literal. There is no warning for `(*PRUNE)`, for `regex.compile` or for a
+  literal of about 9,500 letters or more.
+- A second window keeps `highdpi` and `msaa` of the first one, also where it
+  turns them off. raylib has no way to take them back.
+- The compiler does not find every pointer that outlives its object. One
+  case is a reference that a loop over an iterator of your own gives, and
+  that a function then stores. Chapter 11 of the manual lists the cases.
+  Chapter 13 lists those of a value behind a `Locked`.
 
 ## 0.2.0 - 2026-10-10
 
